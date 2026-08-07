@@ -27,3 +27,4 @@
 /assets/textures/textures/wood_cabinet_worn_long_disp_4k.png filter=lfs diff=lfs merge=lfs -text
 /assets/textures/textures/wood_table_001_disp_4k.png filter=lfs diff=lfs merge=lfs -text
 /public/audio/boot/crt_warmup.wav filter=lfs diff=lfs merge=lfs -text
+/tree.txt filter=lfs diff=lfs merge=lfs -text

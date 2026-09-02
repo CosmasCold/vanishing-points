@@ -1,13 +1,24 @@
-'use client';
-import React from 'react';
-import ArchiveEnvironment from './ArchiveEnvironment';
-import type { ArchiveStation } from '@/lib/archive/stations';
+"use client";
 
-export function ArchiveShell({ station = 'evidence', children, className = '' }: { station?: ArchiveStation; children: React.ReactNode; className?: string }) {
+import EnvironmentalOverlay from "./EnvironmentalOverlay";
+import InvestigationObjects from "./InvestigationObjects";
+import ArchiveInterface from "./ArchiveInterface";
+import styles from "./ArchiveShell.module.css";
+
+type ArchiveShellProps = {
+  onOpenArchive?: () => void;
+};
+
+export default function ArchiveShell({
+  onOpenArchive,
+}: ArchiveShellProps) {
   return (
-    <main data-archive-shell data-archive-station={station} className={`relative min-h-screen overflow-hidden ${className}`}>
-      <ArchiveEnvironment station={station} />
-      <div className="relative z-10 min-h-screen">{children}</div>
+    <main className={styles.shell}>
+      <EnvironmentalOverlay />
+      <InvestigationObjects />
+      <ArchiveInterface
+        onOpenArchive={onOpenArchive}
+      />
     </main>
   );
 }

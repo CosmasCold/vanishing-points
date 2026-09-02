@@ -1,0 +1,228 @@
+VANISHING POINTS ASSET ATTRIBUTION REGISTER
+
+Purpose
+
+Running attribution record for every externally sourced asset used in
+the project. Maintain this file as part of the project documentation.
+
+For each external asset, record: - Asset name - Creator / author -
+Source - License - Attribution requirement - Project path - Notes, when
+relevant
+
+CURRENT ASSETS
+
+1.  Victorian Style Table/Desk Creator: FordVFX Source: Sketchfab Source
+    URL:
+    https://sketchfab.com/3d-models/victorian-style-tabledesk-c364d9c007c44ad6ada3f90706bcdc77
+    License: Free Standard Attribution required: YES Required credit:
+    FORDVFX must be credited. Project path:
+    public/objects/archive/victorian-style-tabledesk.glb Notes:
+    Downloaded/selected for the Carrel 7-B Archive room environmental
+    asset pass. The Sketchfab listing identifies the model as a simple
+    Victorian-style wooden table/desk and states that FORDVFX must be
+    credited if used in projects.
+
+ATTRIBUTION POLICY
+
+1.  Every externally sourced asset must be added before or when it is
+    integrated.
+2.  Record the creator exactly as stated by the source.
+3.  Record the source URL.
+4.  Record the license as stated by the source.
+5.  Record whether attribution is required.
+6.  Preserve any specific wording required by the creator/license.
+7.  Record the final project path so the source asset can be traced to
+    its use.
+8.  Do not assume that an asset is free merely because it is
+    downloadable.
+9.  For assets with unclear licensing, do not integrate them until the
+    license and attribution requirements have been verified.
+10. Keep this register updated throughout development rather than
+    reconstructing credits at the end of production.
+
+LAST VERIFIED
+
+2026-08-26
+
+Source verification: Sketchfab listing for Victorian Style Table/Desk by
+FordVFX.
+
+Asset Attribution Entry 002
+
+Asset: Victorian Chair
+Creator: Abdullah Mohammed
+Source: Sketchfab
+Source URL: Victorian Chair by Abdullah Mohammed
+License: CC Attribution (Creative Commons Attribution)
+Project path: public/assets/archive/victorian_chair.glb
+Usage: Carrel 7-B investigator chair
+Attribution: Victorian chair by Abdullah Mohammed, licensed under CC Attribution.
+
+Realistic Old Wooden Window
+Creator: Nait (@pasworo)
+Source: Sketchfab
+License: Creative Commons Attribution (CC BY)
+Attribution required: YES
+Project path: public/objects/archive/realistic_old_wooden_window.glb
+
+Ceiling Interior
+Author: Dimitrios Savva
+Source: Poly Haven
+License: CC0
+https://polyhaven.com/a/ceiling_interior
+
+Wallpaper 9
+Author: M. Tolga Arslan
+Source: ShareTextures
+License: CC0
+https://www.sharetextures.com/textures/wall/wallpaper-9
+
+Old Wooden Floor 02
+Authors:
+  Charlotte Baglioni, Scanning
+  Dario Barresi, Processing
+
+Source:
+  Poly Haven
+
+License:
+  CC0
+
+Use:
+  Free for commercial and non-commercial use
+  Attribution not legally required
+
+  Victorian Bookshelf
+Author: Okapiguy
+License: CC Attribution (CC BY)
+Source: Sketchfab
+
+Vintage Wooden Drawer 01
+Creator: James Ray Cock
+Source: Poly Haven
+License: CC0
+Usage: Carrel 7-B right-side archival filing cabinet
+Attribution required: No
+Source: Poly Haven asset page
+
+Old Table Lamp V02
+Created by MAR.COS.
+Sketchfab
+License: Creative Commons Attribution (CC BY)
+https://sketchfab.com/3d-models/old-table-lamp-v02-70659923adc74413ba983516139e222d
+
+Antique Wall Light
+Created by R-LAB (@rakshaan)
+Sketchfab
+Creative Commons Attribution (CC BY)
+Source: Sketchfab asset page.
+
+Inkwell and Nib, Sketchfab
+
+Attribution:
+Inkwell and Nib(Pen) by Hobu, Sketchfab, CC BY.
+
+Magnifying glass, Victorian, wooden handle by Rylae Shylna, Sketchfab, CC BY.
+
+Antique Mantel Clock by Matthew Collings, Sketchfab, CC BY.
+
+Attribution: Antique leather book (aged, low-poly) by teej_fbx / Tom Jansen, Sketchfab, CC BY.
+
+Attribution: Old Books (props) by Igor_K., Sketchfab, CC BY.
+
+Attribution: Old Map 3D Model by Johana-PS, Sketchfab, CC BY.
+
+Attribution: Persian Rug by Nicholas Record, Sketchfab, CC BY.
+
+Victorian Framed Painting - PBR Game Ready by Matthew Collings, Sketchfab, CC BY.
+
+Stack of Papers by Joy Barwell, Sketchfab, CC BY.
+
+Low Poly Document File Folder by PolyDavid, Sketchfab, CC BY.
+
+Box for documents or other papers by meipal, Sketchfab, CC BY.
+
+Late 1800s Ceiling Lamps Type A
+Creator: Mad_Lobster_Workshop
+License: CC BY
+
+Vintage Double Wooden Doors, Sketchfab
+Creator: Mark Peters
+License: CC BY
+
+Cornices by EugenPlesca, Sketchfab
+Creative Commons Attribution (CC BY)
+Source: Sketchfab Cornices
+
+Desk lamp
+HASSAN
+License: CC BY 
+
+Persian Tabriz Pictorial Carpet
+3D Model
+mfb64
+
+Door_Wooden_Old -9MB
+3D Model
+Mehdi Shahsavan
+
+Vintage Mantel Clock by Abdullah (@abd_3d), Sketchfab, CC BY.
+
+Old Map 3D Model by Johana-PS, Sketchfab, CC BY.
+
+World Map by Daniel.Riches, Sketchfab, CC BY.
+
+Wall Lamp Light
+3D Model
+Pickeri
+
+Fancy Crown Moulding
+3D Model
+GameDevMoot
+
+Computer Terminal by Chris Sweetwood, Sketchfab, CC BY-SA.
+
+Investigation Board
+3D Model
+Mkky
+
+victorian Cabinet
+3D Model
+lagesnpiet
+
+Corner Cupboard
+3D Model
+AleixoAlonso
+
+Wall lamp
+3D Model
+Whostea
+
+Wooden double hung window
+3D Model
+Olexandr.Dotsenko
+Marsy
+
+Tree: “Dead Tree” by MaX3Dd, Sketchfab, licensed under CC BY 4.0.
+https://sketchfab.com/3d-models/dead-tree-33ccce6111604656a4b5709483670ec3
+
+Victorian Wood Paneling Material
+Created by chrisg4919
+Source: Sketchfab
+License: Creative Commons Attribution (CC BY)
+
+Vintage book Cabinet - 01
+3D Model.
+ShiroKuro_.
+
+Simple Wooden Wall Shelf Type A
+3D Model
+Mad_Lobster_Workshop
+
+Bookshelf
+3D Model
+Fenes.Octavian.Romulus
+
+Library Table
+3D Model
+chaschinkaa

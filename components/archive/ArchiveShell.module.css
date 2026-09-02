@@ -1,0 +1,535 @@
+.shell {
+  position: relative;
+  width: 100%;
+  height: 100svh;
+  min-height: 620px;
+  overflow: hidden;
+  isolation: isolate;
+  background: #070707;
+  color: #d8cfb8;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+/* ============================================================
+   ARCHIVE ROOM ATMOSPHERE
+   ============================================================ */
+
+.atmosphere {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(5, 6, 7, 0.08) 0%,
+      transparent 24%,
+      transparent 76%,
+      rgba(4, 4, 4, 0.12) 100%
+    ),
+    radial-gradient(
+      ellipse at 48% 46%,
+      rgba(183, 154, 88, 0.025) 0%,
+      transparent 48%
+    );
+
+  opacity: 0.72;
+
+  animation:
+    archiveRoomBreath
+    14s
+    ease-in-out
+    infinite;
+}
+
+.atmosphereDust {
+  position: absolute;
+  width: 2px;
+  height: 2px;
+  border-radius: 50%;
+
+  background: rgba(224, 215, 193, 0.20);
+
+  box-shadow:
+    0 0 4px
+    rgba(224, 215, 193, 0.12);
+
+  opacity: 0;
+
+  animation:
+    archiveDustFloat
+    18s
+    linear
+    infinite;
+}
+
+.atmosphereDust:nth-child(1) {
+  left: 18%;
+  top: 66%;
+  animation-delay: -2s;
+  animation-duration: 21s;
+}
+
+.atmosphereDust:nth-child(2) {
+  left: 31%;
+  top: 48%;
+  animation-delay: -9s;
+  animation-duration: 24s;
+  transform: scale(0.7);
+}
+
+.atmosphereDust:nth-child(3) {
+  left: 54%;
+  top: 57%;
+  animation-delay: -14s;
+  animation-duration: 20s;
+  transform: scale(0.8);
+}
+
+.atmosphereDust:nth-child(4) {
+  left: 68%;
+  top: 38%;
+  animation-delay: -6s;
+  animation-duration: 26s;
+  transform: scale(0.6);
+}
+
+.atmosphereDust:nth-child(5) {
+  left: 79%;
+  top: 63%;
+  animation-delay: -17s;
+  animation-duration: 23s;
+  transform: scale(0.75);
+}
+
+.atmosphereDust:nth-child(6) {
+  left: 43%;
+  top: 72%;
+  animation-delay: -11s;
+  animation-duration: 28s;
+  transform: scale(0.55);
+}
+
+/* ============================================================
+   INTERACTIVE OBJECT LAYER
+   ============================================================ */
+
+.objectLayer {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  pointer-events: none;
+}
+
+.objectCanvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: auto;
+}
+
+/* ============================================================
+   ARCHIVE ROOM BLOCKOUT v0.2
+   ============================================================ */
+
+.archiveRoomBlockout {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: hidden;
+  background: transparent;
+  pointer-events: none;
+}
+
+.archiveRoomCanvas {
+  position: absolute !important;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  pointer-events: none;
+}
+
+/* ============================================================
+   ARCHIVE INTERFACE
+   ============================================================ */
+
+.interface {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.interfaceHeader {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+
+  min-height: 68px;
+
+  padding:
+    16px
+    28px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  background:
+    linear-gradient(
+      180deg,
+      rgba(4, 4, 4, 0.56) 0%,
+      rgba(4, 4, 4, 0.16) 72%,
+      transparent 100%
+    );
+
+  border-bottom: 1px solid
+    rgba(183, 154, 88, 0.12);
+
+  backdrop-filter: blur(3px);
+
+  pointer-events: auto;
+}
+
+.identity {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+
+.identityMark {
+  width: 27px;
+  height: 27px;
+
+  display: grid;
+  place-items: center;
+
+  border: 1px solid
+    rgba(183, 154, 88, 0.34);
+
+  color: rgba(207, 184, 132, 0.9);
+
+  background: rgba(7, 7, 6, 0.24);
+}
+
+.identityCopy {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.identityEyebrow {
+  font-family:
+    "Courier New",
+    Courier,
+    monospace;
+
+  font-size: 8px;
+  line-height: 1;
+
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+
+  color: rgba(199, 174, 120, 0.78);
+}
+
+.identityLocation {
+  font-size: 14px;
+  line-height: 1;
+
+  letter-spacing: 0.02em;
+
+  color: rgba(225, 216, 195, 0.86);
+}
+
+.interfaceStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  font-family:
+    "Courier New",
+    Courier,
+    monospace;
+
+  font-size: 8px;
+  letter-spacing: 0.2em;
+
+  color: rgba(201, 181, 142, 0.66);
+}
+
+.statusIndicator {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+
+  background: rgba(205, 180, 124, 0.88);
+
+  box-shadow:
+    0 0 9px
+    rgba(205, 180, 124, 0.45);
+
+  animation:
+    archiveStatusBreath
+    6.5s
+    ease-in-out
+    infinite;
+}
+
+.interfaceNavigation {
+  position: absolute;
+  left: 28px;
+  top: 50%;
+
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+
+  transform: translateY(-50%);
+
+  pointer-events: auto;
+}
+
+.navigationItem {
+  min-width: 148px;
+  min-height: 38px;
+
+  padding:
+    0
+    11px;
+
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  border: 1px solid transparent;
+
+  background:
+    rgba(4, 4, 4, 0.14);
+
+  color:
+    rgba(220, 210, 190, 0.52);
+
+  font-family:
+    "Courier New",
+    Courier,
+    monospace;
+
+  font-size: 8px;
+  letter-spacing: 0.13em;
+  text-align: left;
+
+  cursor: pointer;
+
+  backdrop-filter: blur(3px);
+
+  transition:
+    color 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease,
+    transform 180ms ease;
+}
+
+.navigationItem:hover {
+  color: rgba(230, 219, 197, 0.9);
+
+  border-color:
+    rgba(183, 154, 88, 0.22);
+
+  background:
+    rgba(7, 7, 6, 0.34);
+
+  transform: translateX(2px);
+}
+
+.navigationItemActive {
+  color:
+    rgba(225, 205, 165, 0.84);
+
+  border-color:
+    rgba(183, 154, 88, 0.18);
+
+  background:
+    rgba(7, 7, 6, 0.24);
+}
+
+.interfaceFooter {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+
+  min-height: 42px;
+
+  padding:
+    0
+    28px;
+
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+
+  border-top:
+    1px solid
+    rgba(183, 154, 88, 0.11);
+
+  background:
+    linear-gradient(
+      0deg,
+      rgba(4, 4, 4, 0.48),
+      transparent
+    );
+
+  font-family:
+    "Courier New",
+    Courier,
+    monospace;
+
+  font-size: 7px;
+  letter-spacing: 0.2em;
+
+  color:
+    rgba(190, 166, 116, 0.48);
+}
+
+.footerStatus {
+  color:
+    rgba(190, 166, 116, 0.38);
+}
+
+/* ============================================================
+   ATMOSPHERE ANIMATION
+   ============================================================ */
+
+@keyframes archiveRoomBreath {
+  0%,
+  100% {
+    opacity: 0.66;
+    filter: brightness(0.985);
+  }
+
+  48% {
+    opacity: 0.76;
+    filter: brightness(1.012);
+  }
+
+  72% {
+    opacity: 0.69;
+    filter: brightness(0.997);
+  }
+}
+
+@keyframes archiveDustFloat {
+  0% {
+    opacity: 0;
+    transform:
+      translate3d(0, 10px, 0)
+      scale(0.75);
+  }
+
+  15% {
+    opacity: 0.28;
+  }
+
+  52% {
+    opacity: 0.14;
+  }
+
+  82% {
+    opacity: 0.08;
+  }
+
+  100% {
+    opacity: 0;
+    transform:
+      translate3d(-14px, -70px, 0)
+      scale(1);
+  }
+}
+
+@keyframes archiveStatusBreath {
+  0%,
+  100% {
+    opacity: 0.62;
+    box-shadow:
+      0 0 7px
+      rgba(205, 180, 124, 0.25);
+  }
+
+  50% {
+    opacity: 1;
+    box-shadow:
+      0 0 12px
+      rgba(205, 180, 124, 0.52);
+  }
+}
+
+/* ============================================================
+   RESPONSIVE
+   ============================================================ */
+
+@media (max-width: 760px) {
+  .interfaceHeader {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+
+  .interfaceNavigation {
+    left: 18px;
+  }
+
+  .navigationItem {
+    min-width: 132px;
+  }
+
+  .interfaceFooter {
+    padding-left: 18px;
+    padding-right: 18px;
+  }
+}
+
+@media (max-width: 560px) {
+  .interfaceStatus {
+    display: none;
+  }
+
+  .interfaceNavigation {
+    top: auto;
+    right: 12px;
+    bottom: 58px;
+    left: 12px;
+
+    flex-direction: row;
+
+    transform: none;
+  }
+
+  .navigationItem {
+    min-width: 0;
+    flex: 1;
+    justify-content: center;
+  }
+
+  .interfaceFooter {
+    min-height: 38px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .atmosphere,
+  .atmosphereDust,
+  .statusIndicator {
+    animation: none;
+  }
+
+  .atmosphereDust {
+    display: none;
+  }
+
+  .navigationItem {
+    transition: none;
+  }
+}

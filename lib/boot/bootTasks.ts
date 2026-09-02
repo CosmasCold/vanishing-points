@@ -17,7 +17,7 @@ export const bootTasks: BootTask[] = [
         window.setTimeout(resolve, 900);
       });
 
-      await bootAudio.playInitializationTone();
+      void bootAudio.playInitializationTone();
     },
   },
 
@@ -30,7 +30,7 @@ export const bootTasks: BootTask[] = [
         window.setTimeout(resolve, 850);
       });
 
-      await bootAudio.playInitializationTone();
+      void bootAudio.playInitializationTone();
     },
   },
 
@@ -43,7 +43,7 @@ export const bootTasks: BootTask[] = [
         window.setTimeout(resolve, 950);
       });
 
-      await bootAudio.playInitializationTone();
+      void bootAudio.playInitializationTone();
     },
   },
 
@@ -56,7 +56,7 @@ export const bootTasks: BootTask[] = [
         window.setTimeout(resolve, 1000);
       });
 
-      await bootAudio.playInitializationTone();
+      void bootAudio.playInitializationTone();
     },
   },
 ];

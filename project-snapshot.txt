@@ -3,7 +3,7 @@ VANISHING POINTS
 FULL DEVELOPMENT PROJECT SNAPSHOT
 ================================================================================
 
-Generated: 2026-08-31 12:09:00
+Generated: 2026-09-02 09:33:18
 Project root: C:\Users\gfrei\OneDrive\Desktop\vanishing-points
 Development files: 35
 
@@ -2789,7 +2789,7 @@ export default function ArchiveObjectLayer() {
 
 ================================================================================
 FILE: components\archive\ArchiveRoomBlockout.tsx
-SIZE: 132527 bytes
+SIZE: 155232 bytes
 ================================================================================
 
 "use client";
@@ -2803,6 +2803,7 @@ SIZE: 132527 bytes
 // v1.83: set the window just 0.025 m proud of the wall centerline so its frame meets the wall face cleanly without the large 0.06 m reveal.
 // v1.84: moved the desk lamp farther back on the desk and tilted the lamp assembly slightly so the shade angles toward the working surface; bookshelf and newspaper placements unchanged.
 // v1.85: corrected the lamp adjustment: moved it farther back and rotated it around Y so the entire lamp sits askew on the desk; no X-axis pitch and no bookshelf/newspaper placement changes.
+// v1.86: corrected repository bookcase orientation and vertical placement: rotate the supplied asset 180° on Y so it faces into the repository, and lift its centered GLB origin to place its feet on the floor.
 // v1.86: enlarged the Larousse wall map modestly and added isolated archival mounting details, label plate, adjacent notices, and a local map light; no global room treatment changed.
 // v1.97: refined the map frame into a restrained archival hardwood frame with a narrow inset retaining lip; map image, dimensions, placement, and room assets unchanged.
 // v2.00: lifted the map frame and architectural cornice wood values for legibility while preserving their existing texture, normal detail, geometry, lighting, and material separation.
@@ -2811,6 +2812,8 @@ SIZE: 132527 bytes
 // v2.08: temporary lighting visibility pass
 // v2.19: removed the abandoned Roman baseboard system and removed only the leftover lower trim on the rear/window wall; upper architectural trim and all unrelated room geometry preserved.
 // v2.22: removed all source-less ambient/mood/fill lights; retained only the actual lamp-associated light sources.
+// v2.23: replaced the repository wall-shelf grid with three user-supplied Bookshelf.glb instances, preserving the darker repository paneling and existing side-door architecture.
+// v2.24: integrated the user-supplied Library Table as the central archival examination surface; normalized its source transform, preserved its low-poly geometry, and aged its embedded wood material.
 // v2.10: restored per-wall crown facing from v2.08; 180-degree reversal in v2.09 was incorrect and drove the crown into the wall.: lifted room illumination so architectural crown can be evaluated; no geometry/material/camera changes.
 // v2.04: replaced only the upper-wall cornice with the supplied Fancy Crown Moulding asset; preserved existing lower moulding pending a separate bottom-trim pass.
 // v2.06: fixed crown rendering by baking the GLB hierarchy into fresh geometry; verified asset axes are already X-length/Y-height/Z-depth and removed the incorrect axis remap.
@@ -2895,6 +2898,13 @@ function liftMeshMaterials(
 // Wallpaper 9 by M. Tolga Arslan, ShareTextures, CC0.
 // Source: https://www.sharetextures.com/textures/wall/wallpaper_9
 //
+// Repository examination table asset: user-supplied Library Table.glb.
+// Source metadata embedded in the GLB: chaschinkaa, Sketchfab, CC BY 4.0.
+// Source: https://sketchfab.com/3d-models/library-table-c057701695884bc88c226b10463694b0
+// Repository bookcase asset: user-supplied Bookshelf.glb.
+// Source metadata embedded in the GLB: Fenes.Octavian.Romulus, Sketchfab, CC BY 4.0.
+// Source: https://sketchfab.com/3d-models/bookshelf-964ae9ee60394ca3bad68d5d4a4c6b04
+
 // Bookshelf asset attribution:
 // Victorian Bookshelf by Okapiguy, Sketchfab, CC BY.
 // Source: https://sketchfab.com/3d-models/victorian-bookshelf-9f548046646f404782b8838ec14932f8
@@ -3003,7 +3013,7 @@ const ROOM_DEPTH = FRONT_WALL_Z - BACK_WALL_Z;
 // Exact architectural doorway opening requested for the front/door wall.
 // Keep these independent of the GLB bounds so the wall cutout itself cannot
 // change when the production door asset changes.
-const DOOR_OPENING_WIDTH = 1.45;
+const DOOR_OPENING_WIDTH = 1.39;
 const DOOR_OPENING_HEIGHT = 2.72;
 
 /*
@@ -3029,8 +3039,8 @@ const WINDOW_CENTER_Y = ROOM_HEIGHT / 2;
 const WINDOW_DEPTH = 0.41;
 
 // The replacement window is fitted to the existing architectural opening.
-const WINDOW_INNER_WIDTH = 0.899;
-const WINDOW_INNER_HEIGHT = 1.878;
+const WINDOW_INNER_WIDTH = WINDOW_WIDTH - 0.12;
+const WINDOW_INNER_HEIGHT = WINDOW_HEIGHT;
 
 // The window is centered on the room axis and sits flush with the
 // rear wall plane. The desk remains at its existing authored placement.
@@ -3071,9 +3081,6 @@ function ArchiveCamera({
   const velocityRef = useRef(
     new THREE.Vector2(0, 0),
   );
-
-  const appliedBobXRef = useRef(0);
-  const appliedBobYRef = useRef(0);
 
   const { gl, scene } = useThree();
 
@@ -3231,55 +3238,39 @@ function ArchiveCamera({
   }, [gl]);
 
   useFrame((_, delta) => {
-    const camera =
-      cameraRef.current;
-
+    const camera = cameraRef.current;
     if (!camera) {
       return;
     }
 
     const keys = keysRef.current;
 
-    // Remove only the previous frame's visual bob. The controller below
-    // remains authoritative over the camera's actual room position.
-    camera.position.x -= appliedBobXRef.current;
-    camera.position.y -= appliedBobYRef.current;
-    appliedBobXRef.current = 0;
-    appliedBobYRef.current = 0;
+    /*
+     * Camera position is authoritative. The previous implementation applied
+     * a visual bob, stored that offset, and subtracted it on the next frame.
+     * That is unnecessary and can expose frame-time variation as jitter.
+     *
+     * For this stability pass, the camera is updated exactly once from the
+     * current input state. Bob remains disabled until base navigation is
+     * confirmed smooth.
+     */
+    const mouseDelta = mouseDeltaRef.current;
 
-    const mouseDelta =
-      mouseDeltaRef.current;
-
-    if (
-      mouseDelta.x !== 0 ||
-      mouseDelta.y !== 0
-    ) {
-      yawRef.current -=
-        mouseDelta.x * 0.0022;
-
-      pitchRef.current -=
-        mouseDelta.y * 0.0022;
+    if (mouseDelta.x !== 0 || mouseDelta.y !== 0) {
+      yawRef.current -= mouseDelta.x * 0.0022;
+      pitchRef.current -= mouseDelta.y * 0.0022;
 
       mouseDelta.x = 0;
       mouseDelta.y = 0;
 
-      const pitchLimit =
-        THREE.MathUtils.degToRad(84);
-
-      pitchRef.current =
-        THREE.MathUtils.clamp(
-          pitchRef.current,
-          -pitchLimit,
-          pitchLimit,
-        );
+      const pitchLimit = THREE.MathUtils.degToRad(84);
+      pitchRef.current = THREE.MathUtils.clamp(
+        pitchRef.current,
+        -pitchLimit,
+        pitchLimit,
+      );
     }
 
-    /*
-     * Responsive first-person movement with acceleration/deceleration.
-     * The previous version snapped the camera's velocity immediately to
-     * the key state, which makes movement feel stepped when the render
-     * cadence is uneven. Keep a target velocity and damp toward it.
-     */
     const moveSpeed = 3.00;
     const forward =
       (keys.KeyW ? 1 : 0) -
@@ -3314,29 +3305,35 @@ function ArchiveCamera({
         ? 14
         : 18;
 
+    const frameDelta = Math.min(
+      delta,
+      0.05,
+    );
+
     const smoothing =
       1 -
       Math.exp(
         -acceleration *
-          Math.min(delta, 0.05),
+          frameDelta,
       );
 
-    velocity.x = THREE.MathUtils.lerp(
-      velocity.x,
-      targetStrafe * moveSpeed,
-      smoothing,
-    );
+    velocity.x =
+      THREE.MathUtils.lerp(
+        velocity.x,
+        targetStrafe * moveSpeed,
+        smoothing,
+      );
 
-    velocity.y = THREE.MathUtils.lerp(
-      velocity.y,
-      targetForward * moveSpeed,
-      smoothing,
-    );
-    speedRef.current = velocity.length();
+    velocity.y =
+      THREE.MathUtils.lerp(
+        velocity.y,
+        targetForward * moveSpeed,
+        smoothing,
+      );
 
-    /*
-     * Stop tiny residual drift cleanly when the keys are released.
-     */
+    speedRef.current =
+      velocity.length();
+
     if (
       targetForward === 0 &&
       targetStrafe === 0 &&
@@ -3350,18 +3347,17 @@ function ArchiveCamera({
       Math.abs(velocity.x) > 0.0001 ||
       Math.abs(velocity.y) > 0.0001
     ) {
-      const yaw =
-        yawRef.current;
+      const yaw = yawRef.current;
 
       const dx =
         (-Math.sin(yaw) * velocity.y +
           Math.cos(yaw) * velocity.x) *
-        Math.min(delta, 0.05);
+        frameDelta;
 
       const dz =
         (-Math.cos(yaw) * velocity.y -
           Math.sin(yaw) * velocity.x) *
-        Math.min(delta, 0.05);
+        frameDelta;
 
       camera.position.x =
         THREE.MathUtils.clamp(
@@ -3374,15 +3370,10 @@ function ArchiveCamera({
         THREE.MathUtils.clamp(
           camera.position.z + dz,
           -1.55,
-          5.65,
+          REPOSITORY_BACK_Z - 0.55,
         );
     }
 
-    /*
-     * Crouch is bound to either Shift key. Keep movement speed unchanged;
-     * only the camera's eye height changes, with smoothing so the player
-     * lowers and rises naturally rather than snapping.
-     */
     const crouching =
       keys.ShiftLeft ||
       keys.ShiftRight;
@@ -3394,7 +3385,7 @@ function ArchiveCamera({
       1 -
       Math.exp(
         -10 *
-          Math.min(delta, 0.05),
+          frameDelta,
       );
 
     camera.position.y =
@@ -3405,60 +3396,52 @@ function ArchiveCamera({
       );
 
     camera.rotation.order = "YXZ";
-    camera.rotation.y = yawRef.current;
-    camera.rotation.x = pitchRef.current;
+    camera.rotation.y =
+      yawRef.current;
+    camera.rotation.x =
+      pitchRef.current;
     camera.rotation.z = 0;
 
     /*
-     * Apply the visual presence layer after navigation. It is intentionally
-     * tiny and is removed at the start of the next frame, so it can never
-     * accumulate into the player's actual position.
+     * Camera bob is deliberately disabled for this diagnostic baseline.
+     * Do not touch camera.position with an additional visual offset until
+     * base movement has been verified as stable.
      */
-    const moving = speedRef.current > 0.08;
-    const time = performance.now() * 0.001;
-    const intensity = THREE.MathUtils.clamp(
-      speedRef.current * 7.5,
-      0,
-      1,
-    );
 
-    const bobX = moving
-      ? Math.cos(time * 4.5) * 0.0035 * intensity
-      : 0;
-    const bobY = moving
-      ? Math.sin(time * 9.0) * 0.0065 * intensity
-      : Math.sin(time * 1.15) * 0.0015;
-
-    camera.position.x += bobX;
-    camera.position.y += bobY;
-    appliedBobXRef.current = bobX;
-    appliedBobYRef.current = bobY;
-
-    // Interaction is deliberately throttled. Do not traverse the entire
-    // archive scene every render frame.
+    // Interaction remains throttled to 10 Hz so the full archive hierarchy
+    // is not raycast every render frame.
     interactionClockRef.current += delta;
 
-    if (interactionClockRef.current >= 0.1) {
+    if (
+      interactionClockRef.current >= 0.1
+    ) {
       interactionClockRef.current = 0;
 
-      const raycaster = raycasterRef.current;
+      const raycaster =
+        raycasterRef.current;
+
       raycaster.setFromCamera(
         new THREE.Vector2(0, 0),
         camera,
       );
 
-      const hits = raycaster.intersectObjects(
-        scene.children,
-        true,
-      );
+      const hits =
+        raycaster.intersectObjects(
+          scene.children,
+          true,
+        );
 
-      let nextTarget: string | null = null;
+      let nextTarget: string | null =
+        null;
 
       for (const hit of hits) {
-        let node: THREE.Object3D | null = hit.object;
+        let node:
+          THREE.Object3D | null =
+          hit.object;
 
         while (node) {
-          const id = node.userData.interactable;
+          const id =
+            node.userData.interactable;
 
           if (typeof id === "string") {
             nextTarget = id;
@@ -3468,15 +3451,21 @@ function ArchiveCamera({
           node = node.parent;
         }
 
-        if (nextTarget) break;
+        if (nextTarget) {
+          break;
+        }
       }
 
       if (
         nextTarget !==
         currentInteractableRef.current
       ) {
-        currentInteractableRef.current = nextTarget;
-        onInteractableChange(nextTarget);
+        currentInteractableRef.current =
+          nextTarget;
+
+        onInteractableChange(
+          nextTarget,
+        );
       }
     }
   });
@@ -3633,7 +3622,7 @@ function RearDoorAsset() {
         return;
       }
 
-      child.castShadow = true;
+      child.castShadow = false;
       child.receiveShadow = true;
       child.visible = true;
     });
@@ -3706,6 +3695,7 @@ function RearDoorAsset() {
 }
 
 useGLTF.preload("/objects/archive/door_wooden_old_-9mb.glb");
+useGLTF.preload("/objects/repository/antique_wooden_table.glb");
 
 function DeskAsset() {
   const { scene } = useGLTF(
@@ -4076,9 +4066,9 @@ function BookshelfAsset() {
   return (
     <group
       position={[
-        -1.90,
+        -2.05,
         ROOM_FLOOR_Y,
-        -1.47,
+        -1.35,
       ]}
     >
       <primitive object={object} />
@@ -4369,6 +4359,150 @@ function CorniceAsset() {
   );
 }
 
+function WindowExteriorBlackSurround() {
+  return (
+    <mesh
+      position={[
+        0,
+        WINDOW_CENTER_Y,
+        BACK_WALL_Z - 2.55,
+      ]}
+    >
+      <planeGeometry args={[18, 12]} />
+      <meshBasicMaterial
+        color="#000000"
+        toneMapped={false}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+function WindowBackdrop() {
+  const texture = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+    const loaded = loader.load("/images/window-view.png");
+    loaded.colorSpace = THREE.SRGBColorSpace;
+    loaded.wrapS = THREE.ClampToEdgeWrapping;
+    loaded.wrapT = THREE.ClampToEdgeWrapping;
+    loaded.minFilter = THREE.LinearFilter;
+    loaded.magFilter = THREE.LinearFilter;
+    return loaded;
+  }, []);
+
+  return (
+    <mesh
+      position={[
+        0,
+        WINDOW_CENTER_Y - 0.35,
+        BACK_WALL_Z - 1.50,
+      ]}
+    >
+      <planeGeometry args={[8.0, 5.3333333333]} />
+      <meshBasicMaterial
+        map={texture}
+        toneMapped={false}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+function WindowExteriorBottomFog() {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 256;
+
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      return null;
+    }
+
+    // A soft elliptical fog field: strongest at the lower center,
+    // fading toward both the top and the side edges. This avoids
+    // exposing the rectangular boundary of the fog plane.
+    const gradient = ctx.createRadialGradient(
+      256,
+      256,
+      20,
+      256,
+      256,
+      330,
+    );
+
+    gradient.addColorStop(0, "rgba(12, 16, 20, 0.92)");
+    gradient.addColorStop(0.28, "rgba(18, 25, 30, 0.72)");
+    gradient.addColorStop(0.55, "rgba(24, 32, 38, 0.36)");
+    gradient.addColorStop(0.78, "rgba(24, 32, 38, 0.10)");
+    gradient.addColorStop(1, "rgba(24, 32, 38, 0)");
+
+    ctx.fillStyle = gradient;
+    ctx.fillRect(0, 0, 512, 256);
+
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.minFilter = THREE.LinearFilter;
+    texture.magFilter = THREE.LinearFilter;
+    return texture;
+  }, []);
+
+  if (!texture) {
+    return null;
+  }
+
+  return (
+    <mesh
+      position={[
+        0,
+        WINDOW_CENTER_Y - 1.35,
+        BACK_WALL_Z - 1.75,
+      ]}
+    >
+      <planeGeometry args={[8.0, 3.0]} />
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        depthWrite={false}
+        toneMapped={false}
+        side={THREE.DoubleSide}
+      />
+    </mesh>
+  );
+}
+
+function WindowExteriorMovement() {
+  const groupRef = useRef<THREE.Group>(null);
+  const { camera } = useThree();
+
+  useFrame(() => {
+    // Extremely restrained camera-responsive parallax. The movement is
+    // intentionally tiny so the photograph never reads as a floating screen.
+    if (!groupRef.current) {
+      return;
+    }
+
+    groupRef.current.position.x = THREE.MathUtils.clamp(
+      camera.position.x * 0.025,
+      -0.06,
+      0.06,
+    );
+
+    groupRef.current.position.y = THREE.MathUtils.clamp(
+      (camera.position.y - WINDOW_CENTER_Y) * 0.018,
+      -0.035,
+      0.035,
+    );
+  });
+
+  return (
+    <group
+      ref={groupRef}
+      position={[0, 0, BACK_WALL_Z - 1.08]}
+    />
+  );
+}
+
 function WindowAsset() {
   const { scene } = useGLTF(
     "/objects/archive/wooden_double_hung_window.glb",
@@ -4408,7 +4542,7 @@ function WindowAsset() {
       position={[
         0,
         ROOM_HEIGHT / 2 - WINDOW_HEIGHT / 2,
-        BACK_WALL_Z + 0.025,
+        BACK_WALL_Z + 0.105,
       ]}
       rotation={[0, Math.PI, 0]}
     >
@@ -4427,7 +4561,7 @@ function PersianRugAsset() {
 
     root.traverse((child) => {
       if (child instanceof THREE.Mesh) {
-        child.castShadow = true;
+        child.castShadow = false;
         child.receiveShadow = true;
       }
     });
@@ -4835,7 +4969,7 @@ function CornerCupboardAsset({
     root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
 
-      child.castShadow = true;
+      child.castShadow = false;
       child.receiveShadow = true;
 
       child.material = Array.isArray(child.material)
@@ -4981,7 +5115,7 @@ function ArchiveWallLampAsset({
     root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
 
-      child.castShadow = true;
+      child.castShadow = false;
       child.receiveShadow = true;
       child.material = Array.isArray(child.material)
         ? child.material.map((material) => material.clone())
@@ -5054,7 +5188,7 @@ function DeskPropAsset({
 
       mesh.matrix.copy(child.matrixWorld);
       mesh.matrixAutoUpdate = false;
-      mesh.castShadow = true;
+      mesh.castShadow = false;
       mesh.receiveShadow = true;
       mesh.visible = true;
 
@@ -5160,12 +5294,13 @@ function ArchiveDeskDressingAsset({
       child.updateMatrixWorld(true);
       mesh.matrix.copy(child.matrixWorld);
       mesh.matrixAutoUpdate = false;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
       mesh.visible = true;
-      mesh.material = Array.isArray(mesh.material)
-        ? mesh.material.map((material) => material.clone())
-        : mesh.material.clone();
+      // These are mid/background dressing assets. Reuse the GLB's existing
+      // material references instead of cloning a full material set per mesh.
+      // The authored textures remain intact, but we avoid needless material
+      // object duplication.
       flattened.add(mesh);
     });
 
@@ -5373,7 +5508,7 @@ function WorldMapWallAsset() {
       if (!(child instanceof THREE.Mesh)) {
         return;
       }
-      child.castShadow = true;
+      child.castShadow = false;
       child.receiveShadow = true;
       if (Array.isArray(child.material)) {
         child.material = child.material.map((material) => material.clone());
@@ -5639,9 +5774,7 @@ function WorldMapWallAsset() {
           distance={3.2}
           decay={2}
           color="#d8b77c"
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
+          castShadow={false}
           shadow-bias={-0.0002}
           shadow-normalBias={0.02}
         />
@@ -5876,12 +6009,644 @@ function RightStorageAsset() {
   );
 }
 
-useGLTF.preload("/objects/archive/box_for_documents_or_other_papers..glb");
-useGLTF.preload("/objects/archive/cc0_newspaper_stack_-_ready_to_unity_hdrp.glb");
-useGLTF.preload("/objects/archive/old_books_props.glb");
-useGLTF.preload("/objects/archive/world_map.glb");
-useGLTF.preload("/objects/archive/stack_of_papers.glb");
-useGLTF.preload("/objects/archive/victorian_framed_painting_-_pbr_game_ready.glb");
+
+const REPOSITORY_WIDTH = 7.00;
+const REPOSITORY_DEPTH = 8.00;
+const REPOSITORY_SIDE_WALL_INSET = 0.04;
+// Start exactly at the Carrel doorway plane so the existing architectural
+// opening leads directly into the repository. There is intentionally no
+// repository front wall or threshold slab to block the passage.
+const REPOSITORY_FRONT_Z = FRONT_WALL_Z;
+const REPOSITORY_BACK_Z = REPOSITORY_FRONT_Z + REPOSITORY_DEPTH;
+const REPOSITORY_CENTER_Z =
+  (REPOSITORY_FRONT_Z + REPOSITORY_BACK_Z) / 2;
+const REPOSITORY_WALL_HEIGHT = ROOM_HEIGHT;
+
+// Side-door openings are derived from the inspected GLB dimensions.
+// The doors are rotated onto the side walls, so source X becomes Z.
+const REPOSITORY_DOOR_SOURCE_WIDTH = 3.106;
+const REPOSITORY_DOOR_SOURCE_HEIGHT = 2.460;
+const REPOSITORY_DOOR_TARGET_HEIGHT = 2.72;
+const REPOSITORY_DOOR_FITTED_WIDTH =
+  REPOSITORY_DOOR_SOURCE_WIDTH *
+  (REPOSITORY_DOOR_TARGET_HEIGHT / REPOSITORY_DOOR_SOURCE_HEIGHT);
+const REPOSITORY_DOOR_SIDE_INSET = 0.06;
+const REPOSITORY_DOOR_OPENING_WIDTH =
+  REPOSITORY_DOOR_FITTED_WIDTH - REPOSITORY_DOOR_SIDE_INSET * 2;
+const REPOSITORY_DOOR_OPENING_HEIGHT = REPOSITORY_DOOR_TARGET_HEIGHT;
+const REPOSITORY_LEFT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z - 0.20;
+const REPOSITORY_RIGHT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z + 0.20;
+
+function RepositoryBookcaseAsset({
+  position,
+  scale = 1.28,
+}: {
+  position: [number, number, number];
+  scale?: number;
+}) {
+  const { scene } = useGLTF(
+    "/objects/repository/bookshelf.glb",
+  );
+
+  const object = useMemo(() => {
+    const clone = scene.clone(true);
+
+    clone.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) {
+        return;
+      }
+
+      // The supplied bookcase is a midground architectural furnishing.
+      // Keep its authored materials intact while avoiding extra shadow-map
+      // cost from three repeated instances.
+      child.castShadow = false;
+      child.receiveShadow = true;
+    });
+
+    clone.updateMatrixWorld(true);
+    return clone;
+  }, [scene]);
+
+  return (
+    <group
+      position={position}
+      rotation={[0, Math.PI, 0]}
+      scale={scale}
+    >
+      <primitive object={object} />
+    </group>
+  );
+}
+
+function RepositoryBookcases() {
+  // The supplied model is approximately 1.24 m wide x 2.00 m tall x
+  // 0.44 m deep at unit scale. Three larger instances give the repository
+  // a proper archival-library character without recreating the rejected
+  // wall-shelf grid.
+  const bookcaseX = [-2.05, 0, 2.05];
+  const bookcaseScale = 1.28;
+  // The supplied GLB is vertically centered at Y=0, so its 2.00 m
+  // height extends roughly ±1.00 m around the origin. Lift the group by
+  // half its scaled height so the cabinet base sits exactly on the floor.
+  const bookcaseY = ROOM_FLOOR_Y + 1.00 * bookcaseScale;
+  const bookcaseZ = REPOSITORY_BACK_Z - 0.31;
+
+  return (
+    <group>
+      {bookcaseX.map((x) => (
+        <RepositoryBookcaseAsset
+          key={x}
+          position={[x, bookcaseY, bookcaseZ]}
+          scale={bookcaseScale}
+        />
+      ))}
+    </group>
+  );
+}
+
+function RepositoryExaminationTable() {
+  const { scene } = useGLTF(
+    "/objects/repository/antique_wooden_table.glb",
+  );
+
+  const object = useMemo(() => {
+    // Keep the GLB's authored hierarchy intact while normalizing its origin.
+    // The source asset's rendered bounds are approximately 0.765m W x 0.744m H
+    // x 1.473m D in its authored orientation. We normalize the origin here,
+    // then use the outer group below for the deliberate room-space rotation and
+    // non-uniform scale. This avoids mixing world-space bounds with local
+    // translation after rotation.
+    const table = scene.clone(true);
+
+    table.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = false;
+        child.receiveShadow = true;
+        child.frustumCulled = true;
+
+        const materials = Array.isArray(child.material)
+          ? child.material
+          : [child.material];
+
+        child.material = materials.map((sourceMaterial: THREE.Material) => {
+          const material = sourceMaterial.clone();
+
+          if (material instanceof THREE.MeshStandardMaterial) {
+            material.color.multiply(new THREE.Color("#765039"));
+            material.roughness = Math.max(material.roughness, 0.80);
+            material.metalness = 0;
+          }
+
+          return material;
+        });
+      }
+    });
+
+    table.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(table, true);
+    const center = bounds.getCenter(new THREE.Vector3());
+
+    // Normalize the authored model around its X/Z center and place its feet
+    // exactly at local Y=0. The outer group handles final room placement.
+    table.position.set(
+      -center.x,
+      -bounds.min.y,
+      -center.z,
+    );
+    table.updateMatrixWorld(true);
+
+    return table;
+  }, [scene]);
+
+  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
+
+  // After a 90-degree Y rotation, the source Z dimension becomes room X and
+  // the source X dimension becomes room Z. These independent scales produce
+  // a substantial 2.25m x 1.15m x 0.82m examination table.
+  const tableScale = [
+    2.25 / 1.4731638,
+    0.82 / 0.74361349,
+    1.15 / 0.76468032,
+  ] as [number, number, number];
+
+  return (
+    <group
+      position={[0, ROOM_FLOOR_Y, tableCenterZ]}
+      rotation={[0, Math.PI / 2, 0]}
+      scale={tableScale}
+      name="repository-examination-table"
+    >
+      <primitive object={object} />
+    </group>
+  );
+}
+
+function ArchiveRepositoryEnvelope() {
+  const materials = useMemo(() => {
+    const loader = new THREE.TextureLoader();
+
+    const floorDiffuse = loader.load(
+      "/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg",
+    );
+    const floorNormal = loader.load(
+      "/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg",
+    );
+    const floorArm = loader.load(
+      "/textures/archive/floor/old_wooden_floor_02_arm_1k.jpg",
+    );
+
+    floorDiffuse.colorSpace = THREE.SRGBColorSpace;
+    floorNormal.colorSpace = THREE.NoColorSpace;
+    floorArm.colorSpace = THREE.NoColorSpace;
+
+    for (const texture of [floorDiffuse, floorNormal, floorArm]) {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 2;
+      texture.repeat.set(
+        REPOSITORY_DEPTH / 1.75,
+        REPOSITORY_WIDTH / 1.75,
+      );
+    }
+
+    const floor = new THREE.MeshStandardMaterial({
+      map: floorDiffuse,
+      normalMap: floorNormal,
+      roughnessMap: floorArm,
+      metalnessMap: floorArm,
+      roughness: 0.82,
+      metalness: 0,
+      normalScale: new THREE.Vector2(0.42, 0.42),
+    });
+
+    const wallDiffuse = loader.load(
+      "/textures/archive/plaster-005/Plaster005_1K-JPG_Color.jpg",
+    );
+    const wallNormal = loader.load(
+      "/textures/archive/plaster-005/Plaster005_1K-JPG_NormalGL.jpg",
+    );
+    const wallRoughness = loader.load(
+      "/textures/archive/plaster-005/Plaster005_1K-JPG_Roughness.jpg",
+    );
+
+    wallDiffuse.colorSpace = THREE.SRGBColorSpace;
+    wallNormal.colorSpace = THREE.NoColorSpace;
+    wallRoughness.colorSpace = THREE.NoColorSpace;
+
+    for (const texture of [wallDiffuse, wallNormal, wallRoughness]) {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 4;
+      texture.repeat.set(
+        REPOSITORY_WIDTH / 1.10,
+        REPOSITORY_WALL_HEIGHT / 1.10,
+      );
+    }
+
+    const makeWallMaterial = (
+      worldWidth: number,
+      worldHeight: number,
+    ) => {
+      const material = new THREE.MeshStandardMaterial({
+        map: wallDiffuse.clone(),
+        normalMap: wallNormal.clone(),
+        roughnessMap: wallRoughness.clone(),
+        color: "#ffffff",
+        roughness: 0.90,
+        metalness: 0,
+        normalScale: new THREE.Vector2(0.32, 0.32),
+      });
+
+      // BoxGeometry's visible side-wall UVs are normalized. Scale the texture
+      // repeat from the section's actual dimensions so the plaster has the
+      // same physical texel density on both sides of every door.
+      for (const texture of [
+        material.map,
+        material.normalMap,
+        material.roughnessMap,
+      ]) {
+        if (!texture) continue;
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.anisotropy = 4;
+        texture.repeat.set(
+          worldWidth / 1.10,
+          worldHeight / 1.10,
+        );
+      }
+
+      return material;
+    };
+
+    const repositoryWoodBaseColor = new THREE.TextureLoader().load(
+      "/objects/repository/wood_basecolor_lifted.png",
+    );
+    const repositoryWoodMetallicRoughness = new THREE.TextureLoader().load(
+      "/objects/repository/wood_metallic_roughness.png",
+    );
+    const repositoryWoodNormal = new THREE.TextureLoader().load(
+      "/objects/repository/wood_normal.png",
+    );
+
+    for (const texture of [
+      repositoryWoodBaseColor,
+      repositoryWoodMetallicRoughness,
+      repositoryWoodNormal,
+    ]) {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.colorSpace = THREE.NoColorSpace;
+      texture.anisotropy = 4;
+    }
+    repositoryWoodBaseColor.colorSpace = THREE.SRGBColorSpace;
+
+    const makeRepositoryWoodMaterial = (
+      worldWidth: number,
+      worldHeight: number,
+      worldOffsetU = 0,
+      worldOffsetV = 0,
+    ) => {
+      const material = new THREE.MeshStandardMaterial({
+        map: repositoryWoodBaseColor.clone(),
+        normalMap: repositoryWoodNormal.clone(),
+        roughnessMap: repositoryWoodMetallicRoughness.clone(),
+        // Darken the repository paneling so it sits behind the furniture
+        // visually instead of competing with the room's darker woodwork.
+        color: "#6b3f25",
+        roughness: 0.82,
+        metalness: 0,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+      });
+
+      const textures = [
+        material.map,
+        material.normalMap,
+        material.roughnessMap,
+      ];
+
+      for (const texture of textures) {
+        if (!texture) continue;
+
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(
+          worldWidth / 1.10,
+          worldHeight / 1.10,
+        );
+        texture.offset.set(
+          worldOffsetU / 1.10,
+          worldOffsetV / 1.10,
+        );
+      }
+
+      return material;
+    };
+
+    const ceiling = new THREE.MeshStandardMaterial({
+      color: "#171310",
+      roughness: 0.88,
+      metalness: 0,
+    });
+
+    return { floor, makeWallMaterial, makeRepositoryWoodMaterial, ceiling };
+  }, []);
+
+  return (
+    <group>
+      {/* The repository begins directly at the existing Carrel 7-B doorway.
+          The Carrel wall already contains the 1.45 m × 2.72 m opening, so this
+          room deliberately has no front wall or threshold blocking it. */}
+      <mesh
+        position={[0, -0.08, REPOSITORY_CENTER_Z]}
+        material={materials.floor}
+        receiveShadow
+      >
+        <boxGeometry
+          args={[
+            REPOSITORY_WIDTH,
+            0.16,
+            REPOSITORY_DEPTH,
+          ]}
+        />
+      </mesh>
+
+      {/* Side walls are split around the two matching door openings. */}
+      {[
+        {
+          wallX: -REPOSITORY_WIDTH / 2 + REPOSITORY_SIDE_WALL_INSET,
+          openingCenterZ: REPOSITORY_LEFT_DOOR_CENTER_Z,
+        },
+        {
+          wallX: REPOSITORY_WIDTH / 2 - REPOSITORY_SIDE_WALL_INSET,
+          openingCenterZ: REPOSITORY_RIGHT_DOOR_CENTER_Z,
+        },
+      ].map(({ wallX, openingCenterZ }) => {
+        const openingMinZ =
+          openingCenterZ - REPOSITORY_DOOR_OPENING_WIDTH / 2;
+        const openingMaxZ =
+          openingCenterZ + REPOSITORY_DOOR_OPENING_WIDTH / 2;
+        const frontSectionDepth =
+          openingMinZ - REPOSITORY_FRONT_Z;
+        const rearSectionDepth =
+          REPOSITORY_BACK_Z - openingMaxZ;
+
+        return (
+          <group key={wallX}>
+            {frontSectionDepth > 0 && (
+              <mesh
+                position={[
+                  wallX,
+                  REPOSITORY_WALL_HEIGHT / 2,
+                  REPOSITORY_FRONT_Z + frontSectionDepth / 2,
+                ]}
+                material={materials.makeRepositoryWoodMaterial(
+                  frontSectionDepth,
+                  REPOSITORY_WALL_HEIGHT,
+                  REPOSITORY_FRONT_Z,
+                  0,
+                )}
+                receiveShadow
+              >
+                <boxGeometry
+                  args={[0.18, REPOSITORY_WALL_HEIGHT, frontSectionDepth]}
+                />
+              </mesh>
+            )}
+
+            {rearSectionDepth > 0 && (
+              <mesh
+                position={[
+                  wallX,
+                  REPOSITORY_WALL_HEIGHT / 2,
+                  openingMaxZ + rearSectionDepth / 2,
+                ]}
+                material={materials.makeRepositoryWoodMaterial(
+                  rearSectionDepth,
+                  REPOSITORY_WALL_HEIGHT,
+                  openingMaxZ,
+                  0,
+                )}
+                receiveShadow
+              >
+                <boxGeometry
+                  args={[0.18, REPOSITORY_WALL_HEIGHT, rearSectionDepth]}
+                />
+              </mesh>
+            )}
+
+            <mesh
+              position={[
+                wallX,
+                REPOSITORY_DOOR_OPENING_HEIGHT +
+                  (REPOSITORY_WALL_HEIGHT -
+                    REPOSITORY_DOOR_OPENING_HEIGHT) / 2,
+                openingCenterZ,
+              ]}
+              material={materials.makeRepositoryWoodMaterial(
+                REPOSITORY_DOOR_OPENING_WIDTH,
+                REPOSITORY_WALL_HEIGHT - REPOSITORY_DOOR_OPENING_HEIGHT,
+                openingMinZ,
+                REPOSITORY_DOOR_OPENING_HEIGHT,
+              )}
+              receiveShadow
+            >
+              <boxGeometry
+                args={[
+                  0.18,
+                  REPOSITORY_WALL_HEIGHT - REPOSITORY_DOOR_OPENING_HEIGHT,
+                  REPOSITORY_DOOR_OPENING_WIDTH,
+                ]}
+              />
+            </mesh>
+          </group>
+        );
+      })}
+
+      {/* Back wall closes the repository and establishes its depth. */}
+      <mesh
+        position={[
+          0,
+          REPOSITORY_WALL_HEIGHT / 2,
+          REPOSITORY_BACK_Z + 0.09,
+        ]}
+        material={materials.makeRepositoryWoodMaterial(
+          REPOSITORY_WIDTH,
+          REPOSITORY_WALL_HEIGHT,
+          -REPOSITORY_WIDTH / 2,
+          0,
+        )}
+        receiveShadow
+      >
+        <boxGeometry
+          args={[
+            REPOSITORY_WIDTH,
+            REPOSITORY_WALL_HEIGHT,
+            0.18,
+          ]}
+        />
+      </mesh>
+
+      {/* Ceiling shell, recessed slightly above the doorway sightline so
+          the repository remains visibly open from Carrel 7-B. */}
+      <mesh
+        position={[
+          0,
+          ROOM_HEIGHT + 0.18,
+          REPOSITORY_CENTER_Z,
+        ]}
+        material={materials.ceiling}
+        receiveShadow
+      >
+        <boxGeometry
+          args={[
+            REPOSITORY_WIDTH,
+            0.16,
+            REPOSITORY_DEPTH,
+          ]}
+        />
+      </mesh>
+
+      {/* Deep rear floor marker: gives the empty repository immediate visible
+          depth from the existing doorway without adding furniture yet. */}
+      <mesh
+        position={[
+          0,
+          0.01,
+          REPOSITORY_BACK_Z - 0.12,
+        ]}
+        material={materials.floor}
+        receiveShadow
+      >
+        <boxGeometry args={[REPOSITORY_WIDTH - 0.30, 0.03, 0.24]} />
+      </mesh>
+    </group>
+  );
+}
+
+function RepositorySideDoors() {
+  return (
+    <group>
+      {/* Secondary circulation portals. These are architectural destinations,
+          not case-specific storage. The doorway cutouts are intentionally
+          placed on the repository's left and right walls. */}
+      <RepositoryDoorAsset
+        path="/objects/repository/classic_wooden_double_door_-_4096px2.glb"
+        position={[-REPOSITORY_WIDTH / 2 + 0.06, ROOM_FLOOR_Y, REPOSITORY_CENTER_Z - 0.20]}
+        targetHeight={REPOSITORY_DOOR_TARGET_HEIGHT}
+        rotation={[0, Math.PI / 2, 0]}
+      />
+      <RepositoryDoorAsset
+        path="/objects/repository/classic_wooden_double_door_-_4096px2.glb"
+        position={[REPOSITORY_WIDTH / 2 - 0.06, ROOM_FLOOR_Y, REPOSITORY_CENTER_Z + 0.20]}
+        targetHeight={REPOSITORY_DOOR_TARGET_HEIGHT}
+        rotation={[0, -Math.PI / 2, 0]}
+      />
+    </group>
+  );
+}
+
+function simplifyRepositoryMaterial(
+  material: THREE.Material,
+): THREE.Material {
+  const simplified = material.clone();
+
+  // Secondary repository doors are midground architectural assets. Preserve
+  // the authored albedo/normal/roughness appearance, but remove optional
+  // MeshPhysicalMaterial features that add texture samplers with little
+  // visible benefit at this viewing distance.
+  const physical = simplified as THREE.MeshPhysicalMaterial;
+
+  if (physical.isMeshPhysicalMaterial) {
+    physical.clearcoat = 0;
+    physical.clearcoatMap = null;
+    physical.clearcoatNormalMap = null;
+    physical.clearcoatRoughnessMap = null;
+
+    physical.sheen = 0;
+    physical.sheenColorMap = null;
+    physical.sheenRoughnessMap = null;
+
+    physical.iridescence = 0;
+    physical.iridescenceMap = null;
+    physical.iridescenceThicknessMap = null;
+
+    physical.transmission = 0;
+    physical.transmissionMap = null;
+    physical.thickness = 0;
+    physical.thicknessMap = null;
+
+    physical.anisotropy = 0;
+    physical.anisotropyMap = null;
+
+    physical.specularIntensityMap = null;
+    physical.specularColorMap = null;
+
+    // Wooden architectural doors do not need metalness sampling.
+    physical.metalness = 0;
+    physical.metalnessMap = null;
+
+    physical.emissiveMap = null;
+    physical.emissiveIntensity = 0;
+  }
+
+  return simplified;
+}
+
+function simplifyRepositoryMeshMaterials(
+  material: THREE.Material | THREE.Material[],
+): THREE.Material | THREE.Material[] {
+  return Array.isArray(material)
+    ? material.map(simplifyRepositoryMaterial)
+    : simplifyRepositoryMaterial(material);
+}
+
+function RepositoryDoorAsset({
+  path,
+  position,
+  targetHeight,
+  rotation,
+}: {
+  path: string;
+  position: [number, number, number];
+  targetHeight: number;
+  rotation: [number, number, number];
+}) {
+  const { scene } = useGLTF(path);
+  const object = useMemo(() => {
+    const clone = scene.clone(true);
+
+    clone.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) {
+        return;
+      }
+
+      // Keep the GLB hierarchy and geometry intact. This is a material-only
+      // optimization for secondary doors so additional repository assets can
+      // coexist without exhausting the renderer's texture-unit budget.
+      child.castShadow = false;
+      child.receiveShadow = true;
+      child.material = simplifyRepositoryMeshMaterials(child.material);
+    });
+
+    const bounds = new THREE.Box3().setFromObject(clone);
+    const size = new THREE.Vector3();
+    bounds.getSize(size);
+
+    if (size.y > 0.0001) {
+      clone.scale.setScalar(targetHeight / size.y);
+    }
+
+    return clone;
+  }, [scene, targetHeight]);
+
+  return (
+    <group position={position} rotation={rotation}>
+      <primitive object={object} />
+    </group>
+  );
+}
+
 
 function RoomArchitecture() {
   const doorOpeningWidth = DOOR_OPENING_WIDTH;
@@ -6314,6 +7079,18 @@ function RoomArchitecture() {
         <boxGeometry args={[ROOM_WIDTH, 0.08, ROOM_DEPTH]} />
       </mesh>
 
+      {/* BLACK EXTERIOR SURROUND */}
+      <WindowExteriorBlackSurround />
+
+      {/* NIGHT CITY WINDOW BACKDROP */}
+      <WindowBackdrop />
+
+      {/* LOW EXTERIOR FOG TO SOFTEN THE PHOTO'S BOTTOM EDGE */}
+      <WindowExteriorBottomFog />
+
+      {/* EXTERIOR MOVEMENT / PARALLAX */}
+      <WindowExteriorMovement />
+
       {/* PRODUCTION WINDOW ASSET */}
       <WindowAsset />
 
@@ -6422,7 +7199,7 @@ function RoomArchitecture() {
         position={[
           2.45,
           1.55,
-          -1.58,
+          -1.48,
         ]}
         rotation={[0, Math.PI, 0]}
       />
@@ -6483,15 +7260,7 @@ function RoomArchitecture() {
         targetHeight={2.25}
         rotation={[0, (3 * Math.PI) / 4, 0]}
       />
-      {/* Small warm practical inside the corner cupboard. */}
-      <pointLight
-        position={[-2.98, 1.10, 5.60]}
-        intensity={0.20}
-        distance={0.85}
-        decay={2}
-        color="#e9c36a"
-        castShadow={false}
-      />
+
 
       {/* Victorian display cabinet: a restrained vertical anchor for the
           otherwise empty back corner. */}
@@ -6502,12 +7271,7 @@ function RoomArchitecture() {
         rotation={[0, Math.PI / 2, 0]}
       />
       {/* Soft warm practical glows, one inside each cabinet compartment. */}
-      {[
-        0.60,
-        1.04,
-        1.48,
-        1.78,
-      ].map((y) => (
+      {[1.78].map((y) => (
         <pointLight
           key={`curio-light-${y}`}
           position={[-3.00, y, 3.60]}
@@ -6515,11 +7279,7 @@ function RoomArchitecture() {
           distance={0.82}
           decay={2}
           color="#f0c56a"
-          castShadow
-          shadow-mapSize-width={512}
-          shadow-mapSize-height={512}
-          shadow-bias={-0.0002}
-          shadow-normalBias={0.02}
+          castShadow={false}
         />
       ))}
 
@@ -6554,21 +7314,7 @@ function RoomArchitecture() {
         ]}
       />
 
-      {/* Magnifying glass: kept close to the active paper area. */}
-      <DeskPropAsset
-        path="/objects/archive/magnifying_glass_victorian_wooden_handle.glb"
-        position={[
-          -0.62,
-          1.02,
-          -0.02,
-        ]}
-        targetHeight={0.075}
-        rotation={[
-          0.03,
-          -0.22,
-          -0.20,
-        ]}
-      />
+
 
       {/* Mantel clock: farther back and to the right so it reads as a
           desk object without competing with the lamp. */}
@@ -6734,8 +7480,8 @@ function RoomArchitecture() {
         decay={2}
         color="#e0b34f"
         castShadow
-        shadow-mapSize-width={2048}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
         shadow-camera-near={0.01}
         shadow-camera-far={5}
         shadow-bias={-0.0002}
@@ -6761,42 +7507,10 @@ function RoomArchitecture() {
       />
 
       {/* Right/rear wall sconce practical. */}
-      <pointLight
-        position={[
-          2.51,
-          1.55,
-          -1.42,
-        ]}
-        intensity={0.30}
-        distance={2.4}
-        decay={2}
-        color="#e0b34f"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-bias={-0.0002}
-        shadow-normalBias={0.02}
-      />
 
       {/* Left wall sconce practical. The fixture is mounted on the left wall
           and faces into the room, so the light source sits just inside the
           shade rather than on the wall plane. */}
-      <pointLight
-        position={[
-          -3.02,
-          1.55,
-          -0.25,
-        ]}
-        intensity={0.30}
-        distance={2.4}
-        decay={2}
-        color="#e0b34f"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-bias={-0.0002}
-        shadow-normalBias={0.02}
-      />
 
       {/* Invisible architectural fill for the door-side half of the room.
           Kept broad and non-shadow-casting so it restores readable midtones
@@ -7193,13 +7907,13 @@ export default function ArchiveRoomBlockout() {
             new THREE.Color(
               "#000000",
             ),
-            0,
+            1,
           );
           gl.shadowMap.enabled = true;
           gl.shadowMap.type = THREE.PCFShadowMap;
-          gl.shadowMap.autoUpdate = true;
+          gl.shadowMap.autoUpdate = false;
         }}
-        dpr={2}
+        dpr={[1, 1.5]}
         frameloop="always"
       >
         <ArchiveEnvironmentalAudio />
@@ -7219,6 +7933,30 @@ export default function ArchiveRoomBlockout() {
         />
 
         <RoomArchitecture />
+
+      {/* PERSISTENT ARCHIVE MATERIALS ROOM BEYOND THE DOOR */}
+      <ArchiveRepositoryEnvelope />
+      <RepositoryBookcases />
+      <RepositoryExaminationTable />
+      <RepositorySideDoors />
+
+      {/* TEMPORARY REPOSITORY PRACTICAL LIGHT
+          Kept local to the new archive room and shadowless to avoid adding
+          another shadow-map load to the scene. */}
+      <pointLight
+        position={[
+          0,
+          3.05,
+          REPOSITORY_CENTER_Z,
+        ]}
+        intensity={18}
+        distance={7.5}
+        decay={2}
+        color="#d8c7a5"
+      />
+
+      {/* Second repository practical light, deeper in the room. */}
+
       </Canvas>
     </div>
   );
@@ -8894,7 +9632,7 @@ export default function GameShell() {
 
 ================================================================================
 FILE: docs\ASSET_ATTRIBUTIONS.txt
-SIZE: 5121 bytes
+SIZE: 5619 bytes
 ================================================================================
 
 VANISHING POINTS ASSET ATTRIBUTION REGISTER
@@ -9101,6 +9839,34 @@ Wooden double hung window
 3D Model
 Olexandr.Dotsenko
 Marsy
+
+Tree: “Dead Tree” by MaX3Dd, Sketchfab, licensed under CC BY 4.0.
+https://sketchfab.com/3d-models/dead-tree-33ccce6111604656a4b5709483670ec3
+
+Victorian Wood Paneling Material
+Created by chrisg4919
+Source: Sketchfab
+License: Creative Commons Attribution (CC BY)
+
+Vintage book Cabinet - 01
+3D Model.
+ShiroKuro_.
+
+Simple Wooden Wall Shelf Type A
+3D Model
+Mad_Lobster_Workshop
+
+Bookshelf
+3D Model
+Fenes.Octavian.Romulus
+
+Library Table
+3D Model
+chaschinkaa
+
+Antique Wooden Table
+3D Model
+gulerbrkn
 
 
 

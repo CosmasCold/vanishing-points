@@ -1,3 +1,4 @@
+
 "use client";
 // v1.76: removed the experimental first-person arm and added restrained walk bob, sway, idle breathing, and quiet synthesized footsteps.
 // v1.77: made camera motion offset-safe so bob never accumulates/drifts, and made footsteps soft transient wood contacts with no external audio asset.
@@ -901,7 +902,10 @@ function RearDoorAsset() {
 }
 
 useGLTF.preload("/objects/archive/door_wooden_old_-9mb.glb");
-useGLTF.preload("/objects/repository/library_table.glb");
+useGLTF.preload("/objects/repository/antique_wooden_table.glb");
+useGLTF.preload("/objects/repository/1920s_gooseneck_desk_lamp.glb");
+useGLTF.preload("/objects/repository/wooden_retro_desk.glb");
+useGLTF.preload("/objects/repository/reel-to-reel_tape_recorder.glb");
 
 function DeskAsset() {
   const { scene } = useGLTF(
@@ -3216,7 +3220,7 @@ function RightStorageAsset() {
 }
 
 
-const REPOSITORY_WIDTH = 7.00;
+const REPOSITORY_WIDTH = 9.00;
 const REPOSITORY_DEPTH = 8.00;
 const REPOSITORY_SIDE_WALL_INSET = 0.04;
 // Start exactly at the Carrel doorway plane so the existing architectural
@@ -3312,96 +3316,530 @@ function RepositoryBookcases() {
 
 function RepositoryExaminationTable() {
   const { scene } = useGLTF(
-    "/objects/repository/library_table.glb",
+    "/objects/repository/antique_wooden_table.glb",
   );
 
   const object = useMemo(() => {
-    // The Sketchfab export has a 100x node transform and a -90° X axis
-    // orientation. Do not render the exported scene hierarchy directly.
-    // Extract its single mesh, apply the authored transform explicitly, and
-    // then normalize the resulting object from its actual bounds. This keeps
-    // the table in predictable room-space coordinates.
-    let sourceMesh: THREE.Mesh | null = null;
+    /*
+     * First resolve and inspect the complete GLB hierarchy.
+     * No mesh is extracted and no transform is discarded until the authored
+     * hierarchy has been evaluated in world space.
+     */
+    scene.updateMatrixWorld(true);
 
-    scene.traverse((child) => {
-      if (!sourceMesh && child instanceof THREE.Mesh) {
-        sourceMesh = child;
+    const hierarchy: string[] = [];
+    const meshDiagnostics: string[] = [];
+
+    scene.traverse((node) => {
+      const worldPosition = new THREE.Vector3();
+      const worldScale = new THREE.Vector3();
+      const worldQuaternion = new THREE.Quaternion();
+
+      node.getWorldPosition(worldPosition);
+      node.getWorldScale(worldScale);
+      node.getWorldQuaternion(worldQuaternion);
+
+      hierarchy.push(
+        [
+          `node=${node.name || "(unnamed)"}`,
+          `type=${node.type}`,
+          `localPos=${node.position.toArray().map((v) => v.toFixed(6)).join(",")}`,
+          `localRot=${node.rotation.x.toFixed(6)},${node.rotation.y.toFixed(6)},${node.rotation.z.toFixed(6)}`,
+          `localScale=${node.scale.toArray().map((v) => v.toFixed(6)).join(",")}`,
+          `worldPos=${worldPosition.toArray().map((v) => v.toFixed(6)).join(",")}`,
+          `worldScale=${worldScale.toArray().map((v) => v.toFixed(6)).join(",")}`,
+          `worldQuat=${[
+            worldQuaternion.x,
+            worldQuaternion.y,
+            worldQuaternion.z,
+            worldQuaternion.w,
+          ].map((v) => v.toFixed(6)).join(",")}`,
+        ].join(" | "),
+      );
+
+      if (node instanceof THREE.Mesh) {
+        const positionAttribute = node.geometry.getAttribute("position");
+
+        if (positionAttribute) {
+          const geometryBounds = new THREE.Box3().setFromBufferAttribute(
+            positionAttribute as THREE.BufferAttribute,
+          );
+          const geometrySize = geometryBounds.getSize(
+            new THREE.Vector3(),
+          );
+
+          meshDiagnostics.push(
+            [
+              `mesh=${node.name || "(unnamed)"}`,
+              `geometryMin=${geometryBounds.min.toArray().map((v) => v.toFixed(6)).join(",")}`,
+              `geometryMax=${geometryBounds.max.toArray().map((v) => v.toFixed(6)).join(",")}`,
+              `geometrySize=${geometrySize.toArray().map((v) => v.toFixed(6)).join(",")}`,
+            ].join(" | "),
+          );
+        }
       }
     });
 
-    // TypeScript does not widen a variable assigned inside traverse()'s
-    // callback, so it can incorrectly narrow sourceMesh to never here.
-    // Capture the runtime result explicitly after traversal.
-    const meshSource = sourceMesh as THREE.Mesh | null;
+    const authoredBounds = new THREE.Box3().setFromObject(scene, true);
+    const authoredSize = authoredBounds.getSize(new THREE.Vector3());
+    const authoredCenter = authoredBounds.getCenter(new THREE.Vector3());
 
-    if (!meshSource) {
+    console.info(
+      "[Vanishing Points] antique_wooden_table.glb hierarchy",
+      hierarchy,
+    );
+    console.info(
+      "[Vanishing Points] antique_wooden_table.glb mesh geometry diagnostics",
+      meshDiagnostics,
+    );
+    console.info(
+      "[Vanishing Points] antique_wooden_table.glb world bounds",
+      {
+        min: authoredBounds.min.toArray(),
+        max: authoredBounds.max.toArray(),
+        size: authoredSize.toArray(),
+        center: authoredCenter.toArray(),
+      },
+    );
+
+    /*
+     * Now, and only now, flatten the fully resolved world transforms.
+     * This preserves the visible result of every authored parent transform
+     * while giving the finished table a clean local coordinate system.
+     */
+    const flattened = new THREE.Group();
+
+    scene.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) {
+        return;
+      }
+
+      const geometry = node.geometry.clone();
+      const sourceMaterials = Array.isArray(node.material)
+        ? node.material
+        : [node.material];
+
+      const materials = sourceMaterials.map(
+        (sourceMaterial: THREE.Material) => {
+          const material = sourceMaterial.clone();
+
+          if (material instanceof THREE.MeshStandardMaterial) {
+            material.color.multiply(new THREE.Color("#765039"));
+            // The examination surface should read as worn, low-sheen wood.
+            // Preserve the existing color/texture while suppressing distracting
+            // varnish-like highlights.
+            material.roughness = 1.0;
+            material.metalness = 0;
+
+            // The GLB supplies a metallic/roughness texture. Its green
+            // roughness channel was overriding the scalar roughness above
+            // and is the reason the tabletop could remain visibly glossy.
+            // Keep the wood base-color and normal detail, but remove only
+            // the roughness map so the examination surface stays matte.
+            material.roughnessMap = null;
+          }
+
+          return material;
+        },
+      );
+
+      const mesh = new THREE.Mesh(
+        geometry,
+        materials.length === 1 ? materials[0] : materials,
+      );
+
+      mesh.applyMatrix4(node.matrixWorld);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.frustumCulled = true;
+      mesh.visible = true;
+
+      flattened.add(mesh);
+    });
+
+    flattened.updateMatrixWorld(true);
+
+    const resolvedBounds = new THREE.Box3().setFromObject(
+      flattened,
+      true,
+    );
+    const resolvedSize = resolvedBounds.getSize(
+      new THREE.Vector3(),
+    );
+
+    if (
+      !Number.isFinite(resolvedSize.x) ||
+      !Number.isFinite(resolvedSize.y) ||
+      !Number.isFinite(resolvedSize.z) ||
+      resolvedSize.x <= 0 ||
+      resolvedSize.y <= 0 ||
+      resolvedSize.z <= 0
+    ) {
+      console.error(
+        "[Vanishing Points] antique_wooden_table.glb has invalid visible bounds",
+        resolvedSize.toArray(),
+      );
       return new THREE.Group();
     }
 
-    const geometry = meshSource.geometry.clone();
-    const sourceMaterials = Array.isArray(meshSource.material)
-      ? meshSource.material
-      : [meshSource.material];
+    /*
+     * After hierarchy resolution, Y is the physical vertical axis.
+     * The larger of X/Z is treated as the long table axis. We fit the two
+     * horizontal axes independently so the table cannot become undersized
+     * merely because the source asset was authored with unusual proportions.
+     */
+    const longAxis =
+      resolvedSize.x >= resolvedSize.z ? "x" : "z";
 
-    const materials = sourceMaterials.map((sourceMaterial: THREE.Material) => {
-      const material = sourceMaterial.clone();
+    const targetWidth = 4.20;
+    const targetDepth = 2.40;
+    const targetHeight = 1.00;
 
-      if (material instanceof THREE.MeshStandardMaterial) {
-        material.color.multiply(new THREE.Color("#765039"));
-        material.roughness = Math.max(material.roughness, 0.80);
-        material.metalness = 0;
-        material.side = THREE.DoubleSide;
+    const scaleX =
+      longAxis === "x"
+        ? targetWidth / resolvedSize.x
+        : targetDepth / resolvedSize.x;
+
+    const scaleY = targetHeight / resolvedSize.y;
+
+    const scaleZ =
+      longAxis === "z"
+        ? targetWidth / resolvedSize.z
+        : targetDepth / resolvedSize.z;
+
+    flattened.scale.set(
+      scaleX,
+      scaleY,
+      scaleZ,
+    );
+    flattened.updateMatrixWorld(true);
+
+    /*
+     * Canonical local origin:
+     *   X = footprint center
+     *   Z = footprint center
+     *   Y = lowest visible point
+     */
+    const fittedBounds = new THREE.Box3().setFromObject(
+      flattened,
+      true,
+    );
+    const fittedCenter = fittedBounds.getCenter(
+      new THREE.Vector3(),
+    );
+
+    flattened.position.set(
+      -fittedCenter.x,
+      -fittedBounds.min.y,
+      -fittedCenter.z,
+    );
+    flattened.updateMatrixWorld(true);
+
+    const finalBounds = new THREE.Box3().setFromObject(
+      flattened,
+      true,
+    );
+    const finalSize = finalBounds.getSize(
+      new THREE.Vector3(),
+    );
+
+    console.info(
+      "[Vanishing Points] antique_wooden_table.glb normalized",
+      {
+        sourceWorldSize: resolvedSize.toArray(),
+        longAxis,
+        targetSize: [
+          targetWidth,
+          targetHeight,
+          targetDepth,
+        ],
+        finalSize: finalSize.toArray(),
+        finalMinY: finalBounds.min.y,
+      },
+    );
+
+    return flattened;
+  }, [scene]);
+
+  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
+
+  return (
+    <group
+      position={[
+        0,
+        ROOM_FLOOR_Y,
+        tableCenterZ,
+      ]}
+      rotation={[0, Math.PI / 2, 0]}
+      name="repository-examination-table"
+    >
+      <primitive object={object} />
+    </group>
+  );
+}
+
+
+function RepositoryExaminationLamp() {
+  const { scene } = useGLTF(
+    "/objects/repository/1920s_gooseneck_desk_lamp.glb",
+  );
+
+  const object = useMemo(() => {
+    /*
+     * Attribution: "1920s Gooseneck Desk Lamps Type A" by
+     * Mad_Lobster_Workshop, Sketchfab, CC Attribution license.
+     *
+     * The supplied GLB contains seven posed lamp meshes in one scene. We use
+     * the first authored mesh rather than rendering all seven variants
+     * side-by-side. Its authored Y axis is already vertical, so no
+     * speculative axis remap is applied.
+     */
+    scene.updateMatrixWorld(true);
+
+    const meshes: THREE.Mesh[] = [];
+    scene.traverse((node) => {
+      if (node instanceof THREE.Mesh) {
+        meshes.push(node);
       }
+    });
 
-      return material;
+    const source = meshes[0];
+    if (!source) {
+      console.error(
+        "[Vanishing Points] 1920s gooseneck lamp: no mesh found",
+      );
+      return new THREE.Group();
+    }
+
+    const geometry = source.geometry.clone();
+    geometry.applyMatrix4(source.matrixWorld);
+
+    const materialSource: THREE.Material[] = Array.isArray(source.material)
+      ? source.material
+      : [source.material];
+    const materials = materialSource.map((material: THREE.Material) => {
+      const clone = material.clone();
+      if (clone instanceof THREE.MeshStandardMaterial) {
+        clone.roughness = Math.max(clone.roughness, 0.72);
+        clone.metalness = Math.min(clone.metalness, 0.15);
+      }
+      return clone;
     });
 
     const mesh = new THREE.Mesh(
       geometry,
       materials.length === 1 ? materials[0] : materials,
     );
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.frustumCulled = true;
+    mesh.visible = true;
 
-    // The GLB's mesh node is scaled by 100 and rotated -90° around X.
-    // 0.82 then produces a table roughly 3.40 m wide, 0.91 m high and
-    // 1.66 m deep, appropriate for a substantial archival work surface.
-    mesh.rotation.x = -Math.PI / 2;
-    mesh.scale.setScalar(0.82);
+    const bounds = new THREE.Box3().setFromObject(mesh, true);
+    const size = bounds.getSize(new THREE.Vector3());
+
+    if (
+      !Number.isFinite(size.x) ||
+      !Number.isFinite(size.y) ||
+      !Number.isFinite(size.z) ||
+      size.x <= 0 ||
+      size.y <= 0 ||
+      size.z <= 0
+    ) {
+      console.error(
+        "[Vanishing Points] 1920s gooseneck lamp has invalid bounds",
+        size.toArray(),
+      );
+      return new THREE.Group();
+    }
+
+    // Keep the lamp compact on the examination table while preserving its
+    // authored proportions and geometry.
+    const targetHeight = 0.70;
+    const uniformScale = targetHeight / size.y;
+    mesh.scale.setScalar(uniformScale);
     mesh.updateMatrixWorld(true);
 
-    const bounds = new THREE.Box3().setFromObject(mesh);
-    const center = bounds.getCenter(new THREE.Vector3());
+    const fittedBounds = new THREE.Box3().setFromObject(mesh, true);
+    const fittedCenter = fittedBounds.getCenter(new THREE.Vector3());
 
-    // Re-center X/Z and place the bottom exactly on the repository floor.
+    const normalized = new THREE.Group();
     mesh.position.set(
-      -center.x,
-      -bounds.min.y,
-      -center.z,
+      -fittedCenter.x,
+      -fittedBounds.min.y,
+      -fittedCenter.z,
+    );
+    normalized.add(mesh);
+    normalized.updateMatrixWorld(true);
+
+    console.info(
+      "[Vanishing Points] 1920s gooseneck lamp normalized",
+      {
+        sourceSize: size.toArray(),
+        targetHeight,
+        finalSize: new THREE.Box3()
+          .setFromObject(normalized, true)
+          .getSize(new THREE.Vector3())
+          .toArray(),
+      },
     );
 
-    mesh.castShadow = false;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = false;
-    mesh.visible = true;
-    mesh.updateMatrixWorld(true);
-
-    const object = new THREE.Group();
-    object.add(mesh);
-    return object;
+    return normalized;
   }, [scene]);
 
-  // Place the examination station deeper in the repository, with its rear
-  // edge approaching the bookcases while preserving a usable aisle in front.
-  // The normalized mesh already has its feet at local Y=0, so place it directly on the repository floor.
   const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
 
   return (
     <group
-      position={[0, ROOM_FLOOR_Y, tableCenterZ]}
-      rotation={[0, Math.PI, 0]}
-      scale={[1, 1.15, 1]}
-      name="repository-examination-table"
+      position={[
+        -0.78,
+        ROOM_FLOOR_Y + 1.00,
+        tableCenterZ - 0.58,
+      ]}
+      rotation={[0, -Math.PI / 2, 0]}
+      name="repository-examination-lamp"
     >
       <primitive object={object} />
+
+      {/* Local practical illumination for the examination lamp.
+       * This is intentionally limited to the lamp's immediate work area.
+       * No interaction/switch logic is added yet. */}
+      <pointLight
+        position={[0.27, 0.60, 0]}
+        intensity={3.5}
+        distance={2.6}
+        decay={1.7}
+        color="#fff1d6"
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-near={0.01}
+        shadow-camera-far={3}
+        shadow-bias={-0.00015}
+        shadow-normalBias={0.015}
+      />
+    </group>
+  );
+}
+
+function RepositoryReelStation() {
+  const { scene: deskScene } = useGLTF(
+    "/objects/repository/wooden_retro_desk.glb",
+  );
+  const { scene: recorderScene } = useGLTF(
+    "/objects/repository/reel-to-reel_tape_recorder.glb",
+  );
+
+  // The source GLB is authored with Z as its vertical axis. Rotate the
+  // baked desk exactly once around X so its original Z height becomes the
+  // runtime Y height. Do not rotate the recorder.
+  const desk = useMemo(() => {
+    deskScene.updateMatrixWorld(true);
+
+    const meshes: THREE.Mesh[] = [];
+    deskScene.traverse((node) => {
+      if (node instanceof THREE.Mesh) meshes.push(node);
+    });
+
+    const baked = new THREE.Group();
+
+    for (const sourceMesh of meshes) {
+      const geometry = sourceMesh.geometry.clone();
+      geometry.applyMatrix4(sourceMesh.matrixWorld);
+
+      const material = Array.isArray(sourceMesh.material)
+        ? sourceMesh.material.map((mat) => mat.clone())
+        : sourceMesh.material.clone();
+
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      baked.add(mesh);
+    }
+
+    // Source: X = width, Y = depth, Z = height.
+    // +90 degrees about X maps the source Z-down axis into runtime Y-up.
+    baked.rotation.x = Math.PI / 2;
+    baked.updateMatrixWorld(true);
+
+    const rotatedBounds = new THREE.Box3().setFromObject(baked, true);
+    const rotatedSize = rotatedBounds.getSize(new THREE.Vector3());
+    const targetHeight = 1.00;
+    const uniformScale =
+      rotatedSize.y > 0.0001
+        ? targetHeight / rotatedSize.y
+        : 1;
+
+    baked.scale.setScalar(uniformScale);
+    baked.updateMatrixWorld(true);
+
+    // Center the footprint and put the lowest visible point on the room floor.
+    const fitted = new THREE.Box3().setFromObject(baked, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    baked.position.set(-center.x, -fitted.min.y, -center.z);
+    baked.updateMatrixWorld(true);
+
+    return baked;
+  }, [deskScene]);
+
+  const recorder = useMemo(() => {
+    recorderScene.updateMatrixWorld(true);
+
+    const source = recorderScene.clone(true);
+    source.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(source, true);
+    const size = bounds.getSize(new THREE.Vector3());
+
+    const targetWidth = 0.70;
+    const uniformScale = targetWidth / size.x;
+    source.scale.setScalar(uniformScale);
+    source.updateMatrixWorld(true);
+
+    const fitted = new THREE.Box3().setFromObject(source, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    source.position.add(
+      new THREE.Vector3(-center.x, -fitted.min.y, -center.z),
+    );
+    source.updateMatrixWorld(true);
+
+    source.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    return source;
+  }, [recorderScene]);
+
+  // Keep the recorder at its confirmed repository position. The desk is now
+  // physically inside the repository, immediately behind/under that station,
+  // near the Archive-room connection. The recorder position is intentionally
+  // not changed here.
+  const deskX = -2.00;
+  const deskZ = REPOSITORY_FRONT_Z + 0.92;
+  // Keep the recorder on the established desk station. Its previous X
+  // coordinate placed it beside the desk after the repository was widened.
+  const recorderX = deskX;
+  const recorderZ = deskZ - 0.30;
+  const deskHeight = 1.00;
+
+  return (
+    <group name="repository-reel-station">
+      <group
+        position={[deskX, ROOM_FLOOR_Y, deskZ]}
+        name="repository-reel-desk"
+      >
+        <primitive object={desk} />
+      </group>
+
+      <group
+        position={[recorderX, ROOM_FLOOR_Y + deskHeight, recorderZ]}
+        name="repository-reel-recorder"
+      >
+        <primitive object={recorder} />
+      </group>
     </group>
   );
 }
@@ -3589,8 +4027,99 @@ function ArchiveRepositoryEnvelope() {
         <boxGeometry
           args={[
             REPOSITORY_WIDTH,
-            0.16,
+            0.08,
             REPOSITORY_DEPTH,
+          ]}
+        />
+      </mesh>
+
+      {/* Transition returns close the 1.0 m width difference between the
+          original Carrel 7-B shell (7 m wide) and the widened repository
+          (9 m wide). These are structural seam walls at the repository
+          entrance, keeping the widened side walls physically connected to
+          the existing room instead of exposing the exterior. */}
+
+      {/* Low floor returns close the remaining lower seam where the widened
+          repository meets the original 7 m Carrel shell. They sit just below
+          the finished floor plane so the widened entrance reads as one
+          continuous architectural envelope rather than a gap at floor level. */}
+      <mesh
+        position={[
+          -(ROOM_WIDTH / 2 + (REPOSITORY_WIDTH - ROOM_WIDTH) / 4),
+          -0.06,
+          REPOSITORY_FRONT_Z,
+        ]}
+        material={materials.floor}
+        receiveShadow
+      >
+        <boxGeometry
+          args={[
+            (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
+            0.12,
+            0.20,
+          ]}
+        />
+      </mesh>
+
+      <mesh
+        position={[
+          ROOM_WIDTH / 2 + (REPOSITORY_WIDTH - ROOM_WIDTH) / 4,
+          -0.06,
+          REPOSITORY_FRONT_Z,
+        ]}
+        material={materials.floor}
+        receiveShadow
+      >
+        <boxGeometry
+          args={[
+            (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
+            0.12,
+            0.20,
+          ]}
+        />
+      </mesh>
+      <mesh
+        position={[
+          -(ROOM_WIDTH / 2 + (REPOSITORY_WIDTH - ROOM_WIDTH) / 4),
+          REPOSITORY_WALL_HEIGHT / 2,
+          REPOSITORY_FRONT_Z,
+        ]}
+        material={materials.makeRepositoryWoodMaterial(
+          (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
+          REPOSITORY_WALL_HEIGHT,
+          -REPOSITORY_WIDTH / 2,
+          0,
+        )}
+        receiveShadow
+      >
+        <boxGeometry
+          args={[
+            (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
+            REPOSITORY_WALL_HEIGHT,
+            0.18,
+          ]}
+        />
+      </mesh>
+
+      <mesh
+        position={[
+          ROOM_WIDTH / 2 + (REPOSITORY_WIDTH - ROOM_WIDTH) / 4,
+          REPOSITORY_WALL_HEIGHT / 2,
+          REPOSITORY_FRONT_Z,
+        ]}
+        material={materials.makeRepositoryWoodMaterial(
+          (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
+          REPOSITORY_WALL_HEIGHT,
+          ROOM_WIDTH / 2,
+          0,
+        )}
+        receiveShadow
+      >
+        <boxGeometry
+          args={[
+            (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
+            REPOSITORY_WALL_HEIGHT,
+            0.18,
           ]}
         />
       </mesh>
@@ -3711,12 +4240,13 @@ function ArchiveRepositoryEnvelope() {
         />
       </mesh>
 
-      {/* Ceiling shell, recessed slightly above the doorway sightline so
-          the repository remains visibly open from Carrel 7-B. */}
+      {/* Ceiling shell: align the widened repository ceiling with the
+          authoritative Carrel 7-B ceiling so the widened shell has no open
+          seam into the exterior. */}
       <mesh
         position={[
           0,
-          ROOM_HEIGHT + 0.18,
+          ROOM_HEIGHT + 0.04,
           REPOSITORY_CENTER_Z,
         ]}
         material={materials.ceiling}
@@ -5135,7 +5665,7 @@ export default function ArchiveRoomBlockout() {
           );
           gl.shadowMap.enabled = true;
           gl.shadowMap.type = THREE.PCFShadowMap;
-          gl.shadowMap.autoUpdate = false;
+          gl.shadowMap.autoUpdate = true;
         }}
         dpr={[1, 1.5]}
         frameloop="always"
@@ -5162,6 +5692,8 @@ export default function ArchiveRoomBlockout() {
       <ArchiveRepositoryEnvelope />
       <RepositoryBookcases />
       <RepositoryExaminationTable />
+      <RepositoryExaminationLamp />
+      <RepositoryReelStation />
       <RepositorySideDoors />
 
       {/* TEMPORARY REPOSITORY PRACTICAL LIGHT
@@ -5185,6 +5717,3 @@ export default function ArchiveRoomBlockout() {
     </div>
   );
 }
-
-
-

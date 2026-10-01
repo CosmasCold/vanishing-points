@@ -1,0 +1,1090 @@
+{
+  "format_version": "1.0",
+  "source_file": "st-elmo-keeper-house-victorian-textured",
+  "model_source": "sketchup",
+  "sketchup_version": "{8.0.11752}",
+  "total_definitions": 0,
+  "total_meshes": 38,
+  "total_layers": 3,
+  "layers": [
+    {
+      "name": "Layer0",
+      "color": {
+        "r": 255,
+        "g": 84,
+        "b": 84
+      }
+    },
+    {
+      "name": "Second Floor",
+      "color": {
+        "r": 255,
+        "g": 0,
+        "b": 0
+      }
+    },
+    {
+      "name": "Roof",
+      "color": {
+        "r": 102,
+        "g": 68,
+        "b": 0
+      }
+    }
+  ],
+  "materials": [
+    {
+      "name": "<LightGray>",
+      "color": {
+        "r": 169,
+        "g": 169,
+        "b": 169,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "Roofing_Shingles_GAF_Estates1",
+      "color": {
+        "r": 81,
+        "g": 22,
+        "b": 24,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Roofing_Shingles_GAF_Estates.jpg",
+        "x_scale": 22.0,
+        "y_scale": 16.375
+      }
+    },
+    {
+      "name": "Cladding_Siding_Tan",
+      "color": {
+        "r": 53,
+        "g": 76,
+        "b": 49,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Cladding_Siding_Tan.jpg",
+        "x_scale": 30.0,
+        "y_scale": 18.0
+      }
+    },
+    {
+      "name": "Brick_Sand",
+      "color": {
+        "r": 165,
+        "g": 146,
+        "b": 128,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Brick_Sand.jpg",
+        "x_scale": 60.0,
+        "y_scale": 40.0
+      }
+    },
+    {
+      "name": "Color_007",
+      "color": {
+        "r": 58,
+        "g": 58,
+        "b": 58,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "Roofing_Shingles_Wood",
+      "color": {
+        "r": 157,
+        "g": 146,
+        "b": 110,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Roofing_Shingles_Wood.jpg",
+        "x_scale": 72.0,
+        "y_scale": 48.0
+      }
+    },
+    {
+      "name": "Color_A16",
+      "color": {
+        "r": 102,
+        "g": 0,
+        "b": 0,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "Color_E10",
+      "color": {
+        "r": 204,
+        "g": 204,
+        "b": 163,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Color_001]",
+      "color": {
+        "r": 226,
+        "g": 226,
+        "b": 226,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Color_007]",
+      "color": {
+        "r": 58,
+        "g": 58,
+        "b": 58,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Translucent_Glass_Gray]",
+      "color": {
+        "r": 128,
+        "g": 128,
+        "b": 128,
+        "a": 255
+      },
+      "transparency": 0.5,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Translucent_Glass_Sky_Reflection]",
+      "color": {
+        "r": 128,
+        "g": 128,
+        "b": 128,
+        "a": 255
+      },
+      "transparency": 0.52,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Translucent_Glass_Sky_Reflection_.jpg",
+        "x_scale": 72.0,
+        "y_scale": 72.0
+      }
+    },
+    {
+      "name": "[Fencing_Wood_Old]",
+      "color": {
+        "r": 132,
+        "g": 128,
+        "b": 126,
+        "a": 0
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0,
+      "texture": {
+        "filename": "Fencing_Wood_Old.jpg",
+        "x_scale": 36.0,
+        "y_scale": 46.5625
+      }
+    },
+    {
+      "name": "[Brown]",
+      "color": {
+        "r": 157,
+        "g": 116,
+        "b": 72,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Stone_Brushed_Khaki]",
+      "color": {
+        "r": 226,
+        "g": 197,
+        "b": 133,
+        "a": 0
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0,
+      "texture": {
+        "filename": "Stone_Brushed_Khaki.jpg",
+        "x_scale": 24.0,
+        "y_scale": 24.0
+      }
+    },
+    {
+      "name": "[Tile_Limestone_Multi]",
+      "color": {
+        "r": 199,
+        "g": 173,
+        "b": 118,
+        "a": 0
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0,
+      "texture": {
+        "filename": "Tile_Limestone_Multi.jpg",
+        "x_scale": 32.0,
+        "y_scale": 32.0
+      }
+    },
+    {
+      "name": "[Water_Deep]",
+      "color": {
+        "r": 4,
+        "g": 101,
+        "b": 128,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Water_Deep.jpg",
+        "x_scale": 120.0,
+        "y_scale": 120.0
+      }
+    },
+    {
+      "name": "[Stone_Marble]",
+      "color": {
+        "r": 143,
+        "g": 138,
+        "b": 136,
+        "a": 0
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0,
+      "texture": {
+        "filename": "Stone_Marble.jpg",
+        "x_scale": 48.0,
+        "y_scale": 48.0
+      }
+    },
+    {
+      "name": "<Ivory>",
+      "color": {
+        "r": 255,
+        "g": 255,
+        "b": 240,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Color_006]",
+      "color": {
+        "r": 86,
+        "g": 86,
+        "b": 86,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Color_009]",
+      "color": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Wood_Board_Cork]",
+      "color": {
+        "r": 215,
+        "g": 201,
+        "b": 115,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Wood_Board_Cork.jpg",
+        "x_scale": 10.0,
+        "y_scale": 10.0
+      }
+    },
+    {
+      "name": "[Fencing_Metal_Straight]2",
+      "color": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Fencing_Metal_Straight.png",
+        "x_scale": 62.284182,
+        "y_scale": 192.0
+      }
+    },
+    {
+      "name": "*2",
+      "color": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Fencing_Metal_Straight.png",
+        "x_scale": 62.284182,
+        "y_scale": 228.0
+      }
+    },
+    {
+      "name": "[Color_003]",
+      "color": {
+        "r": 170,
+        "g": 170,
+        "b": 170,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Color_008]",
+      "color": {
+        "r": 30,
+        "g": 30,
+        "b": 30,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Color_004]",
+      "color": {
+        "r": 142,
+        "g": 142,
+        "b": 142,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Color_002]",
+      "color": {
+        "r": 198,
+        "g": 198,
+        "b": 198,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Fencing_Diamond_Mesh]1",
+      "color": {
+        "r": 157,
+        "g": 155,
+        "b": 153,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Fencing_Diamond_Mesh.png",
+        "x_scale": 2.611607,
+        "y_scale": 1.25
+      }
+    },
+    {
+      "name": "[Color_A07]",
+      "color": {
+        "r": 204,
+        "g": 40,
+        "b": 40,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0
+    },
+    {
+      "name": "[Tile_Travertine_2inch]",
+      "color": {
+        "r": 181,
+        "g": 178,
+        "b": 172,
+        "a": 0
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0,
+      "texture": {
+        "filename": "Tile_Travertine_2inch.jpg",
+        "x_scale": 15.0,
+        "y_scale": 15.0
+      }
+    },
+    {
+      "name": "[Wood_OSB]",
+      "color": {
+        "r": 240,
+        "g": 195,
+        "b": 122,
+        "a": 0
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0,
+      "texture": {
+        "filename": "Wood_OSB.jpg",
+        "x_scale": 12.0,
+        "y_scale": 9.890625
+      }
+    },
+    {
+      "name": "[Tile_Checker_BW]1",
+      "color": {
+        "r": 125,
+        "g": 112,
+        "b": 107,
+        "a": 0
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0,
+      "texture": {
+        "filename": "Tile_Checker_BW.jpg",
+        "x_scale": 12.0,
+        "y_scale": 12.0
+      }
+    },
+    {
+      "name": "[Roofing_Metal_Standing_Seam_Red]",
+      "color": {
+        "r": 226,
+        "g": 226,
+        "b": 226,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Roofing_Metal_Standing_Seam_Red.jpg",
+        "x_scale": 12.0,
+        "y_scale": 24.0
+      }
+    },
+    {
+      "name": "[Brick_Antique]1",
+      "color": {
+        "r": 75,
+        "g": 75,
+        "b": 75,
+        "a": 0
+      },
+      "transparency": 1.0,
+      "colorized": false,
+      "colorize_type": 0,
+      "texture": {
+        "filename": "Brick_Antique.jpg",
+        "x_scale": 58.0,
+        "y_scale": 37.0
+      }
+    },
+    {
+      "name": "[Wood_Cherry_Original]3",
+      "color": {
+        "r": 38,
+        "g": 21,
+        "b": 10,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Wood_Cherry_Original.jpg",
+        "x_scale": 72.0,
+        "y_scale": 72.0
+      }
+    },
+    {
+      "name": "Cladding_Board_Batten Siding1",
+      "color": {
+        "r": 38,
+        "g": 21,
+        "b": 10,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Cladding_Board_Batten.jpg",
+        "x_scale": 24.0,
+        "y_scale": 24.0
+      }
+    },
+    {
+      "name": "[Carpet_Loop_Pattern]1",
+      "color": {
+        "r": 102,
+        "g": 0,
+        "b": 0,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Carpet_Loop_Pattern.jpg",
+        "x_scale": 12.0,
+        "y_scale": 12.0
+      }
+    },
+    {
+      "name": "[Wood_Floor_Dark]",
+      "color": {
+        "r": 58,
+        "g": 36,
+        "b": 16,
+        "a": 255
+      },
+      "transparency": 1.0,
+      "colorized": true,
+      "colorize_type": 1,
+      "texture": {
+        "filename": "Wood_Floor_Dark.jpg",
+        "x_scale": 120.0,
+        "y_scale": 48.0
+      }
+    }
+  ],
+  "mesh_index": {
+    "mesh_0_ROOT_Layer0_102_0_0_ds": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_1_ROOT_Layer0_30_30_30_ds": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_2_ROOT_Layer0_226_226_226_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_3_ROOT_Layer0_0_0_0_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_4_ROOT_Layer0_102_0_0_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_5_ROOT_Layer0_38_21_10_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_6_ROOT_Layer0_53_76_49_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_7_ROOT_Layer0_81_22_24_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_8_ROOT_Layer0_157_146_110_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_9_ROOT_Layer0_132_128_126_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_10_ROOT_Layer0_75_75_75_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_11_ROOT_Layer0_0_0_0_ds": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_12_ROOT_Layer0_165_146_128_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_13_ROOT_Layer0_125_112_107_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_14_ROOT_Layer0_226_226_226_ds": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_15_ROOT_Layer0_58_58_58_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_16_ROOT_Layer0_157_116_72_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_17_ROOT_Layer0_226_197_133_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_18_ROOT_Layer0_128_128_128_ds": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_19_ROOT_Layer0_58_36_16_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_20_ROOT_Layer0_215_201_115_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_21_ROOT_Layer0_199_173_118_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_22_ROOT_Layer0_143_138_136_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_23_ROOT_Layer0_4_101_128_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_24_ROOT_Layer0_255_255_240_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_25_ROOT_Layer0_169_169_169_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_26_ROOT_Layer0_170_170_170_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_27_ROOT_Layer0_142_142_142_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_28_ROOT_Layer0_157_155_153_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_29_ROOT_Layer0_240_195_122_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_30_ROOT_Layer0_86_86_86_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_31_ROOT_Layer0_58_58_58_ds": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_32_ROOT_Layer0_38_21_10_ds": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_33_ROOT_Layer0_30_30_30_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_34_ROOT_Layer0_128_128_128_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_35_ROOT_Layer0_198_198_198_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_36_ROOT_Layer0_204_40_40_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    },
+    "mesh_37_ROOT_Layer0_181_178_172_ss": {
+      "name": "ROOT",
+      "definition_name": "ROOT_MODEL",
+      "layer": "Layer0",
+      "position_mm": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "properties": {},
+      "path": "ROOT"
+    }
+  },
+  "scene_hierarchy": {
+    "name": "ROOT",
+    "definition_name": "ROOT_MODEL",
+    "layer": "Layer0",
+    "position_mm": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "properties": {},
+    "children": []
+  }
+}

@@ -276,6 +276,30 @@ class BootAudioController {
     );
   }
 
+  fadeOut(durationSeconds = 1.2): Promise<void> {
+    if (this.readyToneTimeout !== null) {
+      window.clearTimeout(this.readyToneTimeout);
+      this.readyToneTimeout = null;
+    }
+
+    if (!this.context || !this.masterGain) {
+      this.stop();
+      return Promise.resolve();
+    }
+
+    const now = this.context.currentTime;
+    this.masterGain.gain.cancelScheduledValues(now);
+    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now);
+    this.masterGain.gain.linearRampToValueAtTime(0, now + durationSeconds);
+
+    return new Promise<void>((resolve) => {
+      window.setTimeout(() => {
+        this.stop();
+        resolve();
+      }, Math.round(durationSeconds * 1000));
+    });
+  }
+
   stop() {
     if (this.readyToneTimeout !== null) {
       window.clearTimeout(
@@ -286,11 +310,6 @@ class BootAudioController {
 
     const audio = this.audio;
 
-    /*
-     * Boot ambience must not leak into the
-     * Archive room. Stop it immediately rather
-     * than fading across the scene transition.
-     */
     if (this.context && this.masterGain) {
       const now =
         this.context.currentTime;
@@ -324,42 +343,13 @@ class BootAudioController {
     this.setStatus("offline");
   }
 
-  async playInitializationTone() {
-    await this.playSystemTone({
-      startFrequency: 360,
-      endFrequency: 385,
-      duration: 0.12,
-      volume: 0.018,
-      harmonic: 0.32,
-    });
-  }
+  /*
+   * Procedural diagnostic beeps have been removed in favor of quiet,
+   * natural acoustic ambience. Stubbed as no-ops to preserve interface stability.
+   */
+  async playInitializationTone(): Promise<void> {}
 
-  async playReadyTone() {
-    await this.playSystemTone({
-      startFrequency: 430,
-      endFrequency: 470,
-      duration: 0.18,
-      volume: 0.024,
-      harmonic: 0.28,
-    });
-
-    this.readyToneTimeout =
-      window.setTimeout(() => {
-        this.readyToneTimeout = null;
-
-        if (!this.started) {
-          return;
-        }
-
-        void this.playSystemTone({
-          startFrequency: 570,
-          endFrequency: 610,
-          duration: 0.22,
-          volume: 0.018,
-          harmonic: 0.20,
-        });
-      }, 125);
-  }
+  async playReadyTone(): Promise<void> {}
 
   private async playSystemTone({
     startFrequency,

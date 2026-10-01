@@ -3,367 +3,171 @@
 import {
   useCallback,
   useEffect,
-  useMemo,
+  useRef,
   useState,
 } from "react";
 
-import {
-  bootAudio,
-  type BootAudioStatus,
-} from "@/lib/boot/audio/bootAudio";
-
+import { bootAudio } from "@/lib/boot/audio/bootAudio";
 import RainLayer from "@/components/boot/RainLayer";
 
-type TaskState =
-  | "pending"
-  | "running"
-  | "complete";
-
-type LoadingTask = {
-  id: string;
-  label: string;
-  state: TaskState;
-};
-
 type LoadingScreenProps = {
-  tasks: LoadingTask[];
-  audioStatus: BootAudioStatus;
   ready: boolean;
   onEnter?: () => void;
 };
 
 export default function LoadingScreen({
-  tasks,
-  audioStatus,
   ready,
   onEnter,
 }: LoadingScreenProps) {
-  const [
-    showTitle,
-    setShowTitle,
-  ] = useState(false);
-
-  const [
-    showReady,
-    setShowReady,
-  ] = useState(false);
-
-  const [
-    exiting,
-    setExiting,
-  ] = useState(false);
+  const [showInvitation, setShowInvitation] = useState(false);
+  const [exiting, setExiting] = useState(false);
+  const transitionStartedRef = useRef(false);
 
   /*
-   * Start the boot ambience as soon as the
-   * loading screen mounts.
-   *
-   * bootAudio handles autoplay restrictions
-   * internally and installs its own gesture
-   * recovery listeners when necessary.
+   * Initialize nocturnal exterior atmosphere as soon as the opening mounts.
+   * bootAudio handles autoplay unlock gracefully via gesture listeners.
    */
   useEffect(() => {
     void bootAudio.initialize();
 
     return () => {
-      /*
-       * If LoadingScreen is unmounted without
-       * entering the Archive, make sure the boot
-       * ambience cannot leak into another scene.
-       */
-      bootAudio.stop();
+      // If unmounted without entering the Archive, ensure cleanup
+      if (!transitionStartedRef.current) {
+        bootAudio.stop();
+      }
     };
   }, []);
 
+  /*
+   * Once readiness checks settle, reveal the quiet archival entry invitation.
+   */
   useEffect(() => {
-    if (!ready) {
-      const resetTimer =
-        window.setTimeout(() => {
-          setShowTitle(false);
-          setShowReady(false);
-          setExiting(false);
-        }, 0);
+    if (!ready) return;
 
-      return () => {
-        window.clearTimeout(resetTimer);
-      };
-    }
-
-    /*
-     * The ready tone belongs to the moment the
-     * initialization sequence completes.
-     */
-    void bootAudio.playReadyTone();
-
-    const readyTimer =
-      window.setTimeout(() => {
-        setShowReady(true);
-      }, 450);
-
-    const titleTimer =
-      window.setTimeout(() => {
-        setShowTitle(true);
-      }, 1250);
+    const timer = window.setTimeout(() => {
+      setShowInvitation(true);
+    }, 400);
 
     return () => {
-      window.clearTimeout(
-        readyTimer,
-      );
-
-      window.clearTimeout(
-        titleTimer,
-      );
+      window.clearTimeout(timer);
     };
   }, [ready]);
 
   const enterArchive = useCallback(() => {
-    if (!ready || exiting) {
+    if (!ready || exiting || transitionStartedRef.current) {
       return;
     }
 
+    transitionStartedRef.current = true;
     setExiting(true);
 
     /*
-     * The boot ambience is deliberately stopped
-     * at the beginning of the transition.
-     *
-     * bootAudio.stop() immediately sets the master
-     * gain to zero, pauses the WAV, and resets its
-     * playback position.
+     * Implement a natural audio crossfade:
+     * The nocturnal exterior audio ramps down smoothly over 1.2s rather than
+     * cutting abruptly to silence.
      */
-    bootAudio.stop();
+    void bootAudio.fadeOut(1.2);
 
+    /*
+     * Coordinate with the visual dissolve:
+     * At 950ms the screen reaches the dark threshold, and the Archive mounts.
+     */
     window.setTimeout(() => {
       onEnter?.();
-    }, 1100);
-  }, [
-    ready,
-    exiting,
-    onEnter,
-  ]);
+    }, 950);
+  }, [ready, exiting, onEnter]);
 
+  /*
+   * Keydown and pointerdown entry listeners once ready.
+   */
   useEffect(() => {
     if (!ready || !onEnter || exiting) {
       return;
     }
 
-    const timeout =
-      window.setTimeout(() => {
-        window.addEventListener(
-          "pointerdown",
-          enterArchive,
-          {
-            once: true,
-          },
-        );
+    const handleGlobalInteraction = (event: Event) => {
+      // Allow keydown (except modifier keys alone) or pointerdown to proceed
+      if (event.type === "keydown") {
+        const keyEvent = event as KeyboardEvent;
+        if (["Shift", "Control", "Alt", "Meta"].includes(keyEvent.key)) {
+          return;
+        }
+      }
+      enterArchive();
+    };
 
-        window.addEventListener(
-          "keydown",
-          enterArchive,
-          {
-            once: true,
-          },
-        );
-      }, 1900);
+    window.addEventListener("pointerdown", handleGlobalInteraction, { once: true });
+    window.addEventListener("keydown", handleGlobalInteraction, { once: true });
 
     return () => {
-      window.clearTimeout(timeout);
-
-      window.removeEventListener(
-        "pointerdown",
-        enterArchive,
-      );
-
-      window.removeEventListener(
-        "keydown",
-        enterArchive,
-      );
+      window.removeEventListener("pointerdown", handleGlobalInteraction);
+      window.removeEventListener("keydown", handleGlobalInteraction);
     };
-  }, [
-    ready,
-    onEnter,
-    exiting,
-    enterArchive,
-  ]);
-
-  const audioLabel =
-    useMemo(() => {
-      switch (audioStatus) {
-        case "online":
-          return "AUDIO CHANNEL ONLINE";
-
-        case "initializing":
-          return "AUDIO CHANNEL INITIALIZING";
-
-        default:
-          return "AUDIO CHANNEL OFFLINE";
-      }
-    }, [audioStatus]);
+  }, [ready, onEnter, exiting, enterArchive]);
 
   return (
     <main
       className={[
         "boot-screen",
-        ready
-          ? "boot-screen--ready"
-          : "",
-        exiting
-          ? "boot-screen--exiting"
-          : "",
+        ready ? "boot-screen--ready" : "",
+        exiting ? "boot-screen--exiting" : "",
       ]
         .filter(Boolean)
         .join(" ")}
-      aria-label="The Archive"
+      aria-label="The Archive — Vanishing Points"
     >
-      <div
-        className="boot-environment"
-      />
+      <div className="boot-environment" />
+      <div className="boot-atmosphere" />
+      <RainLayer className="boot-foreground-rain" aria-hidden="true" />
 
-      <div
-        className="boot-atmosphere"
-      />
-
-      <RainLayer
-        className="boot-foreground-rain"
-        aria-hidden="true"
-      />
-
+      {/* Institutional archival header */}
       <header className="boot-header">
-        <div className="boot-header__left">
-          THE ARCHIVE
-        </div>
-
-        <div className="boot-header__center">
-          ARCHIVE SYSTEM INITIALIZATION
-        </div>
-
-        <div className="boot-header__right">
-          {audioLabel}
-        </div>
+        <div className="boot-header__left">THE ARCHIVE</div>
+        <div className="boot-header__center">RESEARCH DIVISION</div>
+        <div className="boot-header__right">CARREL 7-B</div>
       </header>
 
-      <section
-        className="boot-status"
-        aria-label="Archive initialization status"
-      >
-        <div className="boot-status__eyebrow">
-          ARCHIVE ENVIRONMENT
+      {/* Hero archival title treatment */}
+      <section className="boot-title boot-title--visible" aria-label="Vanishing Points">
+        <div className="boot-title__pretitle">OREGON HISTORICAL COMMISSION</div>
+        <h1 className="boot-title__main">VANISHING POINTS</h1>
+        <div className="boot-title__rule" />
+        <div className="boot-title__subtitle">
+          AN ARCHIVE OF OBSERVATION <span>·</span> RECORD <span>·</span> CONTRADICTION
         </div>
 
-        <div className="boot-status__heading">
-          ESTABLISHING ACCESS
-        </div>
-
-        <div className="boot-status__description">
-          Verifying records, persistence,
-          and observation systems.
-        </div>
-
-        <div className="boot-status__rule" />
-
-        <div className="boot-tasks">
-          {tasks.map((task) => (
-            <div
-              key={task.id}
-              className={`boot-task boot-task--${task.state}`}
-            >
-              <span className="boot-task__marker">
-                {task.state ===
-                "complete"
-                  ? "●"
-                  : task.state ===
-                      "running"
-                    ? "◉"
-                    : "○"}
-              </span>
-
-              <span className="boot-task__label">
-                {task.label}
-              </span>
-
-              <span className="boot-task__state">
-                {task.state ===
-                "complete"
-                  ? "VERIFIED"
-                  : task.state ===
-                      "running"
-                    ? "CHECKING"
-                    : "WAITING"}
-              </span>
-            </div>
-          ))}
-        </div>
-
+        {/* Quiet archival invitation */}
         <div
           className={[
-            "boot-status__bottom",
-            showReady
-              ? "boot-status__bottom--visible"
-              : "",
+            "boot-invitation",
+            showInvitation ? "boot-invitation--visible" : "",
           ]
             .filter(Boolean)
             .join(" ")}
         >
-          <span>
-            ARCHIVE ACCESS ESTABLISHED
-          </span>
-
-          <span className="boot-status__bottom-code">
-            7-B
-          </span>
+          <button
+            type="button"
+            className="boot-enter-button"
+            onClick={(e) => {
+              e.stopPropagation();
+              enterArchive();
+            }}
+            aria-label="Enter the Archive"
+          >
+            <span className="boot-enter-label">ENTER THE ARCHIVE</span>
+            <span className="boot-enter-prompt">PRESS ANY KEY OR CLICK TO ENTER</span>
+          </button>
         </div>
       </section>
 
-      <section
-        className={[
-          "boot-title",
-          showTitle
-            ? "boot-title--visible"
-            : "",
-        ]
-          .filter(Boolean)
-          .join(" ")}
-        aria-hidden={!showTitle}
-      >
-        <div className="boot-title__pretitle">
-          THE ARCHIVE PRESENTS
-        </div>
-
-        <div
-          className="boot-title__main"
-          data-title="VANISHING POINTS"
-        >
-          VANISHING POINTS
-        </div>
-
-        <div className="boot-title__rule" />
-
-        <div className="boot-title__subtitle">
-          AN ARCHIVE OF OBSERVATION
-          <span>·</span>
-          RECORD
-          <span>·</span>
-          CONTRADICTION
-        </div>
-      </section>
-
+      {/* Institutional archival footer */}
       <footer className="boot-footer">
-        <div>
-          ARCHIVE ENVIRONMENT
-        </div>
-
-        <div>
-          {exiting
-            ? "CONNECTING"
-            : ready
-              ? "ACCESS ESTABLISHED"
-              : "ACCESS PENDING"}
-        </div>
+        <div className="boot-footer__left">HISTORICAL RECORDS COLLECTION</div>
+        <div className="boot-footer__right">14 MARCH 1942</div>
       </footer>
 
-      <div
-        className="boot-exit-fade"
-        aria-hidden="true"
-      />
+      {/* Cinematic dissolve overlay */}
+      <div className="boot-exit-fade" aria-hidden="true" />
     </main>
   );
 }

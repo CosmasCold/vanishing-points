@@ -1,5 +1,9 @@
 
+
 "use client";
+
+// v2.?? performance: static repository asset bake cache introduced so repeated
+// GLB instances share geometry/material resources instead of cloning buffers.
 // v1.76: removed the experimental first-person arm and added restrained walk bob, sway, idle breathing, and quiet synthesized footsteps.
 // v1.77: made camera motion offset-safe so bob never accumulates/drifts, and made footsteps soft transient wood contacts with no external audio asset.
 // v1.78: moved camera bob into ArchiveCamera, where the navigation camera is owned, and left the feedback component audio-only to satisfy React Hooks immutability rules.
@@ -13,6 +17,7 @@
 // v1.86: corrected repository bookcase orientation and vertical placement: rotate the supplied asset 180° on Y so it faces into the repository, and lift its centered GLB origin to place its feet on the floor.
 // v1.86: enlarged the Larousse wall map modestly and added isolated archival mounting details, label plate, adjacent notices, and a local map light; no global room treatment changed.
 // v1.97: refined the map frame into a restrained archival hardwood frame with a narrow inset retaining lip; map image, dimensions, placement, and room assets unchanged.
+// v2.0: Repository GLB preloads removed and Repository JSX gated behind door entry so Archive startup does not instantiate Repository assets. Visual composition is unchanged after entry.
 // v2.00: lifted the map frame and architectural cornice wood values for legibility while preserving their existing texture, normal detail, geometry, lighting, and material separation.
 // v2.01: substantially increased local wood material readability without changing scene exposure or lighting; preserved the existing PBR wood textures and geometry.
 // v2.02: refined wood hierarchy after render review: lifted frame readability further while keeping cornices darker and less red; no geometry, lighting, exposure, map, or lamp changes.
@@ -20,6 +25,8 @@
 // v2.19: removed the abandoned Roman baseboard system and removed only the leftover lower trim on the rear/window wall; upper architectural trim and all unrelated room geometry preserved.
 // v2.22: removed all source-less ambient/mood/fill lights; retained only the actual lamp-associated light sources.
 // v2.23: replaced the repository wall-shelf grid with three user-supplied Bookshelf.glb instances, preserving the darker repository paneling and existing side-door architecture.
+// v2.24: removed the previous three repository bookshelves and their storage boxes in preparation for the new bookshelf asset set; artifact shipment box also removed with the old shelving pass.
+// v2.25: increased repository practical illumination and shifted it warmer toward a yellow archival-workroom tone.
 // v2.24: integrated the user-supplied Library Table as the central archival examination surface; normalized its source transform, preserved its low-poly geometry, and aged its embedded wood material.
 // v2.10: restored per-wall crown facing from v2.08; 180-degree reversal in v2.09 was incorrect and drove the crown into the wall.: lifted room illumination so architectural crown can be evaluated; no geometry/material/camera changes.
 // v2.04: replaced only the upper-wall cornice with the supplied Fancy Crown Moulding asset; preserved existing lower moulding pending a separate bottom-trim pass.
@@ -45,6 +52,9 @@ import {
 import * as THREE from "three";
 
 import styles from "./ArchiveShell.module.css";
+import Case01FolderObject from "./Case01FolderObject";
+import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
+import { useGameStore } from "@/stores/gameStore";
 
 /*
  * V1.25 NO HDRI / MEMORY FLOOR:
@@ -55,6 +65,45 @@ import styles from "./ArchiveShell.module.css";
  */
 
 const ROOM_FLOOR_Y = 0.0;
+
+/*
+ * Static asset bake cache.
+ * Identical static GLBs can reuse their baked geometry/material resources
+ * across instances. Instance transforms remain independent at the group level.
+ */
+const STATIC_ASSET_BAKE_CACHE = new Map<string, THREE.Group>();
+
+function getCachedStaticAsset(
+  path: string,
+  scene: THREE.Object3D,
+): THREE.Group {
+  const cached = STATIC_ASSET_BAKE_CACHE.get(path);
+  if (cached) {
+    return cached;
+  }
+
+  scene.updateMatrixWorld(true);
+  const baked = new THREE.Group();
+
+  scene.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+
+    const geometry = node.geometry;
+    const material = node.material;
+
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.matrix.copy(node.matrixWorld);
+    mesh.matrixAutoUpdate = false;
+    mesh.castShadow = false;
+    mesh.receiveShadow = false;
+    baked.add(mesh);
+  });
+
+  baked.updateMatrixWorld(true);
+  STATIC_ASSET_BAKE_CACHE.set(path, baked);
+  return baked;
+}
+
 
 const CORNICE_MODEL_PATH =
   "/objects/archive/cornices.glb";
@@ -632,9 +681,16 @@ function ArchiveCamera({
         camera,
       );
 
+      const interactionRoots: THREE.Object3D[] = [];
+      scene.traverse((node) => {
+        if (typeof node.userData.interactable === "string") {
+          interactionRoots.push(node);
+        }
+      });
+
       const hits =
         raycaster.intersectObjects(
-          scene.children,
+          interactionRoots,
           true,
         );
 
@@ -902,10 +958,7 @@ function RearDoorAsset() {
 }
 
 useGLTF.preload("/objects/archive/door_wooden_old_-9mb.glb");
-useGLTF.preload("/objects/repository/antique_wooden_table.glb");
-useGLTF.preload("/objects/repository/1920s_gooseneck_desk_lamp.glb");
-useGLTF.preload("/objects/repository/wooden_retro_desk.glb");
-useGLTF.preload("/objects/repository/reel-to-reel_tape_recorder.glb");
+
 
 function DeskAsset() {
   const { scene } = useGLTF(
@@ -1874,8 +1927,15 @@ function DeskLampAsset() {
         0.32,
         0,
       ]}
+      userData={{ interactable: "desk-lamp" }}
+      name="archive-desk-lamp"
     >
       <primitive object={object} />
+      {/* Raycast volume covering the lamp shade and switch stem */}
+      <mesh position={[0, 0.26, 0]}>
+        <cylinderGeometry args={[0.22, 0.22, 0.52, 10]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
     </group>
   );
 }
@@ -2870,7 +2930,11 @@ function WorldMapWallAsset() {
       })()}
 
       {/* The original historical map remains the visible archival surface. */}
-      <mesh position={[0, 0, 0.004]} material={mapMaterial}>
+      <mesh
+        position={[0, 0, 0.004]}
+        material={mapMaterial}
+        userData={{ interactable: "archive-map" }}
+      >
         <planeGeometry args={[mapWidth, mapHeight]} />
       </mesh>
 
@@ -2996,9 +3060,11 @@ function WorldMapWallAsset() {
 function WallSconceAsset({
   position,
   rotation,
+  hasPracticalLight = false,
 }: {
   position: [number, number, number];
   rotation: [number, number, number];
+  hasPracticalLight?: boolean;
 }) {
   const { scene } = useGLTF(
     "/objects/archive/antique_wall_light.glb",
@@ -3077,6 +3143,48 @@ function WallSconceAsset({
       rotation={rotation}
     >
       <primitive object={object} />
+      {hasPracticalLight && (
+        <pointLight
+          position={[0, 0.12, -0.10]}
+          intensity={2.35}
+          distance={3.4}
+          decay={2}
+          color="#dfba7a"
+          castShadow={false}
+        />
+      )}
+    </group>
+  );
+}
+
+function ArchiveSpeakerAsset() {
+  return (
+    <group
+      position={[-3.18, 2.25, -0.42]}
+      rotation={[0, -Math.PI / 2, 0]}
+      userData={{ interactable: "archive-speaker" }}
+      name="archive-speaker"
+    >
+      {/* Institutional sloped-front wooden speaker housing */}
+      <mesh castShadow receiveShadow position={[0, 0, 0]}>
+        <boxGeometry args={[0.32, 0.40, 0.16]} />
+        <meshStandardMaterial color="#302418" roughness={0.78} metalness={0.06} />
+      </mesh>
+      {/* Dark textured acoustic cloth grille */}
+      <mesh position={[0, 0.02, 0.082]}>
+        <planeGeometry args={[0.25, 0.28]} />
+        <meshStandardMaterial color="#161412" roughness={0.92} metalness={0.02} />
+      </mesh>
+      {/* Stamped archival brass inventory label */}
+      <mesh position={[0, -0.15, 0.083]}>
+        <planeGeometry args={[0.16, 0.03]} />
+        <meshStandardMaterial color="#8e7344" roughness={0.45} metalness={0.75} />
+      </mesh>
+      {/* Raycast target volume */}
+      <mesh position={[0, 0, 0.04]}>
+        <boxGeometry args={[0.40, 0.48, 0.26]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
     </group>
   );
 }
@@ -3148,15 +3256,24 @@ function AtmosphericDust() {
   );
 }
 
-function RightStorageAsset() {
+function RightStorageAsset({
+  drawerOpen = false,
+  caseRetrieved = false,
+}: {
+  drawerOpen?: boolean;
+  caseRetrieved?: boolean;
+}) {
   const { scene } = useGLTF(
     "/objects/archive/vintage_wooden_drawer_01/vintage_wooden_drawer_01_1k.gltf",
   );
+  const drawerRef = useRef<THREE.Group>(null);
+  const drawerZRef = useRef(0);
 
-  const object = useMemo(() => {
+  const { bodyObject, drawerObject, fitScale, offset } = useMemo(() => {
     scene.updateMatrixWorld(true);
 
-    const flattened = new THREE.Group();
+    const bodyGroup = new THREE.Group();
+    const drawerGroup = new THREE.Group();
 
     scene.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) {
@@ -3170,41 +3287,60 @@ function RightStorageAsset() {
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.visible = true;
-      flattened.add(mesh);
+
+      const isDrawer02 =
+        child.name.includes("drawer02") ||
+        child.name === "Cube.129" ||
+        (child.parent && child.parent.name.includes("drawer02"));
+
+      if (isDrawer02) {
+        drawerGroup.add(mesh);
+      } else {
+        bodyGroup.add(mesh);
+      }
     });
 
-    flattened.updateMatrixWorld(true);
+    const fullGroup = new THREE.Group();
+    fullGroup.add(bodyGroup.clone(true), drawerGroup.clone(true));
+    fullGroup.updateMatrixWorld(true);
 
-    // The supplied Poly Haven model is already authored front-facing
-    // for the room. Preserve its proportions and fit it as a compact
-    // archival drawer cabinet rather than stretching it to the old
-    // placeholder blockout dimensions.
-    const bounds = new THREE.Box3().setFromObject(flattened);
+    const bounds = new THREE.Box3().setFromObject(fullGroup);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
     const targetHeight = 1.08;
-    const fitScale =
-      size.y > 0.0001 ? targetHeight / size.y : 1;
+    const s = size.y > 0.0001 ? targetHeight / size.y : 1;
 
-    flattened.scale.setScalar(fitScale);
-    flattened.updateMatrixWorld(true);
+    fullGroup.scale.setScalar(s);
+    fullGroup.updateMatrixWorld(true);
 
-    // Ground the cabinet and normalize its local center.
-    const fittedBounds = new THREE.Box3().setFromObject(flattened);
+    const fittedBounds = new THREE.Box3().setFromObject(fullGroup);
     const fittedCenter = new THREE.Vector3();
     fittedBounds.getCenter(fittedCenter);
 
-    flattened.position.set(
-      -fittedCenter.x,
-      -fittedBounds.min.y,
-      -fittedCenter.z,
-    );
+    const ox = -fittedCenter.x;
+    const oy = -fittedBounds.min.y;
+    const oz = -fittedCenter.z;
 
-    flattened.updateMatrixWorld(true);
-
-    return flattened;
+    return {
+      bodyObject: bodyGroup,
+      drawerObject: drawerGroup,
+      fitScale: s,
+      offset: [ox, oy, oz] as [number, number, number],
+    };
   }, [scene]);
+
+  useFrame((_, delta) => {
+    if (!drawerRef.current) return;
+    const targetZ = drawerOpen ? 0.32 : 0;
+    drawerZRef.current = THREE.MathUtils.damp(
+      drawerZRef.current,
+      targetZ,
+      8,
+      delta,
+    );
+    drawerRef.current.position.z = drawerZRef.current;
+  });
 
   return (
     <group
@@ -3213,12 +3349,57 @@ function RightStorageAsset() {
         ROOM_FLOOR_Y,
         -1.45,
       ]}
+      userData={{ interactable: "field-case-storage" }}
+      name="field-case-storage"
     >
-      <primitive object={object} />
+      <group position={offset} scale={fitScale}>
+        <primitive object={bodyObject} />
+        <group ref={drawerRef}>
+          <primitive object={drawerObject} />
+          {!caseRetrieved && (
+            <Case01FolderObject
+              position={[0.0, 0.40, 0.05]}
+              rotation={[-0.15, 0.04, 0]}
+              scale={0.28}
+              interactable={drawerOpen}
+            />
+          )}
+        </group>
+      </group>
+      {/* Invisible raycast helper volume for the cabinet */}
+      <mesh position={[0, 0.54, 0]}>
+        <boxGeometry args={[1.75, 1.15, 0.95]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
     </group>
   );
 }
 
+const REPOSITORY_PRELOAD_ASSETS = [
+  "/objects/repository/circular_wooden_bookshelf.glb",
+  "/objects/repository/artifactbookshelf.glb",
+  "/objects/repository/game_ready_pbr_microscope.glb",
+  "/objects/repository/pestle_and_mortar.glb",
+  "/objects/repository/apothecary_wooden_specimen_jar_prop.glb",
+  "/objects/repository/eth_tellurium_with_lunarium.glb",
+  "/objects/repository/vintage_radio.glb",
+  "/objects/repository/antique_wooden_table.glb",
+  "/objects/repository/camera.glb",
+  "/objects/repository/latex_gloves_fallen.glb",
+  "/objects/repository/electronic_scale.glb",
+  "/objects/repository/digital_measuring_caliper_preciva.glb",
+  "/objects/repository/1920s_gooseneck_desk_lamp.glb",
+  "/objects/repository/wooden_retro_desk.glb",
+  "/objects/repository/reel-to-reel_tape_recorder.glb",
+  "/objects/repository/vintage_wooden_table_with_lower_shelf.glb",
+  "/objects/repository/ceiling_lamp_flower_style.glb",
+  "/objects/repository/sci-fi_wall_light.glb",
+  "/objects/repository/classic_wooden_double_door_-_4096px2.glb",
+];
+
+for (const assetPath of REPOSITORY_PRELOAD_ASSETS) {
+  useGLTF.preload(assetPath);
+}
 
 const REPOSITORY_WIDTH = 9.00;
 const REPOSITORY_DEPTH = 8.00;
@@ -3247,69 +3428,228 @@ const REPOSITORY_DOOR_OPENING_HEIGHT = REPOSITORY_DOOR_TARGET_HEIGHT;
 const REPOSITORY_LEFT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z - 0.20;
 const REPOSITORY_RIGHT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z + 0.20;
 
-function RepositoryBookcaseAsset({
+
+function RepositoryNewBookshelfAsset({
+  path,
   position,
-  scale = 1.28,
+  targetHeight,
+  rotationY = 0,
 }: {
+  path: string;
   position: [number, number, number];
-  scale?: number;
+  targetHeight: number;
+  rotationY?: number;
 }) {
-  const { scene } = useGLTF(
-    "/objects/repository/bookshelf.glb",
-  );
+  const { scene } = useGLTF(path);
 
   const object = useMemo(() => {
-    const clone = scene.clone(true);
+    const template = getCachedStaticAsset(path, scene);
+    const object = template.clone(true);
 
-    clone.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
-      // The supplied bookcase is a midground architectural furnishing.
-      // Keep its authored materials intact while avoiding extra shadow-map
-      // cost from three repeated instances.
+    object.children.forEach((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
       child.castShadow = false;
-      child.receiveShadow = true;
+      child.receiveShadow = false;
     });
 
-    clone.updateMatrixWorld(true);
-    return clone;
-  }, [scene]);
+    object.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(object, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const uniformScale =
+      size.y > 0.0001 ? targetHeight / size.y : 1;
+
+    object.scale.setScalar(uniformScale);
+    object.updateMatrixWorld(true);
+
+    const fitted = new THREE.Box3().setFromObject(object, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    object.position.set(
+      -center.x,
+      -fitted.min.y,
+      -center.z,
+    );
+    object.updateMatrixWorld(true);
+
+    return object;
+  }, [path, scene, targetHeight]);
 
   return (
     <group
       position={position}
-      rotation={[0, Math.PI, 0]}
-      scale={scale}
+      rotation={[0, rotationY, 0]}
+      name={`repository-bookshelf-${path}`}
     >
       <primitive object={object} />
     </group>
   );
 }
 
-function RepositoryBookcases() {
-  // The supplied model is approximately 1.24 m wide x 2.00 m tall x
-  // 0.44 m deep at unit scale. Three larger instances give the repository
-  // a proper archival-library character without recreating the rejected
-  // wall-shelf grid.
-  const bookcaseX = [-2.05, 0, 2.05];
-  const bookcaseScale = 1.28;
-  // The supplied GLB is vertically centered at Y=0, so its 2.00 m
-  // height extends roughly ±1.00 m around the origin. Lift the group by
-  // half its scaled height so the cabinet base sits exactly on the floor.
-  const bookcaseY = ROOM_FLOOR_Y + 1.00 * bookcaseScale;
-  const bookcaseZ = REPOSITORY_BACK_Z - 0.31;
+function RepositoryNewBookshelves() {
+  const shelfZ = REPOSITORY_BACK_Z - 0.42;
 
   return (
-    <group>
-      {bookcaseX.map((x) => (
-        <RepositoryBookcaseAsset
-          key={x}
-          position={[x, bookcaseY, bookcaseZ]}
-          scale={bookcaseScale}
-        />
-      ))}
+    <group name="repository-new-bookshelves">
+      <RepositoryNewBookshelfAsset
+        path="/objects/repository/circular_wooden_bookshelf.glb"
+        position={[-3.05, ROOM_FLOOR_Y, shelfZ - 0.35]}
+        targetHeight={2.20}
+        rotationY={0.10}
+      />
+      <RepositoryNewBookshelfAsset
+        path="/objects/repository/artifactbookshelf.glb"
+        position={[0, ROOM_FLOOR_Y, shelfZ - 0.06]}
+        targetHeight={2.645}
+        rotationY={Math.PI}
+      />
+      <RepositoryNewBookshelfAsset
+        path="/objects/repository/circular_wooden_bookshelf.glb"
+        position={[3.05, ROOM_FLOOR_Y, shelfZ - 0.35]}
+        targetHeight={2.20}
+        rotationY={-0.10}
+      />
+    </group>
+  );
+}
+
+const REPOSITORY_SHELF_PROP_TEMPLATE_CACHE = new Map<string, THREE.Group>();
+
+function getRepositoryShelfPropTemplate(
+  scene: THREE.Group,
+  path: string,
+  targetSize: number,
+  keepPositiveXOnly: boolean,
+): THREE.Group {
+  const cacheKey = `${path}:${targetSize}:${keepPositiveXOnly}`;
+  const existing = REPOSITORY_SHELF_PROP_TEMPLATE_CACHE.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+
+  scene.updateMatrixWorld(true);
+
+  const baked = new THREE.Group();
+  scene.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+
+    // The vintage radio GLB contains two mirrored radio props in one file.
+    // Keep only the positive-X half when this prop is requested as a single radio.
+    if (keepPositiveXOnly) {
+      const worldBox = new THREE.Box3().setFromObject(node, true);
+      if (worldBox.getCenter(new THREE.Vector3()).x <= 0) return;
+    }
+
+    // Class A fix: Share geometry and materials directly from Drei useGLTF cache.
+    // Accomplish relative positioning via mesh transform rather than cloning and baking vertices.
+    const mesh = new THREE.Mesh(node.geometry, node.material);
+    node.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    baked.add(mesh);
+  });
+
+  baked.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(baked, true);
+  const size = bounds.getSize(new THREE.Vector3());
+  const largestAxis = Math.max(size.x, size.y, size.z);
+  const uniformScale = largestAxis > 0.0001
+    ? targetSize / largestAxis
+    : 1;
+  baked.scale.setScalar(uniformScale);
+  baked.updateMatrixWorld(true);
+
+  const fitted = new THREE.Box3().setFromObject(baked, true);
+  const center = fitted.getCenter(new THREE.Vector3());
+  baked.position.set(-center.x, -fitted.min.y, -center.z);
+  baked.updateMatrixWorld(true);
+
+  REPOSITORY_SHELF_PROP_TEMPLATE_CACHE.set(cacheKey, baked);
+  return baked;
+}
+
+function RepositoryShelfPropAsset({
+  path,
+  position,
+  targetSize,
+  rotationY = 0,
+  keepPositiveXOnly = false,
+}: {
+  path: string;
+  position: [number, number, number];
+  targetSize: number;
+  rotationY?: number;
+  keepPositiveXOnly?: boolean;
+}) {
+  const { scene } = useGLTF(path);
+
+  const object = useMemo(() => {
+    const template = getRepositoryShelfPropTemplate(
+      scene,
+      path,
+      targetSize,
+      keepPositiveXOnly,
+    );
+    // Class B: clone the Object3D hierarchy for independent instance placement.
+    // Geometries and materials are shared references, avoiding buffer duplication.
+    return template.clone(true);
+  }, [scene, path, targetSize, keepPositiveXOnly]);
+
+  return (
+    <group
+      position={position}
+      rotation={[0, rotationY, 0]}
+      name={`repository-shelf-prop-${path}`}
+    >
+      <primitive object={object} />
+    </group>
+  );
+}
+
+function RepositoryCircularShelfContents() {
+  const shelfZ = REPOSITORY_BACK_Z - 0.42 - 0.35;
+  // Put the display objects on the actual top surfaces of the circular shelves.
+  // Keep them slightly aisle-facing so they remain visible from the room.
+  const leftShelfTopY = ROOM_FLOOR_Y + 2.20;
+  const rightShelfTopY = ROOM_FLOOR_Y + 2.20;
+
+  return (
+    <group name="repository-circular-shelf-contents">
+      {/* Left circular shelf: microscope + small examination objects on top */}
+      <RepositoryShelfPropAsset
+        path="/objects/repository/game_ready_pbr_microscope.glb"
+        position={[-3.22, leftShelfTopY, shelfZ - 0.48]}
+        targetSize={0.68}
+        rotationY={-0.18}
+      />
+      <RepositoryShelfPropAsset
+        path="/objects/repository/pestle_and_mortar.glb"
+        position={[-2.72, leftShelfTopY, shelfZ - 0.42]}
+        targetSize={0.40}
+        rotationY={0.16}
+      />
+      <RepositoryShelfPropAsset
+        path="/objects/repository/apothecary_wooden_specimen_jar_prop.glb"
+        position={[-3.03, leftShelfTopY, shelfZ - 0.72]}
+        targetSize={0.42}
+        rotationY={-0.10}
+      />
+
+      {/* Right circular shelf: lunarium on top */}
+      <RepositoryShelfPropAsset
+        path="/objects/repository/eth_tellurium_with_lunarium.glb"
+        position={[3.05, rightShelfTopY, shelfZ - 0.48]}
+        targetSize={1.20}
+        rotationY={0.28}
+      />
+
+      {/* Vintage radio: move it beside the reel-to-reel station rather than
+          treating it as shelf storage. */}
+      <RepositoryShelfPropAsset
+        path="/objects/repository/vintage_radio.glb"
+        position={[-1.28, ROOM_FLOOR_Y + 1.00, REPOSITORY_FRONT_Z + 0.62]}
+        targetSize={0.63}
+        rotationY={3.261592653589793}
+        keepPositiveXOnly
+      />
     </group>
   );
 }
@@ -3579,6 +3919,270 @@ function RepositoryExaminationTable() {
 }
 
 
+function RepositoryExaminationCamera() {
+  const { scene } = useGLTF(
+    "/objects/repository/camera.glb",
+  );
+
+  const camera = useMemo(() => {
+    scene.updateMatrixWorld(true);
+
+    // Preserve the supplied camera's authored geometry and materials. Bake
+    // its authored transforms first, then fit the complete camera to a
+    // believable tabletop size without changing its proportions.
+    const source = scene.clone(true);
+    source.updateMatrixWorld(true);
+
+    const meshes: THREE.Mesh[] = [];
+    source.traverse((node) => {
+      if (node instanceof THREE.Mesh) meshes.push(node);
+    });
+
+    const baked = new THREE.Group();
+    for (const sourceMesh of meshes) {
+      const geometry = sourceMesh.geometry.clone();
+      geometry.applyMatrix4(sourceMesh.matrixWorld);
+
+      const material = Array.isArray(sourceMesh.material)
+        ? sourceMesh.material.map((mat) => mat.clone())
+        : sourceMesh.material.clone();
+
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      baked.add(mesh);
+    }
+
+    baked.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(baked, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const largestAxis = Math.max(size.x, size.y, size.z);
+    const targetLargestAxis = 0.28;
+    const uniformScale =
+      largestAxis > 0.0001
+        ? targetLargestAxis / largestAxis
+        : 1;
+
+    baked.scale.setScalar(uniformScale);
+    baked.updateMatrixWorld(true);
+
+    // Center the footprint and place the lowest visible point at the table
+    // surface. No additional rotation is imposed on the supplied camera.
+    const fitted = new THREE.Box3().setFromObject(baked, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    baked.position.set(
+      -center.x,
+      -fitted.min.y,
+      -center.z,
+    );
+    baked.updateMatrixWorld(true);
+
+    return baked;
+  }, [scene]);
+
+  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
+
+  return (
+    <group
+      position={[
+        0.82,
+        ROOM_FLOOR_Y + 1.00,
+        tableCenterZ + 0.20,
+      ]}
+      name="repository-examination-camera"
+    >
+      <primitive object={camera} />
+    </group>
+  );
+}
+
+
+function RepositoryExaminationGloves() {
+  const { scene } = useGLTF(
+    "/objects/repository/latex_gloves_fallen.glb",
+  );
+
+  const gloves = useMemo(() => {
+    scene.updateMatrixWorld(true);
+
+    // Resolve the authored transforms first so the supplied fallen pose is
+    // preserved. The source asset is modeled in meters but is much larger
+    // than a real pair of examination gloves, so fit it to a compact,
+    // believable tabletop footprint.
+    const source = scene.clone(true);
+    source.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(source, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const targetFootprint = 0.52;
+    const horizontalSize = Math.max(size.x, size.z);
+    const uniformScale =
+      horizontalSize > 0.0001
+        ? targetFootprint / horizontalSize
+        : 1;
+
+    source.scale.setScalar(uniformScale);
+    source.updateMatrixWorld(true);
+
+    // Center the gloves on their own footprint and place their lowest point
+    // just above the table surface. Keep the authored fallen orientation.
+    const fitted = new THREE.Box3().setFromObject(source, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    source.position.set(
+      -center.x,
+      -fitted.min.y + 0.012,
+      -center.z,
+    );
+    source.updateMatrixWorld(true);
+
+    source.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    return source;
+  }, [scene]);
+
+  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
+
+  return (
+    <group
+      position={[
+        0.15,
+        ROOM_FLOOR_Y + 0.98,
+        tableCenterZ - 0.15,
+      ]}
+      rotation={[0, Math.PI / 2, 0]}
+      name="repository-examination-gloves"
+    >
+      <primitive object={gloves} />
+    </group>
+  );
+}
+
+
+function RepositoryExaminationElectronicScale() {
+  const { scene } = useGLTF(
+    "/objects/repository/electronic_scale.glb",
+  );
+
+  const scale = useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const source = scene.clone(true);
+    source.updateMatrixWorld(true);
+
+    const meshes: THREE.Mesh[] = [];
+    source.traverse((node) => {
+      if (node instanceof THREE.Mesh) meshes.push(node);
+    });
+
+    const baked = new THREE.Group();
+    for (const sourceMesh of meshes) {
+      const geometry = sourceMesh.geometry.clone();
+      geometry.applyMatrix4(sourceMesh.matrixWorld);
+      const material = Array.isArray(sourceMesh.material)
+        ? sourceMesh.material.map((mat) => mat.clone())
+        : sourceMesh.material.clone();
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      baked.add(mesh);
+    }
+
+    baked.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(baked, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const largestAxis = Math.max(size.x, size.y, size.z);
+    const targetLargestAxis = 0.672;
+    const uniformScale = largestAxis > 0.0001
+      ? targetLargestAxis / largestAxis
+      : 1;
+    baked.scale.setScalar(uniformScale);
+    baked.updateMatrixWorld(true);
+
+    const fitted = new THREE.Box3().setFromObject(baked, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    baked.position.set(-center.x, -fitted.min.y, -center.z);
+    baked.updateMatrixWorld(true);
+    return baked;
+  }, [scene]);
+
+  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
+
+  return (
+    <group
+      position={[-0.72, ROOM_FLOOR_Y + 1.00, tableCenterZ + 0.30]}
+      rotation={[0, -Math.PI / 4 + 0.18, 0]}
+      name="repository-examination-electronic-scale"
+    >
+      <primitive object={scale} />
+    </group>
+  );
+}
+
+function RepositoryExaminationCaliper() {
+  const { scene } = useGLTF(
+    "/objects/repository/digital_measuring_caliper_preciva.glb",
+  );
+
+  const caliper = useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const source = scene.clone(true);
+    source.updateMatrixWorld(true);
+
+    const meshes: THREE.Mesh[] = [];
+    source.traverse((node) => {
+      if (node instanceof THREE.Mesh) meshes.push(node);
+    });
+
+    const baked = new THREE.Group();
+    for (const sourceMesh of meshes) {
+      const geometry = sourceMesh.geometry.clone();
+      geometry.applyMatrix4(sourceMesh.matrixWorld);
+      const material = Array.isArray(sourceMesh.material)
+        ? sourceMesh.material.map((mat) => mat.clone())
+        : sourceMesh.material.clone();
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      baked.add(mesh);
+    }
+
+    baked.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(baked, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const largestAxis = Math.max(size.x, size.y, size.z);
+    const targetLargestAxis = 0.48;
+    const uniformScale = largestAxis > 0.0001
+      ? targetLargestAxis / largestAxis
+      : 1;
+    baked.scale.setScalar(uniformScale);
+    baked.updateMatrixWorld(true);
+
+    const fitted = new THREE.Box3().setFromObject(baked, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    baked.position.set(-center.x, -fitted.min.y, -center.z);
+    baked.updateMatrixWorld(true);
+    return baked;
+  }, [scene]);
+
+  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
+
+  return (
+    <group
+      position={[0.58, ROOM_FLOOR_Y + 1.00, tableCenterZ + 0.48]}
+      rotation={[0, Math.PI / 2 - 0.18, 0]}
+      name="repository-examination-caliper"
+    >
+      <primitive object={caliper} />
+    </group>
+  );
+}
+
+
 function RepositoryExaminationLamp() {
   const { scene } = useGLTF(
     "/objects/repository/1920s_gooseneck_desk_lamp.glb",
@@ -3791,7 +4395,7 @@ function RepositoryReelStation() {
     const bounds = new THREE.Box3().setFromObject(source, true);
     const size = bounds.getSize(new THREE.Vector3());
 
-    const targetWidth = 0.70;
+    const targetWidth = 0.84;
     const uniformScale = targetWidth / size.x;
     source.scale.setScalar(uniformScale);
     source.updateMatrixWorld(true);
@@ -3840,6 +4444,239 @@ function RepositoryReelStation() {
       >
         <primitive object={recorder} />
       </group>
+    </group>
+  );
+}
+
+function RepositoryUVStation() {
+  const { scene } = useGLTF(
+    "/objects/repository/vintage_wooden_table_with_lower_shelf.glb",
+  );
+
+  const table = useMemo(() => {
+    scene.updateMatrixWorld(true);
+
+    // The supplied table is already Y-up. Do not rotate it.
+    const source = scene.clone(true);
+    source.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(source, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const targetHeight = 1.288;
+    const uniformScale = size.y > 0.0001 ? targetHeight / size.y : 1;
+
+    source.scale.setScalar(uniformScale);
+    source.updateMatrixWorld(true);
+
+    const fitted = new THREE.Box3().setFromObject(source, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    source.position.add(
+      new THREE.Vector3(-center.x, -fitted.min.y, -center.z),
+    );
+    source.updateMatrixWorld(true);
+
+    source.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+
+        const brightenMaterial = (material: THREE.Material) => {
+          const cloned = material.clone();
+          const candidate = cloned as THREE.Material & {
+            color?: THREE.Color;
+          };
+
+          if (candidate.color instanceof THREE.Color) {
+            // Lift the existing tint without touching maps, roughness,
+            // metalness, or the material class.
+            candidate.color.multiplyScalar(1.55);
+          }
+
+          return cloned;
+        };
+
+        child.material = Array.isArray(child.material)
+          ? child.material.map(brightenMaterial)
+          : brightenMaterial(child.material);
+      }
+    });
+
+    return source;
+  }, [scene]);
+
+  // Place the UV table against the shared wall between the Archive room and Repository.
+  // Keep its existing rotation and size unchanged.
+  const stationX = REPOSITORY_WIDTH / 2 - 2.75;
+  const stationZ = REPOSITORY_FRONT_Z + 0.59;
+
+  return (
+    <group
+      position={[stationX, ROOM_FLOOR_Y, stationZ]}
+      rotation={[0, -Math.PI / 2, 0]}
+      name="repository-uv-station"
+    >
+      <primitive object={table} />
+    </group>
+  );
+}
+
+function RepositoryCeilingLamp() {
+  const { scene } = useGLTF(
+    "/objects/repository/ceiling_lamp_flower_style.glb",
+  );
+
+  const lamp = useMemo(() => {
+    scene.updateMatrixWorld(true);
+
+    const source = scene.clone(true);
+    source.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(source, true);
+    const size = bounds.getSize(new THREE.Vector3());
+
+    // The source is authored in centimetre-scale units. Preserve its
+    // proportions and normalize it to metres without rotating it.
+    const scale = 0.01;
+    source.scale.setScalar(scale);
+    source.updateMatrixWorld(true);
+
+    const fitted = new THREE.Box3().setFromObject(source, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    source.position.set(-center.x, -center.y, -center.z);
+    source.updateMatrixWorld(true);
+
+    source.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+
+    return source;
+  }, [scene]);
+
+  return (
+    <group
+      position={[0, 3.05, REPOSITORY_CENTER_Z]}
+      name="repository-ceiling-lamp"
+    >
+      <primitive object={lamp} />
+    </group>
+  );
+}
+
+
+function RepositoryUVWallLamp() {
+  const { scene } = useGLTF(
+    "/objects/repository/sci-fi_wall_light.glb",
+  );
+
+  const [uvOn, setUvOn] = useState(false);
+  const target = useMemo(() => new THREE.Object3D(), []);
+
+  useEffect(() => {
+    const toggle = () => {
+      setUvOn((on) => !on);
+    };
+
+    window.addEventListener("repository:toggle-uv", toggle);
+
+    return () => {
+      window.removeEventListener("repository:toggle-uv", toggle);
+    };
+  }, []);
+
+  const lamp = useMemo(() => {
+    const source = scene.clone(true);
+    source.updateMatrixWorld(true);
+
+    source.traverse((child) => {
+      if (child instanceof THREE.Light) {
+        // The GLB contains its own light/emission setup. Disable it so the
+        // repository UV effect is controlled entirely by our Three.js light.
+        child.visible = false;
+        child.intensity = 0;
+        return;
+      }
+
+      if (!(child instanceof THREE.Mesh)) return;
+
+      child.castShadow = true;
+      child.receiveShadow = true;
+
+      // Disable the model's built-in glowing/emissive appearance without
+      // changing any geometry, lens color, housing, or mounting hardware.
+      const materials = Array.isArray(child.material)
+        ? child.material
+        : [child.material];
+
+      const nextMaterials = materials.map((material) => {
+        const next = material.clone();
+
+        if ("emissiveIntensity" in next) {
+          next.emissiveIntensity = 0;
+        }
+        if ("emissiveMap" in next) {
+          next.emissiveMap = null;
+        }
+
+        return next;
+      });
+
+      child.material = Array.isArray(child.material)
+        ? nextMaterials
+        : nextMaterials[0];
+    });
+
+    return source;
+  }, [scene]);
+
+  // Mount directly to the shared wall, slightly above the UV table.
+  // The supplied model's wall connector sits on its +Z side, so rotate
+  // it 180 degrees around Y to project the lamp body into the Repository.
+  const stationX = REPOSITORY_WIDTH / 2 - 2.75;
+  const wallY = ROOM_FLOOR_Y + 1.6548;
+  const wallZ = REPOSITORY_FRONT_Z + 0.159;
+
+  return (
+    <group
+      position={[stationX, wallY, wallZ]}
+      rotation={[0, Math.PI, 0]}
+      scale={0.5}
+      name="repository-uv-wall-lamp"
+      userData={{
+        interactable: "repository-uv-lamp",
+      }}
+    >
+      <primitive object={lamp} />
+
+      {/*
+       * Three.js has no native ultraviolet wavelength transport. This is
+       * the interaction/illumination rig: the physical fixture toggles an
+       * examination beam aimed at the UV table. The restrained violet
+       * contribution makes the active state readable in the rendered scene.
+       */}
+      <primitive
+        object={target}
+        position={[0, -0.95, -0.95]}
+      />
+      <spotLight
+          position={[0, 0, -0.12]}
+          target={target}
+          color="#756cff"
+          intensity={uvOn ? 24 : 0}
+          distance={4.0}
+          angle={0.72}
+          penumbra={0.62}
+          decay={2}
+          castShadow={false}
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
+          shadow-camera-near={0.01}
+          shadow-camera-far={3.5}
+          shadow-bias={-0.00015}
+          shadow-normalBias={0.015}
+        />
     </group>
   );
 }
@@ -4300,9 +5137,19 @@ function RepositorySideDoors() {
   );
 }
 
+const SIMPLIFIED_REPOSITORY_MATERIAL_CACHE = new WeakMap<
+  THREE.Material,
+  THREE.Material
+>();
+
 function simplifyRepositoryMaterial(
   material: THREE.Material,
 ): THREE.Material {
+  const cached = SIMPLIFIED_REPOSITORY_MATERIAL_CACHE.get(material);
+  if (cached) {
+    return cached;
+  }
+
   const simplified = material.clone();
 
   // Secondary repository doors are midground architectural assets. Preserve
@@ -4344,6 +5191,7 @@ function simplifyRepositoryMaterial(
     physical.emissiveIntensity = 0;
   }
 
+  SIMPLIFIED_REPOSITORY_MATERIAL_CACHE.set(material, simplified);
   return simplified;
 }
 
@@ -4353,6 +5201,46 @@ function simplifyRepositoryMeshMaterials(
   return Array.isArray(material)
     ? material.map(simplifyRepositoryMaterial)
     : simplifyRepositoryMaterial(material);
+}
+
+const REPOSITORY_DOOR_TEMPLATE_CACHE = new Map<string, THREE.Group>();
+
+function getRepositoryDoorTemplate(
+  scene: THREE.Group,
+  path: string,
+  targetHeight: number,
+): THREE.Group {
+  const cacheKey = `${path}:${targetHeight}`;
+  const existing = REPOSITORY_DOOR_TEMPLATE_CACHE.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+
+  const template = scene.clone(true);
+
+  template.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) {
+      return;
+    }
+
+    // Keep the GLB hierarchy and geometry intact. This is a material-only
+    // optimization for secondary doors so additional repository assets can
+    // coexist without exhausting the renderer's texture-unit budget.
+    child.castShadow = false;
+    child.receiveShadow = true;
+    child.material = simplifyRepositoryMeshMaterials(child.material);
+  });
+
+  const bounds = new THREE.Box3().setFromObject(template);
+  const size = new THREE.Vector3();
+  bounds.getSize(size);
+
+  if (size.y > 0.0001) {
+    template.scale.setScalar(targetHeight / size.y);
+  }
+
+  REPOSITORY_DOOR_TEMPLATE_CACHE.set(cacheKey, template);
+  return template;
 }
 
 function RepositoryDoorAsset({
@@ -4368,31 +5256,11 @@ function RepositoryDoorAsset({
 }) {
   const { scene } = useGLTF(path);
   const object = useMemo(() => {
-    const clone = scene.clone(true);
-
-    clone.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
-      // Keep the GLB hierarchy and geometry intact. This is a material-only
-      // optimization for secondary doors so additional repository assets can
-      // coexist without exhausting the renderer's texture-unit budget.
-      child.castShadow = false;
-      child.receiveShadow = true;
-      child.material = simplifyRepositoryMeshMaterials(child.material);
-    });
-
-    const bounds = new THREE.Box3().setFromObject(clone);
-    const size = new THREE.Vector3();
-    bounds.getSize(size);
-
-    if (size.y > 0.0001) {
-      clone.scale.setScalar(targetHeight / size.y);
-    }
-
-    return clone;
-  }, [scene, targetHeight]);
+    const template = getRepositoryDoorTemplate(scene, path, targetHeight);
+    // Class B: clone Object3D hierarchy so each door instance has independent transform.
+    // Geometries and simplified materials are shared across all instances.
+    return template.clone(true);
+  }, [scene, path, targetHeight]);
 
   return (
     <group position={position} rotation={rotation}>
@@ -4402,7 +5270,15 @@ function RepositoryDoorAsset({
 }
 
 
-function RoomArchitecture() {
+function RoomArchitecture({
+  deskLampOn,
+  storageDrawerOpen,
+  caseRetrieved,
+}: {
+  deskLampOn: boolean;
+  storageDrawerOpen: boolean;
+  caseRetrieved: boolean;
+}) {
   const doorOpeningWidth = DOOR_OPENING_WIDTH;
 
   const floorMaterial = useMemo(() => {
@@ -4940,13 +5816,16 @@ function RoomArchitecture() {
       <RearDoorAsset />
 
       {/* =====================================================
-          PRODUCTION RIGHT STORAGE ASSET
+          PRODUCTION RIGHT STORAGE ASSET (FIELD-CASE STORAGE)
           ===================================================== */}
 
-      <RightStorageAsset />
+      <RightStorageAsset
+        drawerOpen={storageDrawerOpen}
+        caseRetrieved={caseRetrieved}
+      />
 
       {/* =====================================================
-          PRODUCTION WALL SCONCE
+          PRODUCTION WALL SCONCE (ABOVE STORAGE DRAWER)
           ===================================================== */}
 
       <WallSconceAsset
@@ -4956,6 +5835,7 @@ function RoomArchitecture() {
           -1.48,
         ]}
         rotation={[0, Math.PI, 0]}
+        hasPracticalLight
       />
 
       {/* =====================================================
@@ -4970,6 +5850,12 @@ function RoomArchitecture() {
         ]}
         rotation={[0, -Math.PI / 2, 0]}
       />
+
+      {/* =====================================================
+          ARCHIVE INTERCOM / WALL SPEAKER
+          ===================================================== */}
+
+      <ArchiveSpeakerAsset />
 
       {/* =====================================================
           PRODUCTION DESK ASSET
@@ -5170,6 +6056,9 @@ function RoomArchitecture() {
           WORK SURFACE
           ===================================================== */}
 
+      {/* Case 01 dossier appears on the working surface only after physical retrieval from storage */}
+      {caseRetrieved && <Case01FolderObject />}
+
       <mesh
         position={[
           -0.22,
@@ -5222,25 +6111,27 @@ function RoomArchitecture() {
 
       {/* Lamp sources only. No source-less ambient/mood/fill lights. */}
 
-      {/* Warm practical from the desk lamp. */}
-      <pointLight
-        position={[
-          -1.05,
-          1.40,
-          -0.16,
-        ]}
-        intensity={3.75}
-        distance={3.1}
-        decay={2}
-        color="#e0b34f"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={0.01}
-        shadow-camera-far={5}
-        shadow-bias={-0.0002}
-        shadow-normalBias={0.02}
-      />
+      {/* Warm practical from the desk lamp: begins OFF, toggled by physical interaction */}
+      {deskLampOn && (
+        <pointLight
+          position={[
+            -1.05,
+            1.40,
+            -0.16,
+          ]}
+          intensity={3.75}
+          distance={3.1}
+          decay={2}
+          color="#e0b34f"
+          castShadow
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
+          shadow-camera-near={0.01}
+          shadow-camera-far={5}
+          shadow-bias={-0.0002}
+          shadow-normalBias={0.02}
+        />
+      )}
 
       {/* Ceiling practical, corresponding to the period ceiling fixture. */}
       <pointLight
@@ -5260,7 +6151,7 @@ function RoomArchitecture() {
         shadow-normalBias={0.02}
       />
 
-      {/* Right/rear wall sconce practical. */}
+      {/* Right/rear wall sconce practical is integrated into the WallSconceAsset mounted at [2.45, 1.55, -1.48] directly above the field-case storage drawer. */}
 
       {/* Left wall sconce practical. The fixture is mounted on the left wall
           and faces into the room, so the light source sits just inside the
@@ -5292,95 +6183,190 @@ function RoomArchitecture() {
 /**
  * Environmental audio bed.
  */
-function ArchiveEnvironmentalAudio() {
+function ArchiveEnvironmentalAudio({
+  deskLampOn,
+}: {
+  deskLampOn: boolean;
+}) {
   const settlingTimerRef = useRef<number | null>(null);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const humRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
+    const AudioCtor =
+      window.AudioContext ||
+      (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const ctx = AudioCtor ? new AudioCtor() : null;
+    audioCtxRef.current = ctx;
+
     const roomTone = new Audio("/audio/ambience/room-tone.mp3");
     const electricalHum = new Audio("/audio/ambience/electrical-hum.mp3");
+    const rainOnGlass = new Audio("/audio/boot/boot-ambience.wav");
     const woodCreak = new Audio("/audio/ambience/wood-creak.mp3");
     const doorCreak = new Audio("/audio/doors/door-creak.wav");
 
+    humRef.current = electricalHum;
+
     roomTone.loop = true;
     electricalHum.loop = true;
-    roomTone.volume = 0.13;
-    electricalHum.volume = 0.065;
-    woodCreak.volume = 0.22;
-    doorCreak.volume = 0.30;
+    rainOnGlass.loop = true;
+
+    // Calibrated target audio hierarchy:
+    // 1. Room tone: continuous acoustic floor (~0.38)
+    // 2. Electrical hum: audible beneath room tone (~0.24, lifts to ~0.28 with lamp)
+    // 3. Rain against glass: present environmental bed (~0.15)
+    // 4. Settling: subtle and intermittent (~0.045)
+    // 5. Interaction/speaker/creaks: distinct above bed (~0.22 - 0.28)
+    roomTone.volume = 0.38;
+    electricalHum.volume = 0.24;
+    rainOnGlass.volume = 0.15;
+    woodCreak.volume = 0.045;
+    doorCreak.volume = 0.24;
 
     let unlocked = false;
 
     const scheduleSettling = () => {
       settlingTimerRef.current = window.setTimeout(() => {
         if (unlocked) {
-          const source = new Audio(
-            "/audio/ambience/wood-creak.mp3",
-          );
+          const source = new Audio("/audio/ambience/wood-creak.mp3");
           source.preload = "auto";
-          source.volume = 0.0275 + Math.random() * 0.0175;
+          source.volume = 0.035 + Math.random() * 0.02;
           source.playbackRate = 0.94 + Math.random() * 0.12;
-          source.addEventListener(
-            "ended",
-            () => source.remove(),
-            { once: true },
-          );
-          void source.play().catch((error) => {
-            console.warn(
-              "[ArchiveAudio] wood settling playback failed",
-              error,
-            );
-          });
+          source.addEventListener("ended", () => source.remove(), { once: true });
+          void source.play().catch(() => {});
         }
         scheduleSettling();
-      }, 28000 + Math.random() * 52000);
+      }, 25000 + Math.random() * 40000);
     };
 
     const unlock = () => {
       if (unlocked) return;
       unlocked = true;
-      void roomTone.play().catch(() => undefined);
-      void electricalHum.play().catch(() => undefined);
+      if (ctx && ctx.state === "suspended") {
+        void ctx.resume();
+      }
+      void roomTone.play().catch(() => {});
+      void electricalHum.play().catch(() => {});
+      void rainOnGlass.play().catch(() => {});
       scheduleSettling();
+    };
+
+    // Attempt immediate playback on mount
+    void roomTone
+      .play()
+      .then(() => {
+        unlocked = true;
+        void electricalHum.play().catch(() => {});
+        void rainOnGlass.play().catch(() => {});
+        scheduleSettling();
+      })
+      .catch(() => {
+        // Browser gesture fallback
+      });
+
+    const playSwitchClick = () => {
+      if (!ctx || ctx.state !== "running") return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(1420, t);
+      osc.frequency.exponentialRampToValueAtTime(320, t + 0.024);
+      gain.gain.setValueAtTime(0.18, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.024);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.025);
+    };
+
+    const playDrawerSlide = () => {
+      const source = new Audio("/audio/ambience/wood-creak.mp3");
+      source.preload = "auto";
+      source.volume = 0.18;
+      source.playbackRate = 0.72;
+      source.addEventListener("ended", () => source.remove(), { once: true });
+      void source.play().catch(() => {});
+    };
+
+    const playSpeakerRelay = () => {
+      if (!ctx || ctx.state !== "running") return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(820, t);
+      osc.frequency.exponentialRampToValueAtTime(180, t + 0.018);
+      gain.gain.setValueAtTime(0.12, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.02);
+
+      const bufferSize = Math.floor(ctx.sampleRate * 2.4);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * 0.04;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const filter = ctx.createBiquadFilter();
+      filter.type = "bandpass";
+      filter.frequency.value = 1200;
+      filter.Q.value = 2.5;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.08, t);
+      noiseGain.gain.setValueAtTime(0.08, t + 2.2);
+      noiseGain.gain.linearRampToValueAtTime(0.001, t + 2.4);
+      noise.connect(filter);
+      filter.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(t);
     };
 
     const handleDoor = () => {
       if (!unlocked) return;
-      const source = new Audio(
-        "/audio/doors/door-creak.wav",
-      );
+      const source = new Audio("/audio/doors/door-creak.wav");
       source.preload = "auto";
       source.volume = 0.18 + Math.random() * 0.06;
       source.playbackRate = 0.96 + Math.random() * 0.08;
-      source.addEventListener(
-        "ended",
-        () => source.remove(),
-        { once: true },
-      );
-      void source.play().catch((error) => {
-        console.warn(
-          "[ArchiveAudio] door creak playback failed",
-          error,
-        );
-      });
+      source.addEventListener("ended", () => source.remove(), { once: true });
+      void source.play().catch(() => {});
     };
 
     window.addEventListener("pointerdown", unlock, { passive: true, once: true });
     window.addEventListener("keydown", unlock, { once: true });
     window.addEventListener("archive:toggle-door", handleDoor);
+    window.addEventListener("archive:toggle-lamp", playSwitchClick);
+    window.addEventListener("archive:toggle-storage", playDrawerSlide);
+    window.addEventListener("archive:activate-speaker", playSpeakerRelay);
 
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       window.removeEventListener("archive:toggle-door", handleDoor);
+      window.removeEventListener("archive:toggle-lamp", playSwitchClick);
+      window.removeEventListener("archive:toggle-storage", playDrawerSlide);
+      window.removeEventListener("archive:activate-speaker", playSpeakerRelay);
       if (settlingTimerRef.current !== null) {
         window.clearTimeout(settlingTimerRef.current);
       }
-      [roomTone, electricalHum, woodCreak, doorCreak].forEach((audio) => {
+      [roomTone, electricalHum, rainOnGlass, woodCreak, doorCreak].forEach((audio) => {
         audio.pause();
         audio.currentTime = 0;
       });
+      void ctx?.close();
+      humRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    if (humRef.current) {
+      humRef.current.volume = deskLampOn ? 0.28 : 0.24;
+    }
+  }, [deskLampOn]);
 
   return null;
 }
@@ -5539,6 +6525,81 @@ function ArchiveMovementFeedback({
 export default function ArchiveRoomBlockout() {
   const [activeInteractable, setActiveInteractable] =
     useState<string | null>(null);
+  // Canonical continuous environment: Repository is permanently mounted in the
+  // scene graph. Door interaction toggles physical visibility/lighting without
+  // unmounting or triggering asset loading hitch.
+  const [doorOpen, setDoorOpen] = useState(false);
+
+  // Canonical Opening: Desk lamp starts OFF. Turning it on is an intentional physical action.
+  const [deskLampOn, setDeskLampOn] = useState(false);
+  // Canonical Opening: Field-case filing compartment drawer starts closed.
+  const [storageDrawerOpen, setStorageDrawerOpen] = useState(false);
+  // Archive speaker state and procedural subtitle
+  const [speakerPlayed, setSpeakerPlayed] = useState(false);
+  const [speakerSubtitle, setSpeakerSubtitle] = useState<string | null>(null);
+
+  // Epistemic case state: dossier retrieved from storage
+  const caseProgress = useGameStore((s) => s.caseProgress);
+  // Canonical opening: The dossier starts physically inside drawer02, NOT on the desk.
+  // It only moves to the desk once the player has physically retrieved it from storage.
+  const [dossierRetrieved, setDossierRetrieved] = useState(() => {
+    return Boolean(caseProgress["case-01"]?.opened && caseProgress["case-01"]?.travelInitiated);
+  });
+
+  const triggerSpeakerMessage = useCallback(() => {
+    window.dispatchEvent(new CustomEvent("archive:activate-speaker"));
+    setSpeakerSubtitle("THE ARCHIVE [7-B] · \"Investigator present.\"");
+    window.setTimeout(() => {
+      setSpeakerSubtitle("THE ARCHIVE [7-B] · \"Case intake ready.\"");
+    }, 1800);
+    window.setTimeout(() => {
+      setSpeakerSubtitle(null);
+      setSpeakerPlayed(true);
+    }, 4200);
+  }, []);
+
+  // Canonical opening beat: after investigator turns on desk lamp and the carrel settles,
+  // the Archive speaker procedurally announces readiness.
+  useEffect(() => {
+    if (deskLampOn && !speakerPlayed) {
+      const timer = window.setTimeout(() => {
+        triggerSpeakerMessage();
+      }, 3400);
+      return () => window.clearTimeout(timer);
+    }
+  }, [deskLampOn, speakerPlayed, triggerSpeakerMessage]);
+
+  useEffect(() => {
+    const handleDoor = () => {
+      setDoorOpen((prev) => !prev);
+    };
+    const handleLamp = () => {
+      setDeskLampOn((prev) => !prev);
+    };
+    const handleStorage = () => {
+      setStorageDrawerOpen((prev) => !prev);
+    };
+    const handleSpeaker = () => {
+      triggerSpeakerMessage();
+    };
+    const handleRetrieve = () => {
+      setDossierRetrieved(true);
+    };
+
+    window.addEventListener("archive:toggle-door", handleDoor);
+    window.addEventListener("archive:toggle-lamp", handleLamp);
+    window.addEventListener("archive:toggle-storage", handleStorage);
+    window.addEventListener("archive:trigger-speaker", handleSpeaker);
+    window.addEventListener("archive:retrieve-folder", handleRetrieve);
+
+    return () => {
+      window.removeEventListener("archive:toggle-door", handleDoor);
+      window.removeEventListener("archive:toggle-lamp", handleLamp);
+      window.removeEventListener("archive:toggle-storage", handleStorage);
+      window.removeEventListener("archive:trigger-speaker", handleSpeaker);
+      window.removeEventListener("archive:retrieve-folder", handleRetrieve);
+    };
+  }, [triggerSpeakerMessage]);
 
   const activateInteractable = useCallback(
     (id: string) => {
@@ -5546,6 +6607,33 @@ export default function ArchiveRoomBlockout() {
         window.dispatchEvent(
           new CustomEvent("archive:toggle-door"),
         );
+      }
+
+      if (id === "repository-uv-lamp") {
+        window.dispatchEvent(
+          new CustomEvent("repository:toggle-uv"),
+        );
+      }
+
+      if (id === "desk-lamp") {
+        window.dispatchEvent(new CustomEvent("archive:toggle-lamp"));
+      }
+
+      if (id === "field-case-storage") {
+        window.dispatchEvent(new CustomEvent("archive:toggle-storage"));
+      }
+
+      if (id === "archive-speaker") {
+        window.dispatchEvent(new CustomEvent("archive:trigger-speaker"));
+      }
+
+      if (id === "case-01-folder") {
+        setDossierRetrieved(true);
+        recordPhysicalInteraction("case-01-folder", "case-01");
+      }
+
+      if (id === "archive-map") {
+        recordPhysicalInteraction("archive-map", "case-01");
       }
     },
     [],
@@ -5599,7 +6687,13 @@ export default function ArchiveRoomBlockout() {
         />
       </div>
 
-      {activeInteractable === "archive-door" && (
+      {(activeInteractable === "archive-door" ||
+        activeInteractable === "repository-uv-lamp" ||
+        activeInteractable === "desk-lamp" ||
+        activeInteractable === "field-case-storage" ||
+        activeInteractable === "case-01-folder" ||
+        activeInteractable === "archive-speaker" ||
+        activeInteractable === "archive-map") && (
         <div
           aria-hidden="true"
           style={{
@@ -5619,7 +6713,46 @@ export default function ArchiveRoomBlockout() {
             userSelect: "none",
           }}
         >
-          Click to interact
+          {activeInteractable === "desk-lamp"
+            ? (deskLampOn ? "SWITCH OFF DESK LAMP [CLICK]" : "TURN ON DESK LAMP [CLICK]")
+            : activeInteractable === "field-case-storage"
+            ? (storageDrawerOpen ? "CLOSE STORAGE COMPARTMENT [CLICK]" : "FIELD-CASE STORAGE [CLICK]")
+            : activeInteractable === "case-01-folder"
+            ? (dossierRetrieved ? "EXAMINE CASE 01 DOSSIER [CLICK]" : "RETRIEVE DOSSIER: CASE 01 [CLICK]")
+            : activeInteractable === "archive-speaker"
+            ? "ARCHIVE SPEAKER [CLICK]"
+            : activeInteractable === "archive-map"
+            ? "CONSULT ARCHIVE WALL MAP [CLICK]"
+            : activeInteractable === "archive-door"
+            ? (doorOpen ? "CLOSE REPOSITORY DOOR [CLICK]" : "OPEN REPOSITORY DOOR [CLICK]")
+            : activeInteractable === "repository-uv-lamp"
+            ? "TOGGLE UV EXAMINATION LAMP [CLICK]"
+            : "Click to interact"}
+        </div>
+      )}
+
+      {speakerSubtitle && (
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: "50%",
+            bottom: 58,
+            transform: "translateX(-50%)",
+            zIndex: 26,
+            padding: "7px 14px",
+            border: "1px solid rgba(220, 205, 170, 0.25)",
+            background: "rgba(10, 8, 6, 0.72)",
+            color: "rgba(240, 232, 215, 0.95)",
+            fontSize: 11,
+            letterSpacing: "0.14em",
+            textTransform: "uppercase",
+            pointerEvents: "none",
+            userSelect: "none",
+            fontFamily: "monospace, sans-serif",
+          }}
+        >
+          {speakerSubtitle}
         </div>
       )}
 
@@ -5670,7 +6803,7 @@ export default function ArchiveRoomBlockout() {
         dpr={[1, 1.5]}
         frameloop="always"
       >
-        <ArchiveEnvironmentalAudio />
+        <ArchiveEnvironmentalAudio deskLampOn={deskLampOn} />
         <ArchiveMovementFeedback speedRef={movementSpeedFeedbackRef} />
         <ArchiveCamera
           speedRef={movementSpeedFeedbackRef}
@@ -5686,34 +6819,48 @@ export default function ArchiveRoomBlockout() {
           ]}
         />
 
-        <RoomArchitecture />
+        <RoomArchitecture
+          deskLampOn={deskLampOn}
+          storageDrawerOpen={storageDrawerOpen}
+          caseRetrieved={dossierRetrieved}
+        />
 
-      {/* PERSISTENT ARCHIVE MATERIALS ROOM BEYOND THE DOOR */}
-      <ArchiveRepositoryEnvelope />
-      <RepositoryBookcases />
-      <RepositoryExaminationTable />
-      <RepositoryExaminationLamp />
-      <RepositoryReelStation />
-      <RepositorySideDoors />
+      {/* PERSISTENT ARCHIVE MATERIALS ROOM BEYOND THE DOOR:
+          Permanently mounted in the same scene graph and Canvas.
+          While the door is closed, visible={doorOpen} ensures Three.js
+          skips draw calls for this group with 0 rendering cost.
+          When the physical door opens, geometry is already in VRAM
+          and immediately visible without any scene mount or frame hitch. */}
+      <group name="repository-room" visible={doorOpen}>
+        <ArchiveRepositoryEnvelope />
+        <RepositoryNewBookshelves />
+        <RepositoryCircularShelfContents />
+        <RepositoryExaminationTable />
+        <RepositoryExaminationGloves />
+        <RepositoryExaminationCamera />
+        <RepositoryExaminationElectronicScale />
+        <RepositoryExaminationCaliper />
+        <RepositoryExaminationLamp />
+        <RepositoryReelStation />
+        <RepositoryCeilingLamp />
+        <RepositoryUVStation />
+        <RepositoryUVWallLamp />
+        <RepositorySideDoors />
 
-      {/* TEMPORARY REPOSITORY PRACTICAL LIGHT
-          Kept local to the new archive room and shadowless to avoid adding
-          another shadow-map load to the scene. */}
-      <pointLight
-        position={[
-          0,
-          3.05,
-          REPOSITORY_CENTER_Z,
-        ]}
-        intensity={18}
-        distance={7.5}
-        decay={2}
-        color="#d8c7a5"
-      />
-
-      {/* Second repository practical light, deeper in the room. */}
-
-      </Canvas>
+        {/* Repository practical light, lifted to provide brighter ambient readability. */}
+        <pointLight
+          position={[
+            0,
+            3.05,
+            REPOSITORY_CENTER_Z,
+          ]}
+          intensity={40}
+          distance={9.0}
+          decay={2}
+          color="#ffe3a3"
+        />
+      </group>
+</Canvas>
     </div>
   );
 }

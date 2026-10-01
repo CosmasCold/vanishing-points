@@ -3,60 +3,65 @@ import { bootAudio } from "@/lib/boot/audio/bootAudio";
 export type BootTask = {
   id: string;
   label: string;
-  duration: number;
+  duration?: number;
   run: () => Promise<void>;
 };
 
 export const bootTasks: BootTask[] = [
   {
-    id: "archive-index",
-    label: "ARCHIVE INDEX",
-    duration: 900,
+    id: "typography",
+    label: "ARCHIVAL TYPOGRAPHY",
     run: async () => {
-      await new Promise<void>((resolve) => {
-        window.setTimeout(resolve, 900);
-      });
-
-      void bootAudio.playInitializationTone();
+      if (typeof document !== "undefined" && "fonts" in document) {
+        try {
+          await document.fonts.ready;
+        } catch {
+          // Non-blocking fallback
+        }
+      }
     },
   },
-
   {
-    id: "record-store",
-    label: "RECORD STORE",
-    duration: 850,
+    id: "environment",
+    label: "NOCTURNAL PLATE",
     run: async () => {
-      await new Promise<void>((resolve) => {
-        window.setTimeout(resolve, 850);
-      });
-
-      void bootAudio.playInitializationTone();
+      if (typeof window !== "undefined") {
+        await new Promise<void>((resolve) => {
+          const img = new Image();
+          img.src = "/assets/boot/archive-night.png";
+          if (img.complete) {
+            resolve();
+          } else {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          }
+        });
+      }
     },
   },
-
   {
-    id: "persistence",
-    label: "PERSISTENCE",
-    duration: 950,
+    id: "acoustic",
+    label: "ACOUSTIC BED",
     run: async () => {
-      await new Promise<void>((resolve) => {
-        window.setTimeout(resolve, 950);
-      });
-
-      void bootAudio.playInitializationTone();
+      await bootAudio.initialize();
     },
   },
-
   {
-    id: "observation",
-    label: "OBSERVATION",
-    duration: 1000,
+    id: "archive-surface",
+    label: "ARCHIVE SURFACE",
     run: async () => {
-      await new Promise<void>((resolve) => {
-        window.setTimeout(resolve, 1000);
-      });
-
-      void bootAudio.playInitializationTone();
+      if (typeof window !== "undefined") {
+        await new Promise<void>((resolve) => {
+          const img = new Image();
+          img.src = "/images/window-view.png";
+          if (img.complete) {
+            resolve();
+          } else {
+            img.onload = () => resolve();
+            img.onerror = () => resolve();
+          }
+        });
+      }
     },
   },
 ];

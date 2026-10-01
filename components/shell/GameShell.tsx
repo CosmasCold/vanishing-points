@@ -1,27 +1,45 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect } from "react";
 
 import BootSequence from "@/components/boot/BootSequence";
 import ArchiveShell from "@/components/archive/ArchiveShell";
-
-type ShellPhase = "boot" | "archive";
+import StElmoShell from "@/components/case01/StElmoShell";
+import SceneTransition from "@/components/shell/SceneTransition";
+import { useGameStore } from "@/stores/gameStore";
 
 export default function GameShell() {
-  const [phase, setPhase] =
-    useState<ShellPhase>("boot");
+  const phase = useGameStore((state) => state.session.phase);
+  const currentSceneId = useGameStore((state) => state.session.currentSceneId);
+  const setPhase = useGameStore((state) => state.setPhase);
 
   const handleBootComplete = useCallback(() => {
     setPhase("archive");
+  }, [setPhase]);
+
+  useEffect(() => {
+    (window as unknown as { __gameStore: typeof useGameStore }).__gameStore = useGameStore;
   }, []);
 
   if (phase === "boot") {
-    return (
-      <BootSequence
-        onComplete={handleBootComplete}
-      />
-    );
+    return <BootSequence onComplete={handleBootComplete} />;
   }
 
-  return <ArchiveShell />;
+  // Authoritative active scene identifier
+  const activeSceneKey =
+    phase === "archive" ? "archive" : (currentSceneId ?? "case-01-arrival");
+
+  return (
+    <SceneTransition activeSceneKey={activeSceneKey}>
+      {(sceneKey, onReady) => {
+        if (sceneKey === "archive") {
+          return <ArchiveShell onReady={onReady} />;
+        }
+        if (sceneKey === "case-01-arrival" || phase === "case") {
+          return <StElmoShell onReady={onReady} />;
+        }
+        return null;
+      }}
+    </SceneTransition>
+  );
 }

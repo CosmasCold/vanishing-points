@@ -1,0 +1,960 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { PerspectiveCamera } from "@react-three/drei";
+import { stElmoTerrainHeight } from "./StElmoTerrainMath";
+import * as THREE from "three";
+
+interface StElmoCameraProps {
+  onInteractableChange: (id: string | null) => void;
+  onInteract: (id: string) => void;
+  inputBlocked?: boolean;
+  spawnPoint?: {
+    position: [number, number, number];
+    yaw: number;
+    pitch?: number;
+  } | null;
+  onSpawnApplied?: () => void;
+  isInterior?: boolean;
+}
+
+const PLAYER_RADIUS = 0.38;
+const PLAYER_EYE_HEIGHT = 1.9484; // 4 inches shorter than the previous 2.05 m standing height
+const PLAYER_CROUCH_EYE_HEIGHT = 1.2784; // Keep crouch height 4 inches shorter as well
+const PLAYER_HEAD_OFFSET = 0.12;
+const WALK_SPEED = 2.4;
+const RUN_SPEED = 3.8;
+const CROUCH_SPEED = 1.4;
+const GROUND_MIN_X = -61.0;
+const GROUND_MAX_X = 61.0;
+const GROUND_MIN_Z = -137.0;
+const CLIFF_BOUNDARY_Z = 18.82;
+
+// Initial spawn orientation: face North (+Z) up the arrival trail toward the island and lighthouse
+const INITIAL_YAW = Math.PI;
+const INITIAL_PITCH = 0.035;
+
+// Natural walking camera motion tuning (presentation-only procedural offsets)
+const WALK_CYCLE_SPEED = 1.65; // Radians per meter (~1.18 strides/sec or ~2.36 steps/sec at 4.5 m/s)
+const WALK_BOB_VERTICAL = 0.014; // Subtle vertical head bob amplitude (~1.4cm)
+const WALK_BOB_LATERAL = 0.0045; // Subtle lateral shoulder sway amplitude (~0.45cm)
+const WALK_BOB_FORWARD = 0.003; // Subtle forward/back torso cadence (~0.3cm)
+const WALK_SWAY_PITCH = THREE.MathUtils.degToRad(0.12); // Subtle pitch nodding in radians (~0.12°)
+const WALK_SWAY_ROLL = THREE.MathUtils.degToRad(0.15); // Subtle lateral roll tilt in radians (~0.15°)
+const WALK_SWAY_YAW = THREE.MathUtils.degToRad(0.07); // Subtle rotational yaw sway in radians (~0.07°)
+
+type ColliderMesh = THREE.Mesh & {
+  userData: THREE.Mesh["userData"] & {
+    stElmoColliderShape?: "box" | "cylinder" | "hollow-cylinder";
+    stElmoHalfX?: number;
+    stElmoHalfY?: number;
+    stElmoHalfZ?: number;
+    stElmoRadius?: number;
+    stElmoStairStep?: boolean;
+    stElmoStairTopY?: number;
+    stElmoMinFeetY?: number;
+    stElmoMaxFeetY?: number;
+    stElmoDoorAngleMin?: number;
+    stElmoDoorAngleMax?: number;
+  };
+};
+
+function collectCollisionMeshes(scene: THREE.Scene): ColliderMesh[] {
+  const meshes: ColliderMesh[] = [];
+  scene.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    if (node.userData.stElmoCollider !== true) return;
+    // Floors, including staircase treads, are handled by floor sampling.
+    // Making horizontal stair treads physical wall colliders traps the player
+    // against the next riser before the floor solver can step them upward.
+    if (node.userData.stElmoColliderFloor === true) return;
+    if (node.userData.stElmoCollision !== true) return;
+    meshes.push(node as ColliderMesh);
+  });
+  return meshes;
+}
+
+function collectFloorMeshes(scene: THREE.Scene): THREE.Mesh[] {
+  const meshes: THREE.Mesh[] = [];
+  scene.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    if (node.userData.stElmoColliderFloor === true || node.userData.stElmoFloor === true) {
+      meshes.push(node);
+    }
+  });
+  return meshes;
+}
+
+const tempColliderCenter = new THREE.Vector3();
+const tempColliderQuat = new THREE.Quaternion();
+const tempEuler = new THREE.Euler();
+function collectInteractableMeshes(scene: THREE.Scene): THREE.Object3D[] {
+  const result: THREE.Object3D[] = [];
+  scene.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+
+    // Interaction IDs normally live on a logical parent group while the
+    // visible hit geometry is one or more child meshes. Build that mapping
+    // once when a sub-scene changes. This is intentionally NOT done during
+    // the gameplay raycast loop.
+    let cursor: THREE.Object3D | null = node;
+    while (cursor) {
+      if (typeof cursor.userData.interactable === "string") {
+        result.push(node);
+        break;
+      }
+      cursor = cursor.parent;
+    }
+  });
+  return result;
+}
+
+
+function getColliderCenter(collider: ColliderMesh, target: THREE.Vector3) {
+  collider.updateWorldMatrix(true, false);
+  collider.getWorldPosition(target);
+  return target;
+}
+
+function resolveGameplayColliders(
+  x: number,
+  z: number,
+  colliders: ColliderMesh[],
+  playerFeetY?: number,
+  playerHeadY?: number,
+) {
+  let px = x;
+  let pz = z;
+
+  // Resolve against the collider shapes in WORLD space. Movement is split into
+  // small X/Z steps so the player cannot tunnel through a wall between frames.
+  for (const collider of colliders) {
+    getColliderCenter(collider, tempColliderCenter);
+    const cx = tempColliderCenter.x;
+    const cz = tempColliderCenter.z;
+    const cy = tempColliderCenter.y;
+
+    const halfY = collider.userData.stElmoHalfY;
+    const shape = collider.userData.stElmoColliderShape;
+
+    // Guardrails or upper-floor barriers only affect players whose feet have reached that floor
+    const minFeetY = collider.userData.stElmoMinFeetY;
+    if (typeof minFeetY === "number" && playerFeetY !== undefined && playerFeetY < minFeetY) {
+      continue;
+    }
+    const maxFeetY = collider.userData.stElmoMaxFeetY;
+    if (typeof maxFeetY === "number" && playerFeetY !== undefined && playerFeetY > maxFeetY) {
+      continue;
+    }
+
+    // Stair treads are physical navigation surfaces, not ordinary walls.
+    // Allow the player to cross a tread when their current feet are within one
+    // step rise of its top. If they are materially below it, the riser blocks
+    // the player until the floor solver can legitimately raise them.
+    if (collider.userData.stElmoStairStep === true && playerFeetY !== undefined) {
+      const stairTopY = collider.userData.stElmoStairTopY;
+      if (typeof stairTopY === "number") {
+        const stairRise = halfY !== undefined ? halfY * 2 : 0.20;
+        if (playerFeetY >= stairTopY - stairRise - 0.04) {
+          continue;
+        }
+      }
+    } else if (halfY !== undefined && playerFeetY !== undefined && playerHeadY !== undefined) {
+      const minY = cy - halfY;
+      const maxY = cy + halfY;
+      if (playerFeetY >= maxY - 0.05 || playerHeadY <= minY + 0.05) {
+        continue;
+      }
+    }
+
+    if (shape === "cylinder") {
+      const radius = collider.userData.stElmoRadius ?? 0;
+      const dx = px - cx;
+      const dz = pz - cz;
+      const minDistance = radius + PLAYER_RADIUS;
+      const distanceSq = dx * dx + dz * dz;
+
+      if (distanceSq < minDistance * minDistance) {
+        const distance = Math.sqrt(distanceSq);
+        if (distance > 0.0001) {
+          const push = (minDistance - distance) / distance;
+          px += dx * push;
+          pz += dz * push;
+        } else {
+          px += minDistance;
+        }
+      }
+      continue;
+    }
+
+    if (shape === "hollow-cylinder") {
+      const radius = collider.userData.stElmoRadius ?? 0;
+      const maxDistance = Math.max(0.1, radius - PLAYER_RADIUS);
+      const dx = px - cx;
+      const dz = pz - cz;
+      const distanceSq = dx * dx + dz * dz;
+
+      if (collider.userData.stElmoHasExteriorWalkway === true) {
+        // Two-way barrier: inside player stays inside (R <= radius - PLAYER_RADIUS),
+        // outside player stays outside (R >= radius + PLAYER_RADIUS), except through doorway angle opening.
+        let inOpening = false;
+        if (collider.userData.stElmoDoorAngleMin !== undefined && collider.userData.stElmoDoorAngleMax !== undefined) {
+          const angleDeg = (Math.atan2(dx, -dz) * (180 / Math.PI) + 360) % 360;
+          const minA = collider.userData.stElmoDoorAngleMin;
+          const maxA = collider.userData.stElmoDoorAngleMax;
+          inOpening = minA <= maxA
+            ? angleDeg >= minA && angleDeg <= maxA
+            : angleDeg >= minA || angleDeg <= maxA;
+        }
+
+        if (!inOpening) {
+          const distance = Math.sqrt(distanceSq);
+          if (distance > 0.0001) {
+            if (distance >= radius) {
+              const minExtDistance = radius + PLAYER_RADIUS;
+              if (distance < minExtDistance) {
+                px = cx + (dx / distance) * minExtDistance;
+                pz = cz + (dz / distance) * minExtDistance;
+              }
+            } else {
+              if (distance > maxDistance) {
+                px = cx + (dx / distance) * maxDistance;
+                pz = cz + (dz / distance) * maxDistance;
+              }
+            }
+          }
+        }
+        continue;
+      }
+
+      if (distanceSq > maxDistance * maxDistance) {
+        if (collider.userData.stElmoDoorAngleMin !== undefined && collider.userData.stElmoDoorAngleMax !== undefined) {
+          const angleDeg = (Math.atan2(dx, -dz) * (180 / Math.PI) + 360) % 360;
+          const minA = collider.userData.stElmoDoorAngleMin;
+          const maxA = collider.userData.stElmoDoorAngleMax;
+          const inOpening = minA <= maxA
+            ? angleDeg >= minA && angleDeg <= maxA
+            : angleDeg >= minA || angleDeg <= maxA;
+          if (inOpening) {
+            continue;
+          }
+        }
+        const distance = Math.sqrt(distanceSq);
+        if (distance > 0.0001) {
+          px = cx + (dx / distance) * maxDistance;
+          pz = cz + (dz / distance) * maxDistance;
+        }
+      }
+      continue;
+    }
+
+    if (shape === "box") {
+      const halfX = collider.userData.stElmoHalfX ?? 0;
+      const halfZ = collider.userData.stElmoHalfZ ?? 0;
+
+      collider.updateWorldMatrix(true, false);
+      collider.getWorldQuaternion(tempColliderQuat);
+      tempEuler.setFromQuaternion(tempColliderQuat, "YXZ");
+      const rotY = tempEuler.y;
+
+      if (Math.abs(rotY) < 0.001) {
+        // Fast path: Axis-Aligned Bounding Box
+        const minX = cx - halfX - PLAYER_RADIUS;
+        const maxX = cx + halfX + PLAYER_RADIUS;
+        const minZ = cz - halfZ - PLAYER_RADIUS;
+        const maxZ = cz + halfZ + PLAYER_RADIUS;
+
+        if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
+          const pushLeft = px - minX;
+          const pushRight = maxX - px;
+          const pushBack = pz - minZ;
+          const pushFront = maxZ - pz;
+          const smallest = Math.min(pushLeft, pushRight, pushBack, pushFront);
+
+          if (smallest === pushLeft) px = minX;
+          else if (smallest === pushRight) px = maxX;
+          else if (smallest === pushBack) pz = minZ;
+          else pz = maxZ;
+        }
+      } else {
+        // Oriented Bounding Box (OBB)
+        const cos = Math.cos(rotY);
+        const sin = Math.sin(rotY);
+        const dx = px - cx;
+        const dz = pz - cz;
+
+        // Transform into box local frame
+        const lx = dx * cos - dz * sin;
+        const lz = dx * sin + dz * cos;
+
+        const boundX = halfX + PLAYER_RADIUS;
+        const boundZ = halfZ + PLAYER_RADIUS;
+
+        if (Math.abs(lx) < boundX && Math.abs(lz) < boundZ) {
+          const pushLeft = lx - (-boundX);
+          const pushRight = boundX - lx;
+          const pushBack = lz - (-boundZ);
+          const pushFront = boundZ - lz;
+          const smallest = Math.min(pushLeft, pushRight, pushBack, pushFront);
+
+          let localDeltaX = 0;
+          let localDeltaZ = 0;
+
+          if (smallest === pushLeft) localDeltaX = -pushLeft;
+          else if (smallest === pushRight) localDeltaX = pushRight;
+          else if (smallest === pushBack) localDeltaZ = -pushBack;
+          else localDeltaZ = pushFront;
+
+          // Transform local push back into world space
+          const worldDeltaX = localDeltaX * cos + localDeltaZ * sin;
+          const worldDeltaZ = -localDeltaX * sin + localDeltaZ * cos;
+
+          px += worldDeltaX;
+          pz += worldDeltaZ;
+        }
+      }
+    }
+  }
+
+  return { x: px, z: pz };
+}
+
+function resolveWalls(
+  x: number,
+  z: number,
+  colliders: ColliderMesh[],
+  originX: number,
+  originZ: number,
+  playerFeetY?: number,
+  playerHeadY?: number,
+  isInterior: boolean = false,
+) {
+  let currentX = originX;
+  let currentZ = originZ;
+
+  if (!isInterior) {
+    // Terrain/world bounds are applied before collision resolution for exterior.
+    x = THREE.MathUtils.clamp(x, GROUND_MIN_X, GROUND_MAX_X);
+    z = Math.max(GROUND_MIN_Z, Math.min(z, CLIFF_BOUNDARY_Z));
+  }
+
+  const totalDx = x - originX;
+  const totalDz = z - originZ;
+  const distance = Math.hypot(totalDx, totalDz);
+  const steps = Math.max(1, Math.ceil(distance / 0.05));
+  const stepX = totalDx / steps;
+  const stepZ = totalDz / steps;
+
+  for (let i = 0; i < steps; i += 1) {
+    // Resolve X independently first. This produces reliable wall sliding and
+    // prevents diagonal movement from slipping through a corner.
+    const nextX = !isInterior
+      ? THREE.MathUtils.clamp(currentX + stepX, GROUND_MIN_X, GROUND_MAX_X)
+      : currentX + stepX;
+    const xResolved = resolveGameplayColliders(
+      nextX,
+      currentZ,
+      colliders,
+      playerFeetY,
+      playerHeadY,
+    );
+
+    currentX = xResolved.x;
+    currentZ = xResolved.z;
+
+    const nextZ = !isInterior
+      ? Math.max(GROUND_MIN_Z, Math.min(currentZ + stepZ, CLIFF_BOUNDARY_Z))
+      : currentZ + stepZ;
+    const zResolved = resolveGameplayColliders(
+      currentX,
+      nextZ,
+      colliders,
+      playerFeetY,
+      playerHeadY,
+    );
+
+    currentX = zResolved.x;
+    currentZ = zResolved.z;
+  }
+
+  return { x: currentX, z: currentZ };
+}
+
+const floorRaycaster = new THREE.Raycaster();
+floorRaycaster.near = 0;
+floorRaycaster.far = 42;
+const floorRayOrigin = new THREE.Vector3();
+const floorRayDir = new THREE.Vector3(0, -1, 0);
+const tempHitNormal = new THREE.Vector3();
+
+const overheadRaycaster = new THREE.Raycaster();
+overheadRaycaster.near = 0.05;
+overheadRaycaster.far = PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET + 0.15;
+const overheadRayOrigin = new THREE.Vector3();
+const overheadRayDir = new THREE.Vector3(0, 1, 0);
+
+function checkOverheadClearance(
+  x: number,
+  feetY: number,
+  z: number,
+  colliders: ColliderMesh[],
+  floors: THREE.Mesh[],
+): boolean {
+  overheadRayOrigin.set(x, feetY + 0.15, z);
+  overheadRaycaster.set(overheadRayOrigin, overheadRayDir);
+  const targets = [...colliders, ...floors];
+  const hits = overheadRaycaster.intersectObjects(targets, true);
+  for (const hit of hits) {
+    if (!hit.point) continue;
+    // Stair treads and step colliders are ascending walking surfaces, not overhead ceilings
+    if (hit.object.userData.stElmoStairStep === true) continue;
+    // Vertical cylinder and hollow-cylinder colliders are perimeter walls or columns, not ceilings
+    const shape = hit.object.userData.stElmoColliderShape;
+    if (shape === "hollow-cylinder" || shape === "cylinder") continue;
+
+    // Only downward-facing ceiling/underside surfaces block standing (upward normals are walkable floor tops)
+    if (hit.face && hit.face.normal) {
+      tempHitNormal.copy(hit.face.normal).transformDirection(hit.object.matrixWorld);
+      if (tempHitNormal.y > 0.2) continue;
+    }
+
+    const clearance = hit.point.y - feetY;
+    // Standing head is at feetY + (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET) = 2.17m.
+    // If any ceiling, header, beam, or upper floor underside is below 2.17m, uncrouching is blocked.
+    if (clearance > 0.4 && clearance < (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+function floorForPosition(
+  x: number,
+  z: number,
+  assetFloors: THREE.Mesh[],
+  currentFloor?: number,
+  isInterior: boolean = false,
+): number {
+  const terrainFloor = isInterior
+    ? (typeof currentFloor === "number" ? currentFloor : 0.0)
+    : stElmoTerrainHeight(x, z) - 0.05;
+
+  if (!assetFloors.length) return terrainFloor;
+
+  const nearLighthouse = x > 7 && x < 19 && z > 3 && z < 17;
+  const nearHouse = x > -10 && x < 10 && z > -12 && z < 9 && !nearLighthouse;
+  const nearShed = x > 24 && x < 36 && z > -36 && z < -24;
+  if (!isInterior && !nearHouse && !nearShed && !nearLighthouse) return terrainFloor;
+
+  floorRayOrigin.set(x, isInterior ? 32 : 25, z);
+  floorRaycaster.set(floorRayOrigin, floorRayDir);
+
+  const hits = floorRaycaster.intersectObjects(assetFloors, true);
+
+  // Bound acceptable floor height relative to player's current floor or local terrain floor
+  const referenceFloor = typeof currentFloor === "number" ? currentFloor : terrainFloor;
+  const isElevatedBalcony = !isInterior && nearLighthouse && referenceFloor > 3.0;
+  const maxReachableFloor = (isInterior || isElevatedBalcony) ? referenceFloor + 0.85 : Math.max(referenceFloor, terrainFloor) + 0.85;
+  const minReachableFloor = (isInterior || isElevatedBalcony) ? referenceFloor - 0.85 : Math.min(referenceFloor, terrainFloor) - 0.85;
+
+  let bestAsset: number | null = null;
+  let bestDiff = Infinity;
+  let bestStairAsset: number | null = null;
+  let bestStairDiff = Infinity;
+
+  for (const hit of hits) {
+    if (!hit.face) continue;
+    tempHitNormal.copy(hit.face.normal);
+    tempHitNormal.transformDirection(hit.object.matrixWorld);
+    if (tempHitNormal.y < 0.55) continue;
+
+    const hitY = hit.point.y;
+    if (hitY < -0.15) continue;
+    // Prevent snapping onto roofs, awnings, or upper floors
+    if (hitY > maxReachableFloor || hitY < minReachableFloor) continue;
+    if (!isInterior && !isElevatedBalcony && nearHouse && hitY > 2.5) continue;
+
+    const isStair = hit.object.userData.stElmoStairStep === true;
+    const diff = Math.abs(hitY - referenceFloor);
+
+    // If this is a walkable stair tread or ramp within stepping range (+/- 0.35m),
+    // prioritize it so the player ascends/descends stairs instead of sticking to
+    // foundation or crawlspace slabs beneath the staircase.
+    if (isStair && hitY >= referenceFloor - 0.35 && hitY <= referenceFloor + 0.35) {
+      if (diff < bestStairDiff) {
+        bestStairDiff = diff;
+        bestStairAsset = hitY;
+      }
+    }
+
+    if (diff < bestDiff) {
+      bestDiff = diff;
+      bestAsset = hitY;
+    }
+  }
+
+  if (bestStairAsset !== null) {
+    // If there is a solid floor directly above or at the stair step (e.g. catwalk floor deck over lower stair),
+    // the floor takes precedence so the player does not drop into the underlying tread.
+    if (bestAsset !== null && bestAsset >= bestStairAsset - 0.02) {
+      return bestAsset;
+    }
+    return bestStairAsset;
+  }
+  if (bestAsset !== null) {
+    return bestAsset;
+  }
+  return isInterior ? referenceFloor : terrainFloor;
+}
+
+const CENTER_SCREEN_UV = new THREE.Vector2(0, 0);
+
+export default function StElmoCamera({
+  onInteractableChange,
+  onInteract,
+  inputBlocked = false,
+  spawnPoint = null,
+  onSpawnApplied,
+  isInterior = false,
+}: StElmoCameraProps) {
+  const cameraRef = useRef<THREE.PerspectiveCamera>(null);
+  const raycasterRef = useRef(new THREE.Raycaster());
+  const interactableRootsRef = useRef<THREE.Object3D[]>([]);
+  const currentInteractableRef = useRef<string | null>(null);
+  const interactRef = useRef(onInteract);
+  const interactionClockRef = useRef(0);
+  const keysRef = useRef<Record<string, boolean>>({});
+  const yawRef = useRef(INITIAL_YAW);
+  const pitchRef = useRef(INITIAL_PITCH);
+  const basePositionRef = useRef(new THREE.Vector3(0, PLAYER_EYE_HEIGHT, -132));
+  const walkPhaseRef = useRef(0);
+  const bobIntensityRef = useRef(0);
+  const mouseDeltaRef = useRef({ x: 0, y: 0 });
+  const velocityRef = useRef(new THREE.Vector2());
+  const { gl, scene } = useThree();
+  const collidersRef = useRef<ColliderMesh[]>([]);
+  const floorsRef = useRef<THREE.Mesh[]>([]);
+  const scanClockRef = useRef(0);
+  const isCrouchedRef = useRef(false);
+  const crouchToggledRef = useRef(false);
+  const currentEyeHeightRef = useRef(PLAYER_EYE_HEIGHT);
+
+  useEffect(() => {
+    if (!spawnPoint) return;
+    basePositionRef.current.set(spawnPoint.position[0], spawnPoint.position[1], spawnPoint.position[2]);
+    yawRef.current = spawnPoint.yaw;
+    pitchRef.current = spawnPoint.pitch ?? 0;
+    velocityRef.current.set(0, 0);
+    bobIntensityRef.current = 0;
+    walkPhaseRef.current = 0;
+    currentEyeHeightRef.current = PLAYER_EYE_HEIGHT;
+    crouchToggledRef.current = false;
+    isCrouchedRef.current = false;
+    if (cameraRef.current) {
+      cameraRef.current.position.set(spawnPoint.position[0], spawnPoint.position[1], spawnPoint.position[2]);
+      cameraRef.current.rotation.y = spawnPoint.yaw;
+      cameraRef.current.rotation.x = spawnPoint.pitch ?? 0;
+      cameraRef.current.rotation.z = 0;
+    }
+    onSpawnApplied?.();
+  }, [spawnPoint, onSpawnApplied]);
+
+  useEffect(() => {
+    interactRef.current = onInteract;
+  }, [onInteract]);
+
+  useEffect(() => {
+    // Interior/exterior sub-scenes replace their physical colliders in the same
+    // Three.js scene. Drop the previous scene's collider/floor cache immediately
+    // so an interior transition cannot inherit exterior boulders or walls.
+    collidersRef.current = [];
+    floorsRef.current = [];
+    scanClockRef.current = 0;
+
+    // Interaction targets are static scene geometry. Build the raycast target
+    // list when the active sub-scene changes instead of traversing the entire
+    // scene during gameplay. This removes the hover stutter caused by repeated
+    // scene-wide traversal and recursive raycast roots.
+    const refresh = () => {
+      interactableRootsRef.current = collectInteractableMeshes(scene);
+    };
+    const firstFrame = requestAnimationFrame(refresh);
+    const delayedRefresh = window.setTimeout(refresh, 350);
+    return () => {
+      cancelAnimationFrame(firstFrame);
+      window.clearTimeout(delayedRefresh);
+    };
+  }, [scene, isInterior]);
+
+  useEffect(() => {
+    (window as unknown as { __stElmoCameraControls?: unknown }).__stElmoCameraControls = {
+      teleport: (x: number, y: number, z: number, yaw: number = 0, pitch: number = 0) => {
+        basePositionRef.current.set(x, y, z);
+        yawRef.current = yaw;
+        pitchRef.current = pitch;
+        velocityRef.current.set(0, 0);
+        bobIntensityRef.current = 0;
+        walkPhaseRef.current = 0;
+        if (cameraRef.current) {
+          cameraRef.current.position.set(x, y, z);
+          cameraRef.current.rotation.y = yaw;
+          cameraRef.current.rotation.x = pitch;
+        }
+      },
+      getCurrentInteractable: () => currentInteractableRef.current,
+      getPosition: () => ({
+        x: basePositionRef.current.x,
+        y: basePositionRef.current.y,
+        z: basePositionRef.current.z,
+      }),
+      triggerInteract: () => {
+        const target = currentInteractableRef.current;
+        if (target) interactRef.current(target);
+      },
+      isCrouched: () => isCrouchedRef.current,
+      setCrouch: (c: boolean) => {
+        crouchToggledRef.current = c;
+      },
+      diagnoseFloor: (x: number, z: number, refFloor: number = 0) => {
+        floorRayOrigin.set(x, isInterior ? 32 : 25, z);
+        floorRaycaster.set(floorRayOrigin, floorRayDir);
+        const hits = floorRaycaster.intersectObjects(floorsRef.current, true);
+        return hits.map((h) => ({
+          y: h.point.y,
+          normalY: h.face ? h.face.normal.y : 0,
+          name: h.object.name || h.object.parent?.name || "unnamed",
+          isStair: h.object.userData.stElmoStairStep === true,
+          halfY: h.object.userData.stElmoHalfY,
+        }));
+      },
+      diagnoseOverhead: (x: number, feetY: number, z: number) => {
+        overheadRayOrigin.set(x, feetY + 0.15, z);
+        overheadRaycaster.set(overheadRayOrigin, overheadRayDir);
+        const targets = [...collidersRef.current, ...floorsRef.current];
+        const hits = overheadRaycaster.intersectObjects(targets, true);
+        return hits.map((h) => ({
+          pointY: h.point.y,
+          distance: h.distance,
+          normalY: h.face ? h.face.normal.y : 0,
+          name: h.object.name || h.object.parent?.name || "unnamed",
+          isStair: h.object.userData.stElmoStairStep === true,
+          isCollider: h.object.userData.stElmoCollider === true,
+          halfY: h.object.userData.stElmoHalfY,
+        }));
+      },
+      resolveMovement: (fromX: number, fromZ: number, toX: number, toZ: number, feetY: number = 4.752) => {
+        return resolveWalls(
+          toX,
+          toZ,
+          collidersRef.current,
+          fromX,
+          fromZ,
+          feetY,
+          feetY + (isCrouchedRef.current ? PLAYER_CROUCH_EYE_HEIGHT : PLAYER_EYE_HEIGHT) + PLAYER_HEAD_OFFSET,
+          isInterior,
+        );
+      },
+    };
+    return () => {
+      delete (window as unknown as { __stElmoCameraControls?: unknown }).__stElmoCameraControls;
+    };
+  }, []);
+
+  useEffect(() => {
+    const keys = keysRef.current;
+    const canvas = gl.domElement;
+    const onMouseDown = (event: MouseEvent) => {
+      if (inputBlocked || event.button !== 0) return;
+      if (document.pointerLockElement === canvas) {
+        const target = currentInteractableRef.current;
+        if (target) {
+          event.preventDefault();
+          interactRef.current(target);
+        }
+        return;
+      }
+      void canvas.requestPointerLock();
+    };
+    const onContextMenu = (event: MouseEvent) => {
+      if (document.pointerLockElement === canvas) {
+        event.preventDefault();
+        document.exitPointerLock();
+      }
+    };
+    const onMouseMove = (event: MouseEvent) => {
+      if (inputBlocked || document.pointerLockElement !== canvas) return;
+      mouseDeltaRef.current.x += event.movementX;
+      mouseDeltaRef.current.y += event.movementY;
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (!inputBlocked) {
+        keys[event.code] = true;
+        if (event.code === "KeyE" || event.key === "e" || event.key === "E") {
+          const target = currentInteractableRef.current;
+          if (target) {
+            event.preventDefault();
+            interactRef.current(target);
+          }
+        }
+        if (event.code === "KeyC" || event.key === "c" || event.key === "C") {
+          crouchToggledRef.current = !crouchToggledRef.current;
+        }
+      }
+    };
+    const onKeyUp = (event: KeyboardEvent) => {
+      keys[event.code] = false;
+    };
+    const clearKeys = () => Object.keys(keys).forEach((key) => { keys[key] = false; });
+
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("contextmenu", onContextMenu);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    window.addEventListener("blur", clearKeys);
+    return () => {
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("contextmenu", onContextMenu);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearKeys);
+      if (document.pointerLockElement === canvas) document.exitPointerLock();
+    };
+  }, [gl, inputBlocked]);
+
+  useFrame((_, delta) => {
+    const cam = cameraRef.current;
+    if (!cam) return;
+    const frameDelta = Math.min(delta, 0.05);
+
+    scanClockRef.current -= frameDelta;
+    if (scanClockRef.current <= 0) {
+      collidersRef.current = collectCollisionMeshes(scene);
+      floorsRef.current = collectFloorMeshes(scene);
+      scanClockRef.current = 0.25;
+    }
+
+    const basePos = basePositionRef.current;
+
+    if (!inputBlocked) {
+      const mouseDelta = mouseDeltaRef.current;
+      if (mouseDelta.x || mouseDelta.y) {
+        yawRef.current -= mouseDelta.x * 0.0022;
+        pitchRef.current -= mouseDelta.y * 0.0022;
+        pitchRef.current = THREE.MathUtils.clamp(
+          pitchRef.current,
+          -THREE.MathUtils.degToRad(84),
+          THREE.MathUtils.degToRad(84)
+        );
+        mouseDelta.x = 0;
+        mouseDelta.y = 0;
+      }
+
+      const keys = keysRef.current;
+      const isShift = Boolean(keys.ShiftLeft || keys.ShiftRight);
+      const isHoldingCrouch = Boolean(keys.ControlLeft || keys.ControlRight);
+      const wantCrouch = crouchToggledRef.current || isHoldingCrouch;
+
+      // Overhead clearance check before allowing player to stand up
+      const currentFloor = basePos.y - currentEyeHeightRef.current;
+      const canStand = checkOverheadClearance(
+        basePos.x,
+        currentFloor,
+        basePos.z,
+        collidersRef.current,
+        floorsRef.current
+      );
+
+      // If player wants to stand but overhead is obstructed, stay crouched
+      const isCrouched = wantCrouch || !canStand;
+      isCrouchedRef.current = isCrouched;
+
+      // Smoothly interpolate eye height
+      const targetEyeHeight = isCrouched ? PLAYER_CROUCH_EYE_HEIGHT : PLAYER_EYE_HEIGHT;
+      currentEyeHeightRef.current = THREE.MathUtils.lerp(
+        currentEyeHeightRef.current,
+        targetEyeHeight,
+        1 - Math.exp(-14 * frameDelta)
+      );
+      const currentEyeH = currentEyeHeightRef.current;
+
+      const currentMoveSpeed = isCrouched
+        ? CROUCH_SPEED
+        : (isShift ? RUN_SPEED : WALK_SPEED);
+
+      const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+      const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+      let targetForward = forward;
+      let targetStrafe = strafe;
+      const inputLength = Math.hypot(targetForward, targetStrafe) || 1;
+      targetForward /= inputLength;
+      targetStrafe /= inputLength;
+
+      const velocity = velocityRef.current;
+      const acceleration = forward || strafe ? 16 : 20;
+      const smoothing = 1 - Math.exp(-acceleration * frameDelta);
+      velocity.x = THREE.MathUtils.lerp(velocity.x, targetStrafe * currentMoveSpeed, smoothing);
+      velocity.y = THREE.MathUtils.lerp(velocity.y, targetForward * currentMoveSpeed, smoothing);
+      if (!forward && !strafe && velocity.lengthSq() < 0.0004) velocity.set(0, 0);
+
+      // 1. Authoritative horizontal movement resolved against world collision
+      if (velocity.lengthSq() > 0.000001) {
+        const yaw = yawRef.current;
+        const dx = (-Math.sin(yaw) * velocity.y + Math.cos(yaw) * velocity.x) * frameDelta;
+        const dz = (-Math.cos(yaw) * velocity.y - Math.sin(yaw) * velocity.x) * frameDelta;
+        const playerFeetY = basePos.y - currentEyeH;
+        const playerHeadY = playerFeetY + (isCrouched ? (PLAYER_CROUCH_EYE_HEIGHT + PLAYER_HEAD_OFFSET) : (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET));
+
+        // Look up the floor at the intended destination before resolving walls.
+        // For stair treads this gives the collision resolver the prospective
+        // stepped-up feet height, so a small riser is treated as a walkable step
+        // instead of a vertical wall. Other colliders retain the current height.
+        const candidateFloor = floorForPosition(
+          basePos.x + dx,
+          basePos.z + dz,
+          floorsRef.current,
+          playerFeetY,
+          isInterior,
+        );
+        const prospectiveFeetY =
+          candidateFloor > playerFeetY && candidateFloor - playerFeetY <= 0.35
+            ? candidateFloor
+            : playerFeetY;
+
+        const resolved = resolveWalls(
+          basePos.x + dx,
+          basePos.z + dz,
+          collidersRef.current,
+          basePos.x,
+          basePos.z,
+          prospectiveFeetY,
+          prospectiveFeetY + (isCrouched ? (PLAYER_CROUCH_EYE_HEIGHT + PLAYER_HEAD_OFFSET) : (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET)),
+          isInterior,
+        );
+        basePos.x = resolved.x;
+        basePos.z = resolved.z;
+      }
+
+      // 2. Authoritative vertical floor resolution (unaffected by visual head bob)
+      const resolvedFloor = basePos.y - currentEyeH;
+      const floorY = floorForPosition(basePos.x, basePos.z, floorsRef.current, resolvedFloor, isInterior);
+      const eyeHeight = floorY + currentEyeH;
+      const blend = 1 - Math.exp(-18 * frameDelta);
+      basePos.y = THREE.MathUtils.lerp(basePos.y, eyeHeight, blend);
+      const minimumEyeY = floorY + (isCrouched ? 0.5 : 0.8);
+      if (basePos.y < minimumEyeY) basePos.y = minimumEyeY;
+
+      // 3. Natural walking procedural cycle (driven strictly by horizontal speed)
+      // Do not scale bob upward when Shift is held: max intensity reaches 1.0 at WALK_SPEED
+      const horizontalSpeed = Math.hypot(velocity.x, velocity.y);
+      const isMoving = horizontalSpeed > 0.08;
+      const targetIntensity = isMoving
+        ? Math.min(1.0, horizontalSpeed / (isCrouched ? CROUCH_SPEED : WALK_SPEED)) * (isCrouched ? 0.45 : 1.0)
+        : 0.0;
+
+      // Smooth decay/attack envelope: ramp in on movement, smooth settle on stop
+      const envelopeRate = isMoving ? 10.0 : 7.0;
+      bobIntensityRef.current = THREE.MathUtils.lerp(
+        bobIntensityRef.current,
+        targetIntensity,
+        1 - Math.exp(-envelopeRate * frameDelta)
+      );
+      if (!isMoving && bobIntensityRef.current < 0.0002) {
+        bobIntensityRef.current = 0;
+      }
+
+      // Continuous phase accumulator (does NOT reset every frame, freezes when idle)
+      if (isMoving) {
+        walkPhaseRef.current += horizontalSpeed * WALK_CYCLE_SPEED * frameDelta;
+        if (walkPhaseRef.current > Math.PI * 2000) {
+          walkPhaseRef.current %= (Math.PI * 2);
+        }
+      }
+    }
+
+    // 4. Compute presentation-layer walking offsets
+    const intensity = bobIntensityRef.current;
+    let worldOffsetX = 0;
+    let worldOffsetY = 0;
+    let worldOffsetZ = 0;
+    let swayPitch = 0;
+    let swayRoll = 0;
+    let swayYaw = 0;
+
+    if (intensity > 0.0001) {
+      const phase = walkPhaseRef.current;
+      // Vertical bob: subtle dip twice per stride cycle (left/right footfalls)
+      const localOffsetY = (Math.cos(phase * 2) - 1) * 0.5 * WALK_BOB_VERTICAL * intensity;
+      // Lateral sway: gentle shoulder swing once per full stride
+      const localOffsetX = Math.sin(phase) * WALK_BOB_LATERAL * intensity;
+      // Forward/back torso cadence: subtle momentum on each step
+      const localOffsetZ = Math.sin(phase * 2) * WALK_BOB_FORWARD * intensity;
+
+      // Rotational sway: subtle head nod, lateral lean into stride, tiny yaw drift
+      swayPitch = Math.sin(phase * 2) * WALK_SWAY_PITCH * intensity;
+      swayRoll = Math.cos(phase) * WALK_SWAY_ROLL * intensity;
+      swayYaw = Math.sin(phase) * WALK_SWAY_YAW * intensity;
+
+      // Transform local lateral and forward offsets into world space by player yaw
+      const currentYaw = yawRef.current;
+      worldOffsetX = Math.cos(currentYaw) * localOffsetX - Math.sin(currentYaw) * localOffsetZ;
+      worldOffsetY = localOffsetY;
+      worldOffsetZ = -Math.sin(currentYaw) * localOffsetX - Math.cos(currentYaw) * localOffsetZ;
+    }
+
+    // 5. Apply rendered transform to camera (base transform + presentation offsets)
+    cam.position.set(
+      basePos.x + worldOffsetX,
+      basePos.y + worldOffsetY,
+      basePos.z + worldOffsetZ,
+    );
+
+    cam.rotation.order = "YXZ";
+    cam.rotation.y = yawRef.current + swayYaw;
+    cam.rotation.x = pitchRef.current + swayPitch;
+    cam.rotation.z = swayRoll;
+
+    interactionClockRef.current += delta;
+    if (interactionClockRef.current >= 0.1) {
+      interactionClockRef.current = 0;
+      const raycaster = raycasterRef.current;
+      raycaster.setFromCamera(CENTER_SCREEN_UV, cam);
+      const hits = raycaster.intersectObjects(interactableRootsRef.current, true);
+      let nextTarget: string | null = null;
+      for (const hit of hits) {
+        if (hit.distance > 3.5) continue;
+        let node: THREE.Object3D | null = hit.object;
+        while (node) {
+          const id = node.userData.interactable;
+          if (typeof id === "string") {
+            nextTarget = id;
+            break;
+          }
+          node = node.parent;
+        }
+        if (nextTarget) break;
+      }
+      if (nextTarget !== currentInteractableRef.current) {
+        currentInteractableRef.current = nextTarget;
+        onInteractableChange(nextTarget);
+      }
+    }
+  });
+
+  return (
+    <PerspectiveCamera
+      ref={cameraRef}
+      makeDefault
+      fov={52}
+      near={0.1}
+      far={300}
+      position={[0, PLAYER_EYE_HEIGHT, -132]}
+      rotation={[INITIAL_PITCH, INITIAL_YAW, 0]}
+    />
+  );
+}
+
+
+

@@ -1,9 +1,6 @@
- "use client";
+"use client";
 
-import {
-  useEffect,
-  useRef,
-} from "react";
+import { useEffect, useRef } from "react";
 
 type RainLayerProps = {
   className?: string;
@@ -29,80 +26,71 @@ type ScreenImpact = {
   age: number;
   lifetime: number;
   opacity: number;
-  streaks: number;
-  rotation: number;
 };
 
-function createDrop(
-  width: number,
-  height: number,
-): RainDrop {
+type GlassDroplet = {
+  x: number;
+  y: number;
+  radius: number;
+  opacity: number;
+  driftY: number;
+  phase: number;
+};
+
+function createDrop(width: number, height: number): RainDrop {
   const depth = Math.random();
 
   return {
-    x: Math.random() * width,
+    x: Math.random() * (width + 80) - 40,
     y: Math.random() * height,
-    speed: 180 + depth * 360,
-    length: 9 + depth * 30,
-    width: 0.55 + depth * 0.85,
-    opacity: 0.08 + depth * 0.20,
-    drift: -(24 + depth * 32),
+    speed: 200 + depth * 380,
+    length: 12 + depth * 28,
+    width: 0.55 + depth * 0.75,
+    opacity: 0.07 + depth * 0.19,
+    drift: -(22 + depth * 30),
     phase: Math.random() * Math.PI * 2,
     depth,
   };
 }
 
-function createImpact(
-  width: number,
-  height: number,
-): ScreenImpact {
+function createImpact(width: number, height: number): ScreenImpact {
   return {
-    x: width * (0.04 + Math.random() * 0.92),
-    y: height * (0.06 + Math.random() * 0.82),
-    radius: 2 + Math.random() * 5,
+    x: width * (0.05 + Math.random() * 0.90),
+    y: height * (0.08 + Math.random() * 0.80),
+    radius: 2.5 + Math.random() * 4.5,
     age: 0,
-    lifetime: 650 + Math.random() * 900,
-    opacity: 0.18 + Math.random() * 0.24,
-    streaks: 3 + Math.floor(Math.random() * 4),
-    rotation: Math.random() * Math.PI * 2,
+    lifetime: 700 + Math.random() * 800,
+    opacity: 0.22 + Math.random() * 0.24,
   };
+}
+
+function createGlassDroplets(width: number, height: number, count = 10): GlassDroplet[] {
+  return Array.from({ length: count }, () => ({
+    x: width * (0.04 + Math.random() * 0.92),
+    y: height * (0.06 + Math.random() * 0.86),
+    radius: 1.0 + Math.random() * 1.8,
+    opacity: 0.12 + Math.random() * 0.18,
+    driftY: 0.2 + Math.random() * 0.6,
+    phase: Math.random() * Math.PI * 2,
+  }));
 }
 
 export default function RainLayer({
   className = "",
   "aria-hidden": ariaHidden = true,
 }: RainLayerProps) {
-  const canvasRef =
-    useRef<HTMLCanvasElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    console.log("[RainLayer] MOUNT");
-
     const canvas = canvasRef.current;
+    if (!canvas) return;
 
-    if (!canvas) {
-      return;
-    }
+    const context = canvas.getContext("2d", { alpha: true });
+    if (!context) return;
 
-    const context = canvas.getContext("2d", {
-      alpha: true,
-    });
-
-    if (!context) {
-      return;
-    }
-
-    const reduceMotion = window.matchMedia(
-      "(prefers-reduced-motion: reduce)",
-    );
-
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     if (reduceMotion.matches) {
-      context.clearRect(
-        0,
-        0,
-        canvas.width,
-        canvas.height,
-      );
+      context.clearRect(0, 0, canvas.width, canvas.height);
       return;
     }
 
@@ -113,362 +101,176 @@ export default function RainLayer({
     let previousTime = performance.now();
     let drops: RainDrop[] = [];
     let impacts: ScreenImpact[] = [];
-    let nextImpactIn =
-      1200 + Math.random() * 2400;
+    let glassDroplets: GlassDroplet[] = [];
+    let nextImpactIn = 1400 + Math.random() * 2600;
 
     const resize = () => {
-      const rect =
-        canvas.getBoundingClientRect();
-
+      const rect = canvas.getBoundingClientRect();
       width = Math.max(1, rect.width);
       height = Math.max(1, rect.height);
-      dpr = Math.min(
-        window.devicePixelRatio || 1,
-        2,
-      );
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      canvas.width =
-        Math.round(width * dpr);
-      canvas.height =
-        Math.round(height * dpr);
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      context.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      context.setTransform(
-        dpr,
-        0,
-        0,
-        dpr,
-        0,
-        0,
-      );
-
-      const count = Math.round(
-        Math.min(
-          58,
-          Math.max(
-            28,
-            (width * height) / 42000,
-          ),
-        ),
-      );
-
-      drops = Array.from(
-        { length: count },
-        () => createDrop(width, height),
-      );
-
+      const count = Math.round(Math.min(52, Math.max(26, (width * height) / 44000)));
+      drops = Array.from({ length: count }, () => createDrop(width, height));
+      glassDroplets = createGlassDroplets(width, height, 12);
       impacts = [];
     };
 
-    const resetDrop = (
-      drop: RainDrop,
-    ) => {
-      drop.x =
-        Math.random() *
-          (width + 120) -
-        60;
-
-      drop.y =
-        -drop.length -
-        Math.random() * 220;
-
-      drop.speed =
-        180 +
-        drop.depth * 360 +
-        Math.random() * 70;
-
-      drop.length =
-        9 +
-        drop.depth * 30 +
-        Math.random() * 10;
-
-      drop.width =
-        0.55 +
-        drop.depth * 0.85;
-
-      drop.opacity =
-        0.08 +
-        drop.depth * 0.20;
-
-      drop.drift =
-        -(24 + drop.depth * 32);
-
-      drop.phase =
-        Math.random() * Math.PI * 2;
+    const resetDrop = (drop: RainDrop) => {
+      drop.x = Math.random() * (width + 120) - 60;
+      drop.y = -drop.length - Math.random() * 180;
+      drop.speed = 200 + drop.depth * 380 + Math.random() * 60;
+      drop.length = 12 + drop.depth * 28 + Math.random() * 8;
+      drop.width = 0.55 + drop.depth * 0.75;
+      drop.opacity = 0.07 + drop.depth * 0.19;
+      drop.drift = -(22 + drop.depth * 30);
+      drop.phase = Math.random() * Math.PI * 2;
     };
 
-    const drawImpact = (
-      impact: ScreenImpact,
-    ) => {
-      const progress =
-        Math.min(
-          1,
-          impact.age / impact.lifetime,
-        );
+    /**
+     * Optimized impact rendering:
+     * Uses zero context.filter calls. Soft diffusion is achieved purely
+     * via hardware-accelerated radial gradients and thin alpha rings.
+     */
+    const drawImpact = (impact: ScreenImpact) => {
+      const progress = Math.min(1, impact.age / impact.lifetime);
+      const fade = 1 - progress;
 
-      const fade =
-        1 - progress;
-
-      context.save();
-
-      context.translate(
+      // 1. Soft radial splash gradient
+      const outerRadius = impact.radius * (1.2 + progress * 0.9);
+      const glow = context.createRadialGradient(
         impact.x,
         impact.y,
-      );
-
-      context.rotate(
-        impact.rotation,
-      );
-
-      context.globalAlpha =
-        impact.opacity * fade;
-
-      context.filter =
-        `blur(${0.35 + progress * 0.8}px)`;
-
-      const glow =
-        context.createRadialGradient(
-          0,
-          0,
-          0,
-          0,
-          0,
-          impact.radius * 2.8,
-        );
-
-      glow.addColorStop(
         0,
-        "rgba(225, 239, 246, 0.34)",
+        impact.x,
+        impact.y,
+        outerRadius
       );
-
-      glow.addColorStop(
-        0.34,
-        "rgba(207, 229, 238, 0.13)",
-      );
-
-      glow.addColorStop(
-        1,
-        "rgba(207, 229, 238, 0)",
-      );
+      glow.addColorStop(0, `rgba(220, 236, 246, ${impact.opacity * fade * 0.42})`);
+      glow.addColorStop(0.45, `rgba(185, 210, 224, ${impact.opacity * fade * 0.16})`);
+      glow.addColorStop(1, "rgba(185, 210, 224, 0)");
 
       context.fillStyle = glow;
       context.beginPath();
-      context.arc(
-        0,
-        0,
-        impact.radius * 2.8,
-        0,
-        Math.PI * 2,
-      );
+      context.arc(impact.x, impact.y, outerRadius, 0, Math.PI * 2);
       context.fill();
 
-      context.filter =
-        `blur(${0.2 + progress * 0.5}px)`;
-
-      context.strokeStyle =
-        "rgba(221, 237, 244, 0.40)";
-
-      context.lineWidth =
-        0.55 + impact.radius * 0.09;
-
-      for (
-        let i = 0;
-        i < impact.streaks;
-        i += 1
-      ) {
-        const angle =
-          (Math.PI * 2 * i) /
-            impact.streaks +
-          0.25;
-
-        const inner =
-          impact.radius *
-          (0.72 + progress * 0.25);
-
-        const outer =
-          impact.radius *
-          (1.55 + progress * 2.15);
-
-        context.beginPath();
-        context.moveTo(
-          Math.cos(angle) * inner,
-          Math.sin(angle) * inner,
-        );
-        context.lineTo(
-          Math.cos(angle) * outer,
-          Math.sin(angle) * outer,
-        );
-        context.stroke();
-      }
-
-      context.filter =
-        `blur(${0.15 + progress * 0.35}px)`;
-
-      context.fillStyle =
-        "rgba(231, 242, 247, 0.32)";
-
+      // 2. Delicate expanding ripple on the glass
+      const rippleRadius = impact.radius * (0.7 + progress * 1.5);
+      context.strokeStyle = `rgba(215, 235, 246, ${impact.opacity * fade * 0.32})`;
+      context.lineWidth = 0.6;
       context.beginPath();
-      context.ellipse(
-        0,
-        0,
-        impact.radius *
-          (0.42 + progress * 0.12),
-        impact.radius *
-          (0.72 + progress * 0.18),
-        0,
-        0,
-        Math.PI * 2,
-      );
-      context.fill();
+      context.arc(impact.x, impact.y, rippleRadius, 0, Math.PI * 2);
+      context.stroke();
 
-      context.restore();
+      // 3. Central droplet bead
+      const beadRadius = Math.max(0.4, impact.radius * 0.22 * (1 - progress * 0.4));
+      context.fillStyle = `rgba(235, 245, 252, ${impact.opacity * fade * 0.55})`;
+      context.beginPath();
+      context.arc(impact.x, impact.y, beadRadius, 0, Math.PI * 2);
+      context.fill();
     };
 
-    const draw = (
-      now: number,
-    ) => {
-      console.count("[RainLayer] FRAME");
+    /**
+     * Lingering glass micro-beads:
+     * Simulates rain droplets clinging to and trickling down the window pane.
+     */
+    const drawGlassDroplet = (droplet: GlassDroplet, now: number) => {
+      const shimmer = 0.85 + Math.sin(now * 0.0018 + droplet.phase) * 0.15;
+      const alpha = droplet.opacity * shimmer;
 
-      const delta = Math.min(
-        (now - previousTime) / 1000,
-        0.04,
+      // Soft water bead core
+      context.fillStyle = `rgba(215, 232, 242, ${alpha * 0.45})`;
+      context.beginPath();
+      context.arc(droplet.x, droplet.y, droplet.radius, 0, Math.PI * 2);
+      context.fill();
+
+      // Specular pinprick on top edge of droplet
+      context.fillStyle = `rgba(255, 255, 255, ${alpha * 0.75})`;
+      context.beginPath();
+      context.arc(
+        droplet.x - droplet.radius * 0.3,
+        droplet.y - droplet.radius * 0.3,
+        droplet.radius * 0.35,
+        0,
+        Math.PI * 2
       );
+      context.fill();
+    };
 
+    const draw = (now: number) => {
+      const delta = Math.min((now - previousTime) / 1000, 0.04);
       previousTime = now;
 
-      context.clearRect(
-        0,
-        0,
-        width,
-        height,
-      );
+      context.clearRect(0, 0, width, height);
 
+      // Spawn occasional subtle impacts on the window surface
       nextImpactIn -= delta * 1000;
-
-      if (
-        nextImpactIn <= 0 &&
-        impacts.length < 3
-      ) {
-        impacts.push(
-          createImpact(width, height),
-        );
-
-        nextImpactIn =
-          1600 +
-          Math.random() * 4200;
+      if (nextImpactIn <= 0 && impacts.length < 3) {
+        impacts.push(createImpact(width, height));
+        nextImpactIn = 1800 + Math.random() * 3400;
       }
 
+      // 1. Draw lingering window droplets
+      for (const droplet of glassDroplets) {
+        droplet.y += droplet.driftY * delta * 4;
+        if (droplet.y > height + 10) {
+          droplet.y = -5;
+          droplet.x = width * (0.04 + Math.random() * 0.92);
+        }
+        drawGlassDroplet(droplet, now);
+      }
+
+      // 2. Draw falling streaks (layered background & foreground)
       for (const drop of drops) {
-        drop.y +=
-          drop.speed * delta;
+        drop.y += drop.speed * delta;
+        drop.x += drop.drift * delta;
 
-        drop.x +=
-          drop.drift * delta;
+        const shimmer = 0.88 + Math.sin(now * 0.0015 + drop.phase) * 0.12;
 
-        const shimmer =
-          0.88 +
-          Math.sin(
-            now * 0.0014 +
-              drop.phase,
-          ) *
-            0.12;
-
-        if (
-          drop.y >
-            height + drop.length ||
-          drop.x < -100
-        ) {
+        if (drop.y > height + drop.length || drop.x < -80) {
           resetDrop(drop);
         }
 
-        const endX =
-          drop.x +
-          drop.drift *
-            (drop.length /
-              drop.speed);
-
-        const endY =
-          drop.y +
-          drop.length;
+        const endX = drop.x + drop.drift * (drop.length / drop.speed);
+        const endY = drop.y + drop.length;
 
         context.beginPath();
-
-        context.moveTo(
-          drop.x,
-          drop.y,
-        );
-
-        context.lineTo(
-          endX,
-          endY,
-        );
-
-        context.lineWidth =
-          drop.width;
-
-        context.strokeStyle =
-          `rgba(215, 226, 234, ${
-            drop.opacity * shimmer
-          })`;
-
+        context.moveTo(drop.x, drop.y);
+        context.lineTo(endX, endY);
+        context.lineWidth = drop.width;
+        context.strokeStyle = `rgba(215, 228, 238, ${drop.opacity * shimmer})`;
         context.stroke();
       }
 
-      impacts = impacts.filter(
-        (impact) => {
-          impact.age +=
-            delta * 1000;
+      // 3. Draw active surface impacts
+      impacts = impacts.filter((impact) => {
+        impact.age += delta * 1000;
+        if (impact.age >= impact.lifetime) {
+          return false;
+        }
+        drawImpact(impact);
+        return true;
+      });
 
-          if (
-            impact.age >=
-            impact.lifetime
-          ) {
-            return false;
-          }
-
-          drawImpact(impact);
-          return true;
-        },
-      );
-
-      animationFrame =
-        window.requestAnimationFrame(
-          draw,
-        );
+      animationFrame = window.requestAnimationFrame(draw);
     };
 
     resize();
-
-    const observer =
-      new ResizeObserver(resize);
-
+    const observer = new ResizeObserver(resize);
     observer.observe(canvas);
+    window.addEventListener("resize", resize, { passive: true });
 
-    window.addEventListener(
-      "resize",
-      resize,
-      { passive: true },
-    );
-
-    console.log("[RainLayer] RAF START");
-
-    animationFrame =
-      window.requestAnimationFrame(draw);
+    animationFrame = window.requestAnimationFrame(draw);
 
     return () => {
-      console.log(
-        "[RainLayer] UNMOUNT / CLEANUP",
-      );
-
-      window.cancelAnimationFrame(
-        animationFrame,
-      );
-
+      window.cancelAnimationFrame(animationFrame);
       observer.disconnect();
-
-      window.removeEventListener(
-        "resize",
-        resize,
-      );
+      window.removeEventListener("resize", resize);
     };
   }, []);
 

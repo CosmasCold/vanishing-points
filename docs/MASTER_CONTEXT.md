@@ -1,8 +1,28 @@
-VANISHING POINTS: MASTER CONTEXT PACK v2.0
+VANISHING POINTS: MASTER CONTEXT PACK v2.2
 Unified Architectural Integration & Reconciliation Header
-Compiled: August 31, 2026
-Status: RESOLVED & DEPLOYMENT-READY
-Purpose: Reconciles the logical contradictions in the development bibles, repository matrices, and scene specifications without altering the locked 36 cases or their core dramatic bibles.
+Compiled: September 4, 2026
+Status: CANON / DESIGN AUTHORITY + CURRENT TECHNICAL BASELINE + 3D GAMEPLAY ARCHITECTURE
+Purpose: Preserves the locked 36-case canon and five-act dramatic architecture while reconciling the current 3D implementation, investigation architecture, and repository state.
+
+IMPORTANT TECHNICAL RECONCILIATION — 2026-09-04
+The project has definitively moved from the earlier photographic/hybrid environmental concept to a 3D-first game architecture. The player inhabits authored 3D environments directly. Modals, overlays, inspection views, document viewers, media viewers, analytical panels, and other restrained interface layers are used where they materially improve investigation or readability. They are supporting layers, not substitutes for the physical world.
+
+The current repository snapshot is the technical authority for what is actually implemented. The narrative bibles, Master Experience & Production Bible, and locked case material remain the authority for canon and intended experience. Older implementation audits, source documents, and embedded historical architecture notes are reference material where they conflict with the current repository.
+
+Current implementation reality:
+- The Archive is a substantial 3D first-person environment with authored GLB assets, lighting, materials, rain/night atmosphere, navigation, physical interaction, and environmental audio.
+- The Repository is part of the persistent physical Archive and is intended to become an investigation surface rather than decorative background space.
+- Physical interactions currently exist at prototype level; they are not yet the generalized epistemic event pipeline.
+- The current GameStore is only a minimal phase/case/scene state skeleton and is not yet the full persistent investigation state described by older implementation documents.
+- The current repository snapshot does not contain the previously described generalized Evidence Board, Identity Reconstruction, Chronology Matrix, Signal Layer, Observer State, Investigation Sequence, Atlas, or ending-state runtime engines. These remain required systems, not completed systems.
+- Persistence is a required architecture but is not yet fully implemented in the current runtime.
+- The next engineering priority is a clean modular scene architecture plus the investigation/epistemic layer that connects physical 3D observation to persistent evidence, hypotheses, contradictions, relationships, knowledge, and case progression.
+
+Visual architecture rule:
+3D WORLD → PHYSICAL INTERACTION → INVESTIGATION EVENT → EPISTEMIC STATE → MODAL / OVERLAY WHEN NEEDED
+
+Do not rebuild the world into a UI-driven investigation screen. Do not treat the 3D environment as decorative wallpaper behind an interface.
+
 
 1. THE RECONCILED ARCHITECTURAL ROADMAP (THE VERTICAL SLICE)
 To resolve the conflict between the St. Elmo Emotional Vertical Slice (Case 01), the Act II Erased Lives Slice (Cases 09–16), and the Architectural Benchmark Slice (selective cross-act cases), the implementation roadmap is organized into a sequential, multi-phase engineering pipeline:
@@ -10,7 +30,7 @@ To resolve the conflict between the St. Elmo Emotional Vertical Slice (Case 01),
 [Phase 1: Emotional Baseline] ---> [Phase 2: Systems Validation] ---> [Phase 3: Cross-Act Benchmark]
     (Case 01: St. Elmo)                 (Cases 09-16: Act II)          (Selective Multi-Act Cases)
 Phase 1: The Technical & Emotional Baseline (The St. Elmo Slice - Case 01):
-Objective: Establish the basic physical/archival interaction engine, 3D/photographic hybrid rendering, camera safe-areas, and deterministic ambient lighting.
+Objective: Establish the basic physical/archival interaction engine in a 3D-first environment, with restrained modal/overlay support, camera composition, deterministic ambient lighting, and evidence-bearing physical interactions.
 Scope: Built end-to-end around Case 01 alone, verifying the emotional shift from "mundane keeper error" to "unresolved physical contradiction."
 Phase 2: The Core Systems Validation (The Act II Vertical Slice - Cases 09–16):
 Objective: Build the first major advanced mechanics—specifically the Identity Reconstruction Engine—using a localized, contiguous block of cases.
@@ -42,6 +62,97 @@ Late-Game Reference (Acts IV & V): The system tracks "Observer State" and "Inves
 This reconciliation strictly updates the core systems alignment and front-matter context. All 36 cases, the five-act story spine, scripts, scene choreography, and case data lists remain completely unaltered, preserved in their original, locked verbatim states.
 
 ---
+
+## 2026-09-04 GAMEPLAY / SCENE ARCHITECTURE REVISION
+
+The project is now explicitly **3D-first in gameplay as well as presentation**. The existing canon, cases, locations, evidence, contradictions, and five-act narrative architecture remain locked. This revision changes how the player experiences and discovers that material.
+
+### Environmental Investigation Philosophy
+The physical environment is the primary investigation interface. The player should inhabit authored spaces, explore them freely, notice details, manipulate appropriate objects, revisit places, and form understanding through observation. Investigation should feel like inhabiting and working through a place, not progressing through a sequence of database screens.
+
+The intended experiential loop is:
+
+**ENTER / ORIENT → OBSERVE → EXPLORE → INTERACT → DISCOVER → INTERPRET → REVISIT → CONNECT → CONTRADICT → FORMALIZE**
+
+The underlying epistemic system remains important, but it should generally record and support what the player discovers rather than constantly announcing it. Avoid turning observations into collectible notifications or replacing environmental investigation with button-driven confirmation steps.
+
+### Environmental Storytelling
+Locations should be believable physical places first. Not every object is a clue. Objects may be atmospheric, contextual, inspectable, manipulable, evidence-bearing, or simply part of the lived-in environment. Interactive objects should be discoverable naturally rather than presented as arbitrary hotspot fields.
+
+Clues should emerge from physical observation and relationships between things. Meaningful backtracking is encouraged when new information gives the player a reason to reconsider something previously seen. The player should sometimes experience the recognition of a contradiction before the system formally labels it.
+
+### Scratches-Inspired Structural Reference
+The old PC game **Scratches** is an approved *gameplay inspiration/reference*, not a source of canon. Its useful influence is the model of inhabiting a richly authored location, exploring at the player's pace, examining physical objects, discovering documents and environmental clues, solving problems through contextual understanding, and allowing the environment itself to carry narrative information. Vanishing Points should not copy its story, characters, setting, supernatural framing, or horror conventions.
+
+### Focused UI / Modal Rule
+Modals and overlays remain valid, but they are supporting instruments. Use them when physical presentation alone cannot provide useful readability or analytical depth: close document reading, photographs, recordings, media playback, detailed object inspection, comparisons, provenance, chronology, relationships, hypotheses, case records, and later-act analytical systems.
+
+Do not use a modal merely because an interaction needs a button. Avoid sequences such as **read paragraph → click VERIFY SOURCE → receive evidence** when the underlying investigation can be expressed through physical observation. The system should distinguish between what the player can establish and what remains unverified. For example, an archival record of a person's account is not the person's original firsthand account; the player can examine the provenance and nature of the record without falsely 'verifying' the underlying event.
+
+### Physical Investigation Vocabulary
+The shared interaction architecture should support a growing vocabulary including, where appropriate:
+
+- observe / inspect
+- pick up / put down
+- open / close
+- turn / rotate / examine
+- manipulate
+- read
+- listen / play
+- compare
+- measure
+- revisit
+- connect / relate
+
+Not every object requires every interaction. The vocabulary should be reusable across Archive rooms and case locations.
+
+### Modular Scene Architecture
+**No monolithic 3D world.** Every physical location is an independently authored scene. This applies equally to Archive rooms and external case locations. The Reading Room, Repository, offices, records spaces, equipment areas, and future Archive rooms must be separate scene contexts rather than being accumulated into one giant component or runtime scene. Case locations follow the same rule.
+
+The shared architecture owns cross-scene concerns such as:
+
+- scene loading / unloading
+- transitions and fades
+- first-person movement / camera foundations
+- shared physical interaction infrastructure
+- persistent investigation state
+- case progression
+- audio lifecycle where appropriate
+
+A scene owns its own:
+
+- architecture and geometry
+- furniture and environmental assets
+- lighting
+- local atmosphere
+- local audio zones
+- scene-specific interactables
+- local scene state
+- case/location-specific presentation logic
+
+Investigation state must outlive any individual scene. Opening a drawer or examining a mechanism is scene state; establishing a contradiction is investigation state. A location can be unloaded and later reconstructed from its saved local state without keeping the entire world in memory.
+
+### Scene Transition Philosophy
+Moving between locations should use a lightweight transition layer rather than simultaneous loading of the entire game world. The default pattern is:
+
+**CURRENT SCENE → FADE / TRANSITION → LOAD TARGET SCENE → RESTORE LOCAL STATE → FADE IN**
+
+Transitions should feel like movement through the narrative world rather than conventional level-select screens. Adjacent Archive rooms may eventually use shorter, quieter transitions; distant case locations may use more deliberate travel transitions.
+
+### Component Hygiene / Ownership Rule
+Large prototype components must not become permanent dumping grounds. Before adding functionality to an existing large scene component, determine whether it belongs in a shared subsystem, a scene-specific file, an investigation system, or a reusable interaction component.
+
+`ArchiveRoomBlockout.tsx` is a prototype baseline, not the intended permanent architecture. It should be progressively decomposed rather than expanded indefinitely. Archive rooms and case locations should be cleanly separated into independently owned scene files and supporting modules.
+
+### Production Guardrail
+**One location, one authored scene. Shared systems, separate places.**
+
+The project must preserve clean boundaries between:
+
+**3D WORLD → PHYSICAL INTERACTION → INVESTIGATION EVENT → EPISTEMIC STATE → FOCUSED ANALYSIS WHEN NEEDED**
+
+The 3D environment is not decorative wallpaper behind the investigation system, and the investigation system is not required to become the visible interface for every action.
+
 
 # FULL SOURCE DOCUMENTS
 
@@ -497,22 +608,22 @@ Phase 6
 Add night exterior and rain.
 
 Phase 7
-Create master environmental render/plate.
+Integrate the 3D physical interaction layer and hero evidence objects.
 
 Phase 8
-Integrate interactive 3D hero objects.
+Integrate focused modals/overlays for documents, media, inspection, and analysis where needed.
 
 Phase 9
-Integrate Archive audio.
+Integrate Archive audio and environmental feedback.
 
 Phase 10
-Integrate existing Archive interface.
+Connect physical interactions to the investigation/epistemic state engine.
 
 Phase 11
-Implement Case 01 opening interactions.
+Implement Case 01 opening interactions end-to-end in the 3D environment.
 
 Phase 12
-Evaluate against the Archive Environment Requirements and Case 01 script.
+Evaluate against the Archive Environment Requirements, current 3D baseline, and Case 01 acceptance contract.
 
 
 23. ACCEPTANCE TEST
@@ -528,7 +639,7 @@ The Archive environment is successful only if:
 - The player can understand where records are stored.
 - Case 01 can begin without environmental redesign.
 - 3D evidence objects sit naturally in the room.
-- Interface elements do not dominate the environment.
+- Focused modals/overlays improve inspection without dominating the environment.
 - The room feels capable of surviving all five acts.
 - No paid asset is required.
 
@@ -673,45 +784,47 @@ The master environment must leave enough visual and spatial separation that inte
 The player should be able to discover interaction naturally.
 
 
-6. PHOTOGRAPHIC MASTER PLATE REQUIREMENTS
+6. 3D-FIRST ENVIRONMENT REQUIREMENTS
 
-If the Archive is built from a photographic master plate:
+The default Vanishing Points environment is a fully authored 3D scene. The player should inhabit the space rather than view a photographic plate with interactive elements placed over it.
 
-- Minimum resolution should be high enough for desktop full-screen presentation and controlled cropping.
-- Perspective must remain believable under the intended camera treatment.
-- Major required objects must not be cropped off.
-- Desk surface must occupy enough of the image to support evidence/document interactions.
-- The lamp must remain visible.
-- Storage must remain visible and spatially understandable.
-- Background depth must be substantial enough for atmospheric motion and layered overlays.
-- The photograph must have clean enough areas for interface treatment without requiring large opaque panels.
-- Lighting should allow restrained state changes through overlays or localized lighting treatment where practical.
-
-The master plate should be treated as the environmental authority, not as disposable UI wallpaper.
-
-
-7. 3D / PHOTOGRAPHIC HYBRID REQUIREMENTS
-
-The selected environment must support a hybrid implementation.
-
-Potentially photographic:
-- architecture
-- shelves
-- distant furniture
-- background equipment
-- room surfaces
-- ambient objects
-
-Potentially 3D:
-- objects that must be physically picked up
-- drawers that need to open
-- folders/documents that need manipulation
-- equipment requiring close inspection
+The 3D environment is responsible for:
+- architecture and spatial depth
+- authored furniture and storage
 - hero evidence objects
-- objects whose geometry is itself evidence
+- physically meaningful equipment
+- doors, drawers, containers, and other manipulable geometry where required
+- lighting and material response
+- environmental atmosphere
+- navigable relationships between investigation surfaces
 
-The photograph and 3D layer must share perspective, scale, lighting direction, and visual language.
+Photographs, scans, maps, diagrams, recordings, documents, film, and other media remain valid evidence formats. They are content the player examines through physical interaction or restrained modal/overlay presentation. They are not required to serve as the environmental base.
 
+The environment must never feel like a menu floating over a 3D backdrop. The physical scene remains the primary presentation layer.
+
+7. MODAL / OVERLAY REQUIREMENTS
+
+Use modals and overlays when they improve the investigation without replacing the physical world. Appropriate uses include:
+- close examination of a document or photograph
+- reading archival text that cannot be made legible in-world
+- inspecting a hero evidence object at useful scale
+- audio/video playback
+- comparing records
+- chronology and analytical views
+- evidence metadata and provenance
+- hypothesis or relationship review
+- case records and Archive access
+
+Overlay rules:
+- overlays must feel like part of the Archive's restrained research apparatus, not a conventional game HUD
+- the underlying 3D environment should remain conceptually present
+- opening an overlay should feel like examining or consulting something, not leaving the world
+- large opaque panels should be avoided unless the content genuinely requires them
+- overlays must not turn every physical interaction into a button-driven menu
+- analytical interfaces may become more substantial in later acts because the epistemic work becomes more complex
+
+The preferred pattern is:
+3D object / location → physical observation → focused modal or overlay → evidence state update → return to the physical environment.
 
 8. CAMERA REQUIREMENTS
 
@@ -790,9 +903,9 @@ Preferred:
 - footer-safe lower region
 - central working area kept visually rich but not text-hostile
 
-The interface should sit over the environment rather than replace it.
+The interface should sit over and emerge from the environment rather than replace it.
 
-Large opaque UI panels should not be necessary simply to make the room usable.
+Use restrained overlays for focused investigation tasks. Do not flatten the 3D environment into a persistent dashboard.
 
 
 12. FUTURE ACT REQUIREMENTS
@@ -2794,34 +2907,32 @@ optional operations
 not:
 
 "You have 70 Dust, therefore Case 18 is unlocked."
-20. Persistence
+20. Persistence — CURRENT REPOSITORY STATUS
 
-This is one of the strongest areas.
+Persistence remains a required architectural principle, but the September 4, 2026 repository snapshot does not yet implement the full persistent investigation state described by earlier architecture notes. The current GameStore is a minimal phase/case/scene state skeleton.
 
-The progression store already persists:
-
-cases
-evidence
-documents
-media
-artifacts
-Board
-hypotheses
-knowledge
-contradictions
-inventory
-codes
-narrative flags
-anomalies
-ending state.
-
-And beginBackupCycle() is deliberately separated from resetProgression().
+Required future persistent state includes:
+- cases and completion contracts
+- evidence and observations
+- documents and media
+- hypotheses
+- knowledge
+- contradictions
+- typed relationships
+- identity candidates
+- chronology state
+- signal observations
+- Observer State
+- investigation sequence state
+- narrative flags
+- ending state
+- post-ending consequences
 
 Verdict
 
-🟢 KEEP
+🔴 BUILD / EXTEND
 
-This is exactly the kind of foundation we want.
+Do not fake persistence through boot messaging. Build the state model first, then choose the storage mechanism appropriate to the runtime.
 
 21. Determinism
 
@@ -3137,6 +3248,49 @@ That is now the clearest path through the ruins.
 
 ---
 
+
+# CURRENT TECHNICAL BASELINE — 2026-09-04
+
+This section supersedes historical implementation-status claims elsewhere in the compiled pack. It is a repository audit, not narrative canon.
+
+IMPLEMENTED / STRONG FOUNDATION
+- Next.js/React/TypeScript application shell
+- boot sequence and transition into the Archive
+- substantial 3D Archive environment
+- authored GLB asset integration
+- first-person navigation and camera control
+- physical interaction/raycast foundation
+- Archive/Repository spatial layout
+- environmental lighting, rain/night treatment, and audio
+- initial physical interactions
+
+PARTIALLY IMPLEMENTED / PROTOTYPE
+- interaction semantics
+- Archive interface
+- document/evidence object presentation
+- audio architecture
+- game phase state
+
+REQUIRED BUT NOT CURRENTLY PRESENT AS GENERALIZED RUNTIME SYSTEMS
+- canonical case registry/data layer
+- persistent evidence/epistemic model
+- hypotheses and completion contracts
+- typed relationship system
+- Evidence Board / Relationship Board runtime
+- Observation State
+- Identity Reconstruction
+- Chronology Matrix
+- Signal Layer
+- Observer State
+- Investigation Sequence / recursion
+- Convergence Board
+- Atlas / causal graph
+- Solstice state and canonical ending state machine
+- full save/persistence layer
+- automated gameplay acceptance tests
+
+ENGINEERING PRIORITY
+The next milestone is not additional environmental polish. It is the generalized investigation layer that turns a physical 3D observation into durable epistemic state and allows Case 01 to run as the first true vertical slice.
 
 # SOURCE 6: MASTER IMPLEMENTATION BIBLE
 

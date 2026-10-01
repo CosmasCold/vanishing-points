@@ -1,24 +1,23 @@
 "use client";
 
+import { useEffect } from "react";
 import EnvironmentalOverlay from "./EnvironmentalOverlay";
 import InvestigationObjects from "./InvestigationObjects";
-import ArchiveInterface from "./ArchiveInterface";
-import styles from "./ArchiveShell.module.css";
+import Case01ArchiveInitiation from "./Case01ArchiveInitiation";
 
-type ArchiveShellProps = {
-  onOpenArchive?: () => void;
-};
+interface ArchiveShellProps {
+  onReady?: () => void;
+}
 
-export default function ArchiveShell({
-  onOpenArchive,
-}: ArchiveShellProps) {
+export default function ArchiveShell({ onReady }: ArchiveShellProps) {
+  useEffect(() => {
+    onReady?.();
+  }, [onReady]);
   return (
-    <main className={styles.shell}>
+    <main className="archive-shell-3d-first">
       <EnvironmentalOverlay />
       <InvestigationObjects />
-      <ArchiveInterface
-        onOpenArchive={onOpenArchive}
-      />
+      <Case01ArchiveInitiation />
     </main>
   );
 }

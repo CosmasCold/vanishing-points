@@ -329,12 +329,24 @@ class BootAudioController {
 
       if (audio) {
         audio.currentTime = 0;
+        audio.removeAttribute("src");
+        audio.src = "";
+        audio.load();
       }
     } catch {
       /*
        * Audio cleanup must never interfere
        * with navigation.
        */
+    }
+
+    this.audio = null;
+    this.source = null;
+    this.masterGain = null;
+
+    if (this.context) {
+      void this.context.close().catch(() => {});
+      this.context = null;
     }
 
     this.started = false;

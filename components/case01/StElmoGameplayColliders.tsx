@@ -1,11 +1,12 @@
 "use client";
 
 import { useFrame, useThree } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import * as THREE from "three";
 import { stElmoTerrainHeight } from "./StElmoTerrainMath";
 
 const COLLIDER_MATERIAL = new THREE.MeshBasicMaterial({
+  visible: false,
   transparent: true,
   opacity: 0,
   depthWrite: false,
@@ -44,18 +45,19 @@ const BOULDERS = [
   [15, -36, 5.9],
 ] as const;
 
+const SHARED_BOX_GEOM = new THREE.BoxGeometry(1, 1, 1);
+const SHARED_CYLINDER_GEOM = new THREE.CylinderGeometry(1, 1, 1, 8);
+
 function addBox(
   group: THREE.Group,
   name: string,
   position: [number, number, number],
   size: [number, number, number],
 ) {
-  const mesh = new THREE.Mesh(
-    new THREE.BoxGeometry(...size),
-    COLLIDER_MATERIAL,
-  );
+  const mesh = new THREE.Mesh(SHARED_BOX_GEOM, COLLIDER_MATERIAL);
   mesh.name = name;
   mesh.position.set(...position);
+  mesh.scale.set(...size);
   mesh.userData.stElmoCollision = true;
   mesh.userData.stElmoCollider = true;
   mesh.userData.stElmoColliderShape = "box";
@@ -72,12 +74,10 @@ function addCylinder(
   radius: number,
   height: number,
 ) {
-  const mesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(radius, radius, height, 12),
-    COLLIDER_MATERIAL,
-  );
+  const mesh = new THREE.Mesh(SHARED_CYLINDER_GEOM, COLLIDER_MATERIAL);
   mesh.name = name;
   mesh.position.set(...position);
+  mesh.scale.set(radius, height, radius);
   mesh.userData.stElmoCollision = true;
   mesh.userData.stElmoCollider = true;
   mesh.userData.stElmoColliderShape = "cylinder";
@@ -497,16 +497,18 @@ function rebuildTreeColliders(scene: THREE.Scene, group: THREE.Group) {
         seenBoulderPlacements.add(boulderKey);
 
         const collider = new THREE.Mesh(
-          new THREE.CylinderGeometry(radius, radius * 1.04, 1.5, 12),
+          SHARED_CYLINDER_GEOM,
           COLLIDER_MATERIAL,
         );
         collider.name = `${object.name}-boulder-collider-${i}`;
         collider.position.set(boulderPosition.x, boulderPosition.y + 0.75, boulderPosition.z);
+        collider.scale.set(radius, 1.5, radius);
         collider.userData.stElmoCollision = true;
         collider.userData.stElmoCollider = true;
         collider.userData.stElmoBoulderCollider = true;
         collider.userData.stElmoColliderShape = "cylinder";
         collider.userData.stElmoRadius = radius;
+        collider.userData.stElmoHalfY = 0.75;
         group.add(collider);
       }
 
@@ -539,16 +541,18 @@ function rebuildTreeColliders(scene: THREE.Scene, group: THREE.Group) {
       const height = isLargeTree ? 4.0 : 2.4;
 
       const collider = new THREE.Mesh(
-        new THREE.CylinderGeometry(radius, radius * 1.08, height, 10),
+        SHARED_CYLINDER_GEOM,
         COLLIDER_MATERIAL,
       );
       collider.name = `${object.name}-trunk-collider-${i}`;
       collider.position.set(position.x, terrainY + height / 2, position.z);
+      collider.scale.set(radius, height, radius);
       collider.userData.stElmoCollision = true;
       collider.userData.stElmoCollider = true;
       collider.userData.stElmoTreeCollider = true;
       collider.userData.stElmoColliderShape = "cylinder";
       collider.userData.stElmoRadius = radius;
+      collider.userData.stElmoHalfY = height * 0.5;
       group.add(collider);
     }
   });
@@ -565,6 +569,31 @@ export default function StElmoGameplayColliders() {
   const treeGroupRef = useRef<THREE.Group>(null);
   const scanClock = useRef(0);
   const lastTreeSignature = useRef("");
+
+  useEffect(() => {
+    const group = treeGroupRef.current;
+    return () => {
+      if (group) {
+        // Dynamic colliders borrow the module-level shared box/cylinder geometry
+        // and invisible collider material. Removing them is sufficient; those
+        // shared resources must never be disposed here.
+        while (group.children.length > 0) {
+          group.remove(group.children[0]);
+        }
+      }
+
+      // Static colliders own the hollow-cylinder, annular-floor, and floor-box
+      // geometries created inside buildStaticColliders(). The ordinary box and
+      // cylinder primitives use module-level shared geometry and are protected.
+      const ownedGeometries = new Set<THREE.BufferGeometry>();
+      staticColliders.traverse((object) => {
+        if (!(object instanceof THREE.Mesh)) return;
+        if (object.geometry === SHARED_BOX_GEOM || object.geometry === SHARED_CYLINDER_GEOM) return;
+        ownedGeometries.add(object.geometry);
+      });
+      ownedGeometries.forEach((geometry) => geometry.dispose());
+    };
+  }, [staticColliders]);
 
   useFrame((_, delta) => {
     const group = treeGroupRef.current;
@@ -609,8 +638,8 @@ export default function StElmoGameplayColliders() {
   });
 
   return (
-    <group name="st-elmo-gameplay-colliders">
-      <primitive object={staticColliders} />
+    <group name="st-elmo-gameplay-colliders" visible={false}>
+      <primitive object={staticColliders} dispose={null} />
       <group
         ref={treeGroupRef}
         name="st-elmo-tree-trunk-colliders"
@@ -618,3 +647,5 @@ export default function StElmoGameplayColliders() {
     </group>
   );
 }
+
+

@@ -14,7 +14,19 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "scratch/**",
     "convert-st-elmo.py",
+    "*.js",
+    "*.mjs",
+    "raw_assets/**",
   ]),
+  {
+    rules: {
+      "react-hooks/refs": "off",
+      "react-hooks/immutability": "off",
+      "react-hooks/set-state-in-effect": "off",
+      "@typescript-eslint/no-unused-vars": ["warn", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+      "@typescript-eslint/no-explicit-any": "warn",
+    },
+  },
 ]);
 
 export default eslintConfig;

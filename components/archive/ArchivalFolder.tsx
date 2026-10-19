@@ -113,8 +113,18 @@ export default function ArchivalFolder({
     return () => {
       document.body.style.cursor =
         "default";
+
+      const ownedMaterials = new Set<THREE.Material>();
+      object.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(child.material)
+          ? child.material
+          : [child.material];
+        materials.forEach((material) => ownedMaterials.add(material));
+      });
+      ownedMaterials.forEach((material) => material.dispose());
     };
-  }, []);
+  }, [object]);
 
   useFrame(() => {
     const group = groupRef.current;
@@ -241,6 +251,7 @@ export default function ArchivalFolder({
     >
       <primitive
         object={object}
+        dispose={null}
       />
     </group>
   );

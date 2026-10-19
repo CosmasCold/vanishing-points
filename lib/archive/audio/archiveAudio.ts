@@ -265,19 +265,30 @@ class ArchiveAudioController {
       );
 
     const audio = this.audio;
+    this.audio = null;
+    this.source = null;
+    this.masterGain = null;
+    const ctx = this.context;
+    this.context = null;
 
     window.setTimeout(() => {
       try {
-        audio?.pause();
-
         if (audio) {
+          audio.pause();
           audio.currentTime = 0;
+          audio.removeAttribute("src");
+          audio.src = "";
+          audio.load();
         }
       } catch {
         /*
          * Audio cleanup must never interfere
          * with navigation.
          */
+      }
+
+      if (ctx) {
+        void ctx.close().catch(() => {});
       }
     }, 1250);
 

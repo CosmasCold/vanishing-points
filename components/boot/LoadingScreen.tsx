@@ -1,173 +1,393 @@
+// components/boot/LoadingScreen.tsx
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useState, useEffect, useRef } from "react";
+import RainLayer from "./RainLayer";
 
-import { bootAudio } from "@/lib/boot/audio/bootAudio";
-import RainLayer from "@/components/boot/RainLayer";
-
-type LoadingScreenProps = {
-  ready: boolean;
+interface LoadingScreenProps {
+  ready?: boolean;
   onEnter?: () => void;
-};
+}
 
-export default function LoadingScreen({
-  ready,
-  onEnter,
-}: LoadingScreenProps) {
-  const [showInvitation, setShowInvitation] = useState(false);
+const AUDIO_SRC = "/audio/ForgottenArchive.mp3";
+const TARGET_VOLUME = 0.55;
+const FADE_IN_DURATION_MS = 2400;
+const FADE_OUT_DURATION_MS = 1000;
+
+export default function LoadingScreen({ ready = false, onEnter }: LoadingScreenProps) {
   const [exiting, setExiting] = useState(false);
-  const transitionStartedRef = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+  const fadeIntervalRef = useRef<number | null>(null);
 
-  /*
-   * Initialize nocturnal exterior atmosphere as soon as the opening mounts.
-   * bootAudio handles autoplay unlock gracefully via gesture listeners.
-   */
   useEffect(() => {
-    void bootAudio.initialize();
+    const audio = new Audio(AUDIO_SRC);
+    audio.loop = true;
+    audio.volume = 0;
+    audioRef.current = audio;
+    if (typeof window !== "undefined") {
+      (window as unknown as { __loadingAudio?: HTMLAudioElement | null }).__loadingAudio = audio;
+    }
+
+    let hasStarted = false;
+
+    const startFadeIn = () => {
+      if (hasStarted) return;
+      hasStarted = true;
+
+      audio.play().then(() => {
+        const startTime = performance.now();
+        if (fadeIntervalRef.current !== null) {
+          window.clearInterval(fadeIntervalRef.current);
+        }
+        fadeIntervalRef.current = window.setInterval(() => {
+          const elapsed = performance.now() - startTime;
+          const progress = Math.min(elapsed / FADE_IN_DURATION_MS, 1);
+          audio.volume = progress * TARGET_VOLUME;
+
+          if (progress >= 1) {
+            if (fadeIntervalRef.current !== null) {
+              window.clearInterval(fadeIntervalRef.current);
+              fadeIntervalRef.current = null;
+            }
+          }
+        }, 30);
+      }).catch(() => {
+        hasStarted = false;
+      });
+    };
+
+    startFadeIn();
+
+    const handleFirstGesture = () => {
+      startFadeIn();
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+      window.removeEventListener("touchstart", handleFirstGesture);
+    };
+
+    window.addEventListener("pointerdown", handleFirstGesture, { passive: true });
+    window.addEventListener("keydown", handleFirstGesture, { passive: true });
+    window.addEventListener("touchstart", handleFirstGesture, { passive: true });
 
     return () => {
-      // If unmounted without entering the Archive, ensure cleanup
-      if (!transitionStartedRef.current) {
-        bootAudio.stop();
+      window.removeEventListener("pointerdown", handleFirstGesture);
+      window.removeEventListener("keydown", handleFirstGesture);
+      window.removeEventListener("touchstart", handleFirstGesture);
+
+      if (fadeIntervalRef.current !== null) {
+        window.clearInterval(fadeIntervalRef.current);
+        fadeIntervalRef.current = null;
+      }
+
+      audio.pause();
+      audio.src = "";
+      audio.load();
+      audioRef.current = null;
+      if (typeof window !== "undefined") {
+        delete (window as unknown as { __loadingAudio?: HTMLAudioElement | null }).__loadingAudio;
       }
     };
   }, []);
 
-  /*
-   * Once readiness checks settle, reveal the quiet archival entry invitation.
-   */
-  useEffect(() => {
-    if (!ready) return;
-
-    const timer = window.setTimeout(() => {
-      setShowInvitation(true);
-    }, 400);
-
-    return () => {
-      window.clearTimeout(timer);
-    };
-  }, [ready]);
-
-  const enterArchive = useCallback(() => {
-    if (!ready || exiting || transitionStartedRef.current) {
-      return;
-    }
-
-    transitionStartedRef.current = true;
+  const handleEnter = () => {
+    if (exiting) return;
     setExiting(true);
 
-    /*
-     * Implement a natural audio crossfade:
-     * The nocturnal exterior audio ramps down smoothly over 1.2s rather than
-     * cutting abruptly to silence.
-     */
-    void bootAudio.fadeOut(1.2);
+    const audio = audioRef.current;
+    if (audio) {
+      if (fadeIntervalRef.current !== null) {
+        window.clearInterval(fadeIntervalRef.current);
+        fadeIntervalRef.current = null;
+      }
 
-    /*
-     * Coordinate with the visual dissolve:
-     * At 950ms the screen reaches the dark threshold, and the Archive mounts.
-     */
-    window.setTimeout(() => {
-      onEnter?.();
-    }, 950);
-  }, [ready, exiting, onEnter]);
+      const startVol = audio.volume;
+      const startTime = performance.now();
 
-  /*
-   * Keydown and pointerdown entry listeners once ready.
-   */
-  useEffect(() => {
-    if (!ready || !onEnter || exiting) {
-      return;
+      fadeIntervalRef.current = window.setInterval(() => {
+        const elapsed = performance.now() - startTime;
+        const progress = Math.min(elapsed / FADE_OUT_DURATION_MS, 1);
+        audio.volume = Math.max(0, startVol * (1 - progress));
+
+        if (progress >= 1) {
+          if (fadeIntervalRef.current !== null) {
+            window.clearInterval(fadeIntervalRef.current);
+            fadeIntervalRef.current = null;
+          }
+          audio.pause();
+        }
+      }, 30);
     }
 
-    const handleGlobalInteraction = (event: Event) => {
-      // Allow keydown (except modifier keys alone) or pointerdown to proceed
-      if (event.type === "keydown") {
-        const keyEvent = event as KeyboardEvent;
-        if (["Shift", "Control", "Alt", "Meta"].includes(keyEvent.key)) {
-          return;
-        }
-      }
-      enterArchive();
-    };
+    if (typeof window !== "undefined") {
+      window.dispatchEvent(new CustomEvent("vp:boot-enter"));
+    }
 
-    window.addEventListener("pointerdown", handleGlobalInteraction, { once: true });
-    window.addEventListener("keydown", handleGlobalInteraction, { once: true });
-
-    return () => {
-      window.removeEventListener("pointerdown", handleGlobalInteraction);
-      window.removeEventListener("keydown", handleGlobalInteraction);
-    };
-  }, [ready, onEnter, exiting, enterArchive]);
+    setTimeout(() => {
+      onEnter?.();
+    }, 1100);
+  };
 
   return (
-    <main
-      className={[
-        "boot-screen",
-        ready ? "boot-screen--ready" : "",
-        exiting ? "boot-screen--exiting" : "",
-      ]
-        .filter(Boolean)
-        .join(" ")}
-      aria-label="The Archive — Vanishing Points"
+    <div
+      style={{
+        position: "fixed",
+        inset: 0,
+        width: "100vw",
+        height: "100vh",
+        backgroundColor: "#020304",
+        overflow: "hidden",
+        zIndex: 9999,
+        margin: 0,
+        padding: 0,
+      }}
     >
-      <div className="boot-environment" />
-      <div className="boot-atmosphere" />
-      <RainLayer className="boot-foreground-rain" aria-hidden="true" />
+      {/* 1. Underlying WebGL Rain & Interactive Fog Layer */}
+      <RainLayer aria-hidden="true" />
 
-      {/* Institutional archival header */}
-      <header className="boot-header">
-        <div className="boot-header__left">THE ARCHIVE</div>
-        <div className="boot-header__center">RESEARCH DIVISION</div>
-        <div className="boot-header__right">CARREL 7-B</div>
-      </header>
+      {/* 2. Centered Cinema Stage */}
+      <div
+        className={`cinema-stage ${exiting ? "cinema-stage--exiting" : ""}`}
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: "50%",
+          transform: "translate(-50%, -50%)",
+          zIndex: 10,
+          width: "100%",
+          maxWidth: "1100px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          textAlign: "center",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {/* ARCHIVAL TITLE: Hidden inline by default to prevent initial hydration/font-swap flash */}
+        <h1
+          className="cinematic-archival-title"
+          style={{
+            opacity: 0,
+            visibility: "hidden",
+            animationFillMode: "both",
+          }}
+        >
+          <span className="title-row">VANISHING</span>
+          <span className="title-row">POINTS</span>
+        </h1>
 
-      {/* Hero archival title treatment */}
-      <section className="boot-title boot-title--visible" aria-label="Vanishing Points">
-        <div className="boot-title__pretitle">OREGON HISTORICAL COMMISSION</div>
-        <h1 className="boot-title__main">VANISHING POINTS</h1>
-        <div className="boot-title__rule" />
-        <div className="boot-title__subtitle">
-          AN ARCHIVE OF OBSERVATION <span>·</span> RECORD <span>·</span> CONTRADICTION
-        </div>
-
-        {/* Quiet archival invitation */}
+        {/* CONTEMPORARY MINIMALIST CINEMATIC TRIGGER */}
         <div
-          className={[
-            "boot-invitation",
-            showInvitation ? "boot-invitation--visible" : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
+          className="cinematic-trigger-wrap"
+          style={{
+            opacity: 0,
+            pointerEvents: ready ? "auto" : "none",
+          }}
         >
           <button
             type="button"
-            className="boot-enter-button"
-            onClick={(e) => {
-              e.stopPropagation();
-              enterArchive();
-            }}
-            aria-label="Enter the Archive"
+            onClick={handleEnter}
+            className={`modern-cinema-trigger ${ready ? "is-ready" : ""}`}
+            aria-label="Enter Investigation"
+            disabled={!ready}
           >
-            <span className="boot-enter-label">ENTER THE ARCHIVE</span>
-            <span className="boot-enter-prompt">PRESS ANY KEY OR CLICK TO ENTER</span>
+            <span className="trigger-ray trigger-ray--l" aria-hidden="true" />
+            <span className="trigger-label">{ready ? "ENTER" : "INITIALIZING"}</span>
+            <span className="trigger-ray trigger-ray--r" aria-hidden="true" />
           </button>
         </div>
-      </section>
+      </div>
 
-      {/* Institutional archival footer */}
-      <footer className="boot-footer">
-        <div className="boot-footer__left">HISTORICAL RECORDS COLLECTION</div>
-        <div className="boot-footer__right">14 MARCH 1942</div>
-      </footer>
+      {/* 3. Perimeter Lens Vignette */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 15,
+          pointerEvents: "none",
+          boxShadow:
+            "inset 0 0 0 1px rgba(255, 255, 255, 0.03), inset 0 0 180px rgba(0, 0, 0, 0.92)",
+        }}
+        aria-hidden="true"
+      />
 
-      {/* Cinematic dissolve overlay */}
-      <div className="boot-exit-fade" aria-hidden="true" />
-    </main>
+      {/* 4. Exit Dissolve Curtain */}
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          zIndex: 100,
+          backgroundColor: "#070707",
+          pointerEvents: "none",
+          opacity: exiting ? 1 : 0,
+          transition: "opacity 820ms cubic-bezier(0.65, 0, 0.35, 1)",
+        }}
+        aria-hidden="true"
+      />
+
+      <style jsx>{`
+        .cinema-stage--exiting {
+          animation: exitDim 620ms cubic-bezier(0.65, 0, 0.35, 1) both;
+        }
+
+        .cinematic-archival-title {
+          margin: 0;
+          padding: 0;
+          display: flex;
+          flex-direction: column;
+          align-items: center;
+
+          font-family: "Cinzel", "Didot", "Bodoni MT", Georgia, serif;
+          font-size: clamp(54px, 7.8vw, 110px);
+          font-weight: 400;
+          line-height: 0.93;
+          letter-spacing: 0.24em;
+          text-indent: 0.24em;
+
+          background: linear-gradient(
+            180deg,
+            #ffffff 0%,
+            #eae6dc 25%,
+            #c5bfb2 58%,
+            #928c80 84%,
+            #686256 100%
+          );
+          -webkit-background-clip: text;
+          -webkit-text-fill-color: transparent;
+
+          animation: cinematicTitleDissolve 4.8s cubic-bezier(0.16, 1, 0.3, 1) 0.8s both;
+        }
+
+        .title-row {
+          display: block;
+        }
+
+        .cinematic-trigger-wrap {
+          margin-top: 56px;
+          animation: triggerCinemaFade 3.5s cubic-bezier(0.16, 1, 0.3, 1) 2.6s both;
+        }
+
+        .modern-cinema-trigger {
+          position: relative;
+          cursor: pointer;
+          outline: none;
+          background: transparent;
+          border: none;
+          padding: 12px 28px;
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          gap: 22px;
+          transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+        }
+
+        .modern-cinema-trigger:disabled {
+          cursor: default;
+          opacity: 0.45;
+        }
+
+        .trigger-label {
+          font-family: "Cinzel", Georgia, serif;
+          font-size: 11px;
+          font-weight: 500;
+          letter-spacing: 0.55em;
+          text-indent: 0.55em;
+          text-transform: uppercase;
+          color: rgba(225, 220, 208, 0.65);
+          text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+          transition: color 0.4s ease, letter-spacing 0.5s cubic-bezier(0.16, 1, 0.3, 1), text-shadow 0.4s ease;
+        }
+
+        .trigger-ray {
+          display: block;
+          height: 1px;
+          width: 32px;
+          background: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgba(225, 220, 208, 0.35) 50%,
+            transparent 100%
+          );
+          transition: width 0.5s cubic-bezier(0.16, 1, 0.3, 1), background 0.4s ease;
+        }
+
+        .modern-cinema-trigger.is-ready:hover,
+        .modern-cinema-trigger.is-ready:focus-visible {
+          transform: translateY(-1px);
+        }
+
+        .modern-cinema-trigger.is-ready:hover .trigger-label {
+          color: #ffffff;
+          letter-spacing: 0.65em;
+          text-shadow: 0 0 20px rgba(255, 255, 255, 0.55),
+                       0 2px 10px rgba(0, 0, 0, 0.9);
+        }
+
+        .modern-cinema-trigger.is-ready:hover .trigger-ray {
+          width: 52px;
+          background: linear-gradient(
+            90deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.75) 50%,
+            transparent 100%
+          );
+        }
+
+        .modern-cinema-trigger:active {
+          transform: translateY(1px);
+        }
+
+        @keyframes cinematicTitleDissolve {
+          0% {
+            opacity: 0;
+            visibility: visible;
+            filter: blur(14px) brightness(1.6);
+            transform: translateY(10px) scale(0.985);
+          }
+          30% {
+            opacity: 0.35;
+            visibility: visible;
+            filter: blur(8px) brightness(1.3);
+          }
+          65% {
+            opacity: 0.75;
+            visibility: visible;
+            filter: blur(2px) brightness(1.1);
+          }
+          100% {
+            opacity: 1;
+            visibility: visible;
+            filter: blur(0px) brightness(1)
+                    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.95))
+                    drop-shadow(0 14px 40px rgba(0, 0, 0, 0.98))
+                    drop-shadow(0 0 50px rgba(234, 230, 220, 0.12));
+            transform: translateY(0) scale(1);
+          }
+        }
+
+        @keyframes triggerCinemaFade {
+          0% {
+            opacity: 0;
+            transform: translateY(8px);
+          }
+          100% {
+            opacity: 1;
+            transform: translateY(0);
+          }
+        }
+
+        @keyframes exitDim {
+          0% {
+            opacity: 1;
+            transform: translate(-50%, -50%) scale(1);
+          }
+          100% {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.99);
+          }
+        }
+      `}</style>
+    </div>
   );
 }

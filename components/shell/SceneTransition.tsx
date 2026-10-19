@@ -24,7 +24,7 @@ export default function SceneTransition({
 
   const isBlocking = transitionStage !== "idle";
 
-  // Prevent input and release pointer lock during any active transition phase
+  // Prevent input and release pointer lock during any active transition phase.
   useEffect(() => {
     if (!isBlocking) return;
 
@@ -51,12 +51,12 @@ export default function SceneTransition({
     };
   }, [isBlocking]);
 
-  // Destination reports readiness via standard state setter (no ref access during render)
+  // Destination reports readiness via a normal state setter.
   const handleReady = useCallback(() => {
     setIsDestinationReady(true);
   }, []);
 
-  // Step 1: Detect activeSceneKey change -> start fade-out
+  // Step 1: Detect activeSceneKey change -> start fade-out.
   useEffect(() => {
     if (activeSceneKey === prevSceneKeyRef.current) return;
     prevSceneKeyRef.current = activeSceneKey;
@@ -70,7 +70,8 @@ export default function SceneTransition({
     }
 
     const fadeOutTimer = setTimeout(() => {
-      // Step 2: Screen is solid black -> unmount current scene
+      // Step 2: Screen is solid black -> unmount current scene.
+      // Unmounting lets the outgoing Canvas run its own renderer cleanup first.
       setTransitionStage("black");
       setDisplayedSceneKey(null);
     }, fadeDurationMs);
@@ -78,32 +79,31 @@ export default function SceneTransition({
     return () => clearTimeout(fadeOutTimer);
   }, [activeSceneKey, fadeDurationMs]);
 
-  // Step 3: When in "black", mount the new scene after a micro-gap
+  // Step 3: While black, give the old Canvas time to finish WebGL disposal
+  // before creating the next Canvas. This is visually hidden by the black overlay.
   useEffect(() => {
     if (transitionStage !== "black") return;
 
     const mountTimer = setTimeout(() => {
       setDisplayedSceneKey(prevSceneKeyRef.current);
       setTransitionStage("mounting");
-    }, 50);
+    }, 220);
 
     return () => clearTimeout(mountTimer);
   }, [transitionStage]);
 
-  // Step 4: When mounting, either destination signals ready or fallback timer triggers fade-in
+  // Step 4: When mounting, either destination signals ready or fallback timer triggers fade-in.
   useEffect(() => {
     if (transitionStage !== "mounting") return;
 
-    let timer: NodeJS.Timeout | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
 
     if (isDestinationReady) {
-      // Immediate next frame fade-in once ready
       requestAnimationFrame(() => {
         setTransitionStage("fade-in");
         setOverlayOpacity(0);
       });
     } else {
-      // Fallback timer ensures fade-in if onReady is omitted or delayed
       timer = setTimeout(() => {
         setTransitionStage("fade-in");
         setOverlayOpacity(0);
@@ -115,7 +115,7 @@ export default function SceneTransition({
     };
   }, [transitionStage, isDestinationReady]);
 
-  // Step 5: After fade-in completes, return to idle
+  // Step 5: After fade-in completes, return to idle.
   useEffect(() => {
     if (transitionStage !== "fade-in") return;
 

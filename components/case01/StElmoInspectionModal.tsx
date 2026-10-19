@@ -29,6 +29,26 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
       if (e.key === "Escape") {
         e.preventDefault();
         onClose();
+        return;
+      }
+      if (e.key === "Tab") {
+        const focusable = modalRef.current?.querySelectorAll<HTMLElement>(
+          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'
+        );
+        if (!focusable || focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey) {
+          if (document.activeElement === first || document.activeElement === modalRef.current) {
+            e.preventDefault();
+            last.focus();
+          }
+        } else {
+          if (document.activeElement === last) {
+            e.preventDefault();
+            first.focus();
+          }
+        }
       }
     };
 
@@ -170,6 +190,8 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
         tabIndex={-1}
         role="dialog"
         aria-modal="true"
+        aria-labelledby="st-elmo-modal-title"
+        aria-describedby="st-elmo-modal-desc"
         style={{
           position: "relative",
           width: "min(880px, calc(100vw - 64px))",
@@ -210,7 +232,7 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
           <div style={{ fontSize: "9px", letterSpacing: "0.22em", color: "rgba(216, 199, 162, 0.6)", textTransform: "uppercase", fontFamily: "Arial, sans-serif", fontWeight: 600 }}>
             {config.eyebrow} · {config.evidenceId}
           </div>
-          <h1 style={{ margin: "10px 0 4px", fontSize: "26px", fontWeight: 500, letterSpacing: "0.02em", color: "#f3ead8" }}>
+          <h1 id="st-elmo-modal-title" style={{ margin: "10px 0 4px", fontSize: "26px", fontWeight: 500, letterSpacing: "0.02em", color: "#f3ead8" }}>
             {config.title}
           </h1>
           <div style={{ fontSize: "11px", letterSpacing: "0.14em", color: "rgba(216, 199, 162, 0.5)", fontFamily: "Arial, sans-serif" }}>
@@ -219,7 +241,7 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
         </header>
 
         <div style={{ display: "grid", gridTemplateColumns: "1.6fr 1fr", gap: "28px" }}>
-          <div>
+          <div id="st-elmo-modal-desc">
             {config.body.map((p, idx) => (
               <p key={`body-${idx}`} style={{ margin: "0 0 16px", fontSize: "15px", lineHeight: 1.7, color: "rgba(235, 226, 210, 0.88)" }}>
                 {p}

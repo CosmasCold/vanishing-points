@@ -1,67 +1,85 @@
-import { bootAudio } from "@/lib/boot/audio/bootAudio";
+import { useGLTF } from "@react-three/drei";
+import * as THREE from "three";
 
-export type BootTask = {
-  id: string;
-  label: string;
-  duration?: number;
+export interface BootTask {
+  name: string;
+  weight: number;
   run: () => Promise<void>;
-};
+}
+
+// Critical immediate assets for Carrel 7-B and Repository launch
+const PRIMARY_ARCHIVE_GLBS = [
+  "/objects/archive/victorian_style_tabledesk.glb",
+  "/objects/archive/desk_lamp.glb",
+  "/objects/archive/wooden_double_hung_window.glb",
+  "/objects/archive/door_wooden_old_-9mb.glb",
+  "/objects/archive/persian_tabriz_pictorial_carpet.glb",
+  "/assets/archive/case-01-field-folder.glb",
+  "/objects/archive/late_1800s_ceiling_lamps_type_a.glb",
+  "/objects/archive/victorian_chair.glb",
+  "/objects/archive/victorian_bookshelf.glb",
+  "/objects/repository/ceiling_lamp_flower_style.glb",
+];
+
+const PRIMARY_TEXTURES = [
+  "/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg",
+  "/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg",
+  "/textures/archive/plaster-005/Plaster005_1K-JPG_Color.jpg",
+  "/textures/archive/plaster-005/Plaster005_1K-JPG_NormalGL.jpg",
+  "/images/window-view.png",
+  "/images/archive/maps/larousse-world-map-1900.jpg",
+];
 
 export const bootTasks: BootTask[] = [
   {
-    id: "typography",
-    label: "ARCHIVAL TYPOGRAPHY",
+    name: "Preload Primary 3D Carrel Assets",
+    weight: 0.45,
     run: async () => {
-      if (typeof document !== "undefined" && "fonts" in document) {
+      // Preload primary room GLBs
+      PRIMARY_ARCHIVE_GLBS.forEach((path) => {
         try {
-          await document.fonts.ready;
+          useGLTF.preload(path);
         } catch {
-          // Non-blocking fallback
+          // Non-blocking
         }
-      }
+      });
+      // Allow browser to parse GLTF headers
+      await new Promise((resolve) => setTimeout(resolve, 350));
     },
   },
   {
-    id: "environment",
-    label: "NOCTURNAL PLATE",
+    name: "Preload Wall & Floor Textures",
+    weight: 0.35,
     run: async () => {
-      if (typeof window !== "undefined") {
-        await new Promise<void>((resolve) => {
-          const img = new Image();
-          img.src = "/assets/boot/archive-night.png";
-          if (img.complete) {
-            resolve();
-          } else {
-            img.onload = () => resolve();
-            img.onerror = () => resolve();
-          }
+      const loader = new THREE.TextureLoader();
+      const promises = PRIMARY_TEXTURES.map((url) => {
+        return new Promise<void>((resolve) => {
+          loader.load(
+            url,
+            () => resolve(),
+            undefined,
+            () => resolve() // Continue even if one texture fails
+          );
         });
-      }
+      });
+      await Promise.all(promises);
     },
   },
   {
-    id: "acoustic",
-    label: "ACOUSTIC BED",
+    name: "Initialize Web Audio Context",
+    weight: 0.20,
     run: async () => {
-      await bootAudio.initialize();
-    },
-  },
-  {
-    id: "archive-surface",
-    label: "ARCHIVE SURFACE",
-    run: async () => {
-      if (typeof window !== "undefined") {
-        await new Promise<void>((resolve) => {
-          const img = new Image();
-          img.src = "/images/window-view.png";
-          if (img.complete) {
-            resolve();
-          } else {
-            img.onload = () => resolve();
-            img.onerror = () => resolve();
-          }
-        });
-      }
+      // Warm up audio buffer handles without blocking gesture lock
+      const audioFiles = [
+        "/archive/audio/ForgottenArchive.mp3",
+        "/audio/boot/boot-ambience.wav",
+        "/audio/ambience/room-tone.mp3",
+      ];
+      audioFiles.forEach((file) => {
+        const audio = new Audio();
+        audio.preload = "auto";
+        audio.src = file;
+      });
     },
   },
 ];

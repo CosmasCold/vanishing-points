@@ -1,7 +1,7 @@
 "use client";
 
 import * as THREE from "three";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import { useGLTF } from "@react-three/drei";
 import {
   stElmoTerrainHeight,
@@ -16,7 +16,7 @@ export const SHORELINE_BOULDER_PATHS = {
   mossy: "/objects/case01/forest_boulder.glb",
 } as const;
 
-useGLTF.preload(SHORELINE_BOULDER_PATHS.boulder);
+// [OPTIMIZATION: On-demand load] 
 // Mossy shoreline rocks intentionally use the same stable boulder geometry.
 // Moss is supplied by the material/shader, not a separate malformed GLB.
 
@@ -948,6 +948,51 @@ function extractShorelinePrototypes(
       baseMat = new THREE.MeshStandardMaterial({ color: 0x55534d, roughness: 0.92, metalness: 0.04 });
     }
 
+    function applyRockBaseContactShader(mat: THREE.MeshStandardMaterial) {
+      const prev = mat.onBeforeCompile;
+      const prevCacheKey = mat.customProgramCacheKey;
+      mat.customProgramCacheKey = () => {
+        const k = prevCacheKey ? prevCacheKey.call(mat) : "";
+        return `${k}|st-elmo-rock-base-contact-v3`;
+      };
+      mat.onBeforeCompile = (shader, renderer) => {
+        if (prev) prev(shader, renderer);
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <common>",
+          `#include <common>
+varying float vRockLocalY;`,
+        );
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+vRockLocalY = position.y;`,
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <common>",
+          `#include <common>
+varying float vRockLocalY;`,
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <map_fragment>",
+          `#include <map_fragment>
+if (vRockLocalY < 0.48) {
+  vec3 dampGroundColor = vec3(0.048, 0.038, 0.028); // damp coastal peat / soil
+  float contactFactor = 1.0 - smoothstep(0.06, 0.48, vRockLocalY);
+  diffuseColor.rgb = mix(diffuseColor.rgb, dampGroundColor, contactFactor * 0.90);
+}`,
+        );
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+if (vRockLocalY < 0.48) {
+  float contactFactor = 1.0 - smoothstep(0.06, 0.48, vRockLocalY);
+  roughnessFactor = mix(roughnessFactor, 0.94, contactFactor * 0.92);
+}`,
+        );
+      };
+      mat.needsUpdate = true;
+    }
+
     // 1. Dry weathered materials across 3 moss tiers
     const dryTierConfigs = [
       { coverage: 0.10, scale: 0.10, vertical: 0.35 },
@@ -960,6 +1005,7 @@ function extractShorelinePrototypes(
       mat.roughness = 0.92;
       mat.metalness = 0.04;
       if (mossMaps) applyStElmoMossShader(mat, mossMaps, cfg);
+      applyRockBaseContactShader(mat);
       return mat;
     });
 
@@ -975,6 +1021,7 @@ function extractShorelinePrototypes(
       mat.roughness = 0.60;
       mat.metalness = 0.08;
       if (mossMaps) applyStElmoMossShader(mat, mossMaps, cfg);
+      applyRockBaseContactShader(mat);
       return mat;
     });
 
@@ -983,6 +1030,12 @@ function extractShorelinePrototypes(
     if (wetMaterial.color) wetMaterial.color.multiplyScalar(0.44);
     wetMaterial.roughness = 0.24;
     wetMaterial.metalness = 0.10;
+    applyRockBaseContactShader(wetMaterial);
+
+    // baseMat is only an intermediate prototype source. Its texture maps remain
+    // shared/cache-owned, so disposing the material itself is safe and prevents
+    // one leaked material per shoreline prototype.
+    baseMat.dispose();
 
     results.push({
       geometry: geom,
@@ -1034,44 +1087,40 @@ export default function StElmoRockyShoreline({
 
     const kinds: ("boulder" | "mossy")[] = ["boulder", "mossy"];
     const wetnessTiers: ("dry" | "damp" | "wet")[] = ["dry", "damp", "wet"];
-    const shadowOptions = [true, false];
     const mossTiers = [0, 1, 2];
-
     kinds.forEach((kind) => {
       const prototypes = kind === "boulder" ? boulderPrototypes : mossyPrototypes;
       if (!prototypes.length) return;
 
       wetnessTiers.forEach((wTier) => {
-        shadowOptions.forEach((isCaster) => {
-          const mossList = wTier === "wet" ? [0] : mossTiers;
+        const mossList = wTier === "wet" ? [0] : mossTiers;
 
-          mossList.forEach((mTier) => {
-            const groupPlacements = placements.filter(
-              (p) =>
-                p.kind === kind &&
-                p.wetnessTier === wTier &&
-                p.castShadow === isCaster &&
-                (wTier === "wet" || p.mossTier === mTier),
+        mossList.forEach((mTier) => {
+          const groupPlacements = placements.filter(
+            (p) =>
+              p.kind === kind &&
+              p.wetnessTier === wTier &&
+              (wTier === "wet" || p.mossTier === mTier),
+          );
+          if (!groupPlacements.length) return;
+
+          prototypes.forEach((proto, protoIdx) => {
+            const material =
+              wTier === "wet"
+                ? proto.materials.wet
+                : wTier === "damp"
+                  ? proto.materials.damp[mTier]
+                  : proto.materials.dry[mTier];
+
+            const inst = new THREE.InstancedMesh(
+              proto.geometry,
+              material,
+              groupPlacements.length,
             );
-            if (!groupPlacements.length) return;
-
-            prototypes.forEach((proto, protoIdx) => {
-              const material =
-                wTier === "wet"
-                  ? proto.materials.wet
-                  : wTier === "damp"
-                    ? proto.materials.damp[mTier]
-                    : proto.materials.dry[mTier];
-
-              const inst = new THREE.InstancedMesh(
-                proto.geometry,
-                material,
-                groupPlacements.length,
-              );
-              inst.name = `st-elmo-coastal-${kind}-${protoIdx}-${wTier}-caster${isCaster}-moss${mTier}`;
-              inst.castShadow = isCaster;
-              inst.receiveShadow = true;
-              inst.frustumCulled = true;
+            inst.name = `st-elmo-coastal-${kind}-${protoIdx}-${wTier}-moss${mTier}`;
+            inst.castShadow = false;
+            inst.receiveShadow = true;
+            inst.frustumCulled = true;
 
               groupPlacements.forEach((p, idx) => {
                 // Ground each rock from its ACTUAL transformed geometry bounds.
@@ -1126,10 +1175,27 @@ export default function StElmoRockyShoreline({
           });
         });
       });
-    });
 
     return meshes;
   }, [placements, boulderPrototypes, mossyPrototypes]);
+
+  useEffect(() => {
+    return () => {
+      // These cloned prototype resources are component-owned. Cached GLTF
+      // resources and their shared texture maps remain cache-owned.
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+
+      for (const mesh of instancedMeshes) {
+        geometries.add(mesh.geometry);
+        const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        meshMaterials.forEach((material) => materials.add(material));
+      }
+
+      geometries.forEach((geometry) => geometry.dispose());
+      materials.forEach((material) => material.dispose());
+    };
+  }, [instancedMeshes]);
 
   return (
     <group name="st-elmo-coastal-rocky-landscape">
@@ -1141,3 +1207,5 @@ export default function StElmoRockyShoreline({
     </group>
   );
 }
+
+

@@ -31,6 +31,7 @@ interface GameStore {
   openCase: (caseId: string) => void;
   selectLocation: (caseId: string, locationId: string) => void;
   initiateTravel: (caseId: string, locationId: string) => void;
+  completeCase: (caseId: string) => void;
   setEvidenceState: (evidenceId: string, state: EvidenceState) => void;
   addObservation: (observation: Observation) => void;
 }
@@ -102,11 +103,59 @@ export const useGameStore = create<GameStore>()(
           events: [...state.events, event],
         };
       }),
-      setEvidenceState: (evidenceId, stateValue) => set((state) => ({
-        evidence: state.evidence[evidenceId]
-          ? { ...state.evidence, [evidenceId]: { ...state.evidence[evidenceId], epistemicState: stateValue } }
-          : state.evidence,
-      })),
+      completeCase: (caseId) => set((state) => {
+        const current = state.caseProgress[caseId] ?? {
+          caseId, lifecycle: "CONNECT", opened: true, locationSelected: true, travelInitiated: true,
+        };
+        const event: InvestigationEvent = {
+          id: crypto.randomUUID(), type: "CASE_CONCLUDED", caseId,
+          createdAt: new Date().toISOString(),
+        };
+        return {
+          session: { ...state.session, phase: "archive", currentCaseId: null, currentSceneId: null },
+          caseProgress: { ...state.caseProgress, [caseId]: { ...current, lifecycle: "ARCHIVE" } },
+          events: [...state.events, event],
+        };
+      }),
+      setEvidenceState: (evidenceId, stateValue) => set((state) => {
+        if (!state.evidence[evidenceId]) return state;
+        const updatedEvidence = {
+          ...state.evidence,
+          [evidenceId]: { ...state.evidence[evidenceId], epistemicState: stateValue },
+        };
+
+        // Deduction Engine: auto-evaluate hypotheses based on supporting and contradicting evidence
+        const updatedHypotheses = { ...state.hypotheses };
+        Object.values(updatedHypotheses).forEach((hyp) => {
+          if (hyp.supportingEvidence.length > 0) {
+            const hasContradiction = hyp.contradictingEvidence.some(
+              (id) => updatedEvidence[id]?.epistemicState === "OBSERVED" || updatedEvidence[id]?.epistemicState === "VERIFIED"
+            );
+            if (hasContradiction) {
+              updatedHypotheses[hyp.id] = { ...hyp, status: "REJECTED" };
+              return;
+            }
+
+            const allObservedOrBetter = hyp.supportingEvidence.every((id) => {
+              const s = updatedEvidence[id]?.epistemicState;
+              return s === "OBSERVED" || s === "VERIFIED" || s === "RECORDED" || s === "SUPPORTED" || s === "STRONGLY_SUPPORTED";
+            });
+
+            if (allObservedOrBetter) {
+              const allVerified = hyp.supportingEvidence.every((id) => updatedEvidence[id]?.epistemicState === "VERIFIED");
+              updatedHypotheses[hyp.id] = {
+                ...hyp,
+                status: allVerified ? "STRONGLY_SUPPORTED" : "SUPPORTED",
+              };
+            }
+          }
+        });
+
+        return {
+          evidence: updatedEvidence,
+          hypotheses: updatedHypotheses,
+        };
+      }),
       addObservation: (observation) => set((state) => ({ observations: [...state.observations, observation] })),
     }),
     {

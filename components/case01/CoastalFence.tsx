@@ -11,7 +11,7 @@ const TEXTURES = {
   metalness: "/objects/case01/coastal_fence/textures/fence_metalness.png",
 };
 
-useFBX.preload(FENCE_PATH);
+// [OPTIMIZATION: On-demand load] 
 
 type FenceProps = {
   position?: [number, number, number];
@@ -62,11 +62,16 @@ export function CoastalFenceSection({
       object.castShadow = castShadow;
       object.receiveShadow = receiveShadow;
     });
+
+    return () => {
+      material.dispose();
+    };
   }, [clone, material, castShadow, receiveShadow]);
 
   return (
     <primitive
       object={clone}
+      dispose={null}
       position={position}
       rotation={rotation}
       scale={scale}
@@ -92,16 +97,70 @@ export function CoastalFenceRun({
   castShadow?: boolean;
   receiveShadow?: boolean;
 }) {
+  const source = useFBX(FENCE_PATH);
+  const textures = useTexture(TEXTURES);
+
+  const material = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: textures.color,
+      normalMap: textures.normal,
+      roughnessMap: textures.roughness,
+      metalnessMap: textures.metalness,
+      metalness: 0,
+      roughness: 0.82,
+    });
+    mat.name = "st-elmo-coastal-fence-1k";
+    return mat;
+  }, [textures]);
+
+  const geometry = useMemo<THREE.BufferGeometry | null>(() => {
+    let geom: THREE.BufferGeometry | null = null;
+    source.traverse((child) => {
+      if (!geom && child instanceof THREE.Mesh && child.geometry) {
+        geom = child.geometry.clone();
+      }
+    });
+    return geom;
+  }, [source]);
+
+  const instancedMesh = useMemo(() => {
+    if (!geometry || sections.length === 0) return null;
+    const inst = new THREE.InstancedMesh(geometry, material, sections.length);
+    inst.name = "st-elmo-coastal-fence-instanced";
+    inst.castShadow = castShadow;
+    inst.receiveShadow = receiveShadow;
+
+    const dummy = new THREE.Object3D();
+    sections.forEach((sec, idx) => {
+      dummy.position.set(...sec.position);
+      if (sec.rotation) dummy.rotation.set(...sec.rotation);
+      else dummy.rotation.set(0, 0, 0);
+
+      if (typeof sec.scale === "number") dummy.scale.setScalar(sec.scale);
+      else if (sec.scale) dummy.scale.set(...sec.scale);
+      else dummy.scale.set(1, 1, 1);
+
+      dummy.updateMatrix();
+      inst.setMatrixAt(idx, dummy.matrix);
+    });
+
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    return inst;
+  }, [geometry, material, sections, castShadow, receiveShadow]);
+
+  useEffect(() => {
+    return () => {
+      geometry?.dispose();
+      material.dispose();
+    };
+  }, [instancedMesh, geometry, material]);
+
+  if (!instancedMesh) return null;
+
   return (
     <group name="st-elmo-coastal-fence">
-      {sections.map((section, index) => (
-        <CoastalFenceSection
-          key={`coastal-fence-${index}`}
-          {...section}
-          castShadow={castShadow}
-          receiveShadow={receiveShadow}
-        />
-      ))}
+      <primitive object={instancedMesh} dispose={null} />
     </group>
   );
 }

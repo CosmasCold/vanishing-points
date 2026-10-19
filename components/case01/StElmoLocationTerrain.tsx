@@ -1,11 +1,29 @@
+
+
+
 "use client";
 
+
+import StElmoJettyBushRecovery from "./StElmoJettyBushRecovery";
+import StElmoJettyBushLandwardFill from "./StElmoJettyBushLandwardFill";
+
 import * as THREE from "three";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Html, useGLTF, useTexture } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { stElmoTerrainHeight as stElmoBaseTerrainHeight } from "./StElmoTerrainMath";
+import StElmoPacificGerstnerOcean from "./StElmoOcean";
+import StElmoForestFloorPatches from "./StElmoForestFloorPatches";
+import StElmoExteriorDebrisScatter from "./StElmoExteriorDebris";
+import {
+  applyExteriorWindToMaterial,
+  getSharedDepthMaterial,
+  sharedStaticDepthMaterial,
+} from "./StElmoExteriorWeathering";
+import { initAssetLoadingManager } from "@/lib/case01/assetUrlResolver";
+import ProximityGate from "./ProximityGate";
 
 const ST_ELMO_GEAR_PATH = "/objects/case01/gear/cc0_gear.glb";
 const ST_ELMO_SIMPLE_GEAR_PATH = "/objects/case01/gear/simple_gear.glb";
@@ -73,7 +91,23 @@ function StElmoLittlePost() {
     return root;
   }, [scene]);
 
-  return <primitive object={post} />;
+  useEffect(() => {
+    return () => {
+      const materials = new Set<THREE.Material>();
+      post.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        if (Array.isArray(mesh.material)) {
+          mesh.material.forEach((material) => materials.add(material));
+        } else if (mesh.material) {
+          materials.add(mesh.material);
+        }
+      });
+      materials.forEach((material) => material.dispose());
+    };
+  }, [post]);
+
+  return <primitive object={post} dispose={null} />;
 }
 
 function StElmoSimpleGearFieldSpecimen() {
@@ -124,7 +158,27 @@ function StElmoSimpleGearFieldSpecimen() {
     return gear;
   }, [scene]);
 
-  return <primitive object={specimen} />;
+  useEffect(() => {
+    return () => {
+      const materials = new Set<THREE.Material>();
+      specimen.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        if (Array.isArray(mesh.material)) {
+          mesh.material.forEach((material) => materials.add(material));
+        } else if (mesh.material) {
+          materials.add(mesh.material);
+        }
+      });
+      specimen.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh && mesh.geometry) mesh.geometry.dispose();
+      });
+      materials.forEach((material) => material.dispose());
+    };
+  }, [specimen]);
+
+  return <primitive object={specimen} dispose={null} />;
 }
 
 function StElmoGearRustFieldSpecimen() {
@@ -162,7 +216,27 @@ function StElmoGearRustFieldSpecimen() {
     return gear;
   }, [scene]);
 
-  return <primitive object={specimen} />;
+  useEffect(() => {
+    return () => {
+      const materials = new Set<THREE.Material>();
+      specimen.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        if (Array.isArray(mesh.material)) {
+          mesh.material.forEach((material) => materials.add(material));
+        } else if (mesh.material) {
+          materials.add(mesh.material);
+        }
+      });
+      specimen.traverse((object) => {
+        const mesh = object as THREE.Mesh;
+        if (mesh.isMesh && mesh.geometry) mesh.geometry.dispose();
+      });
+      materials.forEach((material) => material.dispose());
+    };
+  }, [specimen]);
+
+  return <primitive object={specimen} dispose={null} />;
 }
 
 function StElmoMaintenanceCart() {
@@ -197,20 +271,17 @@ function StElmoMaintenanceCart() {
     return root;
   }, [scene]);
 
-  return <primitive object={cart} />;
+  return <primitive object={cart} dispose={null} />;
 }
 
-useGLTF.preload(ST_ELMO_GEAR_PATH);
-useGLTF.preload(ST_ELMO_SIMPLE_GEAR_PATH);
-useGLTF.preload(ST_ELMO_CART_PATH);
-useGLTF.preload(ST_ELMO_LITTLE_POST_PATH);
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
 import StElmoDeadwood from "./StElmoDeadwood";
-import StElmoGreenUnderstory from "./StElmoGreenUnderstory";
 import StElmoPuddles from "./StElmoPuddles";
 import StElmoRockyShoreline from "./StElmoRockyShoreline";
 import StElmoCoastalBoulderJetty from "./StElmoCoastalBoulderJetty";
-import StElmoFirTree01Forest from "./StElmoFirTree01Forest";
-import StElmoMediumVegetation from "./StElmoMediumVegetation";
 
 // ---------------------------------------------------------------------------
 // ---------------------------------------------------------------------------
@@ -233,7 +304,7 @@ function reliefSmoothstep(edge0: number, edge1: number, x: number): number {
 }
 
 const RELIEF_LANDMARK_ZONES = [
-  { x: 13.1564, z: 3.8986, innerR: 10, outerR: 14 }, // Current lighthouse apron
+  { x: 13.1564, z: 9.9946, innerR: 12, outerR: 16 }, // Current lighthouse apron
   { x: -5, z: -10, innerR: 22, outerR: 28 },    // Keeper's house clearing
   { x: -18, z: 5, innerR: 15, outerR: 20 },     // West walkway
   { x: 18, z: 5, innerR: 15, outerR: 20 },      // East grounds
@@ -555,8 +626,8 @@ export function evalGroundGeometryDeformation(x: number, z: number): number {
   const houseMask = reliefSmoothstep(8.5, 14.0, dHouse);
 
   // Lighthouse apron
-  const dLight = Math.hypot(x - 13.1564, z - 3.8986);
-  const lightMask = reliefSmoothstep(9.5, 15.0, dLight);
+  const dLight = Math.hypot(x - 13.1564, z - 9.9946);
+  const lightMask = reliefSmoothstep(11.0, 16.0, dLight);
 
   // Shed clearing
   const dShed = Math.hypot(x - 30, z - (-31));
@@ -875,7 +946,7 @@ export type ForestInstancePlacement = {
   variant?: 0 | 1;
 };
 
-function buildForestInstancedMeshes(
+export function buildForestInstancedMeshes(
   prototype: THREE.Object3D,
   placements: ForestInstancePlacement[],
   shadows = true,
@@ -891,7 +962,6 @@ function buildForestInstancedMeshes(
   const matrix = new THREE.Matrix4();
   const position = new THREE.Vector3();
   const quaternion = new THREE.Quaternion();
-  const euler = new THREE.Euler();
   const scale = new THREE.Vector3();
   const treeColor = new THREE.Color();
   const CHUNK_SIZE = 40;
@@ -910,12 +980,47 @@ function buildForestInstancedMeshes(
     chunkList.push(p);
   }
 
+  // Pre-prepare visual and depth materials once across all chunks
+  const preparedMeshMaterials = sourceMeshes.map((source) => {
+    let isFoliage = false;
+    if (source.material) {
+      if (Array.isArray(source.material)) {
+        isFoliage = source.material.some((m) => Boolean(m.userData?.isFoliage));
+      } else {
+        isFoliage = Boolean(source.material.userData?.isFoliage);
+      }
+    }
+
+    const mat = source.material;
+    let depthMat: THREE.MeshDepthMaterial;
+
+    if (isFoliage) {
+      const primaryMat = Array.isArray(mat) ? mat[0] : mat;
+      if (primaryMat) {
+        primaryMat.userData.stElmoUnderstoryFoliage = false;
+        applyExteriorWindToMaterial(primaryMat, 0.07);
+        depthMat = getSharedDepthMaterial(primaryMat, {
+          swayStrength: 0.07,
+          isUnderstory: false,
+          alphaTest: 0.38,
+        });
+      } else {
+        depthMat = sharedStaticDepthMaterial;
+      }
+    } else {
+      depthMat = sharedStaticDepthMaterial;
+    }
+
+    return { isFoliage, mat, depthMat };
+  });
+
   for (const [chunkKey, chunkPlacements] of chunkMap.entries()) {
     for (let meshIdx = 0; meshIdx < sourceMeshes.length; meshIdx++) {
       const source = sourceMeshes[meshIdx];
+      const { isFoliage, mat, depthMat } = preparedMeshMaterials[meshIdx];
       const instanced = new THREE.InstancedMesh(
         source.geometry,
-        source.material,
+        mat,
         chunkPlacements.length,
       );
       instanced.name = `${prototype.name || "forest-tree"}-m${meshIdx}-c${chunkKey}-${shadows ? "near" : "dist"}`;
@@ -923,24 +1028,10 @@ function buildForestInstancedMeshes(
       instanced.receiveShadow = true;
       instanced.frustumCulled = true;
       instanced.layers.set(0);
-
-      // Detect if this specific mesh is foliage
-      let isFoliage = false;
-      if (source.material) {
-        if (Array.isArray(source.material)) {
-          isFoliage = source.material.some((m) => m.userData.isFoliage);
-        } else {
-          isFoliage = source.material.userData.isFoliage;
-        }
-      }
+      instanced.customDepthMaterial = depthMat;
 
       chunkPlacements.forEach((placement, index) => {
-        quaternion.identity();
-
-        if (placement.tiltX || placement.tiltZ || placement.rotation) {
-          euler.set(placement.tiltX || 0, placement.rotation || 0, placement.tiltZ || 0, "YXZ");
-          quaternion.setFromEuler(euler);
-        }
+        quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), placement.rotation || 0);
 
         // The authoritative terrain mesh is generated at stElmoTerrainHeight(x, z) - 0.05
         // The prototypes have been prepared so their physical trunk base is exactly at Y=0 local.
@@ -1037,13 +1128,10 @@ function buildForestInstancedMeshes(
 
 
 
-const FOREST_TREE_PATH = "/objects/case01/realistic_hd_norway_spruce_243.glb";
-const LARGE_FOREST_TREE_PATH = "/objects/case01/realistic_hd_norway_spruce_2243.glb";
+export const FOREST_TREE_PATH = "/objects/case01/pinetree/pine_tree.glb";
+export const LARGE_FOREST_TREE_PATH = "/objects/case01/pinetree/pine_tree.glb";
 
-useGLTF.preload(FOREST_TREE_PATH);
-useGLTF.preload(LARGE_FOREST_TREE_PATH);
-
-function prepareLargeForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMossMaps): { root: THREE.Group, footprintRadius: number } | null {
+export function prepareLargeForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMossMaps): { root: THREE.Group, footprintRadius: number } | null {
   const root = new THREE.Group();
   root.name = "st-elmo-tree-2243-prototype";
 
@@ -1077,7 +1165,7 @@ function prepareLargeForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMo
       
       if (isFoliage) {
         material.transparent = false;
-        material.alphaTest = 0.45;
+        material.alphaTest = 0.38;
         material.depthWrite = true;
         material.depthTest = true;
         material.side = THREE.DoubleSide;
@@ -1090,11 +1178,11 @@ function prepareLargeForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMo
         const hsl = { h: 0, s: 0, l: 0 };
         stdMat.color.getHSL(hsl);
         if (isFoliage) {
-          stdMat.color.setHSL(hsl.h, hsl.s * 1.05, hsl.l * 0.82);
-          stdMat.roughness = Math.max(0.45, stdMat.roughness * 0.75);
+          stdMat.color.setHSL(hsl.h, hsl.s * 1.05, hsl.l * 0.85);
+          stdMat.roughness = Math.max(0.38, stdMat.roughness * 0.75);
         } else {
           stdMat.color.setHSL(hsl.h, hsl.s, hsl.l * 0.65);
-          stdMat.roughness = Math.max(0.50, stdMat.roughness * 0.65);
+          stdMat.roughness = Math.max(0.48, stdMat.roughness * 0.65);
         }
       }
       
@@ -1143,7 +1231,7 @@ function prepareLargeForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMo
 }
 
 const LARGE_TREE_EXCLUSION_ZONES = [
-  { x: 13.1564, z: 3.8986, radius: 12 }, // Lighthouse
+  { x: 13.1564, z: 9.9946, radius: 16 }, // Lighthouse
   { x: 0, z: -1, radius: 14 },   // HOUSE
   { x: 30, z: -31, radius: 8 },  // shed
   { x: 72, z: -104, radius: 9 }, // cemetery
@@ -1215,21 +1303,15 @@ export function makeLargeForestTreePlacements(footprintRadius: number): ForestIn
     const x = (random() - 0.5) * 300;
     const z = -145 + random() * 160;
     
-    // Height: 16m - 25m
-    let height = 18.0 + (random() * 4.0 - 2.0); // Normal range: 16-22m
-    if (random() > 0.85) {
-      height = 23.0 + random() * 2.0; // Occasional giants: 23-25m
-    }
-    
-    // Thickness: 1.20 - 1.40x width
-    const thicknessMult = 1.20 + random() * 0.20;
-    
+    // Height: 13m - 17m mature coastal pine range with natural conifer taper
+    const height = 13.0 + random() * 4.0;
     const scaleY = height;
-    const scaleXZ = height * thicknessMult;
+    const scaleXZ = height * (0.68 + random() * 0.08);
 
     if (!insideWorld(x, z)) continue;
     
-    const trailClearance = (footprintRadius * scaleXZ * 0.4) + 1.2;
+    const trailClearance = (footprintRadius * scaleXZ * 0.4) + 1.6;
+    if (Math.abs(x) < 4.2 && z > -28 && z < -12) continue;
     if (z <= 2 && z >= -144 && Math.abs(x - trailXAt(z)) < trailClearance) continue;
 
     if (tooCloseToLandmark(x, z, scaleXZ)) {
@@ -1250,7 +1332,7 @@ export function makeLargeForestTreePlacements(footprintRadius: number): ForestIn
       rotation: random() * Math.PI * 2,
       tiltX: 0,
       tiltZ: 0,
-      yOffset: 0, // No Y offset needed because prototype is properly normalized at Y=0
+      yOffset: -0.30, // Sunk 30cm so root flare is firmly planted into terrain and never floats on slopes
     });
     added++;
   }
@@ -1259,7 +1341,7 @@ export function makeLargeForestTreePlacements(footprintRadius: number): ForestIn
   return placements;
 }
 
-function prepareForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMossMaps): THREE.Group | null {
+export function prepareForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMossMaps): THREE.Group | null {
   const root = new THREE.Group();
   root.name = "st-elmo-forest-tree-prototype";
 
@@ -1292,7 +1374,7 @@ function prepareForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMossMap
       
       if (isFoliage) {
         material.transparent = false;
-        material.alphaTest = 0.45;
+        material.alphaTest = 0.38;
         material.depthWrite = true;
         material.depthTest = true;
         material.side = THREE.DoubleSide;
@@ -1305,12 +1387,12 @@ function prepareForestTreePrototype(scene: THREE.Group, mossMaps?: StElmoMossMap
         const hsl = { h: 0, s: 0, l: 0 };
         stdMat.color.getHSL(hsl);
         if (isFoliage) {
-          stdMat.color.setHSL(hsl.h, hsl.s * 1.05, hsl.l * 0.82);
-          stdMat.roughness = Math.max(0.45, stdMat.roughness * 0.75);
+          stdMat.color.setHSL(hsl.h, hsl.s * 1.05, hsl.l * 0.85);
+          stdMat.roughness = Math.max(0.38, stdMat.roughness * 0.75);
         } else {
           // Trunk / Bark
           stdMat.color.setHSL(hsl.h, hsl.s, hsl.l * 0.65);
-          stdMat.roughness = Math.max(0.50, stdMat.roughness * 0.65);
+          stdMat.roughness = Math.max(0.48, stdMat.roughness * 0.65);
         }
       }
       
@@ -1390,7 +1472,9 @@ export function makeForestTreePlacements(): ForestInstancePlacement[] {
 
   const tooCloseToTrail = (x: number, z: number) => {
     if (z > 2 || z < -144) return false;
-    return Math.abs(x - trailXAt(z)) < 1.05;
+    // Keep arrival spawn area (z: -26 to -14) clean and clear of trunks
+    if (Math.abs(x) < 3.5 && z > -28 && z < -12) return true;
+    return Math.abs(x - trailXAt(z)) < 2.5;
   };
 
   const tooCloseToExisting = (x: number, z: number, minDist: number) => {
@@ -1450,31 +1534,31 @@ export function makeForestTreePlacements(): ForestInstancePlacement[] {
       placements.push({
         x,
         z,
-        scaleX: scale,
+        scaleX: scale * 0.72,
         scaleY: scale,
-        scaleZ: scale,
+        scaleZ: scale * 0.72,
         rotation: random() * Math.PI * 2,
-        yOffset: 0,
+        yOffset: -0.25, // Sunk 25cm to embed trunk base into soil
       });
 
       added += 1;
     }
   };
 
-  // TREE243: Understory canopy (6-10m), populations halved
+  // Intermediate pine canopy (7.0m - 11.5m), well-distributed
   // LOW density zone
-  addPopulation(75, 12.0, 7.5, 10.0, 0.82, false);
+  addPopulation(65, 12.0, 8.5, 11.5, 0.82, false);
   // MEDIUM density zone
-  addPopulation(125, 8.0, 6.5, 9.0, 0.84, false);
+  addPopulation(100, 8.0, 7.5, 10.0, 0.84, false);
   // HIGHER density zone
-  addPopulation(175, 4.5, 6.0, 8.0, 0.88, false);
+  addPopulation(130, 4.5, 7.0, 9.0, 0.88, false);
 
   console.log(`TREE243 Placements: ${placements.length} total added.`);
   return placements;
 }
 
-const MAPLE_TREE_PATH = "/objects/case01/maple_tree_variants.glb";
-useGLTF.preload(MAPLE_TREE_PATH);
+export const MAPLE_TREE_PATH = "/objects/case01/maple_tree_variants.glb";
+// [OPTIMIZATION: On-demand load] 
 
 type MaplePrototype = {
   root: THREE.Group;
@@ -1486,7 +1570,7 @@ type MaplePrototype = {
   foliageMeshes: string[];
 };
 
-function prepareMapleTreePrototypes(
+export function prepareMapleTreePrototypes(
   scene: THREE.Group,
   mossMaps?: StElmoMossMaps,
 ): { prototypes: [MaplePrototype, MaplePrototype]; footprintRadius: number } | null {
@@ -1704,7 +1788,7 @@ export function makeMapleTreePlacements(footprintRadius: number): ForestInstance
       const z = h.cz + Math.sin(ang) * h.rz * r;
 
       const height = 13.0 + random() * 4.0;
-      const thicknessMult = 0.9 + random() * 0.2;
+      const thicknessMult = 0.68 + random() * 0.08;
       const scaleY = height;
       const scaleXZ = height * thicknessMult;
 
@@ -1722,7 +1806,7 @@ export function makeMapleTreePlacements(footprintRadius: number): ForestInstance
         rotation: random() * Math.PI * 2,
         tiltX: 0,
         tiltZ: 0,
-        yOffset: 0,
+        yOffset: -0.22,
         variant,
       });
       addedH++;
@@ -1738,16 +1822,10 @@ export function makeMapleTreePlacements(footprintRadius: number): ForestInstance
     const x = (random() - 0.5) * 270;
     const z = -142 + random() * 155;
 
-    // Maple height: 12-18m mature tree range
-    let height = 14.0 + random() * 2.0; // many 14-16m
-    const r = random();
-    if (r < 0.2) height = 12.0 + random() * 1.0; // some 12-13m
-    else if (r > 0.8) height = 16.0 + random() * 1.0; // some 16-17m
-    if (r > 0.95) height = 18.0; // occasional 18m
-
-    const thicknessMult = 0.9 + random() * 0.2;
+    // Hillside pine height: 8.5m - 12.0m range
+    const height = 8.5 + random() * 3.5;
     const scaleY = height;
-    const scaleXZ = height * thicknessMult;
+    const scaleXZ = height * (0.68 + random() * 0.08);
 
     if (!insideWorld(x, z)) continue;
 
@@ -1767,7 +1845,7 @@ export function makeMapleTreePlacements(footprintRadius: number): ForestInstance
       rotation: random() * Math.PI * 2,
       tiltX: 0,
       tiltZ: 0,
-      yOffset: 0,
+      yOffset: -0.25, // Sunk 25cm to embed trunk base into sloped ground
       variant,
     });
     added++;
@@ -1776,7 +1854,7 @@ export function makeMapleTreePlacements(footprintRadius: number): ForestInstance
   return placements;
 }
 
-function buildMapleInstancedMeshes(
+export function buildMapleInstancedMeshes(
   prototypes: [MaplePrototype, MaplePrototype],
   placements: ForestInstancePlacement[],
   shadows: boolean,
@@ -1786,7 +1864,6 @@ function buildMapleInstancedMeshes(
   const matrix = new THREE.Matrix4();
   const position = new THREE.Vector3();
   const quaternion = new THREE.Quaternion();
-  const euler = new THREE.Euler();
   const scale = new THREE.Vector3();
   const treeColor = new THREE.Color();
   const CHUNK_SIZE = 40;
@@ -1832,11 +1909,7 @@ function buildMapleInstancedMeshes(
         instanced.layers.set(0);
 
         chunkPlacements.forEach((placement, index) => {
-          quaternion.identity();
-          if (placement.tiltX || placement.tiltZ || placement.rotation) {
-            euler.set(placement.tiltX || 0, placement.rotation || 0, placement.tiltZ || 0, "YXZ");
-            quaternion.setFromEuler(euler);
-          }
+          quaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), placement.rotation || 0);
 
           // Grounding formula:
           // Prototype trunk base is normalized to local Y = 0.
@@ -1872,174 +1945,6 @@ function buildMapleInstancedMeshes(
   return result;
 }
 
-function MapleTreeForest({ mossMaps }: { mossMaps: StElmoMossMaps }) {
-  const treeScene = useGLTF(MAPLE_TREE_PATH).scene as THREE.Group;
-
-  const prep = useMemo(
-    () => prepareMapleTreePrototypes(treeScene, mossMaps),
-    [treeScene, mossMaps],
-  );
-
-  const placements = useMemo(() => {
-    if (!prep) return [];
-    return makeMapleTreePlacements(prep.footprintRadius);
-  }, [prep]);
-
-  const meshes = useMemo(() => {
-    if (!prep) return [];
-    const near = placements.filter((p) => Math.abs(p.x) <= 45 && p.z >= -140);
-    const distant = placements.filter((p) => Math.abs(p.x) > 45 || p.z < -140);
-    const nearMeshes = buildMapleInstancedMeshes(prep.prototypes, near, true);
-    const distantMeshes = buildMapleInstancedMeshes(prep.prototypes, distant, false);
-    return [...nearMeshes, ...distantMeshes];
-  }, [prep, placements]);
-
-  useEffect(() => {
-    if (!meshes.length || !placements.length || !prep) return;
-
-    let groundingErrors = 0;
-    const position = new THREE.Vector3();
-    const matrix = new THREE.Matrix4();
-    const scale = new THREE.Vector3();
-
-    let totalChecked = 0;
-    for (const instancedMesh of meshes) {
-      for (let i = 0; i < instancedMesh.count; i++) {
-        instancedMesh.getMatrixAt(i, matrix);
-        position.setFromMatrixPosition(matrix);
-        scale.setFromMatrixScale(matrix);
-
-        const expectedY = stElmoTerrainHeight(position.x, position.z) - 0.05;
-        const actualWorldBaseY = position.y;
-
-        if (Math.abs(actualWorldBaseY - expectedY) > 0.01) {
-          groundingErrors++;
-        }
-        totalChecked++;
-      }
-    }
-    console.log(
-      `MAPLE Validation:\nVariants: 2 active (${prep.prototypes[0].nativeHeight.toFixed(2)}m, ${prep.prototypes[1].nativeHeight.toFixed(2)}m)\nTotal Trees: ${placements.length} (checked instances: ${totalChecked})\nWoody Meshes per tree: 2 (bark + branch caps)\nFoliage Excluded: ${prep.prototypes[0].foliageMeshes.join(", ")}, ${prep.prototypes[1].foliageMeshes.join(", ")}\nGrounding Errors: ${groundingErrors}`,
-    );
-  }, [meshes, placements, prep]);
-
-  return <>{meshes.map((mesh, i) => <primitive key={i} object={mesh} />)}</>;
-}
-
-function LargeForestTreeForest({ mossMaps }: { mossMaps: StElmoMossMaps }) {
-  const treeScene = useGLTF(LARGE_FOREST_TREE_PATH).scene as THREE.Group;
-
-  const { root: prototype, footprintRadius } = useMemo(
-    () => prepareLargeForestTreePrototype(treeScene, mossMaps) || { root: null, footprintRadius: 1 },
-    [treeScene, mossMaps],
-  );
-
-  const placements = useMemo(() => {
-    if (!prototype) return [];
-    return makeLargeForestTreePlacements(footprintRadius);
-  }, [prototype, footprintRadius]);
-
-  const meshes = useMemo(() => {
-    if (!prototype) return [];
-    const near = placements.filter((p) => Math.abs(p.x) <= 45 && p.z >= -140);
-    const distant = placements.filter((p) => Math.abs(p.x) > 45 || p.z < -140);
-    const nearMeshes = buildForestInstancedMeshes(prototype, near, true);
-    const distantMeshes = buildForestInstancedMeshes(prototype, distant, false);
-    return [...nearMeshes, ...distantMeshes];
-  }, [prototype, placements]);
-
-  useEffect(() => {
-    if (!meshes.length || !placements.length) return;
-    
-    // Meaningful validation on the actual generated InstancedMesh matrix across all chunks
-    const matrix = new THREE.Matrix4();
-    const position = new THREE.Vector3();
-    let groundingErrors = 0;
-    let totalChecked = 0;
-    
-    for (const instancedMesh of meshes) {
-      for (let i = 0; i < instancedMesh.count; i++) {
-        instancedMesh.getMatrixAt(i, matrix);
-        position.setFromMatrixPosition(matrix);
-        
-        const expectedY = stElmoTerrainHeight(position.x, position.z) - 0.05;
-        if (Math.abs(position.y - expectedY) > 0.01) {
-          console.warn(`TREE2243 GROUNDING ERROR at ${position.x.toFixed(2)}, ${position.z.toFixed(2)}: expected Y=${expectedY.toFixed(3)}, got Y=${position.y.toFixed(3)}`);
-          groundingErrors++;
-        }
-        totalChecked++;
-      }
-    }
-    
-    console.log(`TREE2243 Validation: Checked ${totalChecked} chunk instances. Grounding Errors: ${groundingErrors}`);
-  }, [meshes, placements]);
-
-  if (!prototype) return null;
-
-  return (
-    <group name="st-elmo-large-forest-tree-forest">
-      {meshes.map((mesh, i) => (
-        <primitive key={`large-forest-tree-${i}`} object={mesh} dispose={null} />
-      ))}
-    </group>
-  );
-}
-
-function ForestTreeForest({ mossMaps }: { mossMaps: StElmoMossMaps }) {
-  const treeScene = useGLTF(FOREST_TREE_PATH).scene as THREE.Group;
-
-  const prototype = useMemo(
-    () => prepareForestTreePrototype(treeScene, mossMaps),
-    [treeScene, mossMaps],
-  );
-
-  const placements = useMemo(() => makeForestTreePlacements(), []);
-
-  const meshes = useMemo(() => {
-    if (!prototype) return [];
-    const near = placements.filter((p) => Math.abs(p.x) <= 45 && p.z >= -140);
-    const distant = placements.filter((p) => Math.abs(p.x) > 45 || p.z < -140);
-    const nearMeshes = buildForestInstancedMeshes(prototype, near, true);
-    const distantMeshes = buildForestInstancedMeshes(prototype, distant, false);
-    return [...nearMeshes, ...distantMeshes];
-  }, [prototype, placements]);
-
-  useEffect(() => {
-    if (!meshes.length || !placements.length) return;
-    
-    const matrix = new THREE.Matrix4();
-    const position = new THREE.Vector3();
-    let groundingErrors = 0;
-    let totalChecked = 0;
-    
-    for (const instancedMesh of meshes) {
-      for (let i = 0; i < instancedMesh.count; i++) {
-        instancedMesh.getMatrixAt(i, matrix);
-        position.setFromMatrixPosition(matrix);
-        
-        const expectedY = stElmoTerrainHeight(position.x, position.z) - 0.05;
-        if (Math.abs(position.y - expectedY) > 0.01) {
-          console.warn(`TREE243 GROUNDING ERROR at ${position.x.toFixed(2)}, ${position.z.toFixed(2)}: expected Y=${expectedY.toFixed(3)}, got Y=${position.y.toFixed(3)}`);
-          groundingErrors++;
-        }
-        totalChecked++;
-      }
-    }
-    
-    console.log(`TREE243 Validation: Checked ${totalChecked} chunk instances. Grounding Errors: ${groundingErrors}`);
-  }, [meshes, placements]);
-
-  if (!prototype) return null;
-
-  return (
-    <group name="st-elmo-forest-tree-forest">
-      {meshes.map((mesh, i) => (
-        <primitive key={`forest-tree-${i}`} object={mesh} dispose={null} />
-      ))}
-    </group>
-  );
-}
-
 
 // ---------------------------------------------------------------------------
 // FIR TREE 01 FOREST
@@ -2058,7 +1963,7 @@ export type FernInstancePlacement = {
 
 const FERN_STRUCTURAL_EXCLUSIONS = [
   { name: "House", x: 0, z: -1, innerR: 9.0, outerR: 13.0 },
-  { name: "Lighthouse", x: 13.1564, z: 3.8986, innerR: 10.5, outerR: 14.5 },
+  { name: "Lighthouse", x: 13.1564, z: 9.9946, innerR: 12.0, outerR: 16.0 },
   { name: "Shed", x: 30, z: -31, innerR: 5.0, outerR: 8.5 },
   { name: "Observation", x: -104, z: -78, innerR: 5.5, outerR: 9.0 },
   { name: "Cemetery", x: 72, z: -104, innerR: 6.0, outerR: 10.0 },
@@ -2195,6 +2100,9 @@ function configureGroundTexture(texture: THREE.Texture, repeatX: number, repeatY
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.repeat.set(repeatX, repeatY);
+  texture.generateMipmaps = true;
+  texture.minFilter = THREE.LinearMipmapLinearFilter;
+  texture.magFilter = THREE.LinearFilter;
   texture.anisotropy = 4;
   texture.needsUpdate = true;
   return texture;
@@ -2331,7 +2239,8 @@ if (stElmoMossMask > 0.01) {
 #endif`,
     );
   };
-  material.customProgramCacheKey = () => `st-elmo-moss-triplanar-v2-${coverage}-${scale}-${vertical}`;
+  const previousCacheKey = material.customProgramCacheKey.bind(material);
+  material.customProgramCacheKey = () => `${previousCacheKey()}|st-elmo-moss-triplanar-v3-${coverage}-${scale}-${vertical}`;
   material.needsUpdate = true;
   return material;
 }
@@ -2520,16 +2429,20 @@ float getTrailWidth(float z) {
     shader.fragmentShader = shader.fragmentShader.replace(
       '#include <roughnessmap_fragment>',
       `#include <roughnessmap_fragment>
+// Rain-soaked wet ground water sheen:
+// Reduces baseline roughness so rainwater gleams across forest floor and soil
+roughnessFactor = min(roughnessFactor * 0.30, 0.22);
+
 if (stElmoPathMask > 0.001) {
 	float pathRoughSample = texture2D(uPathRough, stElmoPathUv).g;
 	float dampNoise = stElmoNoise2D(vStElmoWorldPosition.xz * 0.85 + vec2(4.3, 11.7));
-	float wetFactor = smoothstep(0.35, 0.72, dampNoise);
-	float targetRoughness = mix(pathRoughSample * 0.80, 0.38, wetFactor * 0.65);
-	roughnessFactor = mix(roughnessFactor, targetRoughness, stElmoPathMask * 0.88);
+	float wetFactor = smoothstep(0.25, 0.70, dampNoise);
+	float targetRoughness = mix(0.10, 0.22, 1.0 - wetFactor);
+	roughnessFactor = mix(roughnessFactor, targetRoughness, stElmoPathMask * 0.92);
 }
 if (stElmoUplandMask > 0.001) {
 	float rockRoughNoise = stElmoNoise2D(vStElmoWorldPosition.xz * 0.35 + vec2(8.1, 14.3));
-	float uplandRoughness = mix(0.82, 0.94, rockRoughNoise);
+	float uplandRoughness = mix(0.18, 0.32, rockRoughNoise);
 	roughnessFactor = mix(roughnessFactor, uplandRoughness, stElmoUplandMask * 0.85);
 }`,
     );
@@ -2805,8 +2718,6 @@ function buildGroundedBoulderInstance(
   instance.scale.set(1, 1, 1);
   instance.updateMatrixWorld(true);
   const rawBox = new THREE.Box3().setFromObject(instance);
-  const rawCenter = rawBox.getCenter(new THREE.Vector3());
-  const rawBottomY = rawBox.min.y;
   const rawSize = rawBox.getSize(new THREE.Vector3());
   const rawMaxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
   const scale = targetSize / rawMaxDim;
@@ -3008,7 +2919,7 @@ export function makeProceduralRockPlacements(): ProceduralRockPlacement[] {
 
       // Landmark exclusion clearings
       if (x > -14 && x < 14 && z > -18 && z < 8) continue; // House
-      if ((x - 13.1564) ** 2 + (z - 3.8986) ** 2 < 14 * 14) continue; // Lighthouse
+      if ((x - 13.1564) ** 2 + (z - 9.9946) ** 2 < 16 * 16) continue; // Lighthouse
       if ((x - 30) ** 2 + (z + 31) ** 2 < 8 * 8) continue; // Shed
       if ((x - 72) ** 2 + (z + 104) ** 2 < 9 * 9) continue; // Cemetery
       if ((x + 128) ** 2 + (z + 91) ** 2 < 12 * 12) continue; // Ruins
@@ -3219,7 +3130,7 @@ export function makeLowEmbeddedRockPlacements(): ProceduralRockPlacement[] {
 
       // Landmark exclusion clearings
       if (x > -14 && x < 14 && z > -18 && z < 8) continue; // House
-      if ((x - 13.1564) ** 2 + (z - 3.8986) ** 2 < 14 * 14) continue; // Lighthouse
+      if ((x - 13.1564) ** 2 + (z - 9.9946) ** 2 < 16 * 16) continue; // Lighthouse
       if ((x - 30) ** 2 + (z + 31) ** 2 < 8 * 8) continue; // Shed
       if ((x - 72) ** 2 + (z + 104) ** 2 < 9 * 9) continue; // Cemetery
       if ((x + 128) ** 2 + (z + 91) ** 2 < 12 * 12) continue; // Ruins
@@ -3311,9 +3222,9 @@ function extractNormalizedPrototypes(
   scene.updateMatrixWorld(true);
 
   const rawBox = new THREE.Box3().setFromObject(scene);
-  const rawCenter = rawBox.getCenter(new THREE.Vector3());
   const rawSize = rawBox.getSize(new THREE.Vector3());
   const rawMaxDim = Math.max(rawSize.x, rawSize.y, rawSize.z, 0.001);
+  const rawCenter = rawBox.getCenter(new THREE.Vector3());
   const rawBottomY = rawBox.min.y;
 
   const results: RockPrototypeMesh[] = [];
@@ -3383,7 +3294,7 @@ function extractNormalizedPrototypes(
   return results;
 }
 
-function StElmoDirectBoulderField({ mossMaps }: { mossMaps?: StElmoMossMaps }) {
+export function StElmoDirectBoulderField({ mossMaps }: { mossMaps?: StElmoMossMaps }) {
   const boulderScene = useGLTF(BOULDER_PATHS.boulder).scene as THREE.Group;
   const mossyScene = useGLTF(BOULDER_PATHS.mossy).scene as THREE.Group;
 
@@ -3509,10 +3420,10 @@ function StElmoDirectBoulderField({ mossMaps }: { mossMaps?: StElmoMossMaps }) {
   );
 }
 
-useGLTF.preload(BOULDER_PATHS.boulder);
-useGLTF.preload(BOULDER_PATHS.mossy);
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
 
-function StElmoCoordinateDebug({ enabled = true }: { enabled?: boolean }) {
+function StElmoCoordinateDebug({ enabled = false }: { enabled?: boolean }) {
   const { camera } = useThree();
   const [visible, setVisible] = useState(enabled);
   const [picked, setPicked] = useState<THREE.Vector3 | null>(null);
@@ -3588,35 +3499,23 @@ function StElmoCoordinateDebug({ enabled = true }: { enabled?: boolean }) {
 
 
 
-useTexture.preload([
-  "/objects/case01/textures/burned_ground_01_diff_1k.jpg",
-  "/objects/case01/textures/burned_ground_01_nor_gl_1k.jpg",
-  "/objects/case01/textures/burned_ground_01_rough_1k.jpg",
-]);
+// [OPTIMIZATION: On-demand load] Removed preloads to reduce startup VRAM
+// useTexture.preload([
+//   "/objects/case01/textures/burned_ground_01_diff_1k.jpg",
+//   "/objects/case01/textures/burned_ground_01_nor_gl_1k.jpg",
+//   "/objects/case01/textures/burned_ground_01_rough_1k.jpg",
+// ]);
 
 
-THREE.DefaultLoadingManager.setURLModifier((url: string) => {
-  let resolved = url;
-  const rewrites: Array<[string, string]> = [
-    ["/objects/case01/textures/dry_branches_medium_01_", "/objects/case01/dry_branches_medium_01_"],
-    ["/objects/case01/textures/tree_stump_02_", "/objects/case01/tree_stump_02_"],
-  ];
-  for (const [from, to] of rewrites) {
-    if (resolved.includes(from)) {
-      resolved = resolved.replace(from, to);
-      break;
-    }
-  }
-  return resolved;
-});
+initAssetLoadingManager();
 
 
 
 const SHED_PATH = "/objects/case01/worn_shed_pbr_game-ready.glb";
 const HEADSTONE_FBX_PATH = "/objects/case01/headstone/Headstone.fbx";
-const HEADSTONE_DIFFUSE_PATH = "/objects/case01/headstone/Textures/headstone_diff.png";
-const HEADSTONE_NORMAL_PATH = "/objects/case01/headstone/Textures/headstone_norm.jpg";
-const HEADSTONE_SPECULAR_PATH = "/objects/case01/headstone/Textures/headstone_spec.jpg";
+const HEADSTONE_DIFFUSE_PATH = "/objects/case01/headstone/textures/headstone_diff.png";
+const HEADSTONE_NORMAL_PATH = "/objects/case01/headstone/textures/headstone_norm.jpg";
+const HEADSTONE_SPECULAR_PATH = "/objects/case01/headstone/textures/headstone_spec.jpg";
 
 function StElmoHeadstone({
   position,
@@ -3639,7 +3538,7 @@ function StElmoHeadstone({
       const mesh = object as THREE.Mesh;
       if (!mesh.isMesh) return;
 
-      mesh.castShadow = true;
+      mesh.castShadow = false;
       mesh.receiveShadow = true;
 
       const material = new THREE.MeshPhongMaterial({
@@ -3655,11 +3554,8 @@ function StElmoHeadstone({
       mesh.material = material;
     });
 
-    // Normalize the supplied FBX to the same approximate 1.65 m headstone
-    // height as the former primitive, while preserving its proportions.
     const bounds = new THREE.Box3().setFromObject(root);
     const size = bounds.getSize(new THREE.Vector3());
-    const center = bounds.getCenter(new THREE.Vector3());
 
     if (size.y > 0.0001) {
       const scale = 1.65 / size.y;
@@ -3692,19 +3588,70 @@ function StElmoHeadstone({
 
 
 
-useGLTF.preload(SHED_PATH);
+// [OPTIMIZATION: On-demand load] 
+
+function applyShedGroundContactMudShader(material: THREE.Material, terrainY: number) {
+  if (!(material instanceof THREE.MeshStandardMaterial) && !(material instanceof THREE.MeshPhysicalMaterial)) return;
+  const previousCompile = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    if (previousCompile) previousCompile(shader, renderer);
+
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <common>",
+      `#include <common>
+varying float vShedHeightAboveGround;`,
+    );
+
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+vShedHeightAboveGround = (modelMatrix * vec4(transformed, 1.0)).y - (${terrainY.toFixed(3)});`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      `#include <common>
+varying float vShedHeightAboveGround;`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+if (vShedHeightAboveGround < 0.25 && vShedHeightAboveGround > -0.6) {
+  float groundFactor = 1.0 - smoothstep(0.02, 0.25, vShedHeightAboveGround);
+  vec3 dampGroundColor = vec3(0.0392, 0.0314, 0.0235); // #0a0806
+  diffuseColor.rgb = mix(diffuseColor.rgb, dampGroundColor, groundFactor * 0.88);
+}`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
+if (vShedHeightAboveGround < 0.25 && vShedHeightAboveGround > -0.6) {
+  float groundFactor = 1.0 - smoothstep(0.02, 0.25, vShedHeightAboveGround);
+  roughnessFactor = mix(roughnessFactor, 0.92, groundFactor * 0.88);
+}`,
+    );
+  };
+  material.customProgramCacheKey = () => "st-elmo-shed-base-mud-v1";
+  material.needsUpdate = true;
+}
 
 function StElmoMaintenanceShed({
   x,
   z,
+  mossMaps,
 }: {
   x: number;
   z: number;
+  mossMaps: StElmoMossMaps;
 }) {
+  const terrainY = stElmoTerrainHeight(x, z);
   const shedScene = useGLTF(SHED_PATH).scene as THREE.Group;
 
-  const shed = useMemo(() => {
+  const shedResources = useMemo(() => {
     const root = shedScene.clone(true);
+    const ownedMaterials = new Set<THREE.Material>();
 
     // The supplied GLB carries a 100x exporter transform and a rotated
     // coordinate basis. Normalize the imported scene once so the asset
@@ -3722,24 +3669,88 @@ function StElmoMaintenanceShed({
     );
     root.scale.setScalar(normalizationScale);
 
+    const interiorShedNodes: THREE.Object3D[] = [];
+    root.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        if (materials.some((m) => m && (m.name.includes("Interior") || child.name.includes("Interior")))) {
+          interiorShedNodes.push(child);
+        }
+      }
+    });
+    interiorShedNodes.forEach((node) => node.parent?.remove(node));
+
+    let sharedShedNormal: THREE.Texture | null = null;
+    root.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((m) => {
+          if (m && !m.name.includes("Glass") && m.normalMap && !sharedShedNormal) {
+            sharedShedNormal = m.normalMap;
+          }
+        });
+      }
+    });
+
     root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
 
-      child.castShadow = true;
+      child.castShadow = child.name === "Main_Exterior4_0" || child.name.includes("Main_Exterior4");
       child.receiveShadow = true;
+      child.userData.stElmoAssetKind = "shed";
 
-      const materials = Array.isArray(child.material)
+      const sourceMaterials = Array.isArray(child.material)
         ? child.material
         : [child.material];
-
-      materials.forEach((material) => {
+      const clonedMaterials = sourceMaterials.map((sourceMaterial: THREE.Material) => {
+        const material = sourceMaterial.clone();
+        ownedMaterials.add(material);
         material.side = THREE.FrontSide;
+        if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+          const isGlass = material.name.includes("Glass") || child.name.includes("Glass");
+          if (isGlass) {
+            material.normalMap = null;
+          } else if (sharedShedNormal) {
+            material.normalMap = sharedShedNormal;
+          }
+          material.roughness = 0.12;
+          material.metalness = 0.18;
+          material.roughnessMap = null;
+          material.metalnessMap = null;
+          material.aoMap = null;
+          if (material instanceof THREE.MeshPhysicalMaterial) {
+            material.clearcoat = 1.0;
+            material.clearcoatRoughness = 0.05;
+            material.ior = 1.333;
+            material.reflectivity = 0.95;
+          }
+          if (!isGlass) {
+            applyShedGroundContactMudShader(material, terrainY);
+            if (material instanceof THREE.MeshStandardMaterial) {
+              // Broad, irregular colonies for an 80-year-abandoned coastal shed.
+              applyStElmoMossShader(material, mossMaps, { coverage: 0.34, scale: 0.11, vertical: 0.76 });
+              // Keep the combined shed-mud + moss shader program distinct from other materials.
+              material.customProgramCacheKey = () => "st-elmo-shed-mud-moss-v1";
+            }
+          }
+        }
         material.needsUpdate = true;
+        return material;
       });
+      child.material = Array.isArray(child.material)
+        ? clonedMaterials
+        : clonedMaterials[0];
     });
 
-    return root;
-  }, [shedScene]);
+    return { root, ownedMaterials };
+  }, [shedScene, terrainY]);
+
+  useEffect(() => {
+    return () => {
+      shedResources.ownedMaterials.forEach((material) => material.dispose());
+      shedResources.ownedMaterials.clear();
+    };
+  }, [shedResources]);
 
   return (
     <group
@@ -3750,7 +3761,7 @@ function StElmoMaintenanceShed({
         z,
       ]}
     >
-      <primitive object={shed} />
+      <primitive object={shedResources.root} dispose={null} />
     </group>
   );
 }
@@ -3783,17 +3794,16 @@ export default function StElmoLocationTerrain() {
     ],
     ([diff, nor, rough]) => {
       diff.colorSpace = THREE.SRGBColorSpace;
-      diff.wrapS = diff.wrapT = THREE.RepeatWrapping;
-      diff.repeat.set(1, 1);
-      diff.anisotropy = 4;
-
-      nor.wrapS = nor.wrapT = THREE.RepeatWrapping;
-      nor.repeat.set(1, 1);
-      nor.anisotropy = 4;
-
-      rough.wrapS = rough.wrapT = THREE.RepeatWrapping;
-      rough.repeat.set(1, 1);
-      rough.anisotropy = 4;
+      for (const texture of [diff, nor, rough]) {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.repeat.set(1, 1);
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
+        texture.anisotropy = 4;
+        texture.needsUpdate = true;
+      }
     },
   );
 
@@ -3810,7 +3820,11 @@ export default function StElmoLocationTerrain() {
       for (const texture of [color, normal, roughness, height, ao]) {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
         texture.anisotropy = 4;
+        texture.needsUpdate = true;
       }
     },
   );
@@ -3842,7 +3856,11 @@ export default function StElmoLocationTerrain() {
       for (const texture of [diff, nor, arm]) {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
+        texture.generateMipmaps = true;
+        texture.minFilter = THREE.LinearMipmapLinearFilter;
+        texture.magFilter = THREE.LinearFilter;
         texture.anisotropy = 4;
+        texture.needsUpdate = true;
       }
     },
   );
@@ -3942,10 +3960,9 @@ export default function StElmoLocationTerrain() {
         mat.color.getHSL(hsl);
         
         if (key === "grass") {
-          // Recover readable dark wet mossy forest floor (deep green, muted brown, dark olive, damp soil)
-          // Raised base albedo by ~25-30% without increasing roughness or decreasing wetness
+          // Recover readable dark wet mossy forest floor without artificial specular sheen
           mat.color.setRGB(1.22, 1.28, 1.15);
-          mat.roughness = Math.max(0.48, mat.roughness * 0.70);
+          mat.roughness = Math.max(0.85, mat.roughness * 0.95);
         } else if (isFoliage) {
           mat.color.setHSL(hsl.h, hsl.s * 1.05, hsl.l * 0.82);
           mat.roughness = Math.max(0.45, mat.roughness * 0.75);
@@ -3954,8 +3971,9 @@ export default function StElmoLocationTerrain() {
           mat.roughness = Math.max(0.30, mat.roughness * 0.60);
         } else {
           // Soil, wood, stone, bark
-          mat.color.setHSL(hsl.h, hsl.s, hsl.l * 0.65); // notably darker when wet
-          mat.roughness = Math.max(0.50, mat.roughness * 0.65);
+          const isGroundSoil = name.includes("soil") || name.includes("floor");
+          mat.color.setHSL(hsl.h, hsl.s, hsl.l * 0.65);
+          mat.roughness = isGroundSoil ? Math.max(0.86, mat.roughness * 0.95) : Math.max(0.50, mat.roughness * 0.65);
         }
       });
     }
@@ -3964,17 +3982,17 @@ export default function StElmoLocationTerrain() {
     // It is intentionally restrained so moss reads as environmental growth, not a decal carpet.
     const mossTargets: Record<string, [number, number, number]> = {
       forestFloor: [0.28, 0.085, 0.22],
-      soil: [0.18, 0.075, 0.28],
-      trunk: [0.10, 0.12, 0.10],
-      barkLight: [0.12, 0.12, 0.14],
-      root: [0.16, 0.11, 0.18],
-      weatheredWood: [0.13, 0.10, 0.16],
-      rock: [0.18, 0.10, 0.30],
-      rockDark: [0.16, 0.10, 0.32],
-      coastalRock: [0.16, 0.09, 0.28],
-      coastalRockDark: [0.13, 0.09, 0.32],
-      ruinStone: [0.22, 0.08, 0.34],
-      graveStone: [0.12, 0.08, 0.30],
+      soil: [0.22, 0.075, 0.30],
+      trunk: [0.34, 0.12, 0.78],
+      barkLight: [0.36, 0.12, 0.82],
+      root: [0.38, 0.11, 0.84],
+      weatheredWood: [0.34, 0.10, 0.78],
+      rock: [0.28, 0.10, 0.70],
+      rockDark: [0.26, 0.10, 0.72],
+      coastalRock: [0.28, 0.09, 0.72],
+      coastalRockDark: [0.24, 0.09, 0.74],
+      ruinStone: [0.32, 0.08, 0.76],
+      graveStone: [0.20, 0.08, 0.62],
     };
     Object.entries(mossTargets).forEach(([key, values]) => {
       const mat = mats[key];
@@ -4142,26 +4160,6 @@ export default function StElmoLocationTerrain() {
     return geometry;
   }, []);
 
-  const undergrowth = useMemo(() => {
-    const items: { x: number; z: number; s: number; rot: number; kind: number }[] = [];
-    const seed = (n: number) => {
-      const v = Math.sin(n * 78.233) * 43758.5453;
-      return v - Math.floor(v);
-    };
-    let n = 301;
-    for (let row = -8; row <= 5; row += 1) {
-      for (let col = -15; col <= 15; col += 1) {
-        const x = col * 9.2 + (seed(n++) - 0.5) * 7;
-        const z = row * 11.2 - 12 + (seed(n++) - 0.5) * 7;
-        if (z > 15) continue;
-        if (Math.abs(x) < 12 && z > -27 && z < 12) continue;
-        if (Math.abs(x) < 7 && z > -48 && z < -20) continue;
-        if (seed(n++) < 0.48) continue;
-        items.push({ x, z, s: 0.55 + seed(n++) * 0.9, rot: seed(n++) * Math.PI, kind: Math.floor(seed(n++) * 3) });
-      }
-    }
-    return items;
-  }, []);
 
   const forestFloorPatches = useMemo(() => [
     [-52, -20, 22, 18, 0.15], [52, -28, 26, 20, -0.12],
@@ -4187,12 +4185,504 @@ export default function StElmoLocationTerrain() {
 
 
 
+  const observationPointMeshes = useMemo(() => {
+    const mat4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const sca = new THREE.Vector3(1, 1, 1);
+    const rot = new THREE.Quaternion();
+    const euler = new THREE.Euler(0, 0, 0);
+
+    const woodGeoms: THREE.BufferGeometry[] = [];
+    const addWoodBox = (w: number, h: number, d: number, px: number, py: number, pz: number, rx = 0, ry = 0, rz = 0) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      pos.set(px, py, pz);
+      euler.set(rx, ry, rz);
+      rot.setFromEuler(euler);
+      mat4.compose(pos, rot, sca);
+      g.applyMatrix4(mat4);
+      woodGeoms.push(g);
+    };
+
+    addWoodBox(7.0, 0.34, 4.2, 0, 0.55, 0, 0, 0.08, 0);
+    [-2.5, 2.5].forEach((x) => addWoodBox(0.22, 1.1, 0.22, x, 0.05, -1.2));
+    [-2.5, 2.5].forEach((x) => addWoodBox(0.18, 1.5, 0.18, x, 1.0, 1.35));
+    addWoodBox(5.2, 0.14, 0.14, 0, 1.35, 1.35);
+    addWoodBox(0.55, 0.8, 0.45, -1.7, 0.72, 0.1, 0.04, -0.25, 0);
+    [-2.45, -1.15, 0.15, 1.45].forEach((x, i) => addWoodBox(0.12, 0.9, 0.12, x, 1.02, 1.48, 0, 0, i === 3 ? -0.22 : 0));
+    addWoodBox(3.0, 0.14, 0.18, -0.35, 0.83, 1.48, 0, 0, -0.04);
+    addWoodBox(3.0, 0.11, 0.11, -0.35, 1.38, 1.48, 0, 0, -0.04);
+    addWoodBox(0.8, 0.55, 0.65, 2.0, 0.72, -0.15, 0.02, -0.18, 0.03);
+
+    const mergedWood = mergeGeometries(woodGeoms, false);
+    woodGeoms.forEach((geometry) => geometry.dispose());
+
+    const metalGeoms: THREE.BufferGeometry[] = [];
+    const g1 = new THREE.CylinderGeometry(0.16, 0.22, 1.65, 8);
+    pos.set(0.65, 1.05, -0.2);
+    euler.set(0.05, 0.2, -0.08);
+    rot.setFromEuler(euler);
+    mat4.compose(pos, rot, sca);
+    g1.applyMatrix4(mat4);
+    metalGeoms.push(g1);
+
+    const g2 = new THREE.CylinderGeometry(0.07, 0.07, 0.8, 7);
+    const groupM = new THREE.Matrix4().compose(
+      new THREE.Vector3(0.65, 1.05, -0.2),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0.05, 0.2, -0.08)),
+      new THREE.Vector3(1, 1, 1),
+    );
+    const childM = new THREE.Matrix4().compose(
+      new THREE.Vector3(0, -0.55, 0),
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, Math.PI / 2)),
+      new THREE.Vector3(1, 1, 1),
+    );
+    g2.applyMatrix4(groupM.multiply(childM));
+    metalGeoms.push(g2);
+
+    const mergedMetal = mergeGeometries(metalGeoms, false);
+    metalGeoms.forEach((geometry) => geometry.dispose());
+
+    const woodMesh = new THREE.Mesh(mergedWood, materials.weatheredWood);
+    woodMesh.name = "st-elmo-observation-point-wood";
+    woodMesh.receiveShadow = true;
+    woodMesh.castShadow = false;
+
+    const metalMesh = new THREE.Mesh(mergedMetal, materials.oldMetal);
+    metalMesh.name = "st-elmo-observation-point-metal";
+    metalMesh.receiveShadow = true;
+    metalMesh.castShadow = false;
+
+    return [woodMesh, metalMesh];
+  }, [materials.weatheredWood, materials.oldMetal]);
+
+  const boatLandingMeshes = useMemo(() => {
+    const mat4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const sca = new THREE.Vector3(1, 1, 1);
+    const rot = new THREE.Quaternion();
+    const euler = new THREE.Euler(0, 0, 0);
+
+    const woodGeoms: THREE.BufferGeometry[] = [];
+    [-2.2, -0.75, 0.75, 2.2].forEach((x) => {
+      const g = new THREE.BoxGeometry(1.25, 0.16, 3.8);
+      pos.set(x, -0.02, 0);
+      euler.set(0.02, 0, 0);
+      rot.setFromEuler(euler);
+      mat4.compose(pos, rot, sca);
+      g.applyMatrix4(mat4);
+      woodGeoms.push(g);
+    });
+    const gBox = new THREE.BoxGeometry(1.0, 0.55, 0.75);
+    pos.set(1.7, 0.34, -0.8);
+    euler.set(0.02, -0.35, 0.08);
+    rot.setFromEuler(euler);
+    mat4.compose(pos, rot, sca);
+    gBox.applyMatrix4(mat4);
+    woodGeoms.push(gBox);
+
+    const mergedWood = mergeGeometries(woodGeoms, false);
+
+    const metalGeoms: THREE.BufferGeometry[] = [];
+    const cyl1 = new THREE.CylinderGeometry(0.1, 0.1, 3.0, 8);
+    pos.set(0, 0.45, 1.65);
+    euler.set(0, 0, 0);
+    rot.setFromEuler(euler);
+    mat4.compose(pos, rot, sca);
+    cyl1.applyMatrix4(mat4);
+    metalGeoms.push(cyl1);
+
+    const cyl2 = new THREE.CylinderGeometry(0.08, 0.08, 2.2, 8);
+    pos.set(0, 0.12, 1.15);
+    euler.set(0, 0, Math.PI / 2);
+    rot.setFromEuler(euler);
+    mat4.compose(pos, rot, sca);
+    cyl2.applyMatrix4(mat4);
+    metalGeoms.push(cyl2);
+
+    const cyl3 = new THREE.CylinderGeometry(0.08, 0.08, 2.7, 8);
+    pos.set(-1.6, 0.45, -1.1);
+    euler.set(0, 0.1, Math.PI / 2);
+    rot.setFromEuler(euler);
+    mat4.compose(pos, rot, sca);
+    cyl3.applyMatrix4(mat4);
+    metalGeoms.push(cyl3);
+
+    const mergedMetal = mergeGeometries(metalGeoms, false);
+
+    const woodMesh = new THREE.Mesh(mergedWood, materials.weatheredWood);
+    woodMesh.name = "st-elmo-boat-landing-wood";
+    woodMesh.receiveShadow = true;
+    woodMesh.castShadow = false;
+
+    const metalMesh = new THREE.Mesh(mergedMetal, materials.oldMetal);
+    metalMesh.name = "st-elmo-boat-landing-metal";
+    metalMesh.receiveShadow = true;
+    metalMesh.castShadow = false;
+
+    return [woodMesh, metalMesh];
+  }, [materials.weatheredWood, materials.oldMetal]);
+
+  const clearingStonesMesh = useMemo(() => {
+    const geom = new THREE.DodecahedronGeometry(1, 0);
+    const inst = new THREE.InstancedMesh(geom, materials.rockDark, 7);
+    inst.name = "st-elmo-clearing-stones";
+    inst.receiveShadow = true;
+    inst.castShadow = false;
+    const mat4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const sca = new THREE.Vector3(0.45, 0.28, 0.38);
+    const rot = new THREE.Quaternion();
+
+    for (let i = 0; i < 7; i++) {
+      const a = (i * Math.PI * 2) / 7;
+      pos.set(Math.cos(a) * 1.35, 0.18, Math.sin(a) * 1.35);
+      mat4.compose(pos, rot, sca);
+      inst.setMatrixAt(i, mat4);
+    }
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    return inst;
+  }, [materials.rockDark]);
+
+  const oldRuinsMesh = useMemo(() => {
+    const stoneData = [
+      [-2.0, 0.55, 0, 3.8, 0.8, 0.65],
+      [1.6, 0.45, -1.1, 2.8, 0.65, 0.55],
+      [0.0, 0.38, 1.3, 3.0, 0.6, 0.55],
+    ];
+    const stoneGeoms: THREE.BufferGeometry[] = [];
+    const mat4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const sca = new THREE.Vector3();
+    const rot = new THREE.Quaternion();
+    const euler = new THREE.Euler(0, 0, 0);
+
+    stoneData.forEach(([x, h, z, sx, sy, sz], i) => {
+      const g = new THREE.DodecahedronGeometry(1.25, 1);
+      pos.set(x, h, z);
+      euler.set(0.02 * i, 0.12 * i, -0.05 * i);
+      rot.setFromEuler(euler);
+      sca.set(sx, sy, sz);
+      mat4.compose(pos, rot, sca);
+      g.applyMatrix4(mat4);
+      stoneGeoms.push(g);
+    });
+    const mergedStone = mergeGeometries(stoneGeoms, false);
+    stoneGeoms.forEach((geometry) => geometry.dispose());
+    const stoneMesh = new THREE.Mesh(mergedStone, materials.ruinStone);
+    stoneMesh.name = "st-elmo-ruins-stones";
+    stoneMesh.receiveShadow = true;
+    stoneMesh.castShadow = false;
+    return stoneMesh;
+  }, [materials.ruinStone]);
+
+  const discoveryTracesMeshes = useMemo(() => {
+    const coords = [
+      [-103, -74], [-99, -70], [26, -29], [34, -34], [83, 7],
+      [-49, -100], [-126, -88], [116, 24],
+    ];
+    const boxGeom = new THREE.BoxGeometry(1, 1, 1);
+    const rockGeom = new THREE.DodecahedronGeometry(1, 0);
+
+    const boxInst = new THREE.InstancedMesh(boxGeom, materials.weatheredWood, coords.length);
+    boxInst.name = "st-elmo-traces-boxes";
+    boxInst.receiveShadow = true;
+    boxInst.castShadow = false;
+
+    const rockInst = new THREE.InstancedMesh(rockGeom, materials.rockDark, coords.length);
+    rockInst.name = "st-elmo-traces-rocks";
+    rockInst.receiveShadow = true;
+    rockInst.castShadow = false;
+
+    const mat4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const sca = new THREE.Vector3();
+    const rot = new THREE.Quaternion();
+    const euler = new THREE.Euler(0, 0, 0);
+
+    coords.forEach(([x, z], i) => {
+      const y = stElmoTerrainHeight(x, z);
+
+      pos.set(x, y + 0.18, z);
+      euler.set(0.1, i * 0.6, 0.05);
+      rot.setFromEuler(euler);
+      sca.set(0.55 + (i % 3) * 0.18, 0.22, 0.38);
+      mat4.compose(pos, rot, sca);
+      boxInst.setMatrixAt(i, mat4);
+
+      pos.set(x + 0.32, y + 0.10, z + 0.18);
+      euler.set(0, 0, 0);
+      rot.setFromEuler(euler);
+      sca.set(0.24, 0.16, 0.18);
+      mat4.compose(pos, rot, sca);
+      rockInst.setMatrixAt(i, mat4);
+    });
+
+    boxInst.instanceMatrix.needsUpdate = true;
+    boxInst.computeBoundingSphere();
+    rockInst.instanceMatrix.needsUpdate = true;
+    rockInst.computeBoundingSphere();
+
+    return [boxInst, rockInst];
+  }, [materials.weatheredWood, materials.rockDark]);
+
+  const discoverySignalsMeshes = useMemo(() => {
+    const m1 = new THREE.CylinderGeometry(0.09, 0.12, 1.5, 8);
+    m1.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.75, 0));
+    const m2 = new THREE.CylinderGeometry(0.24, 0.20, 0.42, 10);
+    m2.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 1.48, 0));
+    const mergedMetal = mergeGeometries([m1, m2], false);
+    m1.dispose();
+    m2.dispose();
+    const metalMesh = new THREE.Mesh(mergedMetal, materials.oldMetal);
+    metalMesh.name = "st-elmo-signals-metal";
+    metalMesh.receiveShadow = true;
+    metalMesh.castShadow = false;
+
+    const w1 = new THREE.BoxGeometry(0.16, 1.7, 0.16);
+    w1.applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.85, 0));
+    const w2 = new THREE.BoxGeometry(1.2, 0.18, 0.08);
+    const rotM = new THREE.Matrix4().makeRotationZ(-0.12);
+    const transM = new THREE.Matrix4().makeTranslation(0.42, 1.15, 0);
+    w2.applyMatrix4(transM.multiply(rotM));
+    const mergedWood = mergeGeometries([w1, w2], false);
+    w1.dispose();
+    w2.dispose();
+    const woodMesh = new THREE.Mesh(mergedWood, materials.weatheredWood);
+    woodMesh.name = "st-elmo-signals-wood";
+    woodMesh.receiveShadow = true;
+    woodMesh.castShadow = false;
+
+    return { metalMesh, woodMesh };
+  }, [materials.oldMetal, materials.weatheredWood]);
+
+  const coastalStonesMesh = useMemo(() => {
+    const geom = new THREE.DodecahedronGeometry(1, 0);
+    const mat = new THREE.MeshStandardMaterial({
+      color: "#4a4842",
+      roughness: 0.97,
+      flatShading: true,
+    });
+    const inst = new THREE.InstancedMesh(geom, mat, 8);
+    inst.name = "st-elmo-coastal-stones-instanced";
+    inst.receiveShadow = true;
+    inst.castShadow = false;
+    const stones = [
+      [-78, 7, 0.75, 0.48, 0.55],
+      [-51, -5, 0.55, 0.34, 0.7],
+      [-33, 8, 0.45, 0.3, 0.5],
+      [31, 9, 0.62, 0.38, 0.75],
+      [53, -2, 0.8, 0.5, 0.6],
+      [76, 8, 0.48, 0.32, 0.45],
+      [-104, -31, 0.7, 0.42, 0.8],
+      [108, -26, 0.62, 0.38, 0.55],
+    ];
+    const mat4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const sca = new THREE.Vector3();
+    const rot = new THREE.Quaternion();
+    const euler = new THREE.Euler(0, 0, 0);
+
+    stones.forEach(([x, z, sx, sy, sz], i) => {
+      pos.set(x, stElmoTerrainHeight(x, z) + sy * 0.45 + ROCK_SINK, z);
+      euler.set(0, (i * 1.17) % Math.PI, 0);
+      rot.setFromEuler(euler);
+      sca.set(sx, sy, sz);
+      mat4.compose(pos, rot, sca);
+      inst.setMatrixAt(i, mat4);
+    });
+    inst.instanceMatrix.needsUpdate = true;
+    inst.computeBoundingSphere();
+    return inst;
+  }, []);
+
+  const fallenTimberMesh = useMemo(() => {
+    const logs = [
+      [-112, -56, 4.6, 0.28, -0.42],
+      [102, -62, 3.8, 0.25, 0.3],
+      [-74, -76, 3.2, 0.22, 0.72],
+      [76, -82, 4.2, 0.24, -0.55],
+    ];
+    const geoms: THREE.BufferGeometry[] = [];
+    const mat4 = new THREE.Matrix4();
+    const pos = new THREE.Vector3();
+    const rot = new THREE.Quaternion();
+    const sca = new THREE.Vector3(1, 1, 1);
+    const euler = new THREE.Euler(0, 0, 0);
+
+    logs.forEach(([x, z, length, radius, yaw]) => {
+      const g = new THREE.CylinderGeometry(radius, radius * 1.12, length, 7);
+      const y = stElmoTerrainHeight(x, z) + 0.28;
+      pos.set(x, y, z);
+      euler.set(0, yaw, Math.PI / 2);
+      rot.setFromEuler(euler);
+      mat4.compose(pos, rot, sca);
+      g.applyMatrix4(mat4);
+      geoms.push(g);
+    });
+
+    const merged = mergeGeometries(geoms, false);
+    geoms.forEach((geometry) => geometry.dispose());
+    const mat = new THREE.MeshStandardMaterial({
+      color: "#3e3026",
+      roughness: 0.98,
+    });
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.name = "st-elmo-fallen-timber-merged";
+    mesh.receiveShadow = true;
+    mesh.castShadow = false;
+    return mesh;
+  }, []);
+
+  const combinedForestFloorPatchGeometry = useMemo(() => {
+    const patches = [
+      [-174, -40, 42, 120, 0.10],
+      [174, -42, 42, 118, -0.08],
+      [-166, -126, 68, 34, 0.04],
+      [166, -126, 68, 34, -0.06],
+      ...forestFloorPatches,
+    ];
+    const geoms: THREE.BufferGeometry[] = [];
+    patches.forEach(([x, z, sx, sz, rot], i) => {
+      const yOffset = i < 4 ? -0.005 : -0.004;
+      const g = buildConformingPatchGeometry(x, z, sx, sz, rot, 10, 8, yOffset);
+      geoms.push(g);
+    });
+    return mergeGeometries(geoms, false);
+  }, [forestFloorPatches]);
+
+  const serviceTraceMeshes = useMemo(() => {
+    const g1 = new THREE.BoxGeometry(0.22, 0.035, 3.8);
+    g1.applyMatrix4(new THREE.Matrix4().makeRotationY(0.05).premultiply(new THREE.Matrix4().makeTranslation(-0.78, 0.018, 0)));
+
+    const g2 = new THREE.BoxGeometry(0.22, 0.035, 3.8);
+    g2.applyMatrix4(new THREE.Matrix4().makeRotationY(0.05).premultiply(new THREE.Matrix4().makeTranslation(0.78, 0.018, 0)));
+
+    const mergedRuts = mergeGeometries([g1, g2], false);
+    g1.dispose();
+    g2.dispose();
+    const rutMat = new THREE.MeshStandardMaterial({ color: "#3b3932", roughness: 1 });
+    const rutMesh = new THREE.Mesh(mergedRuts, rutMat);
+    rutMesh.name = "st-elmo-service-trace-ruts";
+    rutMesh.receiveShadow = true;
+
+    const w1 = new THREE.BoxGeometry(2.0, 0.16, 0.32);
+    const euler1 = new THREE.Euler(0.05, 0.28, -0.14);
+    const matW1 = new THREE.Matrix4().compose(new THREE.Vector3(2.15, 0.18, -0.8), new THREE.Quaternion().setFromEuler(euler1), new THREE.Vector3(1, 1, 1));
+    w1.applyMatrix4(matW1);
+
+    const w2 = new THREE.CylinderGeometry(0.10, 0.13, 1.55, 8);
+    const euler2 = new THREE.Euler(0.08, -0.35, 0.22);
+    const matW2 = new THREE.Matrix4().compose(new THREE.Vector3(2.82, 0.22, -1.05), new THREE.Quaternion().setFromEuler(euler2), new THREE.Vector3(1, 1, 1));
+    w2.applyMatrix4(matW2);
+
+    const mergedWood = mergeGeometries([w1, w2], false);
+    const woodMesh = new THREE.Mesh(mergedWood, materials.weatheredWood);
+    woodMesh.name = "st-elmo-service-trace-wood";
+    woodMesh.receiveShadow = true;
+
+    return [rutMesh, woodMesh];
+  }, [materials.weatheredWood]);
+
+  const abandonedToolMeshes = useMemo(() => {
+    const m1 = new THREE.BoxGeometry(1.15, 0.12, 0.32);
+    const euler1 = new THREE.Euler(0.04, 0.12, 0.08);
+    const matM1 = new THREE.Matrix4().compose(new THREE.Vector3(0, 0.08, 0), new THREE.Quaternion().setFromEuler(euler1), new THREE.Vector3(1, 1, 1));
+    m1.applyMatrix4(matM1);
+
+    const m2 = new THREE.CylinderGeometry(0.16, 0.16, 0.10, 10);
+    const euler2 = new THREE.Euler(Math.PI / 2, 0.12, 0);
+    const matM2 = new THREE.Matrix4().compose(new THREE.Vector3(-0.42, 0.10, 0.03), new THREE.Quaternion().setFromEuler(euler2), new THREE.Vector3(1, 1, 1));
+    m2.applyMatrix4(matM2);
+
+    const mergedMetal = mergeGeometries([m1, m2], false);
+    const metalMesh = new THREE.Mesh(mergedMetal, materials.oldMetal);
+    metalMesh.name = "st-elmo-tool-remnant-metal";
+    metalMesh.receiveShadow = true;
+
+    const w = new THREE.BoxGeometry(0.18, 0.45, 0.18);
+    const eulerW = new THREE.Euler(0.1, 0.05, -0.1);
+    const matW = new THREE.Matrix4().compose(new THREE.Vector3(0.48, 0.23, 0), new THREE.Quaternion().setFromEuler(eulerW), new THREE.Vector3(1, 1, 1));
+    w.applyMatrix4(matW);
+    const woodMesh = new THREE.Mesh(w, materials.weatheredWood);
+    woodMesh.name = "st-elmo-tool-remnant-wood";
+    woodMesh.receiveShadow = true;
+
+    return [metalMesh, woodMesh];
+  }, [materials.oldMetal, materials.weatheredWood]);
+
+  useEffect(() => {
+    return () => {
+      // These resources are created by this component and are rendered through
+      // <primitive>, so R3F cannot rely on declarative disposal for them.
+      // Shared materials from `materials` remain cache/component-managed elsewhere.
+      const ownedGeometries = new Set<THREE.BufferGeometry>();
+      const ownedMaterials = new Set<THREE.Material>();
+
+      const collect = (object: THREE.Object3D | null | undefined) => {
+        if (!object) return;
+        object.traverse((child) => {
+          const mesh = child as THREE.Mesh;
+          if (!mesh.isMesh) return;
+          if (mesh.geometry) ownedGeometries.add(mesh.geometry);
+          // Only collect materials that are uniquely created by these
+          // procedural meshes. Shared `materials.*` are intentionally excluded.
+          if (mesh.material) {
+            const list = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+            list.forEach((material) => {
+              if (material === (materials.weatheredWood as THREE.Material)) return;
+              if (material === (materials.oldMetal as THREE.Material)) return;
+              if (material === (materials.rockDark as THREE.Material)) return;
+              ownedMaterials.add(material);
+            });
+          }
+        });
+      };
+
+      collect(clearingStonesMesh);
+      collect(observationPointMeshes[0]);
+      collect(observationPointMeshes[1]);
+      collect(boatLandingMeshes[0]);
+      collect(boatLandingMeshes[1]);
+      collect(oldRuinsMesh);
+      collect(discoveryTracesMeshes[0]);
+      collect(discoveryTracesMeshes[1]);
+      collect(discoverySignalsMeshes.metalMesh);
+      collect(discoverySignalsMeshes.woodMesh);
+      collect(coastalStonesMesh);
+      collect(fallenTimberMesh);
+      collect(serviceTraceMeshes[0]);
+      collect(serviceTraceMeshes[1]);
+      collect(abandonedToolMeshes[0]);
+      collect(abandonedToolMeshes[1]);
+
+      ownedMaterials.forEach((material) => material.dispose());
+      ownedGeometries.forEach((geometry) => geometry.dispose());
+    };
+  }, [
+    clearingStonesMesh,
+    observationPointMeshes,
+    boatLandingMeshes,
+    oldRuinsMesh,
+    discoveryTracesMeshes,
+    discoverySignalsMeshes,
+    coastalStonesMesh,
+    fallenTimberMesh,
+    serviceTraceMeshes,
+    abandonedToolMeshes,
+    materials.weatheredWood,
+    materials.oldMetal,
+    materials.rockDark,
+  ]);
+
   return (
     <group name="st-elmo-clean-terrain">
       <StElmoCoordinateDebug />
       <mesh name="st-elmo-primary-ground" userData={{ stElmoTerrainSurface: true }} geometry={terrainGeometry} receiveShadow>
         <primitive object={materials.grass} attach="material" />
       </mesh>
+      <StElmoJettyBushRecovery />
+      <StElmoJettyBushLandwardFill />
 
 
   <group name="st-elmo-secondary-discoveries">
@@ -4203,68 +4693,15 @@ export default function StElmoLocationTerrain() {
       stElmoTerrainHeight(groundsLandmarks.observation[0], groundsLandmarks.observation[1]),
       groundsLandmarks.observation[1]
     ]}>
-      <mesh position={[0, 0.55, 0]} rotation={[0, 0.08, 0]} castShadow receiveShadow>
-        <boxGeometry args={[7.0, 0.34, 4.2]} />
-        <primitive object={materials.weatheredWood} attach="material" />
-      </mesh>
-      {[-2.5, 2.5].map((x, i) => (
-        <mesh key={`lookout-leg-${i}`} position={[x, 0.05, -1.2]} castShadow receiveShadow>
-          <boxGeometry args={[0.22, 1.1, 0.22]} />
-          <primitive object={materials.weatheredWood} attach="material" />
-        </mesh>
-      ))}
-      {[-2.5, 2.5].map((x, i) => (
-        <mesh key={`lookout-post-${i}`} position={[x, 1.0, 1.35]} castShadow receiveShadow>
-          <boxGeometry args={[0.18, 1.5, 0.18]} />
-          <primitive object={materials.weatheredWood} attach="material" />
-        </mesh>
-      ))}
-      <mesh position={[0, 1.35, 1.35]} castShadow receiveShadow>
-        <boxGeometry args={[5.2, 0.14, 0.14]} />
-        <primitive object={materials.weatheredWood} attach="material" />
-      </mesh>
-      {/* crude telescope */}
-      <group position={[0.65, 1.05, -0.2]} rotation={[0.05, 0.2, -0.08]}>
-        <mesh castShadow receiveShadow>
-          <cylinderGeometry args={[0.16, 0.22, 1.65, 8]} />
-          <primitive object={materials.oldMetal} attach="material" />
-        </mesh>
-        <mesh position={[0, -0.55, 0]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.07, 0.07, 0.8, 7]} />
-          <primitive object={materials.oldMetal} attach="material" />
-        </mesh>
-      </group>
-      <mesh position={[-1.7, 0.72, 0.1]} rotation={[0.04, -0.25, 0]} castShadow receiveShadow>
-        <boxGeometry args={[0.55, 0.8, 0.45]} />
-        <primitive object={materials.weatheredWood} attach="material" />
-      </mesh>
-      {/* Broken railing and a fixed viewing bench make the lookout read as a
-          working observation post rather than a decorative platform. */}
-      {[-2.45, -1.15, 0.15, 1.45].map((x, i) => (
-        <mesh key={`lookout-rail-${i}`} position={[x, 1.02, 1.48]} rotation={[0, 0, i === 3 ? -0.22 : 0]} castShadow receiveShadow>
-          <boxGeometry args={[0.12, 0.9, 0.12]} />
-          <primitive object={materials.weatheredWood} attach="material" />
-        </mesh>
-      ))}
-      <mesh position={[-0.35, 0.83, 1.48]} rotation={[0, 0, -0.04]} castShadow receiveShadow>
-        <boxGeometry args={[3.0, 0.14, 0.18]} />
-        <primitive object={materials.weatheredWood} attach="material" />
-      </mesh>
-      <mesh position={[-0.35, 1.38, 1.48]} rotation={[0, 0, -0.04]} castShadow receiveShadow>
-        <boxGeometry args={[3.0, 0.11, 0.11]} />
-        <primitive object={materials.weatheredWood} attach="material" />
-      </mesh>
-      {/* Old observation box, deliberately shut and weathered. */}
-      <mesh position={[2.0, 0.72, -0.15]} rotation={[0.02, -0.18, 0.03]} castShadow receiveShadow>
-        <boxGeometry args={[0.8, 0.55, 0.65]} />
-        <primitive object={materials.weatheredWood} attach="material" />
-      </mesh>
+      <primitive object={observationPointMeshes[0]} />
+      <primitive object={observationPointMeshes[1]} />
     </group>
 
     {/* 2. Small generator / maintenance shed */}
     <StElmoMaintenanceShed
       x={groundsLandmarks.shed[0]}
       z={groundsLandmarks.shed[1]}
+      mossMaps={mossMaps}
     />
 
     {/* 3. Difficult old boat landing */}
@@ -4273,28 +4710,8 @@ export default function StElmoLocationTerrain() {
       stElmoTerrainHeight(groundsLandmarks.landing[0], groundsLandmarks.landing[1]),
       groundsLandmarks.landing[1]
     ]} rotation={[0, -0.16, 0]}>
-      {[-2.2, -0.75, 0.75, 2.2].map((x, i) => (
-        <mesh key={`landing-plank-${i}`} position={[x, -0.02, 0]} rotation={[0.02, 0, 0]} castShadow receiveShadow>
-          <boxGeometry args={[1.25, 0.16, 3.8]} />
-          <primitive object={materials.weatheredWood} attach="material" />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.45, 1.65]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.10, 0.10, 3.0, 8]} />
-        <primitive object={materials.oldMetal} attach="material" />
-      </mesh>
-      <mesh position={[0, 0.12, 1.15]} rotation={[0, 0, Math.PI / 2]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.08, 0.08, 2.2, 8]} />
-        <primitive object={materials.oldMetal} attach="material" />
-      </mesh>
-      <mesh position={[-1.6, 0.45, -1.1]} rotation={[0, 0.1, Math.PI / 2]} castShadow receiveShadow>
-        <cylinderGeometry args={[0.08, 0.08, 2.7, 8]} />
-        <primitive object={materials.oldMetal} attach="material" />
-      </mesh>
-      <mesh position={[1.7, 0.34, -0.8]} rotation={[0.02, -0.35, 0.08]} castShadow receiveShadow>
-        <boxGeometry args={[1.0, 0.55, 0.75]} />
-        <primitive object={materials.weatheredWood} attach="material" />
-      </mesh>
+      <primitive object={boatLandingMeshes[0]} />
+      <primitive object={boatLandingMeshes[1]} />
     </group>
 
     {/* 4. Forest clearing with the remains of a fire */}
@@ -4307,16 +4724,8 @@ export default function StElmoLocationTerrain() {
         <circleGeometry args={[4.8, 18]} />
         <meshStandardMaterial color="#332d27" roughness={1} />
       </mesh>
-      {Array.from({ length: 7 }, (_, i) => {
-        const a = i * Math.PI * 2 / 7;
-        return (
-          <mesh key={`clearing-stone-${i}`} position={[Math.cos(a) * 1.35, 0.18, Math.sin(a) * 1.35]} scale={[0.45, 0.28, 0.38]} castShadow receiveShadow>
-            <dodecahedronGeometry args={[1, 0]} />
-            <primitive object={materials.rockDark} attach="material" />
-          </mesh>
-        );
-      })}
-      <mesh position={[0.1, 0.22, 0.1]} rotation={[0, 0.3, Math.PI / 2]} castShadow receiveShadow>
+      <primitive object={clearingStonesMesh} />
+      <mesh position={[0.1, 0.22, 0.1]} rotation={[0, 0.3, Math.PI / 2]} receiveShadow>
         <cylinderGeometry args={[0.16, 0.20, 1.8, 7]} />
         <primitive object={materials.oldMetal} attach="material" />
       </mesh>
@@ -4344,17 +4753,8 @@ export default function StElmoLocationTerrain() {
       stElmoTerrainHeight(groundsLandmarks.ruins[0], groundsLandmarks.ruins[1]),
       groundsLandmarks.ruins[1]
     ]} rotation={[0, 0.24, 0]}>
-      {[
-        [-2.0, 0.55, 0, 3.8, 0.8, 0.65],
-        [1.6, 0.45, -1.1, 2.8, 0.65, 0.55],
-        [0.0, 0.38, 1.3, 3.0, 0.6, 0.55],
-      ].map(([x, h, z, sx, sy, sz], i) => (
-        <mesh key={`ruin-${i}`} position={[x, h, z]} scale={[sx, sy, sz]} rotation={[0.02 * i, 0.12 * i, -0.05 * i]} castShadow receiveShadow>
-          <dodecahedronGeometry args={[1.25, 1]} />
-          <primitive object={materials.ruinStone} attach="material" />
-        </mesh>
-      ))}
-      <mesh position={[0, 0.18, 0]} rotation={[-0.02, 0.4, 0.03]} castShadow receiveShadow>
+      <primitive object={oldRuinsMesh} />
+      <mesh position={[0, 0.18, 0]} rotation={[-0.02, 0.4, 0.03]} receiveShadow>
         <boxGeometry args={[2.6, 0.25, 0.8]} />
         <primitive object={materials.weatheredWood} attach="material" />
       </mesh>
@@ -4366,7 +4766,7 @@ export default function StElmoLocationTerrain() {
       -5.85,
       groundsLandmarks.cave[1] + 1.5
     ]}>
-      <mesh scale={[4.8, 3.8, 2.2]} castShadow receiveShadow>
+      <mesh scale={[4.8, 3.8, 2.2]} receiveShadow>
         <dodecahedronGeometry args={[1, 1]} />
         <primitive object={materials.coastalRockDark} attach="material" />
       </mesh>
@@ -4382,21 +4782,8 @@ export default function StElmoLocationTerrain() {
 
     {/* Small environmental traces around the discoveries. */}
     <group name="st-elmo-discovery-traces">
-      {[
-        [-103, -74], [-99, -70], [26, -29], [34, -34], [83, 7],
-        [-49, -100], [-126, -88], [116, 24],
-      ].map(([x, z], i) => (
-        <group key={`trace-${i}`} position={[x, stElmoTerrainHeight(x, z), z]}>
-          <mesh position={[0, 0.18, 0]} rotation={[0.1, i * 0.6, 0.05]} receiveShadow>
-            <boxGeometry args={[0.55 + (i % 3) * 0.18, 0.22, 0.38]} />
-            <primitive object={materials.weatheredWood} attach="material" />
-          </mesh>
-          <mesh position={[0.32, 0.10, 0.18]} scale={[0.24, 0.16, 0.18]} receiveShadow>
-            <dodecahedronGeometry args={[1, 0]} />
-            <primitive object={materials.rockDark} attach="material" />
-          </mesh>
-        </group>
-      ))}
+      <primitive object={discoveryTracesMeshes[0]} />
+      <primitive object={discoveryTracesMeshes[1]} />
     </group>
 
   </group>
@@ -4408,34 +4795,14 @@ export default function StElmoLocationTerrain() {
           stElmoTerrainHeight(groundsLandmarks.observation[0] - 2.2, groundsLandmarks.observation[1] + 1.8),
           groundsLandmarks.observation[1] + 1.8
         ]} rotation={[0, 0.2, 0]}>
-          <mesh position={[0, 0.75, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.09, 0.12, 1.5, 8]} />
-            <primitive object={materials.oldMetal} attach="material" />
-          </mesh>
-          <mesh position={[0, 1.48, 0]} castShadow receiveShadow>
-            <cylinderGeometry args={[0.24, 0.20, 0.42, 10]} />
-            <primitive object={materials.oldMetal} attach="material" />
-          </mesh>
+          <primitive object={discoverySignalsMeshes.metalMesh} />
         </group>
         <group position={[-6.5, stElmoTerrainHeight(-6.5, -47), -47]} rotation={[0, -0.25, -0.08]}>
-          <mesh position={[0, 0.85, 0]} castShadow receiveShadow>
-            <boxGeometry args={[0.16, 1.7, 0.16]} />
-            <primitive object={materials.weatheredWood} attach="material" />
-          </mesh>
-          <mesh position={[0.42, 1.15, 0]} rotation={[0, 0, -0.12]} castShadow receiveShadow>
-            <boxGeometry args={[1.2, 0.18, 0.08]} />
-            <primitive object={materials.weatheredWood} attach="material" />
-          </mesh>
+          <primitive object={discoverySignalsMeshes.woodMesh} />
         </group>
       </group>
 
-      <MapleTreeForest mossMaps={mossMaps} />
-      <LargeForestTreeForest mossMaps={mossMaps} />
-      <ForestTreeForest mossMaps={mossMaps} />
-      <StElmoFirTree01Forest />
       <StElmoDeadwood mossMaps={mossMaps} forestFloorMaterial={materials.forestFloor} />
-      <StElmoGreenUnderstory />
-      <StElmoMediumVegetation />
 
       {/* ================================================================== */}
       {/* ENVIRONMENTAL DRESSING                                            */}
@@ -4444,59 +4811,13 @@ export default function StElmoLocationTerrain() {
       {/* Small weathered coastal stones. These provide scale and break up the
           large uninterrupted ground surfaces without becoming landmarks. */}
       <group name="st-elmo-coastal-stones">
-        {[
-          [-78, 7, 0.75, 0.48, 0.55],
-          [-51, -5, 0.55, 0.34, 0.7],
-          [-33, 8, 0.45, 0.3, 0.5],
-          [31, 9, 0.62, 0.38, 0.75],
-          [53, -2, 0.8, 0.5, 0.6],
-          [76, 8, 0.48, 0.32, 0.45],
-          [-104, -31, 0.7, 0.42, 0.8],
-          [108, -26, 0.62, 0.38, 0.55],
-        ].map(([x, z, sx, sy, sz], i) => (
-          <mesh
-            key={`stone-${i}`}
-            position={[x, stElmoTerrainHeight(x, z) + sy * 0.45 + ROCK_SINK, z]}
-            scale={[sx, sy, sz]}
-            rotation={[0, (i * 1.17) % Math.PI, 0]}
-            receiveShadow
-          >
-            <dodecahedronGeometry args={[1, 0]} />
-            <meshStandardMaterial
-              color="#4a4842"
-              roughness={0.97}
-              flatShading
-            />
-          </mesh>
-        ))}
+        <primitive object={coastalStonesMesh} />
       </group>
 
       {/* Fallen timber. Very low-profile environmental dressing, never used
           as a gameplay boundary. */}
       <group name="st-elmo-fallen-timber">
-        {[
-          [-112, -56, 4.6, 0.28, -0.42],
-          [102, -62, 3.8, 0.25, 0.3],
-          [-74, -76, 3.2, 0.22, 0.72],
-          [76, -82, 4.2, 0.24, -0.55],
-        ].map(([x, z, length, radius, yaw], i) => {
-          const y = stElmoTerrainHeight(x, z) + 0.28;
-          return (
-            <mesh
-              key={`fallen-log-${i}`}
-              position={[x, y, z]}
-              rotation={[0, yaw, Math.PI / 2]}
-              castShadow
-              receiveShadow
-            >
-              <cylinderGeometry args={[radius, radius * 1.12, length, 7]} />
-              <meshStandardMaterial
-                color="#3e3026"
-                roughness={0.98}
-              />
-            </mesh>
-          );
-        })}
+        <primitive object={fallenTimberMesh} />
       </group>
 
       {/* Irregular forest-floor brown mud/leaves patches & procedural puddle system */}
@@ -4507,36 +4828,18 @@ export default function StElmoLocationTerrain() {
 
       {/* Visual buffer beyond the playable boundary. The terrain continues
           beyond the invisible gameplay limit so no raw ground edge is visible. */}
-      {[
-        [-174, -40, 42, 120, 0.10],
-        [174, -42, 42, 118, -0.08],
-        [-166, -126, 68, 34, 0.04],
-        [166, -126, 68, 34, -0.06],
-      ].map(([x, z, sx, sz, rot], i) => (
-        <mesh
-          key={`outer-ground-cover-${i}`}
-          geometry={buildConformingPatchGeometry(x, z, sx, sz, rot, 10, 8, -0.005)}
-          receiveShadow
-        >
-          <primitive object={materials.forestFloor} attach="material" />
-        </mesh>
-      ))}
-
-      {forestFloorPatches.map(([x, z, sx, sz, rot], i) => (
-        <mesh
-          key={`floor-patch-${i}`}
-          geometry={buildConformingPatchGeometry(x, z, sx, sz, rot, 10, 8, -0.004)}
-          receiveShadow
-        >
-          <primitive object={materials.forestFloor} attach="material" />
-        </mesh>
-      ))}
+      <mesh
+        name="st-elmo-combined-forest-floor-patches"
+        geometry={combinedForestFloorPatchGeometry}
+        receiveShadow
+      >
+        <primitive object={materials.forestFloor} attach="material" />
+      </mesh>
 
       {/* Rocky Forest Floor & Hill Geology System.
           High-performance InstancedMesh system with 415 rocks climbing the three hills,
           natural terrain burial, moss shader tiers, and 11 preserved anchor boulders. */}
-      {/* PERFORMANCE A/B TEST: forest boulder field disabled. Jetty boulders remain untouched. */}
-      {/* <StElmoDirectBoulderField mossMaps={mossMaps} /> */}
+      <StElmoDirectBoulderField mossMaps={mossMaps} />
 
       {/* Old-growth trunks and exposed root flare. The roots hug the ground and
           are decorative only, giving the forest the tangled, ancient character
@@ -4552,29 +4855,21 @@ export default function StElmoLocationTerrain() {
 
 
 
-      <mesh name="st-elmo-coastal-rock-apron" geometry={cliffGeometry} castShadow receiveShadow>
+      <mesh name="st-elmo-coastal-rock-apron" geometry={cliffGeometry} receiveShadow>
         <primitive object={materials.cliff} attach="material" />
       </mesh>
 
 
 
-      {/* Broad ocean surface restored beneath the entire coastal frontage. */}
-      <mesh name="st-elmo-pacific-ocean" position={[0, -6.48, 190]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[1200, 760]} />
-        <meshStandardMaterial
-          color="#1d3446"
-          roughness={0.48}
-          metalness={0.10}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
+      {/* Physical Churning Pacific Ocean with Gerstner Waves & Shoreline Surf */}
+      <StElmoPacificGerstnerOcean />
 
-      {/* Narrow pale water band just offshore, suggesting surf breaking around
-          the rocks without introducing a separate water simulation. */}
-      <mesh name="st-elmo-coastal-surf-band" position={[0, -5.92, 28.5]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[280, 3.2]} />
-        <meshStandardMaterial color="#7d8981" roughness={0.92} metalness={0} transparent opacity={0.22} depthWrite={false} />
-      </mesh>
+      {/* Ground-conforming organic forest floor patches and detritus */}
+      <StElmoForestFloorPatches />
+
+      {/* Pine needles, coastal pebbles, and fallen leaves ground scatter */}
+      <StElmoExteriorDebrisScatter />
+
 
 
       {/* ================================================================== */}
@@ -4584,98 +4879,71 @@ export default function StElmoLocationTerrain() {
       {/* gradually make the station feel less abandoned by accident.      */}
       {/* ================================================================== */}
 
-      {/* Beat 3: a subtle fork marker. The supplied little post replaces the
-          former primitive sign and ground patch. The side route remains
-          deliberately overgrown through the surrounding terrain/vegetation. */}
-      <group
-        name="st-elmo-overgrown-fork"
-        position={[
-          -2.6,
-          stElmoTerrainHeight(-2.6, -88) + evalGroundGeometryDeformation(-2.6, -88),
-          -88,
-        ]}
-        rotation={[0.035, 0.08, -0.07]}
-      >
-        <StElmoLittlePost />
-      </group>
-
-      {/* Beat 4: the first sign that someone has been here more recently.
-          Two small field specimens sit directly on the ground: one relatively
-          clean gear and one heavily rusted gear from the same asset package. */}
-      <group name="st-elmo-recent-disturbance" position={[1.8, stElmoTerrainHeight(1.8, -66), -66]}>
+      {/* Beat 3: a subtle fork marker. */}
+      <ProximityGate name="little-post" position={[-2.6, 0, -88]} range={25} hysteresis={10}>
         <group
-          name="st-elmo-gear-field-specimen"
-          position={[0, 0.01, 0]}
-          userData={{
-            stElmoEvidence: true,
-            stElmoEvidenceId: "E-04B",
-            stElmoEvidenceType: "field_specimen",
-            stElmoCollectible: true,
-          }}
+          name="st-elmo-overgrown-fork"
+          position={[
+            -2.6,
+            stElmoTerrainHeight(-2.6, -88) + evalGroundGeometryDeformation(-2.6, -88),
+            -88,
+          ]}
+          rotation={[0.035, 0.08, -0.07]}
         >
-          <group name="st-elmo-clean-gear" position={[-0.14, 0, 0]}>
-            <StElmoSimpleGearFieldSpecimen />
-          </group>
-          <group name="st-elmo-rust-gear" position={[0.14, 0, 0]}>
-            <StElmoGearRustFieldSpecimen />
+          <StElmoLittlePost />
+        </group>
+      </ProximityGate>
+
+      {/* Beat 4: two small field specimens */}
+      <ProximityGate name="gear-specimens" position={[1.8, 0, -66]} range={25} hysteresis={10}>
+        <group name="st-elmo-recent-disturbance" position={[1.8, stElmoTerrainHeight(1.8, -66), -66]}>
+          <group
+            name="st-elmo-gear-field-specimen"
+            position={[0, 0.01, 0]}
+            userData={{
+              stElmoEvidence: true,
+              stElmoEvidenceId: "E-04B",
+              stElmoEvidenceType: "field_specimen",
+              stElmoCollectible: true,
+            }}
+          >
+            <group name="st-elmo-clean-gear" position={[-0.14, 0, 0]}>
+              <StElmoSimpleGearFieldSpecimen />
+            </group>
+            <group name="st-elmo-rust-gear" position={[0.14, 0, 0]}>
+              <StElmoGearRustFieldSpecimen />
+            </group>
           </group>
         </group>
-      </group>
+      </ProximityGate>
 
       {/* Beat 2: the real wooden maintenance cart restored to the trail. */}
-      <group
-        name="st-elmo-maintenance-cart"
-        position={[-3.4, stElmoTerrainHeight(-3.4, -105), -105]}
-        rotation={[0, 0.22, 0]}
-      >
-        <StElmoMaintenanceCart />
-      </group>
+      <ProximityGate name="maintenance-cart" position={[-3.4, 0, -105]} range={30} hysteresis={12}>
+        <group
+          name="st-elmo-maintenance-cart"
+          position={[-3.4, stElmoTerrainHeight(-3.4, -105), -105]}
+          rotation={[0, 0.22, 0]}
+        >
+          <StElmoMaintenanceCart />
+        </group>
+      </ProximityGate>
 
       {/* Beat 5: the trail begins to show a history of practical use. A pair of
           old handcart ruts, a broken drainage board, and a fallen marker make
           the route feel maintained for decades rather than freshly authored. */}
       <group name="st-elmo-old-service-trace" position={[0, stElmoTerrainHeight(0, -52), -52]}>
-        {[-0.78, 0.78].map((x, i) => (
-          <mesh key={`cart-rut-${i}`} position={[x, 0.018, 0]} rotation={[0, 0.05, 0]} receiveShadow>
-            <boxGeometry args={[0.22, 0.035, 3.8]} />
-            <meshStandardMaterial color="#3b3932" roughness={1} />
-          </mesh>
-        ))}
-        <mesh position={[2.15, 0.18, -0.8]} rotation={[0.05, 0.28, -0.14]} castShadow receiveShadow>
-          <boxGeometry args={[2.0, 0.16, 0.32]} />
-          <primitive object={materials.weatheredWood} attach="material" />
-        </mesh>
-        <mesh position={[2.82, 0.22, -1.05]} rotation={[0.08, -0.35, 0.22]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.10, 0.13, 1.55, 8]} />
-          <primitive object={materials.weatheredWood} attach="material" />
-        </mesh>
+        <primitive object={serviceTraceMeshes[0]} />
+        <primitive object={serviceTraceMeshes[1]} />
       </group>
 
       {/* Beat 6: a tiny, non-interactive remnant of a keeper's working life.
           It is intentionally easy to miss from the main trail. */}
       <group name="st-elmo-abandoned-tool-remnant" position={[-4.0, stElmoTerrainHeight(-4.0, -39) + 0.06, -39]} rotation={[0.04, -0.42, 0.02]}>
-        <mesh position={[0, 0.08, 0]} rotation={[0.04, 0.12, 0.08]} castShadow receiveShadow>
-          <boxGeometry args={[1.15, 0.12, 0.32]} />
-          <primitive object={materials.oldMetal} attach="material" />
-        </mesh>
-        <mesh position={[0.48, 0.23, 0]} rotation={[0.1, 0.05, -0.1]} castShadow receiveShadow>
-          <boxGeometry args={[0.18, 0.45, 0.18]} />
-          <primitive object={materials.weatheredWood} attach="material" />
-        </mesh>
-        <mesh position={[-0.42, 0.10, 0.03]} rotation={[Math.PI / 2, 0.12, 0]} castShadow receiveShadow>
-          <cylinderGeometry args={[0.16, 0.16, 0.10, 10]} />
-          <primitive object={materials.oldMetal} attach="material" />
-        </mesh>
+        <primitive object={abandonedToolMeshes[0]} />
+        <primitive object={abandonedToolMeshes[1]} />
       </group>
 
 
     </group>
   );
 }
-
-
-
-
-
-
-

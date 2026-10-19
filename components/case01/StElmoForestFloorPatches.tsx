@@ -448,15 +448,14 @@ function generatePatchDefinitions(): PatchDef[] {
 }
 
 export default function StElmoForestFloorPatches() {
-  const [diff, nor, arm] = useTexture([DIFFUSE_PATH, NORMAL_PATH, ARM_PATH]);
+  const [diff, nor] = useTexture([DIFFUSE_PATH, NORMAL_PATH]);
 
   const patchMaterial = useMemo(() => {
     const diffuseMap = diff.clone();
     const normalMap = nor.clone();
-    const armMap = arm.clone();
 
     diffuseMap.colorSpace = THREE.SRGBColorSpace;
-    for (const tex of [diffuseMap, normalMap, armMap]) {
+    for (const tex of [diffuseMap, normalMap]) {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
       tex.anisotropy = 4;
@@ -467,10 +466,6 @@ export default function StElmoForestFloorPatches() {
       map: diffuseMap,
       normalMap: normalMap,
       normalScale: new THREE.Vector2(0.95, 0.95),
-      roughnessMap: armMap,
-      metalnessMap: armMap,
-      aoMap: armMap,
-      aoMapIntensity: 0.85,
       roughness: 0.62, // Matches post-rain wet forest floor
       metalness: 0.0,
       vertexColors: true,
@@ -507,7 +502,7 @@ gl_FragColor.a *= vPatchAlpha;`,
     };
 
     return mat;
-  }, [diff, nor, arm]);
+  }, [diff, nor]);
 
   const mergedGeometry = useMemo(() => {
     const patchDefs = generatePatchDefinitions();
@@ -548,4 +543,4 @@ gl_FragColor.a *= vPatchAlpha;`,
   );
 }
 
-useTexture.preload([DIFFUSE_PATH, NORMAL_PATH, ARM_PATH]);
+// [OPTIMIZATION: On-demand load] 

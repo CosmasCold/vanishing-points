@@ -1,36 +1,43 @@
+
+
+
 "use client";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { RoundedBox, useFBX, useGLTF, useTexture } from "@react-three/drei";
+import "@/lib/case01/assetUrlResolver";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Environment, RoundedBox, useFBX, useGLTF, useTexture } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { InvestigatorFlashlight } from "./StElmoEnvironment";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { ST_ELMO_HDRI_CONFIG, InvestigatorFlashlight } from "./StElmoEnvironment";
+import {
+  applyFloorWaterloggingShader,
+  applyRugWaterloggingShader,
+  applyWallOrganicDecayShader,
+  applyPacificMoisturePass,
+  applyWindowRainShader,
+  applyWindowFrameWeatheringShader,
+  applyFurnitureMoistureShader,
+  applyStoveMoistureShader,
+  KeeperAcoustics,
+  KEEPER_CEILING_LEAKS,
+} from "./KeeperWaterlogging";
 
 const STAIRS_FBX_PATH = "/objects/case01/stairs.fbx";
-useFBX.preload(STAIRS_FBX_PATH);
 
 const OLD_FIREPLACE_GLB_PATH = "/objects/case01/keeper_house_appliances/old_fireplace/old_fireplace.glb";
-useGLTF.preload(OLD_FIREPLACE_GLB_PATH);
-
-const CHIMNEY_BRICK_GLB_PATH = "/objects/case01/keeper_house_appliances/chimney_brick/brick_wall_001_1k.gltf";
-useGLTF.preload(CHIMNEY_BRICK_GLB_PATH);
 
 const FIREPLACE_ROCK_TEXTURES = {
   albedo: "/objects/case01/keeper_house_appliances/fireplace_rock/textures/rock_3_diff_1k.jpg",
   normal: "/objects/case01/keeper_house_appliances/fireplace_rock/textures/rock_3_nor_gl_1k.jpg",
   roughness: "/objects/case01/keeper_house_appliances/fireplace_rock/textures/rock_3_rough_1k.jpg",
 };
-useTexture.preload(Object.values(FIREPLACE_ROCK_TEXTURES));
 
 const PARLOR_SOFA_GLB_PATH = "/objects/case01/keeper_house_furniture/parlor_sofa/torn_old_sofa.glb";
-useGLTF.preload(PARLOR_SOFA_GLB_PATH);
 
 const PARLOR_RUG_FBX_PATH = "/objects/case01/keeper_house_furniture/parlor_rug/rug.FBX";
 const PARLOR_RUG_TEXTURE_PATH = "/objects/case01/keeper_house_furniture/parlor_rug/RUS08_GRYBL.jpg";
-useFBX.preload(PARLOR_RUG_FBX_PATH);
-useTexture.preload(PARLOR_RUG_TEXTURE_PATH);
 
 const PARLOR_TABLE_CHAIR_FBX_PATH = "/objects/case01/keeper_house_furniture/parlor_table_chair/Table_and_Chair.fbx";
-useFBX.preload(PARLOR_TABLE_CHAIR_FBX_PATH);
 
 const PARLOR_TABLE_CHAIR_TEXTURES = {
   tableColor: "/objects/case01/keeper_house_furniture/parlor_table_chair/Table_BaseColor.png",
@@ -42,17 +49,12 @@ const PARLOR_TABLE_CHAIR_TEXTURES = {
   chairRoughness: "/objects/case01/keeper_house_furniture/parlor_table_chair/Chair_Roughness.png",
   chairAO: "/objects/case01/keeper_house_furniture/parlor_table_chair/Chair_AO.png",
 };
-useTexture.preload(Object.values(PARLOR_TABLE_CHAIR_TEXTURES));
-
 
 const OLD_DRESSING_TABLE_FBX_PATH = "/objects/case01/keeper_house_furniture/old_dressing_table/ODT.fbx";
-useFBX.preload(OLD_DRESSING_TABLE_FBX_PATH);
 
 const SMALL_BEDROOM_DRESSER_FBX_PATH = "/objects/case01/keeper_house_furniture/small_bedroom_dresser/dresser.fbx";
-useFBX.preload(SMALL_BEDROOM_DRESSER_FBX_PATH);
 
 const FOYER_SIDE_TABLE_FBX_PATH = "/objects/case01/keeper_house_furniture/foyer_side_table/old_table.FBX";
-useFBX.preload(FOYER_SIDE_TABLE_FBX_PATH);
 
 const FOYER_SIDE_TABLE_TEXTURES = {
   color1001: "/objects/case01/keeper_house_furniture/foyer_side_table/1_1001_BaseColor.png",
@@ -62,7 +64,6 @@ const FOYER_SIDE_TABLE_TEXTURES = {
   normal1002: "/objects/case01/keeper_house_furniture/foyer_side_table/1_1002_Normal.jpg",
   roughness1002: "/objects/case01/keeper_house_furniture/foyer_side_table/1_1002_Roughness.jpg",
 };
-useTexture.preload(Object.values(FOYER_SIDE_TABLE_TEXTURES));
 
 const SMALL_BEDROOM_DRESSER_TEXTURES = {
   woodColor: "/objects/case01/keeper_house_furniture/small_bedroom_dresser/dresser_wood_BaseColor.png",
@@ -77,8 +78,6 @@ const SMALL_BEDROOM_DRESSER_TEXTURES = {
   handlesRoughness: "/objects/case01/keeper_house_furniture/small_bedroom_dresser/dresser_handles_Roughness.png",
 };
 
-useTexture.preload(Object.values(SMALL_BEDROOM_DRESSER_TEXTURES));
-
 const OLD_DRESSING_TABLE_TEXTURES = {
   color: "/objects/case01/keeper_house_furniture/old_dressing_table/ODT_color.png",
   normal: "/objects/case01/keeper_house_furniture/old_dressing_table/ODT_nrm.png",
@@ -90,10 +89,7 @@ const OLD_DRESSING_TABLE_TEXTURES = {
   mirrorSpecular: "/objects/case01/keeper_house_furniture/old_dressing_table/ODT_Mirror_spec.png",
 };
 
-useTexture.preload(Object.values(OLD_DRESSING_TABLE_TEXTURES));
-
 const OLD_BED_FBX_PATH = "/objects/case01/keeper_house_furniture/old_bed/Old_bed.fbx";
-useFBX.preload(OLD_BED_FBX_PATH);
 
 const OLD_BED_TEXTURES = {
   color: "/objects/case01/keeper_house_furniture/old_bed/Old_bed_Dif.png",
@@ -102,22 +98,15 @@ const OLD_BED_TEXTURES = {
   specular: "/objects/case01/keeper_house_furniture/old_bed/Old_bed_Spec.png",
 };
 
-useTexture.preload(Object.values(OLD_BED_TEXTURES));
-
 const OLD_REFRIGERATOR_FBX_PATH = "/objects/case01/keeper_house_appliances/old_refrigerator/O_R.fbx";
-useFBX.preload(OLD_REFRIGERATOR_FBX_PATH);
 
 const SMALL_OLD_RUSTED_OVEN_GLB_PATH = "/objects/case01/keeper_house_appliances/old_rusted_oven/small_old_rusted_oven.glb";
-useGLTF.preload(SMALL_OLD_RUSTED_OVEN_GLB_PATH);
 
 const OLD_KITCHEN_CABINETS_GLB_PATH = "/objects/case01/keeper_house_furniture/old_kitchen_cabinets/old_kitchen_cabinets.glb";
 const KITCHEN_SINK_GLB_PATH = "/objects/case01/keeper_house_furniture/old_kitchen_cabinets/sink.glb";
-useGLTF.preload(OLD_KITCHEN_CABINETS_GLB_PATH);
-useGLTF.preload(KITCHEN_SINK_GLB_PATH);
 
 const FANGHUA_CABINET_FBX_PATH =
   "/objects/case01/keeper_house_furniture/fanghua_cabinet/FangHua_Cabinet.fbx";
-useFBX.preload(FANGHUA_CABINET_FBX_PATH);
 
 const FANGHUA_CABINET_TEXTURES = {
   woodColor:
@@ -146,14 +135,9 @@ const FANGHUA_CABINET_TEXTURES = {
     "/objects/case01/keeper_house_furniture/fanghua_cabinet/M_Handle_Metalness.png",
 };
 
-useTexture.preload(Object.values(FANGHUA_CABINET_TEXTURES));
-
 const KITCHEN_DOOR_GLB_PATH = "/objects/case01/keeper_house_doors/old_wooden_door.glb";
-useGLTF.preload(KITCHEN_DOOR_GLB_PATH);
-
 
 const DOUBLE_DOOR_FRAME_GLB_PATH = "/objects/case01/keeper_house_millwork/double_door_frame.glb";
-useGLTF.preload(DOUBLE_DOOR_FRAME_GLB_PATH);
 
 const WALLPAPER_ALBEDO = "/objects/case01/keeper_house_wallpaper/wallpaper_6_diffuse.jpg";
 const WALLPAPER_NORMAL = "/objects/case01/keeper_house_wallpaper/wallpaper_6_normal.jpg";
@@ -165,7 +149,6 @@ const KITCHEN_AGED_WALL_ALBEDO = "/objects/case01/keeper_house_wallpaper/kitchen
 const PARLOR_GLASS_TEXTURE =
   "/objects/case01/keeper_house_glass/Texturelabs_Glass_131M.jpg";
 const PARLOR_GLASS_SOURCE_ASPECT = 1920 / 1281;
-const DARK_WOOD_ALBEDO = "/objects/case01/keeper_house_window_trim/1K-old_wood_2_basecolor.png";
 const DARK_WOOD_NORMAL = "/objects/case01/keeper_house_window_trim/1K-old_wood_2_normal.png";
 const DARK_WOOD_ROUGHNESS = "/objects/case01/keeper_house_window_trim/1K-old_wood_2_roughness.png";
 const DARK_WOOD_AO = "/objects/case01/keeper_house_window_trim/1K-old_wood_2_ambientocclusion.png";
@@ -294,34 +277,16 @@ const MAIN_FLOOR_NORMAL = "/objects/case01/keeper_house_floor/woodplank_39_Norma
 const MAIN_FLOOR_ROUGHNESS = "/objects/case01/keeper_house_floor/woodplank_39_Roughness-1K.png";
 const MAIN_FLOOR_AO = "/objects/case01/keeper_house_floor/woodplank_39_AmbientOcclusion-1K.png";
 
+const KITCHEN_FLOOR_ALBEDO = "/objects/case01/keeper_house_floor/worn_tile_floor/worn_tile_floor_diff_1k.jpg";
+const KITCHEN_FLOOR_NORMAL = "/objects/case01/keeper_house_floor/worn_tile_floor/worn_tile_floor_nor_gl_1k.jpg";
+const KITCHEN_FLOOR_ARM = "/objects/case01/keeper_house_floor/worn_tile_floor/worn_tile_floor_arm_1k.jpg";
+
 const ATTIC_FLOOR_ALBEDO = "/objects/case01/keeper_house_floor/narrow-floorboards1-albedo.png";
 const ATTIC_FLOOR_NORMAL = "/objects/case01/keeper_house_floor/narrow-floorboards1-normal-ogl.png";
 const ATTIC_FLOOR_ROUGHNESS = "/objects/case01/keeper_house_floor/narrow-floorboards1-roughness.png";
 const ATTIC_FLOOR_AO = "/objects/case01/keeper_house_floor/narrow-floorboards1-ao.png";
 
-useTexture.preload([
-  WALLPAPER_ALBEDO,
-  WALLPAPER_NORMAL,
-  WALLPAPER_ROUGHNESS,
-  WALLPAPER_AO,
-  MAIN_FLOOR_ALBEDO,
-  MAIN_FLOOR_NORMAL,
-  MAIN_FLOOR_ROUGHNESS,
-  MAIN_FLOOR_AO,
-  ATTIC_FLOOR_ALBEDO,
-  ATTIC_FLOOR_NORMAL,
-  ATTIC_FLOOR_ROUGHNESS,
-  ATTIC_FLOOR_AO,
-  DARK_WOOD_ALBEDO,
-  DARK_WOOD_NORMAL,
-  DARK_WOOD_ROUGHNESS,
-  DARK_WOOD_AO,
-  WINDOW_DOOR_WOOD_ALBEDO,
-  CEILING_ALBEDO,
-  CEILING_NORMAL,
-  CEILING_ROUGHNESS,
-  CEILING_AO,
-]);
+
 
 // ========================================================
 // 1. MATERIAL PALETTE (Authentic Victorian Architectural Interior)
@@ -409,6 +374,57 @@ interface ArchitecturalBoxProps {
   userDataExtra?: Record<string, unknown>;
 }
 
+const SHARED_UNIT_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
+const architecturalMaterialCache = new Map<string, THREE.Material>();
+const architecturalFloorMaterialCache = new Map<string, THREE.MeshPhysicalMaterial>();
+const architecturalCeilingMaterialCache = new Map<string, THREE.MeshStandardMaterial>();
+
+function getArchitecturalMaterial(
+  isFloor: boolean,
+  color: THREE.ColorRepresentation,
+  roughness: number,
+  metalness: number,
+  transparent: boolean,
+  opacity: number,
+  side: THREE.Side,
+  isConcrete?: boolean,
+): THREE.Material {
+  const hex = typeof color === "number" ? color.toString(16) : String(color);
+  const key = `${isFloor ? "floor" : "std"}|${hex}|${roughness}|${metalness}|${transparent}|${opacity}|${side}|${Boolean(isConcrete)}`;
+  let mat = architecturalMaterialCache.get(key);
+  if (!mat) {
+    if (isFloor) {
+      mat = new THREE.MeshPhysicalMaterial({
+        color,
+        roughness,
+        metalness,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.1,
+        ior: 1.333,
+        transparent,
+        opacity,
+        side,
+      });
+      mat.userData.stElmoFloor = true;
+      applyFloorWaterloggingShader(mat, {
+        floorElevation: 0.60,
+        isConcrete: Boolean(isConcrete),
+      });
+    } else {
+      mat = new THREE.MeshStandardMaterial({
+        color,
+        roughness,
+        metalness,
+        transparent,
+        opacity,
+        side,
+      });
+    }
+    architecturalMaterialCache.set(key, mat);
+  }
+  return mat;
+}
+
 function ArchitecturalBox({
   position,
   size,
@@ -429,9 +445,10 @@ function ArchitecturalBox({
   ceilingTextures,
   userDataExtra,
 }: ArchitecturalBoxProps) {
-  const halfX = size[0] / 2;
-  const halfY = size[1] / 2;
-  const halfZ = size[2] / 2;
+  const [sizeX, sizeY, sizeZ] = size;
+  const halfX = sizeX / 2;
+  const halfY = sizeY / 2;
+  const halfZ = sizeZ / 2;
 
   const userData = useMemo(() => {
     const data: Record<string, unknown> = { ...userDataExtra };
@@ -459,14 +476,20 @@ function ArchitecturalBox({
   const floorMaterial = useMemo(() => {
     if (!floorTextures) return null;
 
+    const tileX = Math.max(Math.round(sizeX / 2), 1);
+    const tileZ = Math.max(Math.round(sizeZ / 2), 1);
+    const isStone = Boolean(userDataExtra?.isKitchenStoneFloor);
+    const usePOM = Boolean(userDataExtra?.useKeeperPOM);
+    const key = `${floorTextures.albedo.uuid}_${tileX}_${tileZ}_${isStone}_${usePOM}_${roughness}_${transparent}_${opacity}_${side}`;
+    const cached = architecturalFloorMaterialCache.get(key);
+    if (cached) return cached;
+
     const makeMap = (source: THREE.Texture, colorSpace: THREE.ColorSpace) => {
       const map = source.clone();
       map.colorSpace = colorSpace;
       map.wrapS = THREE.RepeatWrapping;
       map.wrapT = THREE.RepeatWrapping;
-      // Use the source material at its authored 2m x 2m scale.
-      // This is ordinary box UV mapping, not world-space UV projection.
-      map.repeat.set(Math.max(size[0] / 2, 1), Math.max(size[2] / 2, 1));
+      map.repeat.set(tileX, tileZ);
       map.anisotropy = 8;
       map.needsUpdate = true;
       return map;
@@ -477,128 +500,51 @@ function ArchitecturalBox({
     const roughnessMap = makeMap(floorTextures.roughness, THREE.NoColorSpace);
     const ao = makeMap(floorTextures.ao, THREE.NoColorSpace);
 
-    const mat = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshPhysicalMaterial({
       map: albedo,
       normalMap: normal,
-      // The supplied plaster roughness map contains dark regions that make the ceiling
-      // read glossy under the interior lights. Keep the surface uniformly matte instead.
+      roughnessMap: roughnessMap,
       aoMap: ao,
       aoMapIntensity: 0.96,
       color: 0xffffff,
-      roughness: Math.max(roughness, 0.94),
+      roughness: isStone ? Math.max(roughness, 0.82) : 0.45,
       metalness: 0,
+      clearcoat: isStone ? 1.0 : 0.35,
+      clearcoatRoughness: 0.1,
+      ior: 1.333,
       transparent,
       opacity,
       side,
     });
 
-    // Light, localized scuffing only. The supplied texture remains the visual source.
-    mat.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        'void main() {',
-        `
-        varying vec3 vFloorScuffWorldPos;
-        void main() {
-        `
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        '#include <begin_vertex>',
-        `
-        #include <begin_vertex>
-        vFloorScuffWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
-        `
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        'void main() {',
-        `
-        varying vec3 vFloorScuffWorldPos;
-        float scuffHash(vec2 p) {
-          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
-        }
-        float scuffNoise(vec2 p) {
-          vec2 i = floor(p);
-          vec2 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          float a = scuffHash(i);
-          float b = scuffHash(i + vec2(1.0, 0.0));
-          float c = scuffHash(i + vec2(0.0, 1.0));
-          float d = scuffHash(i + vec2(1.0, 1.0));
-          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
-        }
-        void main() {
-        `
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `
-        #include <map_fragment>
-        {
-          vec2 p = vFloorScuffWorldPos.xz;
-          float broad = scuffNoise(p * 0.34 + vec2(11.3, 7.7));
-          float medium = scuffNoise(p * 0.95 + vec2(23.1, 41.7));
-          float fine = scuffNoise(p * vec2(5.0, 18.0) + vec2(31.0, 17.0));
-          float streak = scuffNoise(p * vec2(1.8, 11.0) + vec2(19.0, 43.0));
-          float stain = scuffNoise(p * 0.18 + vec2(71.0, 19.0));
-          float boardVariation = scuffNoise(floor(p * vec2(0.95, 0.42)) + vec2(7.0, 13.0));
+    if (usePOM) {
+      mat.userData.useKeeperPOM = true;
+    }
 
-          float lane = smoothstep(0.40, 0.72, broad);
-          float patches = smoothstep(0.34, 0.70, medium);
-          float scratches = smoothstep(0.52, 0.80, fine);
-          float streaks = smoothstep(0.42, 0.68, streak);
-          float oldStain = smoothstep(0.30, 0.72, stain);
-          float scuff = clamp(lane * 0.70 + patches * 0.34 + scratches * 0.34 + lane * streaks * 0.55, 0.0, 1.0);
+    applyFloorWaterloggingShader(mat, {
+      floorElevation: 0.60,
+      isConcrete: isStone,
+    });
 
-          // The floor is abandoned, not freshly refinished: introduce uneven age, dirt, and
-          // faded patches while leaving the supplied plank texture visible underneath.
-          float lum = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
-          vec3 aged = diffuseColor.rgb * mix(0.82, 0.94, medium);
-          vec3 faded = mix(aged, vec3(lum * 1.02), 0.34);
-          vec3 dirty = faded * mix(0.78, 1.0, oldStain);
-          vec3 scuffed = mix(dirty, vec3(lum * 0.96), 0.52);
-          diffuseColor.rgb = mix(dirty, scuffed, scuff * 0.72);
-
-          // Small per-board tonal differences keep the planks from looking factory-uniform.
-          diffuseColor.rgb *= mix(0.84, 1.05, boardVariation);
-
-          // A few broad darkened zones suggest old moisture/tannin staining.
-          float damp = smoothstep(0.62, 0.88, scuffNoise(p * 0.11 + vec2(91.0, 37.0)));
-          diffuseColor.rgb *= mix(1.0, 0.82, damp * 0.42);
-        }
-        `
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <roughnessmap_fragment>',
-        `
-        #include <roughnessmap_fragment>
-        {
-          vec2 p = vFloorScuffWorldPos.xz;
-          float wear = smoothstep(0.36, 0.74, scuffNoise(p * 0.34 + vec2(11.3, 7.7)));
-          float microWear = smoothstep(0.50, 0.80, scuffNoise(p * vec2(5.0, 18.0) + vec2(31.0, 17.0)));
-          float oldDirt = smoothstep(0.30, 0.76, scuffNoise(p * 0.18 + vec2(71.0, 19.0)));
-          // Old unfinished wood should read matte and absorbent, with extra roughness in
-          // abraded and dirtier patches rather than a uniformly polished finish.
-          roughnessFactor = clamp(0.84 + roughnessFactor * 0.16, 0.84, 1.0);
-          roughnessFactor = clamp(roughnessFactor + wear * 0.12 + microWear * 0.12 + oldDirt * 0.08, 0.84, 1.0);
-        }
-        `
-      );
-    };
-
+    architecturalFloorMaterialCache.set(key, mat);
     return mat;
-  }, [floorTextures, size[0], size[2], roughness, metalness, transparent, opacity, side]);
+  }, [floorTextures, sizeX, sizeZ, roughness, transparent, opacity, side, userDataExtra]);
 
   const ceilingMaterial = useMemo(() => {
     if (!ceilingTextures) return null;
+
+    const tileX = Math.round((sizeX / 2.75) * 2) / 2;
+    const tileZ = Math.round((sizeZ / 2.75) * 2) / 2;
+    const key = `${ceilingTextures.albedo.uuid}_${tileX}_${tileZ}_${transparent}_${opacity}_${side}`;
+    const cached = architecturalCeilingMaterialCache.get(key);
+    if (cached) return cached;
 
     const makeMap = (source: THREE.Texture, colorSpace: THREE.ColorSpace) => {
       const map = source.clone();
       map.colorSpace = colorSpace;
       map.wrapS = THREE.RepeatWrapping;
       map.wrapT = THREE.RepeatWrapping;
-      // One texture tile represents 2.75m x 2.75m of real ceiling.
-      // Use the actual box dimensions so every ceiling slab keeps identical
-      // physical texture density instead of forcing each slab to one full tile.
-      map.repeat.set(size[0] / 2.75, size[2] / 2.75);
+      map.repeat.set(tileX, tileZ);
       map.anisotropy = 8;
       map.needsUpdate = true;
       return map;
@@ -606,15 +552,12 @@ function ArchitecturalBox({
 
     const albedo = makeMap(ceilingTextures.albedo, THREE.SRGBColorSpace);
     const normal = makeMap(ceilingTextures.normal, THREE.NoColorSpace);
-    const roughnessMap = makeMap(ceilingTextures.roughness, THREE.NoColorSpace);
     const ao = makeMap(ceilingTextures.ao, THREE.NoColorSpace);
 
-    return new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       map: albedo,
       normalMap: normal,
       normalScale: new THREE.Vector2(0.20, 0.20),
-      // The supplied plaster roughness map contains dark regions that make the ceiling
-      // read glossy under the interior lights. Keep the surface uniformly matte instead.
       aoMap: ao,
       aoMapIntensity: 0.45,
       color: 0xffffff,
@@ -624,47 +567,38 @@ function ArchitecturalBox({
       opacity,
       side,
     });
-  }, [ceilingTextures, size[0], size[2], transparent, opacity, side]);
 
-  if (material) {
-    return (
-      <mesh
-        position={position}
-        userData={userData}
-        visible={visible}
-        castShadow={castShadow}
-        receiveShadow={receiveShadow}
-        material={material}
-      >
-        <boxGeometry args={size} />
-      </mesh>
+    architecturalCeilingMaterialCache.set(key, mat);
+    return mat;
+  }, [ceilingTextures, sizeX, sizeZ, transparent, opacity, side]);
+
+  const defaultMaterial = useMemo(() => {
+    if (floorMaterial || ceilingMaterial || material) return null;
+    return getArchitecturalMaterial(
+      Boolean(isFloor),
+      color,
+      roughness,
+      metalness,
+      transparent,
+      opacity,
+      side,
+      Boolean(userDataExtra?.isKitchenStoneFloor),
     );
-  }
+  }, [floorMaterial, ceilingMaterial, material, color, roughness, metalness, transparent, opacity, side, isFloor, userDataExtra?.isKitchenStoneFloor]);
+
+  const finalMat = material || floorMaterial || ceilingMaterial || defaultMaterial;
 
   return (
     <mesh
       position={position}
+      scale={size}
+      geometry={SHARED_UNIT_BOX_GEO}
       userData={userData}
       visible={visible}
       castShadow={castShadow}
       receiveShadow={receiveShadow}
-    >
-      <boxGeometry args={size} />
-      {floorMaterial ? (
-        <primitive object={floorMaterial} attach='material' />
-      ) : ceilingMaterial ? (
-        <primitive object={ceilingMaterial} attach='material' />
-      ) : (
-        <meshStandardMaterial
-          color={color}
-          roughness={roughness}
-          metalness={metalness}
-          transparent={transparent}
-          opacity={opacity}
-          side={side}
-        />
-      )}
-    </mesh>
+      material={finalMat ?? undefined}
+    />
   );
 }
 
@@ -804,6 +738,7 @@ function WallWithOpenings({
             size={[sizeX, segHeight, sizeZ]}
             color={color}
             isCollider={seg.collider}
+            userDataExtra={{ isWall: true, isPlaster: true }}
           />
         );
       })}
@@ -934,8 +869,13 @@ function DoorAssembly({
   const width = oEnd - oStart;
   const centerAlong = (oStart + oEnd) / 2;
   const jambThick = 0.025;
-  const trimWidth = 0.09;
-  const trimProj = 0.02;
+  const activeInteractableId =
+    interactableId ??
+    (style === "exterior-front"
+      ? "keeper-house-exit-door"
+      : style === "exterior-rear"
+        ? "keeper-house-rear-exit-door"
+        : undefined);
 
   const isXAxis = axis === "x";
 
@@ -979,6 +919,7 @@ function DoorAssembly({
         color={PALETTE.woodTrimDark}
         roughness={0.65}
         isCollider={false}
+        userDataExtra={{ isTimber: true }}
       />
       <ArchitecturalBox
         position={jambRightPos}
@@ -986,6 +927,7 @@ function DoorAssembly({
         color={PALETTE.woodTrimDark}
         roughness={0.65}
         isCollider={false}
+        userDataExtra={{ isTimber: true }}
       />
       <ArchitecturalBox
         position={jambHeadPos}
@@ -993,6 +935,7 @@ function DoorAssembly({
         color={PALETTE.woodTrimDark}
         roughness={0.65}
         isCollider={false}
+        userDataExtra={{ isTimber: true }}
       />
 
       {/* Beveled Hardwood Threshold */}
@@ -1001,7 +944,7 @@ function DoorAssembly({
         size={threshSize}
         color={style === "exterior-rear" ? PALETTE.slateHearth : PALETTE.woodThreshold}
         roughness={0.55}
-        isFloor={false}
+        isFloor={true}
         isCollider={false}
       />
 
@@ -1084,7 +1027,7 @@ function DoorAssembly({
 
       {/* Exterior Front Entrance Door (Closed, WITH COLLIDER & INTERACTION) */}
       {style === "exterior-front" && (
-        <group name="keeper-house-front-exit-group" userData={{ interactable: "keeper-house-exit-door" }}>
+        <group name="keeper-house-front-exit-group" userData={{ interactable: activeInteractableId }}>
           {/* Front Entrance Door Slab (2.36m tall) - PHYSICAL COLLIDER prevents walking into oblivion */}
           <ArchitecturalBox
             position={[centerAlong, yBase + 1.18, wallCoord]}
@@ -1092,7 +1035,7 @@ function DoorAssembly({
             color={PALETTE.woodFrontDoor}
             roughness={0.5}
             isCollider={true}
-            userDataExtra={{ interactable: "keeper-house-exit-door" }}
+            userDataExtra={{ interactable: activeInteractableId }}
           />
           {/* Transom Transverse Rail */}
           <ArchitecturalBox
@@ -1132,7 +1075,7 @@ function DoorAssembly({
             isCollider={false}
           />
           {/* Dedicated Raycast Hitbox for Front Door Exit */}
-          <mesh position={[centerAlong, yBase + 1.35, wallCoord - 0.15]} userData={{ interactable: "keeper-house-exit-door" }}>
+          <mesh position={[centerAlong, yBase + 1.35, wallCoord - 0.15]} userData={{ interactable: activeInteractableId }}>
             <boxGeometry args={[1.40, 2.70, 0.50]} />
             <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
           </mesh>
@@ -1141,7 +1084,7 @@ function DoorAssembly({
 
       {/* Exterior Rear Service Door (Closed, WITH COLLIDER & INTERACTION) */}
       {style === "exterior-rear" && (
-        <group name="keeper-house-rear-exit-group" userData={{ interactable: "keeper-house-rear-exit-door" }}>
+        <group name="keeper-house-rear-exit-group" userData={{ interactable: activeInteractableId }}>
           {/* Vertical-Batten Service Door Slab - PHYSICAL COLLIDER prevents walking into oblivion */}
           <ArchitecturalBox
             position={[centerAlong, yBase + height / 2, wallCoord]}
@@ -1149,7 +1092,7 @@ function DoorAssembly({
             color={PALETTE.woodRearDoor}
             roughness={0.75}
             isCollider={true}
-            userDataExtra={{ interactable: "keeper-house-rear-exit-door" }}
+            userDataExtra={{ interactable: activeInteractableId }}
           />
           {/* Black Cast Iron Strap Hinges & Thumb Latch */}
           <ArchitecturalBox
@@ -1177,7 +1120,7 @@ function DoorAssembly({
             isCollider={false}
           />
           {/* Dedicated Raycast Hitbox for Rear Service Exit */}
-          <mesh position={[centerAlong, yBase + 1.20, wallCoord + 0.15]} userData={{ interactable: "keeper-house-rear-exit-door" }}>
+          <mesh position={[centerAlong, yBase + 1.20, wallCoord + 0.15]} userData={{ interactable: activeInteractableId }}>
             <boxGeometry args={[1.30, 2.50, 0.50]} />
             <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
           </mesh>
@@ -1289,160 +1232,329 @@ function WindowAssembly({
   const glassPosZ = isXAxis ? wallCoord : centerAlong;
   const glassPosX = isXAxis ? centerAlong : wallCoord;
 
+  // Shared weathered window trim and authentic wet glass materials
+  const windowTrimMat = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: PALETTE.woodTrimDark,
+      roughness: 0.65,
+      metalness: 0.05,
+    });
+    applyWindowFrameWeatheringShader(mat);
+    return mat;
+  }, []);
+
+  const windowGlassMat = useMemo(() => {
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: new THREE.Color("#3d3b32"),
+      transmission: 0.15,
+      roughness: 0.72,
+      ior: 1.48,
+      thickness: 0.015,
+      clearcoat: 0.0,
+      clearcoatRoughness: 0.6,
+      specularIntensity: 0.25,
+      transparent: true,
+      opacity: 1.0,
+      depthWrite: true,
+      side: THREE.DoubleSide,
+    });
+    applyWindowRainShader(mat);
+    return mat;
+  }, []);
+
+  const mergedTrimGeo = useMemo(() => {
+    const geos: THREE.BufferGeometry[] = [];
+    const addBox = (pos: [number, number, number], sz: [number, number, number]) => {
+      const geo = new THREE.BoxGeometry(...sz);
+      geo.translate(...pos);
+      geos.push(geo);
+    };
+
+    addBox([sillPosX, sillElevY + sillThick / 2, sillPosZ], sillSize);
+    addBox([apronPosX, sillElevY - 0.035, apronPosZ], apronSize);
+    addBox(lCasingPos, sideCasingSize);
+    addBox(rCasingPos, sideCasingSize);
+    addBox(headCasingPos, headCasingSize);
+    addBox(
+      isXAxis
+        ? [oStart + jambThick / 2, sillElevY + height / 2, wallCoord]
+        : [wallCoord, sillElevY + height / 2, oStart + jambThick / 2],
+      isXAxis
+        ? [jambThick, height, wallThickness + 0.01]
+        : [wallThickness + 0.01, height, jambThick]
+    );
+    addBox(
+      isXAxis
+        ? [oEnd - jambThick / 2, sillElevY + height / 2, wallCoord]
+        : [wallCoord, sillElevY + height / 2, oEnd - jambThick / 2],
+      isXAxis
+        ? [jambThick, height, wallThickness + 0.01]
+        : [wallThickness + 0.01, height, jambThick]
+    );
+    addBox(
+      isXAxis
+        ? [centerAlong, sillElevY + height - jambThick / 2, wallCoord]
+        : [wallCoord, sillElevY + height - jambThick / 2, centerAlong],
+      isXAxis
+        ? [width - jambThick * 2, jambThick, wallThickness + 0.01]
+        : [wallThickness + 0.01, jambThick, width - jambThick * 2]
+    );
+    addBox(
+      [glassPosX, sillElevY + height / 2, glassPosZ],
+      isXAxis ? [sashWidth, 0.04, 0.035] : [0.035, 0.04, sashWidth]
+    );
+
+    if (panesX > 1) {
+      for (let i = 0; i < panesX - 1; i++) {
+        const mFraction = (i + 1) / panesX;
+        const mCoord = oStart + jambThick + sashWidth * mFraction;
+        addBox(
+          isXAxis
+            ? [mCoord, sillElevY + height / 2, glassPosZ]
+            : [glassPosX, sillElevY + height / 2, mCoord],
+          isXAxis ? [0.02, sashHeight, 0.025] : [0.025, sashHeight, 0.02]
+        );
+      }
+    }
+
+    if (panesY > 1) {
+      for (let j = 0; j < panesY - 1; j++) {
+        const mFraction = (j + 1) / panesY;
+        const mElev = sillElevY + jambThick + sashHeight * mFraction;
+        addBox(
+          [glassPosX, mElev, glassPosZ],
+          isXAxis ? [sashWidth, 0.02, 0.025] : [0.025, 0.02, sashWidth]
+        );
+      }
+    }
+
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    return merged;
+  }, [
+    sillPosX, sillElevY, sillThick, sillPosZ, sillSize,
+    apronPosX, apronPosZ, apronSize,
+    lCasingPos, rCasingPos, headCasingPos, sideCasingSize, headCasingSize,
+    isXAxis, oStart, oEnd, jambThick, height, wallCoord, wallThickness, centerAlong, width,
+    glassPosX, glassPosZ, sashWidth, sashHeight, panesX, panesY
+  ]);
+
   return (
     <group name={`window-assembly-${axis}-${centerAlong.toFixed(2)}`}>
-      {/* Projecting Window Sill (Stool) */}
-      <ArchitecturalBox
-        position={[sillPosX, sillElevY + sillThick / 2, sillPosZ]}
-        size={sillSize}
-        color={PALETTE.woodTrimDark}
-        roughness={0.55}
-        isCollider={false}
-      />
-
-      {/* Apron Trim beneath sill */}
-      <ArchitecturalBox
-        position={[apronPosX, sillElevY - 0.035, apronPosZ]}
-        size={apronSize}
-        color={PALETTE.woodTrimDark}
-        roughness={0.6}
-        isCollider={false}
-      />
-
-      {/* Interior Molded Casing / Architraves */}
-      <ArchitecturalBox
-        position={lCasingPos}
-        size={sideCasingSize}
-        color={PALETTE.woodTrimDark}
-        roughness={0.6}
-        isCollider={false}
-      />
-      <ArchitecturalBox
-        position={rCasingPos}
-        size={sideCasingSize}
-        color={PALETTE.woodTrimDark}
-        roughness={0.6}
-        isCollider={false}
-      />
-      <ArchitecturalBox
-        position={headCasingPos}
-        size={headCasingSize}
-        color={PALETTE.woodTrimDark}
-        roughness={0.6}
-        isCollider={false}
-      />
-
-      {/* Recessed Wooden Jamb Liner Box */}
-      <ArchitecturalBox
-        position={
-          isXAxis
-            ? [oStart + jambThick / 2, sillElevY + height / 2, wallCoord]
-            : [wallCoord, sillElevY + height / 2, oStart + jambThick / 2]
-        }
-        size={
-          isXAxis
-            ? [jambThick, height, wallThickness + 0.01]
-            : [wallThickness + 0.01, height, jambThick]
-        }
-        color={PALETTE.woodTrimDark}
-        roughness={0.65}
-        isCollider={false}
-      />
-      <ArchitecturalBox
-        position={
-          isXAxis
-            ? [oEnd - jambThick / 2, sillElevY + height / 2, wallCoord]
-            : [wallCoord, sillElevY + height / 2, oEnd - jambThick / 2]
-        }
-        size={
-          isXAxis
-            ? [jambThick, height, wallThickness + 0.01]
-            : [wallThickness + 0.01, height, jambThick]
-        }
-        color={PALETTE.woodTrimDark}
-        roughness={0.65}
-        isCollider={false}
-      />
-      <ArchitecturalBox
-        position={
-          isXAxis
-            ? [centerAlong, sillElevY + height - jambThick / 2, wallCoord]
-            : [wallCoord, sillElevY + height - jambThick / 2, centerAlong]
-        }
-        size={
-          isXAxis
-            ? [width - jambThick * 2, jambThick, wallThickness + 0.01]
-            : [wallThickness + 0.01, jambThick, width - jambThick * 2]
-        }
-        color={PALETTE.woodTrimDark}
-        roughness={0.65}
-        isCollider={false}
-      />
-
-      {/* Meeting Rail & Sash Perimeter Frame */}
-      <ArchitecturalBox
+      {mergedTrimGeo && (
+        <mesh geometry={mergedTrimGeo} material={windowTrimMat} castShadow receiveShadow />
+      )}
+      {/* Realistic Wet Window Glass with Raindrops & Rivulets */}
+      <mesh
         position={[glassPosX, sillElevY + height / 2, glassPosZ]}
-        size={isXAxis ? [sashWidth, 0.04, 0.035] : [0.035, 0.04, sashWidth]}
-        color={PALETTE.woodTrimDark}
-        roughness={0.65}
-        isCollider={false}
-      />
-
-      {/* Muntin Bars */}
-      {panesX > 1 &&
-        Array.from({ length: panesX - 1 }).map((_, i) => {
-          const mFraction = (i + 1) / panesX;
-          const mCoord = oStart + jambThick + sashWidth * mFraction;
-          return (
-            <ArchitecturalBox
-              key={`muntin-vert-${i}`}
-              position={
-                isXAxis
-                  ? [mCoord, sillElevY + height / 2, glassPosZ]
-                  : [glassPosX, sillElevY + height / 2, mCoord]
-              }
-              size={isXAxis ? [0.02, sashHeight, 0.025] : [0.025, sashHeight, 0.02]}
-              color={PALETTE.woodTrimDark}
-              roughness={0.65}
-              isCollider={false}
-            />
-          );
-        })}
-
-      {panesY > 1 &&
-        Array.from({ length: panesY - 1 }).map((_, j) => {
-          const mFraction = (j + 1) / panesY;
-          const mElev = sillElevY + jambThick + sashHeight * mFraction;
-          return (
-            <ArchitecturalBox
-              key={`muntin-horiz-${j}`}
-              position={[glassPosX, mElev, glassPosZ]}
-              size={isXAxis ? [sashWidth, 0.02, 0.025] : [0.025, 0.02, sashWidth]}
-              color={PALETTE.woodTrimDark}
-              roughness={0.65}
-              isCollider={false}
-            />
-          );
-        })}
-
-      {/* Semi-Translucent Glass Pane */}
-      <ArchitecturalBox
-        position={[glassPosX, sillElevY + height / 2, glassPosZ]}
-        size={isXAxis ? [sashWidth, sashHeight, 0.01] : [0.01, sashHeight, sashWidth]}
-        color={PALETTE.glassWindow}
-        roughness={0.1}
-        metalness={0.1}
-        transparent={true}
-        opacity={0.35}
-        isCollider={false}
-      />
+        rotation={isXAxis ? [0, 0, 0] : [0, Math.PI / 2, 0]}
+        material={windowGlassMat}
+      >
+        <planeGeometry args={[sashWidth, sashHeight]} />
+      </mesh>
     </group>
   );
 }
 
 
 // ========================================================
-// 4B. PARLOR ARCHED SASH WINDOW
+// 4B. PARLOR WALLPAPER GEOMETRY & SHADER DEFINITIONS
+// ========================================================
+
+const PARLOR_WALLPAPER_TILE_SIZE = 0.65; // Authentic historical Victorian damask roll repeat (~65cm)
+
+function getParlorWallS(worldX: number, worldZ: number, axis: "x" | "z", fixedCoord: number): number {
+  if (axis === "x") {
+    if (Math.abs(fixedCoord - 5.50) < 0.1) {
+      // South Wall (running from X = -5.40 to X = -1.30)
+      return worldX + 13.43;
+    } else if (Math.abs(fixedCoord - 3.05) < 0.1) {
+      // Corner Jog Wall (running from X = -1.30 to X = -0.89)
+      return worldX + 15.88;
+    } else {
+      // Kitchen Partition Wall (running from X = -0.89 to X = -5.40 at Z = -2.53)
+      return 19.68 - worldX;
+    }
+  } else {
+    if (Math.abs(fixedCoord - (-5.40)) < 0.1) {
+      // West Wall (running from Z = -2.53 to Z = 5.50)
+      return worldZ + 2.53;
+    } else if (Math.abs(fixedCoord - (-1.30)) < 0.1) {
+      // Facade Return Wall (running from Z = 5.50 to Z = 3.05)
+      return 17.63 - worldZ;
+    } else {
+      // Central Spine Wall (running from Z = 3.05 to Z = -2.53 at X = -0.89)
+      return 18.04 - worldZ;
+    }
+  }
+}
+
+function applyParlorWallpaperShader(shader: THREE.WebGLProgramParametersWithUniforms) {
+  shader.vertexShader = shader.vertexShader.replace(
+    "void main() {",
+    `
+    varying vec3 vWallpaperWorldPos;
+    varying vec3 vWallpaperWorldNormal;
+    void main() {
+    `
+  );
+  shader.vertexShader = shader.vertexShader.replace(
+    "#include <uv_vertex>",
+    `
+    #include <uv_vertex>
+    vWallpaperWorldPos = (modelMatrix * vec4(position, 1.0)).xyz;
+    vWallpaperWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+    `
+  );
+
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "void main() {",
+    `
+    varying vec3 vWallpaperWorldPos;
+    varying vec3 vWallpaperWorldNormal;
+
+    float pwHash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    float pwNoise2D(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = pwHash21(i);
+      float b = pwHash21(i + vec2(1.0, 0.0));
+      float c = pwHash21(i + vec2(0.0, 1.0));
+      float d = pwHash21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    float pwFbm2D(vec2 p) {
+      float v = 0.0;
+      v += 0.500 * pwNoise2D(p);
+      v += 0.250 * pwNoise2D(p * 2.02 + vec2(1.7, 3.2));
+      v += 0.125 * pwNoise2D(p * 4.05 + vec2(5.1, 7.8));
+      v += 0.0625 * pwNoise2D(p * 8.11 + vec2(9.3, 11.4));
+      return v / 0.9375;
+    }
+
+    void main() {
+    `
+  );
+
+  // Roughness: Dry wallpaper has high matte roughness (0.88 - 0.95).
+  // Active water trickles drop to 0.14, black mold is light-trapping 0.99.
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <roughnessmap_fragment>",
+    `#include <roughnessmap_fragment>
+    {
+      float floorY = 0.60;
+      float heightAboveFloor = max(0.0, vWallpaperWorldPos.y - floorY);
+      float wallHoriz = abs(vWallpaperWorldNormal.x) > 0.5 ? vWallpaperWorldPos.z : vWallpaperWorldPos.x;
+
+      roughnessFactor = clamp(roughnessFactor, 0.88, 0.95);
+
+      // Water runoff trickles: active glistening moisture (0.14 - 0.22)
+      float meander = pwNoise2D(vec2(heightAboveFloor * 2.2, wallHoriz * 1.1)) * 0.16;
+      float streamField = pwFbm2D(vec2((wallHoriz + meander) * 3.8, heightAboveFloor * 0.45 + 14.2));
+      float isLeakCluster = smoothstep(0.44, 0.72, pwNoise2D(vec2(wallHoriz * 0.65, 31.4)));
+      float waterStream = smoothstep(0.66, 0.88, streamField) * isLeakCluster;
+      roughnessFactor = mix(roughnessFactor, 0.14, waterStream * 0.88);
+
+      // Saturated damp wallpaper along capillary wicking up to 1.25m
+      float tideFbm = pwFbm2D(vec2(wallHoriz * 1.8, 8.4)) * 0.40 +
+                      pwNoise2D(vec2(wallHoriz * 5.2, 19.1)) * 0.18;
+      float wickingHeight = 0.65 + tideFbm;
+      float dampGradient = 1.0 - smoothstep(0.0, wickingHeight, heightAboveFloor);
+      roughnessFactor = mix(roughnessFactor, 0.30, dampGradient * 0.80);
+
+      // Velvety black mold is high matte light-trapping (0.99)
+      float moldFbm = pwFbm2D(vec2(wallHoriz * 3.2, heightAboveFloor * 2.0 + 23.5));
+      float cornerDarkness = (1.0 - smoothstep(0.0, 0.75, heightAboveFloor)) * 0.85 + waterStream * 0.65;
+      float blackMoldMask = smoothstep(0.38, 0.68, moldFbm * (cornerDarkness + 0.38));
+      roughnessFactor = mix(roughnessFactor, 0.99, blackMoldMask);
+    }`
+  );
+
+  // Diffuse: Capillary rising damp, water damage tide lines, non-uniform water streams,
+  // velvety black mold, and olive-green/mustard mildew blooms.
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <map_fragment>",
+    `
+    #include <map_fragment>
+    {
+      vec3 wPos = vWallpaperWorldPos;
+      float floorY = 0.60;
+      float heightAboveFloor = max(0.0, wPos.y - floorY);
+      float wallHoriz = abs(vWallpaperWorldNormal.x) > 0.5 ? wPos.z : wPos.x;
+
+      // 1. Capillary rising damp with organic jagged tide lines up to 1.25m
+      float tideFbm = pwFbm2D(vec2(wallHoriz * 1.8, 8.4)) * 0.40 +
+                      pwNoise2D(vec2(wallHoriz * 5.2, 19.1)) * 0.18;
+      float wickingHeight = 0.65 + tideFbm;
+      float dampGradient = 1.0 - smoothstep(0.0, wickingHeight, heightAboveFloor);
+
+      // Deep water stain absorption (diffuse drops by up to 75%)
+      vec3 dampSoak = vec3(0.24, 0.20, 0.15);
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * dampSoak, dampGradient * 0.90);
+
+      // Rusty tea-colored water damage tide rings (two distinct evaporation tide halos)
+      float tideRingDist1 = abs(heightAboveFloor - wickingHeight);
+      float tideRingDist2 = abs(heightAboveFloor - (wickingHeight * 0.65));
+      float tideHalo1 = smoothstep(0.10, 0.01, tideRingDist1) * smoothstep(0.15, 0.45, wickingHeight);
+      float tideHalo2 = smoothstep(0.08, 0.01, tideRingDist2) * 0.55;
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.28, 0.16, 0.08), (tideHalo1 + tideHalo2) * 0.75);
+
+      // 2. Natural, Non-Uniform Water Runoff Channels (sparse, clustered, meandering)
+      float isLeakCluster = smoothstep(0.44, 0.72, pwNoise2D(vec2(wallHoriz * 0.65, 31.4)));
+      float meander = pwNoise2D(vec2(heightAboveFloor * 2.2, wallHoriz * 1.1)) * 0.16;
+      float streamField = pwFbm2D(vec2((wallHoriz + meander) * 3.8, heightAboveFloor * 0.45 + 14.2));
+      float waterStream = smoothstep(0.66, 0.88, streamField) * isLeakCluster;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.20, 0.16, 0.12), waterStream * 0.92);
+
+      // 3. Substantial Mold, Mildew & Fungal Colonization
+      // A. Velvety black mold (Stachybotrys) crawling up baseboard seams and corners
+      float moldFbm = pwFbm2D(vec2(wallHoriz * 3.2, heightAboveFloor * 2.0 + 23.5));
+      float cornerDarkness = (1.0 - smoothstep(0.0, 0.75, heightAboveFloor)) * 0.85 + waterStream * 0.65;
+      float blackMoldMask = smoothstep(0.38, 0.68, moldFbm * (cornerDarkness + 0.38));
+      vec3 blackMoldColor = vec3(0.025, 0.028, 0.020);
+      diffuseColor.rgb = mix(diffuseColor.rgb, blackMoldColor, blackMoldMask * 0.96);
+
+      // B. Olive-green / mustard mildew blooms (Cladosporium) spreading mid-wall up to 2.4m
+      float mildewNoise = pwFbm2D(vec2(wallHoriz * 2.2 + 7.8, heightAboveFloor * 1.5 + 11.2));
+      float mildewZone = smoothstep(0.20, 0.65, heightAboveFloor) * (1.0 - smoothstep(2.0, 3.1, heightAboveFloor));
+      float mildewMask = smoothstep(0.46, 0.76, mildewNoise) * mildewZone;
+      vec3 mildewColor = mix(vec3(0.10, 0.15, 0.06), vec3(0.18, 0.16, 0.05), mildewNoise);
+      diffuseColor.rgb = mix(diffuseColor.rgb, mildewColor, mildewMask * 0.88);
+
+      // C. Crusty pale salt efflorescence deposits along drying margins
+      float saltNoise = pwNoise2D(vec2(wallHoriz * 18.0, heightAboveFloor * 12.0));
+      float saltMask = smoothstep(0.52, 0.82, saltNoise) * smoothstep(0.02, 0.14, tideRingDist1) * (1.0 - smoothstep(0.14, 0.26, tideRingDist1));
+      diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.68, 0.65, 0.60), saltMask * 0.55);
+    }
+    `
+  );
+
+  // Suppress specular reflections on velvety black mold along baseboard seam
+  shader.fragmentShader = shader.fragmentShader.replace(
+    "#include <lights_fragment_end>",
+    `#include <lights_fragment_end>
+    {
+      float floorY = 0.60;
+      float heightAboveFloor = max(0.0, vWallpaperWorldPos.y - floorY);
+      if (heightAboveFloor <= 0.65) {
+        float baseSeam = 1.0 - smoothstep(0.0, 0.45, heightAboveFloor);
+        #if defined( RE_IndirectSpecular )
+          reflectedLight.directSpecular *= (1.0 - baseSeam * 0.85);
+        #endif
+      }
+    }`
+  );
+}
+
+// ========================================================
+// 4C. PARLOR ARCHED SASH WINDOW
 // ========================================================
 
 function ParlorArchedWindowAssembly({
@@ -1489,8 +1601,11 @@ function ParlorArchedWindowAssembly({
   const frameZ = wallCoord + interiorNormal * (0.038 + windowPull);
 
   // Correct segmental-arch equation: the crown rises above the spring line.
-  const archY = (x: number) =>
-    springHeight + Math.sqrt(Math.max(0, radius * radius - x * x)) - chordOffset;
+  const archY = useCallback(
+    (x: number) =>
+      springHeight + Math.sqrt(Math.max(0, radius * radius - x * x)) - chordOffset,
+    [springHeight, radius, chordOffset],
+  );
 
   const glassPaneGeometries = useMemo(() => {
     const panes: THREE.ShapeGeometry[] = [];
@@ -1545,7 +1660,7 @@ function ParlorArchedWindowAssembly({
     panes.forEach(positionToUv);
 
     return panes;
-  }, [halfChord, sashInset, sashBottom, springHeight, radius, chordOffset, width, height]);
+  }, [halfChord, sashInset, sashBottom, springHeight, width, height, archY]);
 
   const wallInfillGeometry = useMemo(() => {
     // Fill the entire original rectangular wall opening except for the actual
@@ -1571,8 +1686,27 @@ function ParlorArchedWindowAssembly({
     aperture.closePath();
     outer.holes.push(aperture);
 
-    return new THREE.ShapeGeometry(outer);
-  }, [halfChord, sashInset, sashBottom, height, springHeight, width, radius, chordOffset]);
+    const geo = new THREE.ShapeGeometry(outer);
+    const pos = geo.getAttribute("position");
+    const uv = geo.getAttribute("uv");
+
+    for (let i = 0; i < pos.count; i += 1) {
+      const lx = pos.getX(i);
+      const ly = pos.getY(i);
+      const worldX = interiorNormal === -1 ? center - lx : center + lx;
+      const worldY = sillY + ly;
+      const worldZ = 5.50; // South Wall
+
+      const s = getParlorWallS(worldX, worldZ, "x", 5.50);
+      uv.setXY(
+        i,
+        s / PARLOR_WALLPAPER_TILE_SIZE,
+        (worldY - 0.60) / PARLOR_WALLPAPER_TILE_SIZE,
+      );
+    }
+    uv.needsUpdate = true;
+    return geo;
+  }, [halfChord, sashInset, sashBottom, height, interiorNormal, center, sillY, archY]);
 
 
   const frameGeometry = useMemo(() => {
@@ -1622,7 +1756,7 @@ function ParlorArchedWindowAssembly({
     geometry.translate(0, 0, -0.0275);
     geometry.computeVertexNormals();
     return geometry;
-  }, [halfChord, archRise, springHeight, sashBottom, width, radius, chordOffset]);
+  }, [halfChord, archRise, springHeight, sashBottom, archY]);
 
   const [wallpaperAlbedo, wallpaperNormal, wallpaperRoughness, wallpaperAO] = useTexture([
     WALLPAPER_ALBEDO,
@@ -1648,21 +1782,24 @@ function ParlorArchedWindowAssembly({
     map.offset.set(0, (1 - repeatY) * 0.5);
     map.needsUpdate = true;
 
-    return new THREE.MeshPhysicalMaterial({
+    const mat = new THREE.MeshPhysicalMaterial({
       map,
-      color: new THREE.Color(0.78, 0.82, 0.82),
-      roughness: 0.22,
+      color: new THREE.Color("#3d3b32"),
+      roughness: 0.72,
       metalness: 0,
-      transmission: 0.02,
-      ior: 1.5,
-      thickness: 0.012,
-      clearcoat: 0.18,
-      clearcoatRoughness: 0.10,
-      specularIntensity: 0.9,
+      transmission: 0.15,
+      ior: 1.48,
+      thickness: 0.015,
+      clearcoat: 0.0,
+      clearcoatRoughness: 0.6,
+      specularIntensity: 0.25,
       transparent: true,
-      opacity: 0.72,
+      opacity: 1.0,
+      depthWrite: true,
       side: THREE.DoubleSide,
     });
+    applyWindowRainShader(mat);
+    return mat;
   }, [glassSourceTexture, width, height, sashBottom]);
 
   const [windowWoodAlbedo, windowWoodNormal, windowWoodRoughness, windowWoodAO] = useTexture([
@@ -1687,12 +1824,10 @@ function ParlorArchedWindowAssembly({
     [albedo, normal, roughness, ao].forEach((tex) => {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
     });
     albedo.colorSpace = THREE.SRGBColorSpace;
 
-    // Match the room wallpaper exactly with world-space UVs at the same
-    // authored 1.25m physical scale. This avoids ShapeGeometry's normalized
-    // UVs making the infill wallpaper appear at a different scale.
     const material = new THREE.MeshStandardMaterial({
       map: albedo,
       normalMap: normal,
@@ -1708,125 +1843,9 @@ function ParlorArchedWindowAssembly({
       side: THREE.DoubleSide,
     });
 
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        "void main() {",
-        `
-        varying vec3 vWindowWallpaperWorldPos;
-        varying vec3 vWindowWallpaperWorldNormal;
-        void main() {
-        `
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <uv_vertex>",
-        `
-        #include <uv_vertex>
-        {
-          vec3 _wp = (modelMatrix * vec4(position, 1.0)).xyz;
-          vec3 _wn = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
-          vWindowWallpaperWorldPos = _wp;
-          vWindowWallpaperWorldNormal = _wn;
-          float _S = 1.25;
-          float _u = abs(_wn.z) > 0.5 ? _wp.x / _S : _wp.z / _S;
-          float _v = (_wp.y - 0.60) / _S;
-          vec2 _worldUv = vec2(_u, _v);
-          #ifdef USE_MAP
-          vMapUv = _worldUv;
-          #endif
-          #ifdef USE_NORMALMAP
-          vNormalMapUv = _worldUv;
-          #endif
-          #ifdef USE_ROUGHNESSMAP
-          vRoughnessMapUv = _worldUv;
-          #endif
-          #ifdef USE_AOMAP
-          vAoMapUv = _worldUv;
-          #endif
-        }
-        `
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "void main() {",
-        `
-        varying vec3 vWindowWallpaperWorldPos;
-        varying vec3 vWindowWallpaperWorldNormal;
-
-        float wpHash3Window(vec3 p) {
-          p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
-          p *= 17.0;
-          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-        }
-
-        float wpNoise3Window(vec3 p) {
-          vec3 i = floor(p);
-          vec3 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          float n000 = wpHash3Window(i);
-          float n100 = wpHash3Window(i + vec3(1.0, 0.0, 0.0));
-          float n010 = wpHash3Window(i + vec3(0.0, 1.0, 0.0));
-          float n110 = wpHash3Window(i + vec3(1.0, 1.0, 0.0));
-          float n001 = wpHash3Window(i + vec3(0.0, 0.0, 1.0));
-          float n101 = wpHash3Window(i + vec3(1.0, 0.0, 1.0));
-          float n011 = wpHash3Window(i + vec3(0.0, 1.0, 1.0));
-          float n111 = wpHash3Window(i + vec3(1.0, 1.0, 1.0));
-          return mix(
-            mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-            mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
-            f.z
-          );
-        }
-
-        float wpFbm3Window(vec3 p) {
-          float v = 0.0;
-          v += 0.500 * wpNoise3Window(p);
-          v += 0.250 * wpNoise3Window(p * 2.03 + vec3(1.2, 3.4, 5.6));
-          v += 0.125 * wpNoise3Window(p * 4.07 + vec3(7.8, 9.1, 2.3));
-          v += 0.0625 * wpNoise3Window(p * 8.15 + vec3(4.5, 6.7, 8.9));
-          return v / 0.9375;
-        }
-
-        void main() {
-        `
-      );
-            shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `#include <roughnessmap_fragment>
-        roughnessFactor = max(roughnessFactor, 0.97);`
-      );
-
-shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `
-        #include <map_fragment>
-        vec3 wPos = vWindowWallpaperWorldPos;
-        float heightAboveFloor = clamp((wPos.y - 0.60) / 3.05, 0.0, 1.0);
-        float dampGradient = 1.0 - smoothstep(0.0, 0.38, heightAboveFloor);
-        float dampNoise = wpFbm3Window(vec3(wPos.x * 2.5, wPos.y * 0.8, wPos.z * 2.5) + vec3(12.3, 4.5, 6.7));
-        float dampness = clamp(dampGradient * (0.55 + 0.75 * dampNoise), 0.0, 1.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.58 + vec3(0.02, 0.02, 0.015), dampness * 0.75);
-
-        float broadMottle = wpFbm3Window(wPos * 0.32 + vec3(33.1, 19.4, 52.8));
-        diffuseColor.rgb *= (0.84 + 0.28 * broadMottle);
-
-        float runNoise = wpFbm3Window(vec3(wPos.x * 1.5, wPos.y * 0.35, wPos.z * 1.5) + vec3(7.1, 41.2, 13.9));
-        float waterStain = smoothstep(0.55, 0.68, runNoise);
-        float waterStainEdge = max(0.0, smoothstep(0.66, 0.69, runNoise) - smoothstep(0.69, 0.72, runNoise));
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.68, 0.58), waterStain * 0.45);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.19, 0.15), waterStainEdge * 0.45);
-
-        float decayZone = smoothstep(0.52, 0.70, wpFbm3Window(wPos * 0.45 + vec3(17.4, 62.1, 33.7)));
-        float peelBase = wpFbm3Window(wPos * 1.4 + vec3(45.1, 12.8, 89.3));
-        float tearNoise = wpNoise3Window(wPos * 7.5);
-        float peelMetric = peelBase + (tearNoise - 0.5) * 0.14;
-        float peelThreshold = 0.22 + 0.16 * decayZone + 0.10 * dampness;
-        float isPeeled = smoothstep(peelThreshold, peelThreshold - 0.03, peelMetric);
-        float peelEdge = max(0.0, smoothstep(peelThreshold + 0.02, peelThreshold, peelMetric) - smoothstep(peelThreshold - 0.03, peelThreshold - 0.05, peelMetric));
-        vec3 plasterColor = vec3(0.44, 0.41, 0.36) + (wpNoise3Window(wPos * 12.0) - 0.5) * 0.05;
-        diffuseColor.rgb = mix(diffuseColor.rgb, plasterColor, isPeeled);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.10, 0.08), peelEdge * 0.75);
-        `
-      );
-    };
+    material.customProgramCacheKey = () => "parlor-aged-wallpaper-finish-v4";
+    material.userData.isParlorWallpaper = true;
+    material.onBeforeCompile = applyParlorWallpaperShader;
 
     return material;
   }, [wallpaperAlbedo, wallpaperNormal, wallpaperRoughness, wallpaperAO]);
@@ -1947,6 +1966,24 @@ function VictorianBalustrade() {
     return list;
   }, []);
 
+  const balusterGeo = useMemo(() => {
+    const geos: THREE.BufferGeometry[] = [];
+    const addBaluster = (pos: [number, number, number]) => {
+      const g = new THREE.BoxGeometry(0.038, 0.86, 0.038);
+      g.translate(...pos);
+      geos.push(g);
+    };
+    southBalusters.forEach((bx) => addBaluster([bx, 4.29, 0.00]));
+    eastBalusters.forEach((bz) => addBaluster([0.70, 4.29, bz]));
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    return merged;
+  }, [southBalusters, eastBalusters]);
+
+  const balusterMat = useMemo(() => {
+    return getArchitecturalMaterial(false, PALETTE.woodNewel, 0.55, 0, false, 1.0, THREE.FrontSide);
+  }, []);
+
   return (
     <group name="victorian-upper-balustrade">
       {/* Landing Corner Post at [0.70, 4.325, 0.00] */}
@@ -2025,26 +2062,9 @@ function VictorianBalustrade() {
       />
 
       {/* Turned Balusters */}
-      {southBalusters.map((bx, i) => (
-        <ArchitecturalBox
-          key={`s-baluster-${i}`}
-          position={[bx, 4.29, 0.00]}
-          size={[0.038, 0.86, 0.038]}
-          color={PALETTE.woodNewel}
-          roughness={0.55}
-          isCollider={false}
-        />
-      ))}
-      {eastBalusters.map((bz, i) => (
-        <ArchitecturalBox
-          key={`e-baluster-${i}`}
-          position={[0.70, 4.29, bz]}
-          size={[0.038, 0.86, 0.038]}
-          color={PALETTE.woodNewel}
-          roughness={0.55}
-          isCollider={false}
-        />
-      ))}
+      {balusterGeo && (
+        <mesh geometry={balusterGeo} material={balusterMat} castShadow={false} receiveShadow />
+      )}
 
       {/* Second Floor Slab Edge Fascia Trim */}
       <ArchitecturalBox
@@ -2132,6 +2152,16 @@ function OldKitchenFireplaceStove() {
   const { scene } = useGLTF(OLD_FIREPLACE_GLB_PATH);
   const model = useMemo(() => scene.clone(true), [scene]);
 
+  const sootGlassMaterial = useMemo(() => new THREE.MeshStandardMaterial({
+    color: "#12100d",
+    roughness: 0.45,
+    metalness: 0.1,
+    transparent: true,
+    opacity: 0.92,
+    depthWrite: true,
+    side: THREE.DoubleSide,
+  }), []);
+
   useEffect(() => {
     model.traverse((obj) => {
       if (obj instanceof THREE.Mesh) {
@@ -2144,6 +2174,7 @@ function OldKitchenFireplaceStove() {
             material.opacity = 1;
             material.depthWrite = true;
             material.alphaTest = 0;
+            applyStoveMoistureShader(material, { floorElevation: 0.60 });
           }
         });
       }
@@ -2151,58 +2182,24 @@ function OldKitchenFireplaceStove() {
   }, [model]);
 
   return (
-    <primitive
-      name="keeper-house-kitchen-old-fireplace-stove"
-      object={model}
-      position={[-4.7548, 1.08, -3.65]}
-      rotation={[0, 0, 0]}
-      scale={[0.48, 0.48, 0.48]}
-    />
-  );
-}
-
-
-function createRockFaceMaterials(
-  maps: { albedo: THREE.Texture; normal: THREE.Texture; roughness: THREE.Texture },
-  width: number,
-  height: number,
-  depth: number,
-  tileSize = 1.0
-) {
-  const makeMap = (source: THREE.Texture, repeatX: number, repeatY: number, colorSpace: THREE.ColorSpace) => {
-    const map = source.clone();
-    map.colorSpace = colorSpace;
-    map.wrapS = THREE.RepeatWrapping;
-    map.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(Math.max(repeatX, 0.001), Math.max(repeatY, 0.001));
-    map.anisotropy = 8;
-    map.needsUpdate = true;
-    return map;
-  };
-
-  // BoxGeometry material order: +X, -X, +Y, -Y, +Z, -Z.
-  const faces: Array<[number, number]> = [
-    [depth / tileSize, height / tileSize],
-    [depth / tileSize, height / tileSize],
-    [width / tileSize, depth / tileSize],
-    [width / tileSize, depth / tileSize],
-    [width / tileSize, height / tileSize],
-    [width / tileSize, height / tileSize],
-  ];
-
-  return faces.map(([repeatX, repeatY]) =>
-    new THREE.MeshStandardMaterial({
-      map: makeMap(maps.albedo, repeatX, repeatY, THREE.SRGBColorSpace),
-      normalMap: makeMap(maps.normal, repeatX, repeatY, THREE.NoColorSpace),
-      roughnessMap: makeMap(maps.roughness, repeatX, repeatY, THREE.NoColorSpace),
-      color: 0xffffff,
-      roughness: 0.9,
-      metalness: 0,
-      transparent: false,
-      opacity: 1,
-      depthWrite: true,
-      side: THREE.FrontSide,
-    })
+    <group name="keeper-house-kitchen-old-fireplace-stove-group" position={[-4.7548, 1.08, -3.65]}>
+      <primitive
+        name="keeper-house-kitchen-old-fireplace-stove"
+        object={model}
+        position={[0, 0, 0]}
+        rotation={[0, 0, 0]}
+        scale={[0.48, 0.48, 0.48]}
+      />
+      {/* Solid matte black interior backplate completely sealing the firebox cavity */}
+      <mesh position={[-0.10, 0.0, 0.0]}>
+        <boxGeometry args={[0.08, 0.65, 0.72]} />
+        <meshBasicMaterial color="#050505" />
+      </mesh>
+      {/* Soot-blackened, fire-grimed glass door */}
+      <mesh position={[0.42, 0.02, 0.0]} rotation={[0, Math.PI / 2, 0]} material={sootGlassMaterial}>
+        <planeGeometry args={[0.54, 0.44]} />
+      </mesh>
+    </group>
   );
 }
 
@@ -2244,8 +2241,8 @@ function VictorianFireplaceSurround() {
       [width / tileSize, height / tileSize],
     ];
 
-    return faces.map(([repeatX, repeatY]) =>
-      new THREE.MeshStandardMaterial({
+    return faces.map(([repeatX, repeatY]) => {
+      const mat = new THREE.MeshStandardMaterial({
         map: makeMap(brickMaps.diffuse, repeatX, repeatY, THREE.SRGBColorSpace),
         normalMap: makeMap(brickMaps.normal, repeatX, repeatY, THREE.NoColorSpace),
         roughnessMap: makeMap(brickMaps.roughness, repeatX, repeatY, THREE.NoColorSpace),
@@ -2256,8 +2253,11 @@ function VictorianFireplaceSurround() {
         opacity: 1,
         depthWrite: true,
         side: THREE.FrontSide,
-      })
-    );
+      });
+      mat.userData.useKeeperPOM = true;
+      applyWallOrganicDecayShader(mat, { floorElevation: 0.60, isStone: true });
+      return mat;
+    });
   }, [brickMaps]);
 
   const rockMaps = useTexture(FIREPLACE_ROCK_TEXTURES);
@@ -2278,7 +2278,7 @@ function VictorianFireplaceSurround() {
       return map;
     };
 
-    return new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       map: configure(rockMaps.albedo, THREE.SRGBColorSpace),
       normalMap: configure(rockMaps.normal, THREE.NoColorSpace),
       roughnessMap: configure(rockMaps.roughness, THREE.NoColorSpace),
@@ -2291,6 +2291,9 @@ function VictorianFireplaceSurround() {
       depthWrite: true,
       side: THREE.FrontSide,
     });
+    mat.userData.useKeeperPOM = true;
+    applyFloorWaterloggingShader(mat, { floorElevation: 0.60, isConcrete: true });
+    return mat;
   }, [rockMaps]);
 
 
@@ -2382,26 +2385,35 @@ function GrandStaircase() {
       roughness: 0.60,
       metalness: 0.05,
     });
+    applyFloorWaterloggingShader(treadMat, { floorElevation: 0.60 });
+
     const railMat = new THREE.MeshStandardMaterial({
       color: PALETTE.woodHandrail, // #2e1f13
       roughness: 0.35,
       metalness: 0.08,
     });
+    applyPacificMoisturePass(railMat, { absorption: 0.88, sheenRoughness: 0.60 });
+
     const newelMat = new THREE.MeshStandardMaterial({
       color: PALETTE.woodNewel, // #3d2b1c
       roughness: 0.38,
       metalness: 0.06,
     });
+    applyWallOrganicDecayShader(newelMat, { floorElevation: 0.60, isWoodTimber: true });
+
     const balusterMat = new THREE.MeshStandardMaterial({
       color: "#463323",
       roughness: 0.55,
       metalness: 0.04,
     });
+    applyWallOrganicDecayShader(balusterMat, { floorElevation: 0.60, isWoodTimber: true });
+
     const stringerMat = new THREE.MeshStandardMaterial({
       color: PALETTE.woodStairs, // #3c2a1a
       roughness: 0.65,
       metalness: 0.04,
     });
+    applyWallOrganicDecayShader(stringerMat, { floorElevation: 0.60, isWoodTimber: true });
 
     clone.traverse((node) => {
       if (node instanceof THREE.Mesh) {
@@ -2428,6 +2440,9 @@ function GrandStaircase() {
           node.material = railMat;
         } else if (name.includes("group70") || name.includes("group61") || name.includes("baluster")) {
           node.material = balusterMat;
+          // Thin interior baluster rods are occluded by the massive continuous handrail directly above them.
+          // Disabling castShadow here saves ~80 shadow map draw calls every frame without perceptible visual difference.
+          node.castShadow = false;
         } else if (
           name.includes("tread") ||
           name.includes("group_0") ||
@@ -2466,7 +2481,7 @@ function GrandStaircase() {
       list.push({ boxCenterY, stepCenterZ, index: i });
     }
     return list;
-  }, [startY, endY, startZ, endZ, stepsCount, stepRise, stepRun]);
+  }, [startY, startZ, stepsCount, stepRise, stepRun]);
 
   // stairs.fbx exact alignment & scaling:
   // - Width: raw span from left edge (-650.67mm) to inner right stringer (+338.35mm) is 989.02mm.
@@ -2500,23 +2515,27 @@ function GrandStaircase() {
       </group>
 
       {/* Discrete physical floor collision steps */}
-      {steps.map((s) => (
-        <mesh
-          key={`stair-step-floor-${s.index}`}
-          position={[treadCenterX, s.boxCenterY, s.stepCenterZ]}
-          userData={{
-            stElmoFloor: true,
-            stElmoColliderFloor: true,
-            stElmoStairStep: true,
-            stElmoHalfX: treadWidth / 2,
-            stElmoHalfY: stepRise / 2,
-            stElmoHalfZ: (stepRun + 0.04) / 2,
-          }}
-        >
-          <boxGeometry args={[treadWidth, stepRise, stepRun + 0.04]} />
-          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
-        </mesh>
-      ))}
+      {steps.map((s) => {
+        const stepTopY = startY + (s.index + 1) * stepRise;
+        return (
+          <mesh
+            key={`stair-step-floor-${s.index}`}
+            position={[treadCenterX, s.boxCenterY, s.stepCenterZ]}
+            userData={{
+              stElmoFloor: true,
+              stElmoColliderFloor: true,
+              stElmoStairStep: true,
+              stElmoStairTopY: stepTopY,
+              stElmoHalfX: treadWidth / 2,
+              stElmoHalfY: stepRise / 2,
+              stElmoHalfZ: (stepRun + 0.04) / 2,
+            }}
+          >
+            <boxGeometry args={[treadWidth, stepRise, stepRun + 0.04]} />
+            <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+          </mesh>
+        );
+      })}
 
       {/* Continuous inclined collision ramp under/aligned with treads for butter-smooth slope walking */}
       <group position={[treadCenterX, (startY + endY) / 2, (startZ + endZ) / 2]} rotation={[0.582, 0, 0]}>
@@ -2525,6 +2544,7 @@ function GrandStaircase() {
             stElmoFloor: true,
             stElmoColliderFloor: true,
             stElmoStairStep: true,
+            stElmoStairTopY: startY + 0.42,
             stElmoHalfX: treadWidth / 2,
             stElmoHalfY: 0.05,
             stElmoHalfZ: 5.82 / 2,
@@ -2577,9 +2597,22 @@ function AtticAndBelvedereStorey({ floorTextures }: { floorTextures?: { albedo: 
 
   // West Attic Timber Collar Ties (spaced cleanly away from all doorways and portals)
   const westCollarTieZ = [-5.5, -2.0, 2.3, 4.5];
+  const { camera } = useThree();
+  const atticRef = useRef<THREE.Group>(null);
+
+  useFrame(() => {
+    if (atticRef.current) {
+      // Third storey & belvedere are above Y=6.90m, completely occluded by the 2nd floor ceiling
+      // when the player is exploring the ground floor (Y < 3.15m).
+      const isAtticVisible = camera.position.y >= 3.15;
+      if (atticRef.current.visible !== isAtticVisible) {
+        atticRef.current.visible = isAtticVisible;
+      }
+    }
+  });
 
   return (
-    <group name="keeper-house-attic-and-belvedere">
+    <group ref={atticRef} name="keeper-house-attic-and-belvedere">
       {/* ====================================================
           1. ATTIC CEILING HATCH & LOWERED LADDER ASSEMBLY
              Hatch cutout: X in [0.75, 1.75], Z in [-5.25, -4.15]
@@ -2697,10 +2730,7 @@ function AtticAndBelvedereStorey({ floorTextures }: { floorTextures?: { albedo: 
         </mesh>
       </group>
 
-      {/* Sconce lighting on the ladder area on second floor */}
-      <pointLight position={[1.25, 5.80, -4.70]} color="#ffaa55" intensity={3.2} distance={10} decay={2} />
-      {/* Attic Landing Lantern illuminating hatch, safety rails, and landing */}
-      <pointLight position={[1.25, 8.80, -4.70]} color="#ffaa55" intensity={3.5} distance={11} decay={2} />
+      {/* Ladder area on second floor and attic landing */}
 
       {/* ====================================================
           2. THIRD FLOOR WALKABLE FLOOR SLABS (Top Y = 7.00m, Thickness = 0.06m: Y in [6.94, 7.00m])
@@ -2894,9 +2924,6 @@ function AtticAndBelvedereStorey({ floorTextures }: { floorTextures?: { albedo: 
       <ArchitecturalBox position={[-4.40, 7.36, 2.20]} size={[0.80, 0.72, 1.40]} color={PALETTE.woodDoor} roughness={0.6} isCollider={true} />
       {/* Warm Oil Desk Lamp on Studio Table */}
       <ArchitecturalBox position={[-4.40, 7.76, 2.20]} size={[0.12, 0.18, 0.12]} color={PALETTE.metalBrass} roughness={0.4} isCollider={false} />
-      <pointLight position={[-4.40, 8.00, 2.20]} color="#ffa447" intensity={3.5} distance={10} decay={2} />
-      {/* Studio Ambient Lantern illuminating roof rafters & easel */}
-      <pointLight position={[-3.125, 8.80, 2.50]} color="#ffb066" intensity={3.8} distance={12} decay={2} />
 
       {/* Trunk Room: Vintage Sea Chests & Steamer Trunks */}
       <ArchitecturalBox position={[-2.20, 7.25, -5.20]} size={[0.60, 0.50, 1.10]} color="#4a3625" roughness={0.6} isCollider={true} />
@@ -2904,8 +2931,6 @@ function AtticAndBelvedereStorey({ floorTextures }: { floorTextures?: { albedo: 
       {/* Maritime Shipping Crates Stacked */}
       <ArchitecturalBox position={[-2.00, 7.30, -3.20]} size={[0.70, 0.60, 0.70]} color="#68553f" roughness={0.8} isCollider={true} />
       <ArchitecturalBox position={[-2.00, 7.80, -3.20]} size={[0.55, 0.40, 0.55]} color="#5a4835" roughness={0.8} isCollider={false} />
-      {/* Hanging Trunk Room Lantern */}
-      <pointLight position={[-3.125, 8.60, -4.70]} color="#ff9a35" intensity={3.0} distance={10} decay={2} />
 
       {/* ====================================================
           4. EAST ATTIC WING (Keeper's Workshop & Chart Loft)
@@ -2980,8 +3005,6 @@ function AtticAndBelvedereStorey({ floorTextures }: { floorTextures?: { albedo: 
       <ArchitecturalBox position={[3.80, 7.42, -3.05]} size={[1.10, 0.74, 0.50]} color="#584430" roughness={0.7} isCollider={true} />
       {/* Rolled Coastal Navigation Charts */}
       <ArchitecturalBox position={[3.80, 7.81, -3.05]} size={[0.75, 0.04, 0.35]} color="#ded5be" roughness={0.8} isCollider={false} />
-      {/* Amber Workshop Lantern illuminating the workbench and charts */}
-      <pointLight position={[3.35, 8.60, -4.85]} color="#ffaa40" intensity={3.6} distance={10} decay={2} />
 
       {/* ====================================================
           5. FULLY ENCLOSED CENTRAL ATTIC LANDING & HALLWAY
@@ -3030,13 +3053,10 @@ function AtticAndBelvedereStorey({ floorTextures }: { floorTextures?: { albedo: 
       {/* Central Longitudinal Corridor Tie Beam */}
       <ArchitecturalBox position={[0.725, 9.42, -4.00]} size={[0.12, 0.12, 6.20]} color={PALETTE.timberBeams} roughness={0.7} isCollider={false} />
 
-      {/* Hallway Sconce Lights */}
+      {/* Hallway Sconces (unlit fixtures preserved) */}
       <ArchitecturalBox position={[2.14, 8.35, -2.10]} size={[0.10, 0.18, 0.10]} color={PALETTE.metalBrass} roughness={0.35} metalness={0.7} isCollider={false} />
-      <pointLight position={[2.00, 8.35, -2.10]} color="#ffb866" intensity={3.2} distance={10} decay={2} />
       <ArchitecturalBox position={[-0.69, 8.35, -4.70]} size={[0.10, 0.18, 0.10]} color={PALETTE.metalBrass} roughness={0.35} metalness={0.7} isCollider={false} />
-      <pointLight position={[-0.55, 8.35, -4.70]} color="#ffb866" intensity={3.2} distance={10} decay={2} />
       <ArchitecturalBox position={[0.725, 8.80, -6.90]} size={[0.18, 0.10, 0.10]} color={PALETTE.metalBrass} roughness={0.35} metalness={0.7} isCollider={false} />
-      <pointLight position={[0.725, 8.80, -6.70]} color="#ffb866" intensity={2.8} distance={8} decay={2} />
 
       {/* ====================================================
           6. CENTRAL BELVEDERE / LANTERN TOWER ROOM (Cupola)
@@ -3166,11 +3186,6 @@ function AtticAndBelvedereStorey({ floorTextures }: { floorTextures?: { albedo: 
         <ArchitecturalBox position={[0, 0.85, 0]} size={[0.02, 1.60, 0.02]} color={PALETTE.metalBrass} roughness={0.4} metalness={0.6} isCollider={false} />
         {/* Brass Lantern Frame & Chimney */}
         <ArchitecturalBox position={[0, 0, 0]} size={[0.22, 0.35, 0.22]} color={PALETTE.metalBrass} roughness={0.35} metalness={0.7} isCollider={false} />
-        <mesh position={[0, 0, 0]}>
-          <sphereGeometry args={[0.09, 16, 16]} />
-          <meshBasicMaterial color="#ffba55" />
-        </mesh>
-        <pointLight color="#ffaa44" intensity={4.5} distance={15} decay={2} />
       </group>
 
       {/* Belvedere: Captain's Leather Reading Chair & Mahogany Side Table */}
@@ -3225,16 +3240,45 @@ function WallpaperPlane({
         ? Math.PI / 2
         : -Math.PI / 2;
 
+  const geometry = useMemo(() => {
+    const geo = new THREE.PlaneGeometry(width, height, 1, 1);
+    const uv = geo.getAttribute("uv");
+
+    for (let i = 0; i < uv.count; i += 1) {
+      const localX = geo.attributes.position.getX(i);
+      const localY = geo.attributes.position.getY(i);
+      const worldY = centerY + localY;
+      let worldX = fixedCoord;
+      let worldZ = fixedCoord;
+
+      if (axis === "x") {
+        worldX = facing === 1 ? centerAlong + localX : centerAlong - localX;
+        worldZ = fixedCoord;
+      } else {
+        worldX = fixedCoord;
+        worldZ = facing === 1 ? centerAlong - localX : centerAlong + localX;
+      }
+
+      const s = getParlorWallS(worldX, worldZ, axis, fixedCoord);
+      uv.setXY(
+        i,
+        s / PARLOR_WALLPAPER_TILE_SIZE,
+        (worldY - 0.60) / PARLOR_WALLPAPER_TILE_SIZE,
+      );
+    }
+    uv.needsUpdate = true;
+    return geo;
+  }, [axis, facing, fixedCoord, centerAlong, width, height, centerY]);
+
   return (
     <mesh
       position={[posX, centerY, posZ]}
       rotation={[0, rotY, 0]}
+      geometry={geometry}
       material={material}
       castShadow={false}
       receiveShadow={true}
-    >
-      <planeGeometry args={[width, height]} />
-    </mesh>
+    />
   );
 }
 
@@ -3255,6 +3299,7 @@ function ParlorWallpaperFinish() {
     [albedo, normal, roughness, ao].forEach((tex) => {
       tex.wrapS = THREE.RepeatWrapping;
       tex.wrapT = THREE.RepeatWrapping;
+      tex.anisotropy = 8;
     });
     albedo.colorSpace = THREE.SRGBColorSpace;
 
@@ -3277,168 +3322,12 @@ function ParlorWallpaperFinish() {
       side: THREE.DoubleSide,
     });
 
-    mat.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        "void main() {",
-        `
-        varying vec3 vWallpaperWorldPos;
-        varying vec3 vWallpaperWorldNormal;
-        void main() {
-        `
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <uv_vertex>",
-        `
-        #include <uv_vertex>
-        {
-          vec3 _wp = (modelMatrix * vec4(position, 1.0)).xyz;
-          vec3 _wn = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
-          vWallpaperWorldPos = _wp;
-          vWallpaperWorldNormal = _wn;
-          float _S = 1.25;
-          float _u = abs(_wn.z) > 0.5 ? _wp.x / _S : _wp.z / _S;
-          float _v = (_wp.y - 0.60) / _S;
-          vec2 _worldUv = vec2(_u, _v);
-          #ifdef USE_MAP
-          vMapUv = _worldUv;
-          #endif
-          #ifdef USE_NORMALMAP
-          vNormalMapUv = _worldUv;
-          #endif
-          #ifdef USE_ROUGHNESSMAP
-          vRoughnessMapUv = _worldUv;
-          #endif
-          #ifdef USE_AOMAP
-          vAoMapUv = _worldUv;
-          #endif
-        }
-        `
-      );
-
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "void main() {",
-        `
-        varying vec3 vWallpaperWorldPos;
-        varying vec3 vWallpaperWorldNormal;
-
-        float wpHash3(vec3 p) {
-          p = fract(p * 0.3183099 + vec3(0.11, 0.17, 0.23));
-          p *= 17.0;
-          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
-        }
-
-        float wpNoise3(vec3 p) {
-          vec3 i = floor(p);
-          vec3 f = fract(p);
-          f = f * f * (3.0 - 2.0 * f);
-          float n000 = wpHash3(i + vec3(0.0, 0.0, 0.0));
-          float n100 = wpHash3(i + vec3(1.0, 0.0, 0.0));
-          float n010 = wpHash3(i + vec3(0.0, 1.0, 0.0));
-          float n110 = wpHash3(i + vec3(1.0, 1.0, 0.0));
-          float n001 = wpHash3(i + vec3(0.0, 0.0, 1.0));
-          float n101 = wpHash3(i + vec3(1.0, 0.0, 1.0));
-          float n011 = wpHash3(i + vec3(0.0, 1.0, 1.0));
-          float n111 = wpHash3(i + vec3(1.0, 1.0, 1.0));
-          return mix(
-            mix(mix(n000, n100, f.x), mix(n010, n110, f.x), f.y),
-            mix(mix(n001, n101, f.x), mix(n011, n111, f.x), f.y),
-            f.z
-          );
-        }
-
-        float wpFbm3(vec3 p) {
-          float v = 0.0;
-          v += 0.500 * wpNoise3(p);
-          v += 0.250 * wpNoise3(p * 2.03 + vec3(1.2, 3.4, 5.6));
-          v += 0.125 * wpNoise3(p * 4.07 + vec3(7.8, 9.1, 2.3));
-          v += 0.0625 * wpNoise3(p * 8.15 + vec3(4.5, 6.7, 8.9));
-          return v / 0.9375;
-        }
-
-        void main() {
-        `
-      );
-
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `#include <roughnessmap_fragment>
-        roughnessFactor = max(roughnessFactor, 0.97);`
-      );
-
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `
-        #include <map_fragment>
-        vec3 wPos = vWallpaperWorldPos;
-        float heightAboveFloor = clamp((wPos.y - 0.60) / 3.05, 0.0, 1.0);
-
-        // 1. Lower-wall capillary moisture & dark grime
-        float dampGradient = 1.0 - smoothstep(0.0, 0.38, heightAboveFloor);
-        float dampNoise = wpFbm3(vec3(wPos.x * 2.5, wPos.y * 0.8, wPos.z * 2.5) + vec3(12.3, 4.5, 6.7));
-        float dampness = clamp(dampGradient * (0.55 + 0.75 * dampNoise), 0.0, 1.0);
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.58 + vec3(0.02, 0.02, 0.015), dampness * 0.75);
-
-        // 2. Broad atmospheric daylight fading & aging mottling
-        float broadMottle = wpFbm3(wPos * 0.32 + vec3(33.1, 19.4, 52.8));
-        diffuseColor.rgb *= (0.84 + 0.28 * broadMottle);
-
-        // 3. Water leaks & vertical tide-mark stains from ceiling
-        float runNoise = wpFbm3(vec3(wPos.x * 1.5, wPos.y * 0.35, wPos.z * 1.5) + vec3(7.1, 41.2, 13.9));
-        float waterStain = smoothstep(0.55, 0.68, runNoise);
-        float waterStainEdge = max(0.0, smoothstep(0.66, 0.69, runNoise) - smoothstep(0.69, 0.72, runNoise));
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.72, 0.68, 0.58), waterStain * 0.45);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.22, 0.19, 0.15), waterStainEdge * 0.45);
-
-        // 4. Peeling paper patches exposing rough antique lime plaster substrate
-        float decayZone = smoothstep(0.52, 0.70, wpFbm3(wPos * 0.45 + vec3(17.4, 62.1, 33.7)));
-        float peelBase = wpFbm3(wPos * 1.4 + vec3(45.1, 12.8, 89.3));
-        float tearNoise = wpNoise3(wPos * 7.5);
-        float peelMetric = peelBase + (tearNoise - 0.5) * 0.14;
-        float peelThreshold = 0.22 + 0.16 * decayZone + 0.10 * dampness;
-        float isPeeled = smoothstep(peelThreshold, peelThreshold - 0.03, peelMetric);
-        float peelEdge = max(0.0, smoothstep(peelThreshold + 0.02, peelThreshold, peelMetric) - smoothstep(peelThreshold - 0.03, peelThreshold - 0.05, peelMetric));
-
-        // Antique sand-lime plaster substrate: deliberately aged, dirty, and irregular.
-        // The exposed substrate should not read as a clean patch of fresh drywall.
-        float plasterBroad = wpFbm3(wPos * 0.75 + vec3(8.4, 27.1, 51.6));
-        float plasterMedium = wpFbm3(wPos * 2.4 + vec3(61.2, 14.8, 39.5));
-        float plasterFine = wpFbm3(wPos * 8.5 + vec3(17.9, 72.4, 26.3));
-
-        // Old plaster base: warm gray-beige with broad uneven discoloration.
-        vec3 plasterColor = vec3(0.39, 0.37, 0.33);
-        plasterColor *= 0.78 + plasterBroad * 0.34;
-        plasterColor += (plasterMedium - 0.5) * vec3(0.085, 0.075, 0.060);
-        plasterColor += (plasterFine - 0.5) * vec3(0.035, 0.032, 0.027);
-
-        // Ground-in grime and old soot/dirt accumulation.
-        float grime = smoothstep(0.38, 0.72, wpFbm3(wPos * 1.35 + vec3(91.0, 22.0, 47.0)));
-        float grimeStreak = smoothstep(0.52, 0.74, wpFbm3(vec3(wPos.x * 2.2, wPos.y * 0.55, wPos.z * 2.2) + vec3(34.0, 18.0, 77.0)));
-        plasterColor = mix(plasterColor, plasterColor * vec3(0.66, 0.64, 0.60), grime * 0.34);
-        plasterColor = mix(plasterColor, plasterColor * vec3(0.72, 0.69, 0.63), grimeStreak * 0.28);
-
-        // Damp/dirty vertical staining, strongest toward the lower portions of exposed plaster.
-        float exposedHeight = clamp((wPos.y - 0.60) / 3.05, 0.0, 1.0);
-        float oldDamp = (1.0 - smoothstep(0.10, 0.88, exposedHeight)) *
-          smoothstep(0.43, 0.70, wpFbm3(vec3(wPos.x * 1.7, wPos.y * 0.42, wPos.z * 1.7) + vec3(14.0, 55.0, 31.0)));
-        plasterColor = mix(plasterColor, plasterColor * vec3(0.60, 0.58, 0.54), oldDamp * 0.42);
-
-        // A few faint mineral/water blooms, kept soft so they read as age rather than decals.
-        float bloom = smoothstep(0.63, 0.78, wpFbm3(vec3(wPos.x * 3.0, wPos.y * 0.30, wPos.z * 3.0) + vec3(42.0, 9.0, 68.0)));
-        plasterColor = mix(plasterColor, plasterColor * vec3(0.78, 0.75, 0.69), bloom * 0.24);
-
-        diffuseColor.rgb = mix(diffuseColor.rgb, plasterColor, isPeeled);
-
-        // Dark, dirty edge immediately beneath the lifted paper, plus a softer halo.
-        float peelProximity = 1.0 - smoothstep(0.0, 0.20, abs(peelMetric - peelThreshold));
-        float peelGrime = smoothstep(0.0, 0.11, peelEdge) + peelProximity * 0.45;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.52, 0.49, 0.44), clamp(peelGrime, 0.0, 1.0) * 0.28);
-        diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.12, 0.10, 0.08), peelEdge * 0.55);
-        `
-      );
-    };
+    mat.customProgramCacheKey = () => "parlor-aged-wallpaper-finish-v4";
+    mat.userData.isParlorWallpaper = true;
+    mat.onBeforeCompile = applyParlorWallpaperShader;
 
     return mat;
-  }, [albedoMap, normalMap, roughnessMap, aoMap]);
+  }, [wallpaperTextures]);
 
   const Y_GND = 0.60;
   const Y_GND_TOP = 3.65;
@@ -3493,7 +3382,7 @@ function KitchenAgedWallFinish() {
     albedo.anisotropy = 8;
     albedo.needsUpdate = true;
 
-    return new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       map: albedo,
       color: 0xffffff,
       roughness: 0.985,
@@ -3503,6 +3392,8 @@ function KitchenAgedWallFinish() {
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,
     });
+    applyWallOrganicDecayShader(mat, { floorElevation: 0.60, isPlaster: true });
+    return mat;
   }, [albedoMap]);
 
   const Y_GND = 0.60;
@@ -3794,9 +3685,13 @@ function KitchenDoorModel({
     // Slow, deliberate swing from the actual hinge while the supplied frame
     // remains stationary. A 75° opening gives the player useful clearance.
     const target = doorOpen ? THREE.MathUtils.degToRad(75) : 0;
-    const blend = 1 - Math.exp(-1.25 * delta);
+    const blend = 1 - Math.exp(-2.5 * delta);
     hinge.rotation.y = THREE.MathUtils.lerp(hinge.rotation.y, target, blend);
   });
+
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("st-elmo:scene-updated"));
+  }, [doorOpen]);
 
   return (
     <group
@@ -3810,6 +3705,31 @@ function KitchenDoorModel({
       >
         <primitive object={model} />
       </group>
+      {/* Dedicated Raycast Hitbox for Kitchen Door (interactable open or closed) */}
+      <mesh
+        position={[width / 2, height / 2, 0]}
+        userData={{ interactable: "keeper-house-kitchen-door" }}
+      >
+        <boxGeometry args={[width, height, 0.40]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+      </mesh>
+      {/* Physical doorway blocker when closed */}
+      {!doorOpen && (
+        <mesh
+          position={[width / 2, height / 2, 0]}
+          userData={{
+            stElmoCollider: true,
+            stElmoCollision: true,
+            stElmoColliderShape: "box",
+            stElmoHalfX: width / 2,
+            stElmoHalfY: height / 2,
+            stElmoHalfZ: 0.08,
+          }}
+        >
+          <boxGeometry args={[width, height, 0.16]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
+      )}
     </group>
   );
 }
@@ -3822,8 +3742,6 @@ const OLD_REFRIGERATOR_TEXTURES = {
   gloss: "/objects/case01/keeper_house_appliances/old_refrigerator/O_R_gloss.png",
   specular: "/objects/case01/keeper_house_appliances/old_refrigerator/O_R_spec.png",
 };
-
-useTexture.preload(Object.values(OLD_REFRIGERATOR_TEXTURES));
 
 
 function FangHuaCabinetKitchen() {
@@ -4477,9 +4395,9 @@ function OldDressingTableSecondFloor() {
         hasMirrorMaterial;
       const material = new THREE.MeshStandardMaterial({
         map: isMirror ? preparedMaps.mirrorColor : preparedMaps.color,
-        normalMap: isMirror ? undefined : preparedMaps.normal,
+        normalMap: isMirror ? null : preparedMaps.normal,
         normalScale: new THREE.Vector2(0.8, 0.8),
-        aoMap: isMirror ? undefined : preparedMaps.ao,
+        aoMap: isMirror ? null : preparedMaps.ao,
         aoMapIntensity: 0.75,
         metalness: isMirror ? 0.05 : 0.0,
         roughness: isMirror ? 0.22 : 0.55,
@@ -4682,6 +4600,7 @@ function FoyerSideTable() {
       metalness: 0.05,
       side: THREE.FrontSide,
     });
+    applyPacificMoisturePass(mat1001, { absorption: 0.88, sheenRoughness: 0.60 });
 
     const mat1002 = new THREE.MeshStandardMaterial({
       map: color1002,
@@ -4692,6 +4611,7 @@ function FoyerSideTable() {
       metalness: 0.05,
       side: THREE.FrontSide,
     });
+    applyPacificMoisturePass(mat1002, { absorption: 0.88, sheenRoughness: 0.60 });
 
     const meshesToReplace: THREE.Mesh[] = [];
     clone.traverse((object) => {
@@ -4856,6 +4776,8 @@ function ParlorTableAndChair() {
         if (object.geometry.getAttribute("uv") && !object.geometry.getAttribute("uv2")) {
           object.geometry.setAttribute("uv2", object.geometry.getAttribute("uv"));
         }
+        applyPacificMoisturePass(m, { absorption: 0.88, sheenRoughness: 0.58 });
+        applyFurnitureMoistureShader(m, { floorElevation: 0.60 });
         return m;
       });
 
@@ -4920,6 +4842,7 @@ function ParlorRug() {
           side: oldMaterial.side,
         });
         material.name = `ParlorRug_${oldMaterial.name || "Material"}`;
+        applyRugWaterloggingShader(material, { floorElevation: 0.60 });
         return material;
       });
 
@@ -4958,6 +4881,12 @@ function ParlorSofa() {
       if (!(object instanceof THREE.Mesh)) return;
       object.castShadow = true;
       object.receiveShadow = true;
+      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      materials.forEach((mat) => {
+        if (mat) {
+          applyPacificMoisturePass(mat, { absorption: 0.85, sheenRoughness: 0.65 });
+        }
+      });
     });
 
     return clone;
@@ -4978,421 +4907,491 @@ function ParlorSofa() {
 
 // ========================================================
 // COASTAL MOISTURE + WATER DETAIL
+// Shared ownership bridge for the global Keeper-house shader passes.
+// The first pass that touches a material creates one owned clone; subsequent
+// passes borrow that same clone and register themselves as owners. Cleanup only
+// restores/disposes the clone after the last pass releases it.
+type KeeperPassOwnedMaterialState = {
+  original: THREE.Material;
+  owners: Set<string>;
+};
+
+const KEEPER_PASS_OWNERS_KEY = "keeperPassOwnedMaterialState";
+
+function acquireKeeperPassMaterial(
+  mesh: THREE.Mesh,
+  materialIndex: number,
+  owner: string,
+): { material: THREE.Material; original: THREE.Material } {
+  const currentMaterials = Array.isArray(mesh.material)
+    ? mesh.material
+    : [mesh.material];
+  const current = currentMaterials[materialIndex];
+
+  const existingState = current?.userData?.[KEEPER_PASS_OWNERS_KEY] as
+    | KeeperPassOwnedMaterialState
+    | undefined;
+
+  if (existingState) {
+    existingState.owners.add(owner);
+    return { material: current, original: existingState.original };
+  }
+
+  const clone = current.clone();
+  const state: KeeperPassOwnedMaterialState = {
+    original: current,
+    owners: new Set([owner]),
+  };
+  clone.userData[KEEPER_PASS_OWNERS_KEY] = state;
+
+  if (Array.isArray(mesh.material)) {
+    const nextMaterials = mesh.material.slice();
+    nextMaterials[materialIndex] = clone;
+    mesh.material = nextMaterials;
+  } else {
+    mesh.material = clone;
+  }
+
+  return { material: clone, original: current };
+}
+
+function releaseKeeperPassMaterial(
+  mesh: THREE.Mesh,
+  material: THREE.Material,
+  owner: string,
+  original: THREE.Material,
+  materialIndex: number,
+): void {
+  const state = material.userData?.[KEEPER_PASS_OWNERS_KEY] as
+    | KeeperPassOwnedMaterialState
+    | undefined;
+  if (!state) return;
+
+  state.owners.delete(owner);
+  if (state.owners.size > 0) return;
+
+  if (Array.isArray(mesh.material)) {
+    const currentMaterials = mesh.material.slice();
+    if (currentMaterials[materialIndex] === material) {
+      currentMaterials[materialIndex] = original;
+      mesh.material = currentMaterials;
+    }
+  } else if (mesh.material === material) {
+    mesh.material = original;
+  }
+
+  delete material.userData[KEEPER_PASS_OWNERS_KEY];
+  material.dispose();
+}
+
 // One idempotent surface wrapper plus separate overlay geometry.
 // ========================================================
 
+function isKeeperInteriorObject(object: THREE.Object3D): boolean {
+  let current: THREE.Object3D | null = object;
+  while (current) {
+    if ((current.name || '').toLowerCase().includes('st-elmo-keeper-house-interior')) return true;
+    current = current.parent;
+  }
+  return false;
+}
+
 function CoastalMoistureSurfacePass() {
+  return <fogExp2 attach="fog" args={[0x87949a, 0.018]} />;
+}
+
+// ========================================================
+// LOCALIZED COASTAL WEATHERING & MOISTURE PASS V3
+// Consolidated, idempotent surface pass for architecture-grounded moisture,
+// gravity-aligned rivulets from real leaks, and restrained corner decay.
+// ========================================================
+
+function CoastalWeatheringSurfacePass() {
   const { scene } = useThree();
 
   useEffect(() => {
-    const wrappedMaterials: Array<{
-      material: THREE.Material;
-      originalOnBeforeCompile: NonNullable<THREE.Material["onBeforeCompile"]>;
-      originalCacheKey: THREE.Material["customProgramCacheKey"];
+    const wrappedMeshEntries: Array<{
+      mesh: THREE.Mesh;
+      materialIndex: number;
+      original: THREE.Material;
+      wrapped: THREE.Material;
     }> = [];
+
+    const materialCache = new Map<THREE.Material, THREE.Material>();
+
+    const isExcludedObject = (obj: THREE.Object3D): boolean => {
+      let curr: THREE.Object3D | null = obj;
+      while (curr) {
+        const name = (curr.name || '').toLowerCase();
+        if (
+          name.includes('exit-group') ||
+          name.includes('collider') ||
+          name.includes('trigger') ||
+          name.includes('particles') ||
+          name.includes('debris') ||
+          name.includes('rain') ||
+          name.includes('audio') ||
+          name.includes('sound')
+        ) return true;
+        if (curr.userData?.stElmoColliderFloor || curr.userData?.isCollisionOnly) return true;
+        curr = curr.parent;
+      }
+      return false;
+    };
 
     const scan = () => {
       scene.traverse((object) => {
         if (!(object instanceof THREE.Mesh)) return;
+        if (!isKeeperInteriorObject(object)) return;
+        if (isExcludedObject(object)) return;
 
         const materials = Array.isArray(object.material)
           ? object.material
           : [object.material];
 
-        for (const material of materials) {
+        let materialsChanged = false;
+        const nextMaterials = materials.slice();
+
+        for (let materialIndex = 0; materialIndex < materials.length; materialIndex++) {
+          const sourceMaterial = materials[materialIndex];
           if (
             !(
-              material instanceof THREE.MeshStandardMaterial ||
-              material instanceof THREE.MeshPhysicalMaterial
+              sourceMaterial instanceof THREE.MeshStandardMaterial ||
+              sourceMaterial instanceof THREE.MeshPhysicalMaterial
             )
           ) continue;
-          if (material.userData.isParlorWallpaper) continue;
-          if (material.userData.coastalMoistureWrapped) continue;
+          if (sourceMaterial.userData.isParlorWallpaper) continue;
+          if (sourceMaterial.userData.stElmoFloor) continue;
+          if (sourceMaterial.userData.coastalWeatheringWrapped) continue;
 
-          const originalOnBeforeCompile = material.onBeforeCompile;
-          const originalCacheKey = material.customProgramCacheKey;
+          let targetMaterial = materialCache.get(sourceMaterial);
+          if (!targetMaterial) {
+            targetMaterial = sourceMaterial.clone();
+            const originalOnBeforeCompile = targetMaterial.onBeforeCompile;
+            const originalCacheKey = targetMaterial.customProgramCacheKey;
 
-          material.userData.coastalMoistureWrapped = true;
-          material.userData.coastalMoistureOriginalOnBeforeCompile =
-            originalOnBeforeCompile;
-          material.userData.coastalMoistureOriginalCacheKey = originalCacheKey;
+            targetMaterial.userData.coastalWeatheringWrapped = true;
 
-          material.onBeforeCompile = (shader, renderer) => {
-            originalOnBeforeCompile.call(material, shader, renderer);
+            targetMaterial.onBeforeCompile = (shader, renderer) => {
+              if (originalOnBeforeCompile) {
+                originalOnBeforeCompile.call(targetMaterial, shader, renderer);
+              }
 
-            if (!shader.vertexShader.includes("KEEPER_COASTAL_MOISTURE_VARYINGS")) {
-              shader.vertexShader = shader.vertexShader.replace(
-                "void main() {",
-                `
-                // KEEPER_COASTAL_MOISTURE_VARYINGS
-                varying vec3 vKeeperCoastalMoistureWorldPos;
-                varying vec3 vKeeperCoastalMoistureWorldNormal;
-                void main() {
-                `,
-              );
+              if (!shader.vertexShader.includes('KEEPER_COASTAL_WEATHERING_VARYINGS')) {
+                shader.vertexShader = shader.vertexShader.replace(
+                  'void main() {',
+                  `
+                  // KEEPER_COASTAL_WEATHERING_VARYINGS
+                  varying vec3 vKeeperCoastalWeatherWorldPos;
+                  varying vec3 vKeeperCoastalWeatherWorldNormal;
+                  void main() {
+                  `,
+                );
 
-              shader.vertexShader = shader.vertexShader.replace(
-                "#include <beginnormal_vertex>",
-                `
-                #include <beginnormal_vertex>
-                vKeeperCoastalMoistureWorldNormal =
-                  normalize(mat3(modelMatrix) * objectNormal);
-                `,
-              );
+                shader.vertexShader = shader.vertexShader.replace(
+                  '#include <beginnormal_vertex>',
+                  `
+                  #include <beginnormal_vertex>
+                  vKeeperCoastalWeatherWorldNormal =
+                    normalize(mat3(modelMatrix) * objectNormal);
+                  `,
+                );
 
-              shader.vertexShader = shader.vertexShader.replace(
-                "#include <begin_vertex>",
-                `
-                #include <begin_vertex>
-                vKeeperCoastalMoistureWorldPos =
-                  (modelMatrix * vec4(transformed, 1.0)).xyz;
-                `,
-              );
-            }
+                shader.vertexShader = shader.vertexShader.replace(
+                  '#include <begin_vertex>',
+                  `
+                  #include <begin_vertex>
+                  vKeeperCoastalWeatherWorldPos =
+                    (modelMatrix * vec4(transformed, 1.0)).xyz;
+                  `,
+                );
+              }
 
-            if (!shader.fragmentShader.includes("KEEPER_COASTAL_MOISTURE_LAYER")) {
-              shader.fragmentShader = shader.fragmentShader.replace(
-                "void main() {",
-                `
-                // KEEPER_COASTAL_MOISTURE_LAYER
-                varying vec3 vKeeperCoastalMoistureWorldPos;
-                varying vec3 vKeeperCoastalMoistureWorldNormal;
+              if (!shader.fragmentShader.includes('KEEPER_COASTAL_WEATHERING_DECLS')) {
+                shader.fragmentShader = shader.fragmentShader.replace(
+                  'void main() {',
+                  `
+                  // KEEPER_COASTAL_WEATHERING_DECLS
+                  varying vec3 vKeeperCoastalWeatherWorldPos;
+                  varying vec3 vKeeperCoastalWeatherWorldNormal;
 
-                float keeperCoastalHash(vec3 p) {
-                  p = fract(p * 0.1031);
-                  p += dot(p, p.yzx + 33.33);
-                  return fract((p.x + p.y) * p.z);
-                }
-
-                float keeperCoastalNoise(vec3 p) {
-                  vec3 i = floor(p);
-                  vec3 f = fract(p);
-                  f = f * f * (3.0 - 2.0 * f);
-
-                  float n000 = keeperCoastalHash(i + vec3(0.0, 0.0, 0.0));
-                  float n100 = keeperCoastalHash(i + vec3(1.0, 0.0, 0.0));
-                  float n010 = keeperCoastalHash(i + vec3(0.0, 1.0, 0.0));
-                  float n110 = keeperCoastalHash(i + vec3(1.0, 1.0, 0.0));
-                  float n001 = keeperCoastalHash(i + vec3(0.0, 0.0, 1.0));
-                  float n101 = keeperCoastalHash(i + vec3(1.0, 0.0, 1.0));
-                  float n011 = keeperCoastalHash(i + vec3(0.0, 1.0, 1.0));
-                  float n111 = keeperCoastalHash(i + vec3(1.0, 1.0, 1.0));
-
-                  float nx00 = mix(n000, n100, f.x);
-                  float nx10 = mix(n010, n110, f.x);
-                  float nx01 = mix(n001, n101, f.x);
-                  float nx11 = mix(n011, n111, f.x);
-                  float nxy0 = mix(nx00, nx10, f.y);
-                  float nxy1 = mix(nx01, nx11, f.y);
-                  return mix(nxy0, nxy1, f.z);
-                }
-
-                float keeperCoastalFbm(vec3 p) {
-                  float value = 0.0;
-                  float amplitude = 0.5;
-                  for (int i = 0; i < 4; i++) {
-                    value += keeperCoastalNoise(p) * amplitude;
-                    p = p * 2.03 + vec3(17.0, 5.0, 11.0);
-                    amplitude *= 0.5;
+                  float keeperWeatherHash(vec3 p) {
+                    p = fract(p * 0.1031);
+                    p += dot(p, p.yzx + 33.33);
+                    return fract((p.x + p.y) * p.z);
                   }
-                  return value;
-                }
 
-                void main() {
-                `,
-              );
-            }
+                  float keeperWeatherNoise(vec3 p) {
+                    vec3 i = floor(p);
+                    vec3 f = fract(p);
+                    f = f * f * (3.0 - 2.0 * f);
 
-            if (!shader.fragmentShader.includes("KEEPER_COASTAL_MOISTURE_SURFACE")) {
-              shader.fragmentShader = shader.fragmentShader.replace(
-                "#include <roughnessmap_fragment>",
-                `
-                #include <roughnessmap_fragment>
+                    float n000 = keeperWeatherHash(i + vec3(0.0, 0.0, 0.0));
+                    float n100 = keeperWeatherHash(i + vec3(1.0, 0.0, 0.0));
+                    float n010 = keeperWeatherHash(i + vec3(0.0, 1.0, 0.0));
+                    float n110 = keeperWeatherHash(i + vec3(1.0, 1.0, 0.0));
+                    float n001 = keeperWeatherHash(i + vec3(0.0, 0.0, 1.0));
+                    float n101 = keeperWeatherHash(i + vec3(1.0, 0.0, 1.0));
+                    float n011 = keeperWeatherHash(i + vec3(0.0, 1.0, 1.0));
+                    float n111 = keeperWeatherHash(i + vec3(1.0, 1.0, 1.0));
 
-                // KEEPER_COASTAL_MOISTURE_SURFACE
-                vec3 keeperMoistP = vKeeperCoastalMoistureWorldPos;
-                vec3 keeperMoistN = normalize(vKeeperCoastalMoistureWorldNormal);
+                    float nx00 = mix(n000, n100, f.x);
+                    float nx10 = mix(n010, n110, f.x);
+                    float nx01 = mix(n001, n101, f.x);
+                    float nx11 = mix(n011, n111, f.x);
+                    float nxy0 = mix(nx00, nx10, f.y);
+                    float nxy1 = mix(nx01, nx11, f.y);
+                    return mix(nxy0, nxy1, f.z);
+                  }
 
-                float keeperUp = smoothstep(
-                  0.32,
-                  0.90,
-                  abs(keeperMoistN.y)
+                  float keeperWeatherFbm2(vec3 p) {
+                    return keeperWeatherNoise(p) * 0.65 + keeperWeatherNoise(p * 2.08 + vec3(11.3, 5.7, 19.1)) * 0.35;
+                  }
+
+                  void main() {
+                  `,
                 );
+              }
 
-                float keeperVertical = 1.0 - smoothstep(
-                  0.14,
-                  0.76,
-                  abs(keeperMoistN.y)
+              if (!shader.fragmentShader.includes('KEEPER_COASTAL_WEATHERING_LAYER')) {
+                shader.fragmentShader = shader.fragmentShader.replace(
+                  '#include <metalnessmap_fragment>',
+                  `
+                  #include <metalnessmap_fragment>
+
+                  // KEEPER_COASTAL_WEATHERING_LAYER
+                  vec3 kwPos = vKeeperCoastalWeatherWorldPos;
+                  vec3 kwNorm = normalize(vKeeperCoastalWeatherWorldNormal);
+
+                  float kwVert = 1.0 - smoothstep(0.18, 0.72, abs(kwNorm.y));
+                  float kwUp = smoothstep(0.35, 0.85, kwNorm.y);
+
+                  float kwFloorY = kwPos.y < 3.70 ? 0.60 : (kwPos.y < 6.85 ? 3.75 : 6.90);
+                  float kwCeilY = kwPos.y < 3.70 ? 3.65 : (kwPos.y < 6.85 ? 6.90 : 9.50);
+                  float kwDistAboveFloor = max(0.0, kwPos.y - kwFloorY);
+                  float kwDistBelowCeil = max(0.0, kwCeilY - kwPos.y);
+
+                  float kwDistWest = abs(kwPos.x - (-5.50));
+                  float kwDistEast = abs(kwPos.x - 4.60);
+                  float kwDistNorth = abs(kwPos.z - (-7.10));
+                  float kwDistSouth = abs(kwPos.z - 5.60);
+                  float kwDistOuter = min(min(kwDistWest, kwDistEast), min(kwDistNorth, kwDistSouth));
+
+                  float kwOuterEnvelope = 1.0 - smoothstep(0.10, 2.80, kwDistOuter);
+                  float kwExposure = clamp(kwOuterEnvelope * 0.85 + 0.15, 0.08, 1.0);
+
+                  float kwSortedDist1 = min(kwDistWest, kwDistEast);
+                  float kwSortedDist2 = min(kwDistNorth, kwDistSouth);
+                  float kwCornerProx = (1.0 - smoothstep(0.05, 0.60, kwSortedDist1)) * (1.0 - smoothstep(0.05, 0.60, kwSortedDist2));
+
+                  bool alongX = abs(kwNorm.x) > 0.5;
+                  float wallT = alongX ? kwPos.z : kwPos.x;
+
+                  float kwBroadNoise = keeperWeatherFbm2(kwPos * vec3(0.45, 0.30, 0.45) + vec3(5.2, 1.8, 9.3));
+                  float kwFineNoise = keeperWeatherNoise(kwPos * 2.2 + vec3(14.1, 8.4, 3.2));
+
+                  // 1. ARCHITECTURAL DAMP & CAPILLARY RISE (Darkens porous surfaces, increases specular sheen)
+                  float kwRiseHeight = mix(0.20, 0.65, kwBroadNoise);
+                  float kwBaseDamp = (1.0 - smoothstep(kwRiseHeight * 0.25, kwRiseHeight, kwDistAboveFloor)) * kwVert;
+                  float kwCeilDamp = (1.0 - smoothstep(0.05, 0.40, kwDistBelowCeil)) * (0.35 + 0.65 * kwCornerProx) * kwVert;
+                  float kwDampMask = clamp(kwBaseDamp * 0.85 + kwCeilDamp * 0.55, 0.0, 1.0) * mix(0.70, 1.0, kwFineNoise);
+
+                  // Water absorption darkens base albedo
+                  diffuseColor.rgb *= mix(1.0, 0.74, kwDampMask * 0.70);
+                  // Damp surfaces have higher specular / lower roughness
+                  roughnessFactor = mix(roughnessFactor, 0.28, kwDampMask * 0.55);
+
+                  // 2. GRAVITY-ALIGNED RIVULETS FROM ARCHITECTURAL LEAKS (Window sills and ceiling penetrations)
+                  float kwLeakRivulet = 0.0;
+                  vec3 kwWindows[9];
+                  kwWindows[0] = vec3(-3.54, 1.40, 5.55);
+                  kwWindows[1] = vec3(-5.45, 1.65, -5.10);
+                  kwWindows[2] = vec3(-3.80, 1.65, -7.05);
+                  kwWindows[3] = vec3(2.40, 1.65, -7.05);
+                  kwWindows[4] = vec3(-5.45, 4.90, -5.87);
+                  kwWindows[5] = vec3(-2.49, 4.90, -7.05);
+                  kwWindows[6] = vec3(0.89, 4.90, -7.05);
+                  kwWindows[7] = vec3(3.40, 4.90, -7.05);
+                  kwWindows[8] = vec3(4.55, 4.90, -4.00);
+
+                  for (int j = 0; j < 9; j++) {
+                    vec3 w = kwWindows[j];
+                    float dy = w.y - kwPos.y;
+                    if (dy > -0.05 && dy < 1.40) {
+                      float winT = alongX ? w.z : w.x;
+                      float wallDist = alongX ? abs(kwPos.x - w.x) : abs(kwPos.z - w.z);
+                      if (wallDist < 0.30 && abs(wallT - winT) < 0.65) {
+                        float wobble = (keeperWeatherNoise(vec3(kwPos.y * 3.5, winT, 11.2)) - 0.5) * 0.035;
+                        float dHoriz = abs(wallT - winT + wobble);
+                        float stream = 1.0 - smoothstep(0.012, 0.038, dHoriz);
+                        float vFade = smoothstep(1.35, 0.0, dy) * smoothstep(-0.04, 0.04, dy);
+                        kwLeakRivulet += stream * vFade * 0.75;
+                      }
+                    }
+                  }
+
+                  vec3 kwCeilLeaks[3];
+                  kwCeilLeaks[0] = vec3(-2.85, 3.65, 2.45);
+                  kwCeilLeaks[1] = vec3(-3.20, 3.65, -4.50);
+                  kwCeilLeaks[2] = vec3(1.25, 3.65, -0.45);
+
+                  for (int k = 0; k < 3; k++) {
+                    vec3 cl = kwCeilLeaks[k];
+                    float dy = cl.y - kwPos.y;
+                    if (dy > 0.0 && dy < 3.0) {
+                      float clT = alongX ? cl.z : cl.x;
+                      float wallDist = alongX ? abs(kwPos.x - cl.x) : abs(kwPos.z - cl.z);
+                      if (wallDist < 0.75) {
+                        float wobble = (keeperWeatherNoise(vec3(kwPos.y * 2.8, clT, 42.1)) - 0.5) * 0.04;
+                        float dHoriz = abs(wallT - clT + wobble);
+                        float stream = 1.0 - smoothstep(0.015, 0.045, dHoriz);
+                        float vFade = smoothstep(3.0, 0.0, dy);
+                        kwLeakRivulet += stream * vFade * (1.0 - wallDist / 0.75) * 0.65;
+                      }
+                    }
+                  }
+
+                  kwLeakRivulet = clamp(kwLeakRivulet, 0.0, 0.85) * kwVert;
+                  diffuseColor.rgb *= mix(1.0, 0.64, kwLeakRivulet);
+                  roughnessFactor = mix(roughnessFactor, 0.20, kwLeakRivulet * 0.85);
+
+                  // 3. RESTRAINED CREVICE MOLD IN LOW CORNERS (Muted charcoal green-black, no bright tint)
+                  float kwBaseCorner = (1.0 - smoothstep(0.02, 0.20, kwDistAboveFloor)) * smoothstep(0.25, 0.65, kwCornerProx);
+                  float kwMoldNoise = keeperWeatherNoise(kwPos * 4.2 + vec3(31.2, 9.4, 18.7));
+                  float kwMoldMask = smoothstep(0.48, 0.80, kwMoldNoise) * kwBaseCorner * kwVert * 0.70;
+                  vec3 kwMoldColor = vec3(0.055, 0.065, 0.045);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, kwMoldColor, kwMoldMask);
+
+                  // 4. MINERAL SALT CRUST ON DRYING BOUNDARIES (Desaturated pale crust)
+                  float kwSaltBand = smoothstep(0.20, 0.38, kwDistAboveFloor) * (1.0 - smoothstep(0.40, 0.62, kwDistAboveFloor));
+                  float kwSaltNoise = keeperWeatherNoise(kwPos * 3.8 + vec3(7.4, 23.1, 14.8));
+                  float kwSaltMask = smoothstep(0.55, 0.82, kwSaltNoise) * kwSaltBand * kwVert * mix(0.3, 0.8, kwExposure) * 0.40;
+                  vec3 kwSaltColor = vec3(0.70, 0.68, 0.64);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, kwSaltColor, kwSaltMask * 0.50);
+                  roughnessFactor = mix(roughnessFactor, 0.88, kwSaltMask * 0.60);
+
+                  // 5. HARDWARE RUST AT MAJOR DOOR/WINDOW HINGE ANCHORS
+                  vec3 kwRustAnchors[4];
+                  kwRustAnchors[0] = vec3(-5.45, 2.40, -1.20);
+                  kwRustAnchors[1] = vec3(-3.50, 3.20, 5.55);
+                  kwRustAnchors[2] = vec3(1.80, 3.20, 3.10);
+                  kwRustAnchors[3] = vec3(4.55, 3.30, -4.80);
+
+                  float kwRustAccum = 0.0;
+                  for (int i = 0; i < 4; i++) {
+                    vec3 a = kwRustAnchors[i];
+                    float dy = a.y - kwPos.y;
+                    if (dy > -0.05 && dy < 1.20) {
+                      float anchorT = alongX ? a.z : a.x;
+                      float wallDist = alongX ? abs(kwPos.x - a.x) : abs(kwPos.z - a.z);
+                      if (wallDist < 0.25) {
+                        float lateralDist = abs(wallT - anchorT);
+                        float stream = 1.0 - smoothstep(0.015, 0.038, lateralDist);
+                        float vertFade = smoothstep(1.20, 0.0, dy) * smoothstep(-0.04, 0.04, dy);
+                        float pin = 1.0 - smoothstep(0.01, 0.06, length(kwPos - a));
+                        kwRustAccum += stream * vertFade * 0.70 + pin * 1.2;
+                      }
+                    }
+                  }
+                  float kwRustMask = clamp(kwRustAccum, 0.0, 0.85) * kwVert;
+                  diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.20, 0.10, 0.05), kwRustMask * 0.75);
+                  roughnessFactor = mix(roughnessFactor, 0.85, kwRustMask * 0.50);
+                  `,
                 );
+              }
+            };
 
-                float keeperPatchNoise = keeperCoastalFbm(
-                  keeperMoistP * vec3(0.32, 0.18, 0.32)
-                );
+            targetMaterial.customProgramCacheKey = () =>
+              `${originalCacheKey ? originalCacheKey.call(targetMaterial) : ""}|keeper-coastal-weathering-v3`;
 
-                float keeperPatch = smoothstep(
-                  0.20,
-                  0.62,
-                  keeperPatchNoise
-                );
+            targetMaterial.needsUpdate = true;
+            materialCache.set(sourceMaterial, targetMaterial);
+          }
 
-                float keeperFloorNoise = keeperCoastalFbm(
-                  keeperMoistP * 0.58
-                );
+          nextMaterials[materialIndex] = targetMaterial;
+          materialsChanged = true;
 
-                float keeperPuddle = keeperUp * smoothstep(
-                  0.48,
-                  0.73,
-                  keeperFloorNoise
-                );
-
-                // Surface-bound vertical rivulets. These are shader marks on the
-                // existing asset material, never separate planes in front of it.
-                float keeperWallAxis =
-                  abs(keeperMoistN.z) > abs(keeperMoistN.x)
-                    ? keeperMoistP.x
-                    : keeperMoistP.z;
-
-                // Warp the wall axis before building cells so the rivulets do
-                // not read as evenly spaced picket-fence stripes. Each stream
-                // gets its own spacing, lateral offset, width, and waviness.
-                float keeperAxisWarp = keeperCoastalNoise(
-                  vec3(keeperWallAxis * 0.62, 13.7, 29.1)
-                ) - 0.5;
-                float keeperAxisWarpFine = keeperCoastalNoise(
-                  vec3(keeperWallAxis * 1.75, 51.2, 7.4)
-                ) - 0.5;
-
-                float keeperRivuletCoord =
-                  keeperWallAxis * 2.55 +
-                  keeperAxisWarp * 0.95 +
-                  keeperAxisWarpFine * 0.22;
-                float keeperRivuletCell = floor(keeperRivuletCoord);
-                float keeperRivuletLocal = fract(keeperRivuletCoord) - 0.5;
-
-                float keeperRivuletSeed = keeperCoastalHash(
-                  vec3(keeperRivuletCell, 41.7, 13.2)
-                );
-                float keeperRivuletSeed2 = keeperCoastalHash(
-                  vec3(keeperRivuletCell, 7.3, 61.9)
-                );
-                float keeperRivuletSeed3 = keeperCoastalHash(
-                  vec3(keeperRivuletCell, 29.4, 88.1)
-                );
-
-                float keeperRivuletPresence = smoothstep(
-                  0.60,
-                  0.82,
-                  keeperRivuletSeed
-                );
-
-                float keeperRivuletCenterOffset =
-                  (keeperRivuletSeed2 - 0.5) * 0.34;
-
-                float keeperRivuletWobble =
-                  sin(keeperMoistP.y * mix(1.7, 3.8, keeperRivuletSeed2) + keeperRivuletSeed * 6.2831) *
-                    mix(0.018, 0.050, keeperRivuletSeed3) +
-                  sin(keeperMoistP.y * mix(5.0, 10.5, keeperRivuletSeed3) + keeperRivuletSeed2 * 4.7) *
-                    mix(0.006, 0.020, keeperRivuletSeed);
-
-                float keeperRivuletWidth = mix(0.022, 0.055, keeperRivuletSeed3);
-                float keeperRivuletLine = 1.0 - smoothstep(
-                  keeperRivuletWidth,
-                  keeperRivuletWidth * 2.15,
-                  abs(keeperRivuletLocal + keeperRivuletCenterOffset + keeperRivuletWobble)
-                );
-
-                float keeperRivuletFlow = keeperCoastalFbm(
-                  vec3(
-                    keeperMoistP.x * 0.75,
-                    keeperMoistP.y * 0.42,
-                    keeperMoistP.z * 0.75
-                  ) + vec3(8.0 + keeperRivuletSeed2 * 9.0, 3.0, 17.0 + keeperRivuletSeed3 * 11.0)
-                );
-
-                // Let individual streams fade in and out vertically. This makes
-                // them look like water paths that start at a leak and break up
-                // as the surface dries, rather than lines painted from ceiling
-                // to floor.
-                float keeperRivuletVerticalBreak = keeperCoastalNoise(
-                  vec3(
-                    keeperWallAxis * 1.15 + keeperRivuletSeed * 8.0,
-                    keeperMoistP.y * 0.68,
-                    73.0 + keeperRivuletSeed2 * 5.0
-                  )
-                );
-
-                float keeperRivuletBreakup = smoothstep(
-                  0.30,
-                  0.66,
-                  keeperRivuletFlow
-                );
-
-                keeperRivuletBreakup *= mix(
-                  0.55,
-                  1.0,
-                  smoothstep(0.20, 0.78, keeperRivuletVerticalBreak)
-                );
-
-                float keeperRivulet = keeperVertical *
-                  keeperRivuletPresence *
-                  keeperRivuletLine *
-                  keeperRivuletBreakup;
-
-                // A thin darker wet core plus a softer damp halo keeps the
-                // effect readable without producing a painted-on stripe.
-                float keeperRivuletHalo = keeperVertical *
-                  keeperRivuletPresence *
-                  (1.0 - smoothstep(
-                    keeperRivuletWidth * 1.6,
-                    keeperRivuletWidth * 4.4,
-                    abs(keeperRivuletLocal + keeperRivuletCenterOffset + keeperRivuletWobble)
-                  )) *
-                  keeperRivuletBreakup;
-
-                float keeperVerticalWet = keeperVertical * clamp(
-                  keeperPatch * 0.92 +
-                  keeperRivuletHalo * 0.34,
-                  0.0,
-                  1.0
-                );
-
-                float keeperWetMask = clamp(
-                  keeperVerticalWet * 0.92 +
-                  keeperPuddle * 0.98 +
-                  keeperRivulet * 0.72,
-                  0.0,
-                  1.0
-                );
-
-                diffuseColor.rgb *= mix(
-                  1.0,
-                  0.70,
-                  keeperWetMask
-                );
-
-                // Rivulet cores get a restrained cool wet sheen instead of a
-                // separate overlay material.
-                diffuseColor.rgb = mix(
-                  diffuseColor.rgb,
-                  diffuseColor.rgb * vec3(0.82, 0.88, 0.89),
-                  keeperRivulet * 0.42
-                );
-
-                roughnessFactor = clamp(
-                  mix(
-                    roughnessFactor,
-                    0.16,
-                    keeperWetMask
-                  ),
-                  0.08,
-                  1.0
-                );
-
-                roughnessFactor = mix(
-                  roughnessFactor,
-                  0.10,
-                  keeperRivulet * 0.48
-                );
-
-                float keeperSaltNoise = keeperCoastalFbm(
-                  keeperMoistP * 0.92 + vec3(19.0, 4.0, 11.0)
-                );
-
-                float keeperSaltEdge = smoothstep(
-                  0.50,
-                  0.74,
-                  keeperSaltNoise
-                );
-
-                float keeperSaltMask =
-                  keeperVertical *
-                  keeperSaltEdge *
-                  (1.0 - smoothstep(0.36, 0.74, keeperVerticalWet));
-
-                diffuseColor.rgb = mix(
-                  diffuseColor.rgb,
-                  mix(
-                    diffuseColor.rgb,
-                    vec3(0.73, 0.71, 0.66),
-                    0.38
-                  ),
-                  keeperSaltMask * 0.62
-                );
-
-                roughnessFactor = mix(
-                  roughnessFactor,
-                  max(roughnessFactor, 0.76),
-                  keeperSaltMask * 0.55
-                );
-                `,
-              );
-            }
-          };
-
-          material.customProgramCacheKey = () =>
-            `${originalCacheKey.call(material)}|keeper-coastal-moisture-v5`;
-
-          material.needsUpdate = true;
-          wrappedMaterials.push({
-            material,
-            originalOnBeforeCompile,
-            originalCacheKey,
+          wrappedMeshEntries.push({
+            mesh: object,
+            materialIndex,
+            original: sourceMaterial,
+            wrapped: targetMaterial,
           });
+        }
+
+        if (materialsChanged) {
+          object.material = Array.isArray(object.material) ? nextMaterials : nextMaterials[0];
         }
       });
     };
 
     scan();
-    const rescanId = window.setInterval(scan, 250);
+
+    let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+    const handleUpdate = () => {
+      if (debounceTimer) clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(scan, 200);
+    };
+
+    window.addEventListener("st-elmo:scene-updated", handleUpdate);
 
     return () => {
-      window.clearInterval(rescanId);
-      for (const entry of wrappedMaterials) {
-        if (!entry.material.userData.coastalMoistureWrapped) continue;
-        entry.material.onBeforeCompile = entry.originalOnBeforeCompile;
-        entry.material.customProgramCacheKey = entry.originalCacheKey;
-        delete entry.material.userData.coastalMoistureWrapped;
-        delete entry.material.userData.coastalMoistureOriginalOnBeforeCompile;
-        delete entry.material.userData.coastalMoistureOriginalCacheKey;
-        entry.material.needsUpdate = true;
+      window.removeEventListener("st-elmo:scene-updated", handleUpdate);
+      if (debounceTimer) clearTimeout(debounceTimer);
+
+      for (const entry of wrappedMeshEntries) {
+        if (Array.isArray(entry.mesh.material)) {
+          entry.mesh.material[entry.materialIndex] = entry.original;
+        } else {
+          entry.mesh.material = entry.original;
+        }
       }
+
+      for (const wrapped of materialCache.values()) {
+        delete wrapped.userData.coastalWeatheringWrapped;
+        wrapped.dispose();
+      }
+      materialCache.clear();
     };
   }, [scene]);
 
-  return <fogExp2 attach="fog" args={[0x87949a, 0.018]} />;
+  return null;
 }
+
+const particleFlashlightPosScratch = new THREE.Vector3();
+const particleFlashlightDirScratch = new THREE.Vector3();
 
 function CoastalAtmosphereParticles() {
   const pointsRef = useRef<THREE.Points>(null);
 
   const geometry = useMemo(() => {
-    const count = 12000;
+    // Fewer, finer motes keep the atmosphere quiet instead of snowy.
+    const count = 280;
     const positions = new Float32Array(count * 3);
     const sizes = new Float32Array(count);
     const phases = new Float32Array(count);
     const seeds = new Float32Array(count);
     const drifts = new Float32Array(count);
 
+    const random01 = (n: number) => {
+      const value = Math.sin(n * 127.1 + 311.7) * 43758.5453;
+      return value - Math.floor(value);
+    };
+
     for (let i = 0; i < count; i += 1) {
-      const a = (i + 0.5) / count;
-      const r1 = (Math.sin(i * 12.9898) * 43758.5453) % 1;
-      const r2 = (Math.sin(i * 78.233) * 19341.113) % 1;
-      const r3 = (Math.sin(i * 39.425) * 9182.171) % 1;
-      const r4 = (Math.sin(i * 17.719) * 5412.773) % 1;
+      const x = random01(i * 4 + 1);
+      const y = random01(i * 4 + 2);
+      const z = random01(i * 4 + 3);
+      const seed = random01(i * 4 + 4);
 
-      const u1 = r1 < 0 ? r1 + 1 : r1;
-      const u2 = r2 < 0 ? r2 + 1 : r2;
-      const u3 = r3 < 0 ? r3 + 1 : r3;
-      const u4 = r4 < 0 ? r4 + 1 : r4;
+      positions[i * 3] = -5.35 + x * 9.80;
+      positions[i * 3 + 1] = 0.72 + y * 6.00;
+      positions[i * 3 + 2] = -7.00 + z * 12.48;
 
-      positions[i * 3 + 0] = -5.35 + u1 * 9.80;
-      positions[i * 3 + 1] = 0.72 + u2 * 6.00;
-      positions[i * 3 + 2] = -7.00 + u3 * 12.48;
-
-      sizes[i] = THREE.MathUtils.lerp(0.075, 0.125, u3);
-      phases[i] = a * Math.PI * 2.0;
-      seeds[i] = u4;
-      drifts[i] = THREE.MathUtils.lerp(0.035, 0.11, u2);
+      sizes[i] = THREE.MathUtils.lerp(0.018, 0.045, seed);
+      phases[i] = random01(i + 91) * Math.PI * 2;
+      seeds[i] = seed;
+      drifts[i] = THREE.MathUtils.lerp(0.035, 0.10, y);
     }
 
     const buffer = new THREE.BufferGeometry();
@@ -5422,16 +5421,16 @@ function CoastalAtmosphereParticles() {
           attribute float aPhase;
           attribute float aSeed;
           attribute float aDrift;
-          varying float vKeeperParticleAlpha;
-          varying vec3 vKeeperParticleWorldPos;
+          varying float vDustSeed;
+          varying vec3 vDustWorldPos;
 
           void main() {
             vec3 p = position;
             float t = uTime * aDrift;
 
-            p.x += sin(t + aPhase * 1.7) * 0.16;
-            p.y += sin(t * 0.72 + aPhase * 0.9) * 0.11;
-            p.z += cos(t * 0.83 + aPhase * 1.3) * 0.16;
+            p.x += sin(t + aPhase * 1.7) * 0.12;
+            p.y += sin(t * 0.72 + aPhase * 0.9) * 0.075;
+            p.z += cos(t * 0.83 + aPhase * 1.3) * 0.12;
 
             if (p.x > 4.45) p.x = -5.35;
             if (p.x < -5.35) p.x = 4.45;
@@ -5440,50 +5439,54 @@ function CoastalAtmosphereParticles() {
             if (p.z > 5.48) p.z = -7.00;
             if (p.z < -7.00) p.z = 5.48;
 
-            vKeeperParticleWorldPos = p;
+            vDustWorldPos = p;
+            vDustSeed = aSeed;
+
             vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
             gl_Position = projectionMatrix * mvPosition;
-
-            float sizeScale = 80.0 / max(1.0, -mvPosition.z);
-            gl_PointSize = max(1.0, aSize * sizeScale);
-            vKeeperParticleAlpha = 0.34 + 0.34 * aSeed;
+            gl_PointSize = clamp(
+              aSize * (180.0 / max(0.5, -mvPosition.z)),
+              1.0,
+              3.5
+            );
           }
         `,
         fragmentShader: `
           uniform vec3 uFlashlightPos;
           uniform vec3 uFlashlightDir;
-          varying float vKeeperParticleAlpha;
-          varying vec3 vKeeperParticleWorldPos;
+          varying float vDustSeed;
+          varying vec3 vDustWorldPos;
 
           void main() {
-            vec2 centered = gl_PointCoord - vec2(0.5);
-            float dist2 = dot(centered, centered);
-            float soft = 1.0 - smoothstep(0.02, 0.25, dist2);
-            if (soft <= 0.01) discard;
+            vec2 uv = gl_PointCoord - vec2(0.5);
+            float r = length(uv);
+            if (r > 0.5) discard;
 
-            vec3 toParticle = vKeeperParticleWorldPos - uFlashlightPos;
-            float distanceToFlashlight = length(toParticle);
-            float cone = dot(normalize(toParticle), normalize(uFlashlightDir));
-            float coneResponse = smoothstep(
-              cos(radians(25.0)),
-              1.0,
+            // A soft, faint body with a tiny central glint.
+            float body = 1.0 - smoothstep(0.08, 0.5, r);
+            vec3 toDust = vDustWorldPos - uFlashlightPos;
+            float distanceToLight = length(toDust);
+            vec3 dustDirection = normalize(toDust);
+            float cone = dot(dustDirection, normalize(uFlashlightDir));
+
+            float coneFade = smoothstep(
+              cos(radians(24.0)),
+              cos(radians(13.0)),
               cone
             );
-            float distanceResponse = 1.0 - smoothstep(
-              1.0,
-              8.0,
-              distanceToFlashlight
-            );
+            float distanceFade = 1.0 - smoothstep(1.0, 7.0, distanceToLight);
+            float beam = coneFade * distanceFade;
 
-            float flashlightBoost =
-              coneResponse * distanceResponse * 1.65;
+            float core = 1.0 - smoothstep(0.015, 0.15, r);
+            float glint = core * beam * mix(0.30, 1.0, vDustSeed);
+            float bodyAlpha = body * mix(0.025, 0.065, vDustSeed);
+            float glintAlpha = glint * 0.58;
 
-            gl_FragColor = vec4(
-              0.84,
-              0.90,
-              0.88,
-              soft * vKeeperParticleAlpha * (0.34 + flashlightBoost)
-            );
+            vec3 dustColor = vec3(0.58, 0.64, 0.64);
+            vec3 glintColor = vec3(0.94, 0.91, 0.78);
+            vec3 color = mix(dustColor, glintColor, glint);
+            float alpha = clamp(bodyAlpha + glintAlpha, 0.0, 0.72);
+            gl_FragColor = vec4(color, alpha);
           }
         `,
         toneMapped: false,
@@ -5499,18 +5502,620 @@ function CoastalAtmosphereParticles() {
     if (!(pointsMaterial instanceof THREE.ShaderMaterial)) return;
 
     pointsMaterial.uniforms.uTime.value = clock.elapsedTime;
-
-    const flashlightPos = camera.getWorldPosition(new THREE.Vector3());
-    const flashlightDir = camera.getWorldDirection(new THREE.Vector3());
-
-    pointsMaterial.uniforms.uFlashlightPos.value.copy(flashlightPos);
-    pointsMaterial.uniforms.uFlashlightDir.value.copy(flashlightDir);
-
+    camera.getWorldPosition(particleFlashlightPosScratch);
+    camera.getWorldDirection(particleFlashlightDirScratch);
+    pointsMaterial.uniforms.uFlashlightPos.value.copy(particleFlashlightPosScratch);
+    pointsMaterial.uniforms.uFlashlightDir.value.copy(particleFlashlightDirScratch);
     points.frustumCulled = false;
   });
 
   return (
     <points ref={pointsRef} geometry={geometry} material={material} renderOrder={3} />
+  );
+}
+
+// ========================================================
+// KEEPER HOUSE REALISM PASS: MICRO-GEOMETRY / POM LAYER
+// ========================================================
+function applyKeeperPOMToMaterial(material: THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial) {
+  if (material.userData.keeperPOMWrapped) return;
+  if (material.userData.isParlorWallpaper) return;
+  if (!material.userData.useKeeperPOM) return;
+
+  material.userData.keeperPOMWrapped = true;
+  const originalOnBeforeCompile = material.onBeforeCompile;
+  const originalCacheKey = material.customProgramCacheKey;
+
+  material.customProgramCacheKey = () => {
+    const prev = originalCacheKey ? originalCacheKey.call(material) : "";
+    return `${prev}|keeper-pom-relief-v1`;
+  };
+
+  material.onBeforeCompile = (shader, renderer) => {
+    originalOnBeforeCompile.call(material, shader, renderer);
+
+    if (shader.fragmentShader.includes("KEEPER_COASTAL_POM_LAYER")) return;
+
+    if (!shader.vertexShader.includes("vKeeperPomWorldPos")) {
+      shader.vertexShader = shader.vertexShader.replace(
+        "void main() {",
+        `
+        varying vec3 vKeeperPomWorldPos;
+        varying vec3 vKeeperPomWorldNormal;
+        void main() {
+        `
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+        #include <begin_vertex>
+        vKeeperPomWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        vKeeperPomWorldNormal = normalize(mat3(modelMatrix) * normal);
+        `
+      );
+    }
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "void main() {",
+      `
+      // KEEPER_COASTAL_POM_LAYER
+      varying vec3 vKeeperPomWorldPos;
+      varying vec3 vKeeperPomWorldNormal;
+
+      #if defined(texture2DLodEXT) || defined(GL_EXT_shader_texture_lod)
+      #define vp_sample2D(tex, coord) texture2DLodEXT(tex, coord, 0.0)
+      #elif __VERSION__ >= 300
+      #define vp_sample2D(tex, coord) textureLod(tex, coord, 0.0)
+      #else
+      #define vp_sample2D(tex, coord) texture2D(tex, coord)
+      #endif
+
+      float keeperPomSampleHeight(vec2 uv) {
+        float h = 0.5;
+        #ifdef USE_NORMALMAP
+        h = vp_sample2D(normalMap, uv).b;
+        #endif
+        #ifdef USE_ROUGHNESSMAP
+        h *= (1.0 - vp_sample2D(roughnessMap, uv).g * 0.38);
+        #endif
+        #ifdef USE_AOMAP
+        h *= mix(0.45, 1.0, vp_sample2D(aoMap, uv).r);
+        #endif
+        return clamp(h, 0.0, 1.0);
+      }
+
+      void main() {
+      `
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `
+      #ifdef USE_MAP
+      vec2 keeperFinalPomUv = vMapUv;
+      float keeperPomOcclusion = 1.0;
+      {
+        vec3 pV = normalize(cameraPosition - vKeeperPomWorldPos);
+        vec3 pN = normalize(vKeeperPomWorldNormal);
+        float pNdotV = clamp(dot(pN, pV), 0.0, 1.0);
+
+        // Distance attenuation: fade out smoothly between 1.5m and 5.0m
+        float pDist = length(cameraPosition - vKeeperPomWorldPos);
+        float pDistFade = 1.0 - smoothstep(1.5, 5.0, pDist);
+
+        // Angle modulation: stronger at grazing angles, smooth fade at extreme grazing
+        float pAngleFade = smoothstep(0.06, 0.35, pNdotV) * (1.0 - 0.40 * pNdotV);
+        float pScale = 0.015 * pDistFade * pAngleFade;
+
+        if (pScale > 0.0002) {
+          vec3 pT, pB;
+          if (abs(pN.y) > 0.7) {
+            pT = vec3(1.0, 0.0, 0.0);
+            pB = vec3(0.0, 0.0, 1.0);
+          } else if (abs(pN.x) > 0.7) {
+            pT = vec3(0.0, 0.0, -sign(pN.x));
+            pB = vec3(0.0, 1.0, 0.0);
+          } else {
+            pT = vec3(sign(pN.z), 0.0, 0.0);
+            pB = vec3(0.0, 1.0, 0.0);
+          }
+          vec3 tsV = vec3(dot(pV, pT), dot(pV, pB), dot(pV, pN));
+          vec2 pStep = (tsV.xy / max(abs(tsV.z), 0.20)) * pScale;
+
+          const int POM_STEPS = 8;
+          float stepFrac = 1.0 / float(POM_STEPS);
+          vec2 deltaUv = pStep * stepFrac;
+          vec2 curUv = vMapUv;
+          float curLayerH = 1.0;
+          float curH = keeperPomSampleHeight(curUv);
+
+          for (int pi = 0; pi < POM_STEPS; pi++) {
+            if (curH >= curLayerH) break;
+            curUv -= deltaUv;
+            curLayerH -= stepFrac;
+            curH = keeperPomSampleHeight(curUv);
+          }
+
+          vec2 prevUv = curUv + deltaUv;
+          float nextDist = curH - curLayerH;
+          float prevDist = keeperPomSampleHeight(prevUv) - (curLayerH + stepFrac);
+          float w = nextDist / (nextDist - prevDist + 1e-5);
+          keeperFinalPomUv = mix(curUv, prevUv, clamp(w, 0.0, 1.0));
+          keeperPomOcclusion = clamp(0.72 + 0.28 * curH, 0.65, 1.0);
+        }
+      }
+
+      vec4 sampledDiffuseColor = texture2D( map, keeperFinalPomUv );
+      diffuseColor *= sampledDiffuseColor;
+      diffuseColor.rgb *= keeperPomOcclusion;
+      #endif
+      `
+    );
+
+    material.needsUpdate = true;
+  };
+}
+
+export function KeeperMicroGeometryPass() {
+  const { scene } = useThree();
+
+  useEffect(() => {
+    const pomEntries: Array<{
+      mesh: THREE.Mesh;
+      materialIndex: number;
+      material: THREE.Material;
+      original: THREE.Material;
+      originalOnBeforeCompile: NonNullable<THREE.Material["onBeforeCompile"]>;
+      originalCacheKey: THREE.Material["customProgramCacheKey"];
+    }> = [];
+
+    const scan = () => {
+      scene.traverse((obj) => {
+        if (!(obj instanceof THREE.Mesh)) return;
+        const materials = Array.isArray(obj.material) ? obj.material : [obj.material];
+        for (let materialIndex = 0; materialIndex < materials.length; materialIndex++) {
+          const sourceMaterial = materials[materialIndex];
+          if (
+            !(
+              sourceMaterial instanceof THREE.MeshStandardMaterial ||
+              sourceMaterial instanceof THREE.MeshPhysicalMaterial
+            ) ||
+            !sourceMaterial.userData.useKeeperPOM ||
+            sourceMaterial.userData.isParlorWallpaper ||
+            sourceMaterial.userData.keeperPOMWrapped
+          ) {
+            continue;
+          }
+
+          const { material, original } = acquireKeeperPassMaterial(
+            obj,
+            materialIndex,
+            "keeperPOM",
+          );
+          if (
+            !(
+              material instanceof THREE.MeshStandardMaterial ||
+              material instanceof THREE.MeshPhysicalMaterial
+            ) ||
+            material.userData.keeperPOMWrapped
+          ) {
+            continue;
+          }
+
+          const originalOnBeforeCompile = material.onBeforeCompile;
+          const originalCacheKey = material.customProgramCacheKey;
+          applyKeeperPOMToMaterial(material);
+
+          pomEntries.push({
+            mesh: obj,
+            materialIndex,
+            material,
+            original,
+            originalOnBeforeCompile,
+            originalCacheKey,
+          });
+        }
+      });
+    };
+
+    scan();
+    const timer = setTimeout(scan, 250);
+    return () => {
+      clearTimeout(timer);
+      for (const entry of pomEntries) {
+        if (entry.material.userData.keeperPOMWrapped) {
+          entry.material.onBeforeCompile = entry.originalOnBeforeCompile;
+          entry.material.customProgramCacheKey = entry.originalCacheKey;
+          delete entry.material.userData.keeperPOMWrapped;
+          entry.material.needsUpdate = true;
+        }
+        releaseKeeperPassMaterial(
+          entry.mesh,
+          entry.material,
+          "keeperPOM",
+          entry.original,
+          entry.materialIndex,
+        );
+      }
+    };
+  }, [scene]);
+
+  return null;
+}
+
+// ========================================================
+// KEEPER HOUSE REALISM PASS: DETERMINISTIC ENVIRONMENTAL DEBRIS SCATTER
+// ========================================================
+function createKeeperLCG(seed: number) {
+  let s = seed >>> 0;
+  return function() {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function KeeperHouseDebrisScatter() {
+  const woodMeshRef = useRef<THREE.InstancedMesh>(null);
+  const pebbleMeshRef = useRef<THREE.InstancedMesh>(null);
+  const organicMeshRef = useRef<THREE.InstancedMesh>(null);
+  const mortarMeshRef = useRef<THREE.InstancedMesh>(null);
+
+  const debrisData = useMemo(() => {
+    const rng = createKeeperLCG(1888042);
+    const randRange = (min: number, max: number) => min + rng() * (max - min);
+
+    interface Item {
+      type: 0 | 1 | 2 | 3;
+      pos: [number, number, number];
+      rot: [number, number, number];
+      scale: [number, number, number];
+      isDamp: boolean;
+    }
+
+    const items: Item[] = [];
+
+    const checkDamp = (x: number, y: number, z: number) => {
+      if (y > 2.0) return false;
+      const d1 = Math.hypot(x - (-5.45), z - (-5.10));
+      const d2 = Math.hypot(x - (-1.0), z - (-7.05));
+      const d3 = Math.hypot(x - 0.0, z - 3.4);
+      return d1 < 1.4 || d2 < 1.3 || d3 < 1.2;
+    };
+
+    // 1. Kitchen Zone (Floor Y = 0.603)
+    for (let i = 0; i < 48; i++) {
+      let x = 0, z = 0;
+      const pick = rng();
+      if (pick < 0.35) {
+        x = randRange(-5.2, -1.0);
+        z = randRange(-7.0, -6.55);
+      } else if (pick < 0.65) {
+        x = randRange(-5.35, -4.85);
+        z = randRange(-6.8, -3.0);
+      } else if (pick < 0.85) {
+        x = randRange(-2.2, -1.0);
+        z = randRange(-3.8, -2.8);
+      } else {
+        x = randRange(-4.9, -4.4);
+        z = randRange(-3.6, -3.0);
+      }
+
+      const y = 0.603;
+      const isDamp = checkDamp(x, y, z);
+      const type = (i % 4) as 0 | 1 | 2 | 3;
+      items.push({
+        type,
+        pos: [x, y, z],
+        rot: [randRange(-0.04, 0.04), randRange(0, Math.PI * 2), randRange(-0.04, 0.04)],
+        scale: [randRange(0.7, 1.3), randRange(0.7, 1.2), randRange(0.7, 1.3)],
+        isDamp,
+      });
+    }
+
+    // 2. Parlor Zone (Floor Y = 0.603)
+    for (let i = 0; i < 22; i++) {
+      let x = 0, z = 0;
+      const pick = rng();
+      if (pick < 0.45) {
+        x = randRange(-5.2, -1.2);
+        z = randRange(4.95, 5.35);
+      } else if (pick < 0.75) {
+        x = randRange(-5.35, -4.95);
+        z = randRange(0.5, 4.5);
+      } else {
+        x = randRange(-1.4, -1.0);
+        z = randRange(-2.3, -1.2);
+      }
+
+      const y = 0.603;
+      const type = (i % 4) as 0 | 1 | 2 | 3;
+      items.push({
+        type,
+        pos: [x, y, z],
+        rot: [randRange(-0.02, 0.02), randRange(0, Math.PI * 2), randRange(-0.02, 0.02)],
+        scale: [randRange(0.6, 1.0), randRange(0.6, 1.0), randRange(0.6, 1.0)],
+        isDamp: false,
+      });
+    }
+
+    // 3. Foyer / Hallway Zone (Floor Y = 0.603)
+    for (let i = 0; i < 36; i++) {
+      let x = 0, z = 0;
+      const pick = rng();
+      if (pick < 0.40) {
+        x = randRange(3.95, 4.35);
+        z = randRange(-6.8, 3.0);
+      } else if (pick < 0.70) {
+        x = randRange(-0.55, 0.55);
+        z = randRange(2.8, 3.25);
+      } else {
+        x = randRange(-0.65, -0.35);
+        z = randRange(0.5, 2.2);
+      }
+
+      const y = 0.603;
+      const isDamp = checkDamp(x, y, z);
+      const type = (i % 4) as 0 | 1 | 2 | 3;
+      items.push({
+        type,
+        pos: [x, y, z],
+        rot: [randRange(-0.03, 0.03), randRange(0, Math.PI * 2), randRange(-0.03, 0.03)],
+        scale: [randRange(0.7, 1.2), randRange(0.7, 1.1), randRange(0.7, 1.2)],
+        isDamp,
+      });
+    }
+
+    // 4. Stairs: Treads clear, only stringer nook
+    for (let i = 0; i < 4; i++) {
+      items.push({
+        type: 0,
+        pos: [-0.08 + randRange(-0.05, 0.05), 0.603, 0.72 + randRange(-0.05, 0.05)],
+        rot: [0, randRange(0, Math.PI), 0],
+        scale: [0.6, 0.6, 0.6],
+        isDamp: false,
+      });
+    }
+
+    // 5. Upper Floor Rooms & Gallery (Floor Y = 3.803)
+    for (let i = 0; i < 52; i++) {
+      let x = 0, z = 0;
+      const pick = rng();
+      if (pick < 0.35) {
+        x = randRange(-5.2, -3.2);
+        z = randRange(-2.4, 2.5);
+      } else if (pick < 0.70) {
+        x = randRange(-5.2, -1.2);
+        z = randRange(-6.8, -3.2);
+      } else {
+        x = randRange(2.4, 4.2);
+        z = randRange(-6.8, -2.8);
+      }
+
+      const y = 3.803;
+      const type = (i % 4) as 0 | 1 | 2 | 3;
+      items.push({
+        type,
+        pos: [x, y, z],
+        rot: [randRange(-0.03, 0.03), randRange(0, Math.PI * 2), randRange(-0.03, 0.03)],
+        scale: [randRange(0.7, 1.25), randRange(0.7, 1.1), randRange(0.7, 1.25)],
+        isDamp: false,
+      });
+    }
+
+    // 6. Attic & Belvedere (Floor Y = 6.903)
+    for (let i = 0; i < 80; i++) {
+      let x = 0, z = 0;
+      const pick = rng();
+      if (pick < 0.35) {
+        x = randRange(-5.15, -4.5);
+        z = randRange(-6.7, 2.8);
+      } else if (pick < 0.65) {
+        x = randRange(-5.2, -4.7);
+        z = randRange(-4.2, -3.2);
+      } else {
+        x = randRange(3.4, 4.15);
+        z = randRange(-6.7, 2.8);
+      }
+
+      const y = 6.903;
+      const type = (i % 4) as 0 | 1 | 2 | 3;
+      items.push({
+        type,
+        pos: [x, y, z],
+        rot: [randRange(-0.05, 0.05), randRange(0, Math.PI * 2), randRange(-0.05, 0.05)],
+        scale: [randRange(0.8, 1.4), randRange(0.8, 1.2), randRange(0.8, 1.4)],
+        isDamp: false,
+      });
+    }
+
+    return items;
+  }, []);
+
+  const woodItems = useMemo(() => debrisData.filter((d) => d.type === 0), [debrisData]);
+  const pebbleItems = useMemo(() => debrisData.filter((d) => d.type === 1), [debrisData]);
+  const organicItems = useMemo(() => debrisData.filter((d) => d.type === 2), [debrisData]);
+  const mortarItems = useMemo(() => debrisData.filter((d) => d.type === 3), [debrisData]);
+
+  useEffect(() => {
+    const matrix = new THREE.Matrix4();
+    const position = new THREE.Vector3();
+    const rotation = new THREE.Euler();
+    const scale = new THREE.Vector3();
+    const quaternion = new THREE.Quaternion();
+    const color = new THREE.Color();
+
+    const setupInstances = (
+      mesh: THREE.InstancedMesh | null,
+      items: typeof debrisData,
+      baseColorHex: string,
+      dampColorHex: string
+    ) => {
+      if (!mesh) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        position.set(...item.pos);
+        rotation.set(...item.rot);
+        quaternion.setFromEuler(rotation);
+        scale.set(...item.scale);
+        matrix.compose(position, quaternion, scale);
+        mesh.setMatrixAt(i, matrix);
+
+        color.set(item.isDamp ? dampColorHex : baseColorHex);
+        mesh.setColorAt(i, color);
+      }
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    };
+
+    setupInstances(woodMeshRef.current, woodItems, "#463626", "#261c14");
+    setupInstances(pebbleMeshRef.current, pebbleItems, "#4c4842", "#2d2a26");
+    setupInstances(organicMeshRef.current, organicItems, "#2e3422", "#191e12");
+    setupInstances(mortarMeshRef.current, mortarItems, "#8a8477", "#524e46");
+  }, [woodItems, pebbleItems, organicItems, mortarItems, debrisData]);
+
+  const woodGeom = useMemo(() => new THREE.BoxGeometry(0.08, 0.007, 0.022), []);
+  const pebbleGeom = useMemo(() => new THREE.IcosahedronGeometry(0.016, 0), []);
+  const organicGeom = useMemo(() => new THREE.BoxGeometry(0.05, 0.003, 0.016), []);
+  const mortarGeom = useMemo(() => new THREE.BoxGeometry(0.022, 0.012, 0.018), []);
+
+  const woodMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.88, metalness: 0.02 }), []);
+  const pebbleMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.92, metalness: 0.04 }), []);
+  const organicMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.80, metalness: 0.0 }), []);
+  const mortarMat = useMemo(() => new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0.0 }), []);
+
+  return (
+    <group name="keeper-house-environmental-debris" userData={{ noCollision: true, stElmoDebris: true }}>
+      {/* Contact AO Darkening Planes beneath furniture feet & leak debris so nothing floats */}
+      {/* Sofa Feet Contact AO */}
+      <mesh position={[-4.50, 0.603, 4.70]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.16, 16]} />
+        <meshBasicMaterial color="#040404" transparent opacity={0.65} depthWrite={false} />
+      </mesh>
+      <mesh position={[-2.58, 0.603, 4.35]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.16, 16]} />
+        <meshBasicMaterial color="#040404" transparent opacity={0.65} depthWrite={false} />
+      </mesh>
+      <mesh position={[-4.40, 0.603, 3.90]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.14, 16]} />
+        <meshBasicMaterial color="#040404" transparent opacity={0.60} depthWrite={false} />
+      </mesh>
+      <mesh position={[-2.65, 0.603, 3.65]} rotation={[-Math.PI / 2, 0, 0]}>
+        <circleGeometry args={[0.14, 16]} />
+        <meshBasicMaterial color="#040404" transparent opacity={0.60} depthWrite={false} />
+      </mesh>
+      <instancedMesh ref={woodMeshRef} args={[woodGeom, woodMat, woodItems.length]} receiveShadow />
+      <instancedMesh ref={pebbleMeshRef} args={[pebbleGeom, pebbleMat, pebbleItems.length]} receiveShadow />
+      <instancedMesh ref={organicMeshRef} args={[organicGeom, organicMat, organicItems.length]} receiveShadow />
+      <instancedMesh ref={mortarMeshRef} args={[mortarGeom, mortarMat, mortarItems.length]} receiveShadow />
+    </group>
+  );
+}
+
+// ========================================================
+// KEEPER HOUSE REALISM PASS: SCREEN-SPACE POST-PROCESSING
+// ========================================================
+export function KeeperHousePostProcessing({
+  vignetteIntensity = 0.28,
+  chromaticAberration = 0.0016,
+  grainIntensity = 0.022,
+}: {
+  vignetteIntensity?: number;
+  chromaticAberration?: number;
+  grainIntensity?: number;
+}) {
+  const { size } = useThree();
+  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
+
+  const material = useMemo(() => {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: {
+        uVignetteIntensity: { value: vignetteIntensity },
+        uChromaticAberration: { value: chromaticAberration },
+        uGrainIntensity: { value: grainIntensity },
+        uTime: { value: 0.0 },
+        uAspect: { value: size.width / Math.max(1, size.height) },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        void main() {
+          vUv = uv;
+          gl_Position = vec4(position.xy, 0.0, 1.0);
+        }
+      `,
+      fragmentShader: `
+        uniform float uVignetteIntensity;
+        uniform float uChromaticAberration;
+        uniform float uGrainIntensity;
+        uniform float uTime;
+        uniform float uAspect;
+        varying vec2 vUv;
+
+        float keeperPostHash(vec2 p) {
+          vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+          p3 += dot(p3, p3.yzx + 33.33);
+          return fract((p3.x + p3.y) * p3.z);
+        }
+
+        void main() {
+          vec2 uv = vUv;
+          vec2 centered = (uv - 0.5) * vec2(1.0, 1.0 / max(0.1, uAspect));
+          float dist = length(centered) * 1.4142;
+
+          // 1. Photographic Vignette (corner darkening)
+          float vig = smoothstep(0.48, 1.25, dist) * uVignetteIntensity;
+
+          // 2. Optical Edge Dispersion / Chromatic fringe
+          float edgeDispersion = smoothstep(0.65, 1.35, dist);
+          float angle = atan(centered.y, centered.x);
+          vec3 fringe = mix(
+            vec3(0.015, 0.035, 0.08), // cool blue/cyan tint at edge
+            vec3(0.08, 0.025, 0.01),  // warm red/amber tint opposite
+            sin(angle * 2.0) * 0.5 + 0.5
+          ) * edgeDispersion * (uChromaticAberration * 40.0);
+
+          // 3. Fine Animated Film Grain
+          vec2 grainCoord = gl_FragCoord.xy * 0.5 + vec2(fract(uTime * 43.123), fract(uTime * 89.456));
+          float grain = keeperPostHash(grainCoord);
+          float grainDither = (grain - 0.5) * uGrainIntensity;
+
+          // Base overlay: vignette darkens to black, fringe tints edges, grain breaks up banding
+          vec3 overlayColor = clamp(fringe + vec3(grainDither), 0.0, 1.0);
+          float overlayAlpha = clamp(vig + abs(grainDither) * 0.85 + edgeDispersion * 0.05, 0.0, 0.95);
+
+          gl_FragColor = vec4(overlayColor, overlayAlpha);
+        }
+      `,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      toneMapped: false,
+    });
+    return mat;
+  }, [vignetteIntensity, chromaticAberration, grainIntensity, size.width, size.height]);
+
+  useEffect(() => {
+    materialRef.current = material;
+    const activeMaterial = materialRef.current;
+    activeMaterial.uniforms.uVignetteIntensity.value = vignetteIntensity;
+    activeMaterial.uniforms.uChromaticAberration.value = chromaticAberration;
+    activeMaterial.uniforms.uGrainIntensity.value = grainIntensity;
+    activeMaterial.uniforms.uAspect.value = size.width / Math.max(1, size.height);
+  }, [vignetteIntensity, chromaticAberration, grainIntensity, size.width, size.height, material]);
+
+  useFrame((_, delta) => {
+    if (materialRef.current) {
+      materialRef.current.uniforms.uTime.value += delta;
+    }
+  });
+
+  return (
+    <mesh
+      renderOrder={99999}
+      frustumCulled={false}
+      material={material}
+    >
+      <planeGeometry args={[2, 2]} />
+    </mesh>
   );
 }
 
@@ -5526,6 +6131,19 @@ function KeeperHouseInterior() {
       albedo.colorSpace = THREE.SRGBColorSpace;
       ao.channel = 0;
       for (const texture of [albedo, normal, roughnessMap, ao]) {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.RepeatWrapping;
+        texture.anisotropy = 8;
+      }
+    },
+  );
+
+  const [kitchenFloorAlbedo, kitchenFloorNormal, kitchenFloorArm] = useTexture(
+    [KITCHEN_FLOOR_ALBEDO, KITCHEN_FLOOR_NORMAL, KITCHEN_FLOOR_ARM],
+    ([albedo, normal, arm]) => {
+      albedo.colorSpace = THREE.SRGBColorSpace;
+      arm.channel = 0;
+      for (const texture of [albedo, normal, arm]) {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.RepeatWrapping;
         texture.anisotropy = 8;
@@ -5552,6 +6170,13 @@ function KeeperHouseInterior() {
     roughness: mainFloorRoughness,
     ao: mainFloorAO,
   }), [mainFloorAlbedo, mainFloorNormal, mainFloorRoughness, mainFloorAO]);
+
+  const kitchenFloorTextures = useMemo(() => ({
+    albedo: kitchenFloorAlbedo,
+    normal: kitchenFloorNormal,
+    roughness: kitchenFloorArm,
+    ao: kitchenFloorArm,
+  }), [kitchenFloorAlbedo, kitchenFloorNormal, kitchenFloorArm]);
 
   const atticFloorTextures = useMemo(() => ({
     albedo: atticFloorAlbedo,
@@ -5580,43 +6205,57 @@ function KeeperHouseInterior() {
     ao: ceilingAO,
   }), [ceilingAlbedo, ceilingNormal, ceilingRoughness, ceilingAO]);
 
+  useEffect(() => {
+    window.dispatchEvent(new CustomEvent("st-elmo:scene-updated"));
+  }, []);
+
   return (
     <group name="st-elmo-keeper-house-interior">
+      {/* Established HDRI environment matching St. Elmo exterior sky and settings */}
+      <Environment
+        files={ST_ELMO_HDRI_CONFIG.file}
+        background
+        environmentIntensity={ST_ELMO_HDRI_CONFIG.environmentIntensity}
+        backgroundIntensity={ST_ELMO_HDRI_CONFIG.backgroundIntensity}
+      />
+
       <ParlorRug />
       <ParlorSofa />
       <ParlorTableAndChair />
-      {/* Interior Atmospheric Lighting */}
-      <ambientLight color="#364559" intensity={0.58} />
-      <directionalLight position={[10, 20, 15]} color="#ffeedd" intensity={0.25} />
 
-      {/* Hanging Lanterns & Sconces */}
-      <group position={[0.98, 2.7, 1.8]}>
-        <pointLight color="#ffba66" intensity={3.8} distance={12} decay={2} />
-        <mesh><sphereGeometry args={[0.08, 12, 12]} /><meshBasicMaterial color="#ffba66" /></mesh>
-      </group>
-      <group position={[-3.1, 2.7, 1.5]}>
-        <pointLight color="#ffa84d" intensity={4.2} distance={14} decay={2} />
-        <mesh><sphereGeometry args={[0.09, 12, 12]} /><meshBasicMaterial color="#ffa84d" /></mesh>
-      </group>
-      <group position={[2.0, 2.7, -0.8]}>
-        <pointLight color="#ffbe73" intensity={3.5} distance={11} decay={2} />
-        <mesh><sphereGeometry args={[0.08, 12, 12]} /><meshBasicMaterial color="#ffbe73" /></mesh>
-      </group>
-      <group position={[0.0, 4.8, -1.8]}>
-        <pointLight color="#ffba66" intensity={3.8} distance={12} decay={2} />
-        <mesh><sphereGeometry args={[0.08, 12, 12]} /><meshBasicMaterial color="#ffba66" /></mesh>
-      </group>
-      <group position={[1.8, 5.8, 1.0]}>
-        <pointLight color="#ffba66" intensity={3.4} distance={11} decay={2} />
-        <mesh><sphereGeometry args={[0.08, 12, 12]} /><meshBasicMaterial color="#ffba66" /></mesh>
-      </group>
-      <group position={[-3.1, 5.8, 1.5]}>
-        <pointLight color="#ffa84d" intensity={4.0} distance={13} decay={2} />
-        <mesh><sphereGeometry args={[0.08, 12, 12]} /><meshBasicMaterial color="#ffa84d" /></mesh>
+      {/* Living Room: 1 warm practical lamp with castShadow={true} */}
+      <group position={[-4.00, 1.48, -0.49]}>
+        <pointLight
+          color="#ffaa44"
+          intensity={2.8}
+          distance={8.5}
+          decay={2}
+          castShadow={true}
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
+          shadow-bias={-0.0001}
+        />
+        {/* Vintage brass kerosene table lamp body */}
+        <mesh position={[0, -0.15, 0]} castShadow={false} receiveShadow>
+          <cylinderGeometry args={[0.07, 0.09, 0.18, 12]} />
+          <meshStandardMaterial color="#8a6c38" roughness={0.35} metalness={0.75} />
+        </mesh>
+        {/* Frosted lamp glass chimney */}
+        <mesh position={[0, 0.02, 0]} castShadow={false} receiveShadow>
+          <cylinderGeometry args={[0.04, 0.06, 0.22, 12]} />
+          <meshPhysicalMaterial color="#fffae8" roughness={0.2} transmission={0.85} transparent opacity={0.7} />
+        </mesh>
       </group>
 
+      {/* Material-aware coastal damp, grime, mineral bloom, mildew, and corrosion.
+          Both passes are scoped to this interior and deliberately avoid standing-water pools. */}
       <CoastalMoistureSurfacePass />
+      <CoastalWeatheringSurfacePass />
       <CoastalAtmosphereParticles />
+      <KeeperHouseDebrisScatter />
+
+      {/* Environmental Acoustics, Waterlogged Foley & Visual Ceiling Drip Leaks */}
+      <KeeperAcoustics leaks={KEEPER_CEILING_LEAKS} floorElevation={0.60} />
 
       <InvestigatorFlashlight />
 
@@ -5638,9 +6277,10 @@ function KeeperHouseInterior() {
         position={[-3.125, 0.55, -4.90]}
         size={[4.75, 0.10, 4.60]}
         color={PALETTE.floorKitchen}
-        floorTextures={mainFloorTextures}
-        roughness={0.8}
+        floorTextures={kitchenFloorTextures}
+        roughness={0.88}
         isFloor={true}
+        userDataExtra={{ useKeeperPOM: true, isKitchenStoneFloor: true }}
       />
       {/* East Wing (Hallway East, Dining, Scullery): X in [0.70, 4.60], Z in [-7.30, 3.40] */}
       <ArchitecturalBox
@@ -6656,4 +7296,3 @@ function KeeperHouseInterior() {
 }
 
 export default KeeperHouseInterior;
-

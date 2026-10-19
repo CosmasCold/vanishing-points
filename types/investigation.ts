@@ -27,7 +27,8 @@ export type InvestigationEventType =
   | "EVIDENCE_VERIFIED"
   | "CASE_OPENED"
   | "LOCATION_SELECTED"
-  | "TRAVEL_INITIATED";
+  | "TRAVEL_INITIATED"
+  | "CASE_CONCLUDED";
 
 export interface Evidence {
   id: string;

@@ -1,7 +1,8 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useTexture } from "@react-three/drei";
 import { InvestigatorFlashlight } from "./StElmoEnvironment";
 import {
@@ -28,6 +29,23 @@ interface BlockoutBoxProps {
   visible?: boolean;
   minFeetY?: number;
   maxFeetY?: number;
+}
+
+const SHARED_LIGHTHOUSE_BOX_GEO = new THREE.BoxGeometry(1, 1, 1);
+const lighthouseBlockoutMaterialCache = new Map<string, THREE.MeshStandardMaterial>();
+
+function getLighthouseBlockoutMaterial(color: string): THREE.MeshStandardMaterial {
+  let mat = lighthouseBlockoutMaterialCache.get(color);
+  if (!mat) {
+    mat = new THREE.MeshStandardMaterial({
+      color,
+      roughness: 0.85,
+      metalness: 0.08,
+      side: THREE.DoubleSide,
+    });
+    lighthouseBlockoutMaterialCache.set(color, mat);
+  }
+  return mat;
 }
 
 function BlockoutBox({
@@ -75,16 +93,18 @@ function BlockoutBox({
     return data;
   }, [isFloor, isCollider, stairStep, halfX, halfY, halfZ, minFeetY, maxFeetY]);
 
+  const material = useMemo(() => getLighthouseBlockoutMaterial(color), [color]);
+
   return (
-    <mesh position={position} rotation={rotation} userData={userData} visible={visible}>
-      <boxGeometry args={size} />
-      <meshStandardMaterial
-        color={color}
-        roughness={0.85}
-        metalness={0.08}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
+    <mesh
+      position={position}
+      rotation={rotation}
+      scale={size}
+      geometry={SHARED_LIGHTHOUSE_BOX_GEO}
+      material={material}
+      userData={userData}
+      visible={visible}
+    />
   );
 }
 
@@ -123,7 +143,7 @@ function SmoothCylindricalWall({
     roughnessMap: "/textures/lighthouse/plaster_brick_01/plaster_brick_01_rough_1k.jpg",
   });
 
-  const wallMaterial = useMemo(() => {
+  const wallTextures = useMemo(() => {
     const map = textures.map.clone();
     const normalMap = textures.normalMap.clone();
     const roughnessMap = textures.roughnessMap.clone();
@@ -139,6 +159,20 @@ function SmoothCylindricalWall({
       t.needsUpdate = true;
     }
 
+    return { map, normalMap, roughnessMap };
+  }, [textures, height]);
+
+  useEffect(() => {
+    return () => {
+      wallTextures.map.dispose();
+      wallTextures.normalMap.dispose();
+      wallTextures.roughnessMap.dispose();
+    };
+  }, [wallTextures]);
+
+  const wallMaterial = useMemo(() => {
+    const { map, normalMap, roughnessMap } = wallTextures;
+
     return new THREE.MeshStandardMaterial({
       map,
       normalMap,
@@ -148,7 +182,7 @@ function SmoothCylindricalWall({
       metalness: 0.04,
       side: THREE.DoubleSide,
     });
-  }, [textures, height, color]);
+  }, [wallTextures, color, height]);
 
   const cylinderArgs = useMemo((): [number, number, number, number, number, boolean, number, number] => {
     if (!doorOpening) {
@@ -265,14 +299,28 @@ function LanternRoomEnclosure() {
     bumpMap: "/textures/lighthouse/cast_iron_grating_bump.png",
   });
 
-  const floorMaterial = useMemo(() => {
+  const gratingTextureClones = useMemo(() => {
     const map = gratingTextures.map.clone();
     const bumpMap = gratingTextures.bumpMap.clone();
+
     map.colorSpace = THREE.SRGBColorSpace;
     map.wrapS = THREE.RepeatWrapping;
     map.wrapT = THREE.RepeatWrapping;
     bumpMap.wrapS = THREE.RepeatWrapping;
     bumpMap.wrapT = THREE.RepeatWrapping;
+
+    return { map, bumpMap };
+  }, [gratingTextures]);
+
+  useEffect(() => {
+    return () => {
+      gratingTextureClones.map.dispose();
+      gratingTextureClones.bumpMap.dispose();
+    };
+  }, [gratingTextureClones]);
+
+  const floorMaterial = useMemo(() => {
+    const { map, bumpMap } = gratingTextureClones;
 
     return new THREE.MeshStandardMaterial({
       map,
@@ -281,7 +329,7 @@ function LanternRoomEnclosure() {
       roughness: 0.65,
       metalness: 0.50,
     });
-  }, [gratingTextures]);
+  }, [gratingTextureClones]);
 
   const ironMaterial = useMemo(
     () =>
@@ -390,6 +438,81 @@ function LanternRoomEnclosure() {
       list.push({ deg, rad, rotY, x, z, radialLen, tangWidth, geom });
     }
     return list;
+  }, []);
+
+  const mergedLanternMullionsGeo = useMemo(() => {
+    const geos: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 16; i++) {
+      const deg = (i * 360) / 16;
+      if (deg >= 315 && deg <= 335) continue; // Framed by door portal jambs
+      const rad = THREE.MathUtils.degToRad(deg);
+      const mx = R_GLASS * Math.sin(rad);
+      const mz = -R_GLASS * Math.cos(rad);
+      const mat = new THREE.Matrix4()
+        .makeRotationY(-rad + Math.PI / 2)
+        .setPosition(mx, (Y_SILL + Y_EAVES) / 2, mz);
+      const geo = new THREE.BoxGeometry(0.06, Y_EAVES - Y_SILL, 0.07).applyMatrix4(mat);
+      geos.push(geo);
+    }
+    return mergeGeometries(geos, false);
+  }, []);
+
+  const mergedExtCorbelsGeo = useMemo(() => {
+    const geos: THREE.BufferGeometry[] = [];
+    const rMid = (2.88 + 3.80) / 2; // 3.34m
+    const len = 3.80 - 2.88; // 0.92m
+    for (let idx = 0; idx < 16; idx++) {
+      const deg = (idx * 360) / 16;
+      const rad = THREE.MathUtils.degToRad(deg);
+      const groupMat = new THREE.Matrix4()
+        .makeRotationY(-rad + Math.PI / 2)
+        .setPosition(rMid * Math.sin(rad), Y_DECK - 0.12, -rMid * Math.cos(rad));
+
+      // Horizontal T-Beam flange
+      const g1 = new THREE.BoxGeometry(len, 0.12, 0.08).applyMatrix4(groupMat);
+      geos.push(g1);
+      // Diagonal Strut Brace
+      const strutMat = groupMat.clone().multiply(
+        new THREE.Matrix4().makeRotationZ(Math.PI / 4).setPosition(-0.15, -0.22, 0)
+      );
+      const g2 = new THREE.BoxGeometry(0.55, 0.06, 0.06).applyMatrix4(strutMat);
+      geos.push(g2);
+      // Wall mounting plate
+      const plateMat = groupMat.clone().multiply(new THREE.Matrix4().setPosition(-len / 2, -0.15, 0));
+      const g3 = new THREE.BoxGeometry(0.04, 0.45, 0.14).applyMatrix4(plateMat);
+      geos.push(g3);
+    }
+    return mergeGeometries(geos, false);
+  }, []);
+
+  const { mergedExtRailStanchionsGeo, mergedExtRailFinialsGeo } = useMemo(() => {
+    const ironGeos: THREE.BufferGeometry[] = [];
+    const bronzeGeos: THREE.BufferGeometry[] = [];
+    for (let idx = 0; idx < 16; idx++) {
+      const deg = (idx * 360) / 16;
+      const rad = THREE.MathUtils.degToRad(deg);
+      const px = 3.80 * Math.sin(rad);
+      const pz = -3.80 * Math.cos(rad);
+
+      // Base mounting foot flange
+      const gFoot = new THREE.CylinderGeometry(0.045, 0.045, 0.02, 12);
+      gFoot.applyMatrix4(new THREE.Matrix4().setPosition(px, Y_DECK + 0.01, pz));
+      ironGeos.push(gFoot);
+
+      // Round stanchion pipe
+      const gPipe = new THREE.CylinderGeometry(0.022, 0.025, 1.10, 12);
+      gPipe.applyMatrix4(new THREE.Matrix4().setPosition(px, Y_DECK + 0.55, pz));
+      ironGeos.push(gPipe);
+
+      // Polished bronze spherical ball finial
+      const gFinial = new THREE.SphereGeometry(0.028, 12, 12);
+      gFinial.applyMatrix4(new THREE.Matrix4().setPosition(px, Y_DECK + 1.12, pz));
+      bronzeGeos.push(gFinial);
+    }
+    return {
+      mergedExtRailStanchionsGeo: mergeGeometries(ironGeos, false),
+      mergedExtRailFinialsGeo: mergeGeometries(bronzeGeos, false),
+    };
   }, []);
 
   return (
@@ -714,25 +837,8 @@ function LanternRoomEnclosure() {
           3. 16-FACETED GLASS LANTERN ENCLOSURE (Y = 25.35 to 27.50m, R = 2.88m)
              Cutout for Exterior Bulkhead Door (θ = 325°)
           ======================================================== */}
-      {/* Vertical Astragals / Mullions (Doorway sector framed by heavy structural jambs) */}
-      {Array.from({ length: 16 }).map((_, i) => {
-        const deg = (i * 360) / 16;
-        if (deg >= 315 && deg <= 335) return null; // Framed by door portal jambs
-        const rad = THREE.MathUtils.degToRad(deg);
-        const mx = R_GLASS * Math.sin(rad);
-        const mz = -R_GLASS * Math.cos(rad);
-        return (
-          <mesh
-            key={`mullion-${deg}`}
-            position={[mx, (Y_SILL + Y_EAVES) / 2, mz]}
-            rotation={[0, -rad + Math.PI / 2, 0]}
-            material={ironMaterial}
-            castShadow
-          >
-            <boxGeometry args={[0.06, Y_EAVES - Y_SILL, 0.07]} />
-          </mesh>
-        );
-      })}
+      {/* Vertical Astragals / Mullions (Merged into 1 Draw Call) */}
+      {mergedLanternMullionsGeo && <mesh geometry={mergedLanternMullionsGeo} material={ironMaterial} castShadow={false} />}
 
       {/* Horizontal Mid-Transom Ring at Y = 26.40m with Door Cutout */}
       <mesh position={[0, 26.40, 0]}>
@@ -745,11 +851,12 @@ function LanternRoomEnclosure() {
         <cylinderGeometry args={[R_GLASS, R_GLASS, Y_EAVES - Y_SILL, 64, 1, true, 3.935, 5.918]} />
         <meshPhysicalMaterial
           color="#d8ebf5"
-          transmission={0.88}
+          transmission={0.95}
           opacity={0.35}
           transparent
-          roughness={0.06}
+          roughness={0.08}
           ior={1.52}
+          depthWrite={false}
           side={THREE.DoubleSide}
         />
       </mesh>
@@ -853,52 +960,12 @@ function LanternRoomEnclosure() {
         </group>
       ))}
 
-      {/* 16 Radial Cast-Iron Under-Gallery Cantilever Corbel Brackets beneath catwalk */}
-      {Array.from({ length: 16 }).map((_, idx) => {
-        const deg = (idx * 360) / 16;
-        const rad = THREE.MathUtils.degToRad(deg);
-        const rMid = (2.88 + 3.80) / 2; // 3.34m
-        const len = 3.80 - 2.88; // 0.92m
-        return (
-          <group key={`ext-corbel-${idx}`} position={[rMid * Math.sin(rad), Y_DECK - 0.12, -rMid * Math.cos(rad)]} rotation={[0, -rad + Math.PI / 2, 0]}>
-            {/* Horizontal T-Beam flange */}
-            <mesh material={ironMaterial}>
-              <boxGeometry args={[len, 0.12, 0.08]} />
-            </mesh>
-            {/* Diagonal Strut Brace down to tower wall */}
-            <mesh position={[-0.15, -0.22, 0]} rotation={[0, 0, Math.PI / 4]} material={ironMaterial}>
-              <boxGeometry args={[0.55, 0.06, 0.06]} />
-            </mesh>
-            {/* Wall mounting plate */}
-            <mesh position={[-len / 2, -0.15, 0]} material={ironMaterial}>
-              <boxGeometry args={[0.04, 0.45, 0.14]} />
-            </mesh>
-          </group>
-        );
-      })}
+      {/* 16 Radial Cast-Iron Under-Gallery Cantilever Corbel Brackets (Merged into 1 Draw Call) */}
+      {mergedExtCorbelsGeo && <mesh geometry={mergedExtCorbelsGeo} material={ironMaterial} />}
 
-      {/* 2. Complete 360° Exterior Gallery Perimeter Safety Railing (R = 3.80m) */}
-      {/* 16 Round Vertical Stanchions with circular mounting foot flanges */}
-      {Array.from({ length: 16 }).map((_, idx) => {
-        const deg = (idx * 360) / 16;
-        const rad = THREE.MathUtils.degToRad(deg);
-        return (
-          <group key={`ext-rail-post-${idx}`} position={[3.80 * Math.sin(rad), Y_DECK, -3.80 * Math.cos(rad)]}>
-            {/* Base mounting foot flange */}
-            <mesh position={[0, 0.01, 0]} material={ironMaterial}>
-              <cylinderGeometry args={[0.045, 0.045, 0.02, 12]} />
-            </mesh>
-            {/* Round stanchion pipe */}
-            <mesh position={[0, 0.55, 0]} material={ironMaterial}>
-              <cylinderGeometry args={[0.022, 0.025, 1.10, 12]} />
-            </mesh>
-            {/* Polished bronze spherical ball finial */}
-            <mesh position={[0, 1.12, 0]} material={bronzeMaterial}>
-              <sphereGeometry args={[0.028, 12, 12]} />
-            </mesh>
-          </group>
-        );
-      })}
+      {/* 2. Complete 360° Exterior Gallery Perimeter Safety Railing (Merged into 2 Draw Calls) */}
+      {mergedExtRailStanchionsGeo && <mesh geometry={mergedExtRailStanchionsGeo} material={ironMaterial} />}
+      {mergedExtRailFinialsGeo && <mesh geometry={mergedExtRailFinialsGeo} material={bronzeMaterial} />}
       {/* Full 360° Continuous Smooth Tubular Handrails (Seamless Torus Geometry) */}
       {/* Top Handrail along R = 3.80m (H = 1.10m above catwalk) */}
       <mesh position={[0, Y_DECK + 1.10, 0]} rotation={[Math.PI / 2, 0, 0]} material={bronzeMaterial}>
@@ -1606,6 +1673,38 @@ export default function LighthouseInterior() {
   const R_LVL2 = 2.50;
   const R_LVL3 = 2.18;
 
+  const lanternCorbelMaterial = useMemo(
+    () => new THREE.MeshStandardMaterial({ color: "#1a1e24", roughness: 0.65 }),
+    []
+  );
+
+  const mergedLanternDeckCorbelsGeo = useMemo(() => {
+    const geos: THREE.BufferGeometry[] = [];
+    for (let i = 0; i < 16; i++) {
+      const deg = (i * 360) / 16;
+      if (deg >= 20 && deg <= 130) continue;
+      const rad = THREE.MathUtils.degToRad(deg);
+      const bx = 2.45 * Math.sin(rad);
+      const bz = -2.45 * Math.cos(rad);
+      const groupMat = new THREE.Matrix4()
+        .makeRotationY(-rad + Math.PI / 2)
+        .setPosition(bx, Y_LANTERN - 0.55, bz);
+
+      // Diagonal strut
+      const strutMat = groupMat.clone().multiply(new THREE.Matrix4().makeRotationZ(Math.PI / 4));
+      geos.push(new THREE.BoxGeometry(0.75, 0.08, 0.12).applyMatrix4(strutMat));
+
+      // Vertical mounting plate
+      const plateMat = groupMat.clone().multiply(new THREE.Matrix4().setPosition(-0.30, -0.15, 0));
+      geos.push(new THREE.BoxGeometry(0.06, 0.70, 0.14).applyMatrix4(plateMat));
+
+      // Horizontal upper beam pad
+      const beamMat = groupMat.clone().multiply(new THREE.Matrix4().setPosition(0.10, 0.22, 0));
+      geos.push(new THREE.BoxGeometry(0.65, 0.06, 0.14).applyMatrix4(beamMat));
+    }
+    return mergeGeometries(geos, false);
+  }, []);
+
   return (
     <group name="st-elmo-lighthouse-interior">
       {/* Atmospheric Interior Ambient Lighting */}
@@ -1754,37 +1853,8 @@ export default function LighthouseInterior() {
         <meshStandardMaterial color="#1a1e24" roughness={0.65} side={THREE.DoubleSide} />
       </mesh>
 
-      {/* Radial Cast-Iron Corbel Brackets beneath the enlarged lantern deck (omitted across open stairwell void 20° to 130°) */}
-      {Array.from({ length: 16 }).map((_, i) => {
-        const deg = (i * 360) / 16;
-        if (deg >= 20 && deg <= 130) return null;
-        const rad = THREE.MathUtils.degToRad(deg);
-        const bx = 2.45 * Math.sin(rad);
-        const bz = -2.45 * Math.cos(rad);
-        return (
-          <group
-            key={`lantern-corbel-${deg}`}
-            position={[bx, Y_LANTERN - 0.55, bz]}
-            rotation={[0, -rad + Math.PI / 2, 0]}
-          >
-            {/* Diagonal strut supporting flared deck */}
-            <mesh position={[0, 0, 0]} rotation={[0, 0, Math.PI / 4]}>
-              <boxGeometry args={[0.75, 0.08, 0.12]} />
-              <meshStandardMaterial color="#1a1e24" roughness={0.65} />
-            </mesh>
-            {/* Vertical mounting plate */}
-            <mesh position={[-0.30, -0.15, 0]}>
-              <boxGeometry args={[0.06, 0.70, 0.14]} />
-              <meshStandardMaterial color="#22262e" roughness={0.7} />
-            </mesh>
-            {/* Horizontal upper beam pad */}
-            <mesh position={[0.10, 0.22, 0]}>
-              <boxGeometry args={[0.65, 0.06, 0.14]} />
-              <meshStandardMaterial color="#22262e" roughness={0.7} />
-            </mesh>
-          </group>
-        );
-      })}
+      {/* Radial Cast-Iron Corbel Brackets beneath the enlarged lantern deck (Merged into 1 Draw Call) */}
+      {mergedLanternDeckCorbelsGeo && <mesh geometry={mergedLanternDeckCorbelsGeo} material={lanternCorbelMaterial} />}
 
       {/* ========================================================
           4. LEVEL 5: FULLY ENCLOSED 16-FACETED LANTERN ROOM
@@ -1870,3 +1940,4 @@ export default function LighthouseInterior() {
     </group>
   );
 }
+

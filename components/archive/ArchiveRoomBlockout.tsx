@@ -1,38 +1,4 @@
 
-
-"use client";
-
-// v2.?? performance: static repository asset bake cache introduced so repeated
-// GLB instances share geometry/material resources instead of cloning buffers.
-// v1.76: removed the experimental first-person arm and added restrained walk bob, sway, idle breathing, and quiet synthesized footsteps.
-// v1.77: made camera motion offset-safe so bob never accumulates/drifts, and made footsteps soft transient wood contacts with no external audio asset.
-// v1.78: moved camera bob into ArchiveCamera, where the navigation camera is owned, and left the feedback component audio-only to satisfy React Hooks immutability rules.
-// v1.79: raised the standing eye height to 1.76m, widened the footstep interval to ~610-720ms, and softened/rounded the synthesized step transient.
-// v1.80: increased footstep audibility and added per-step timing, level, filter, and transient-shape variation so walking no longer sounds like a rigid loop.
-// v1.81: shifted the complete window opening and production window 0.05 m toward the desk to remove the visible frame flashing; all window-wall geometry remains driven by WINDOW_CENTER_X.
-// v1.82: production window depth returned to the wall plane after testing.
-// v1.83: set the window just 0.025 m proud of the wall centerline so its frame meets the wall face cleanly without the large 0.06 m reveal.
-// v1.84: moved the desk lamp farther back on the desk and tilted the lamp assembly slightly so the shade angles toward the working surface; bookshelf and newspaper placements unchanged.
-// v1.85: corrected the lamp adjustment: moved it farther back and rotated it around Y so the entire lamp sits askew on the desk; no X-axis pitch and no bookshelf/newspaper placement changes.
-// v1.86: corrected repository bookcase orientation and vertical placement: rotate the supplied asset 180° on Y so it faces into the repository, and lift its centered GLB origin to place its feet on the floor.
-// v1.86: enlarged the Larousse wall map modestly and added isolated archival mounting details, label plate, adjacent notices, and a local map light; no global room treatment changed.
-// v1.97: refined the map frame into a restrained archival hardwood frame with a narrow inset retaining lip; map image, dimensions, placement, and room assets unchanged.
-// v2.0: Repository GLB preloads removed and Repository JSX gated behind door entry so Archive startup does not instantiate Repository assets. Visual composition is unchanged after entry.
-// v2.00: lifted the map frame and architectural cornice wood values for legibility while preserving their existing texture, normal detail, geometry, lighting, and material separation.
-// v2.01: substantially increased local wood material readability without changing scene exposure or lighting; preserved the existing PBR wood textures and geometry.
-// v2.02: refined wood hierarchy after render review: lifted frame readability further while keeping cornices darker and less red; no geometry, lighting, exposure, map, or lamp changes.
-// v2.08: temporary lighting visibility pass
-// v2.19: removed the abandoned Roman baseboard system and removed only the leftover lower trim on the rear/window wall; upper architectural trim and all unrelated room geometry preserved.
-// v2.22: removed all source-less ambient/mood/fill lights; retained only the actual lamp-associated light sources.
-// v2.23: replaced the repository wall-shelf grid with three user-supplied Bookshelf.glb instances, preserving the darker repository paneling and existing side-door architecture.
-// v2.24: removed the previous three repository bookshelves and their storage boxes in preparation for the new bookshelf asset set; artifact shipment box also removed with the old shelving pass.
-// v2.25: increased repository practical illumination and shifted it warmer toward a yellow archival-workroom tone.
-// v2.24: integrated the user-supplied Library Table as the central archival examination surface; normalized its source transform, preserved its low-poly geometry, and aged its embedded wood material.
-// v2.10: restored per-wall crown facing from v2.08; 180-degree reversal in v2.09 was incorrect and drove the crown into the wall.: lifted room illumination so architectural crown can be evaluated; no geometry/material/camera changes.
-// v2.04: replaced only the upper-wall cornice with the supplied Fancy Crown Moulding asset; preserved existing lower moulding pending a separate bottom-trim pass.
-// v2.06: fixed crown rendering by baking the GLB hierarchy into fresh geometry; verified asset axes are already X-length/Y-height/Z-depth and removed the incorrect axis remap.
-// v2.03: froze the map frame; rebuilt cornice wood as a shared full-PBR timber material on all four upper runs and removed the new front-wall lower run that crossed the door threshold.
-
 import {
   PerspectiveCamera,
   useGLTF,
@@ -43,6 +9,7 @@ import {
   useThree,
 } from "@react-three/fiber";
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -50,28 +17,79 @@ import {
   useState,
 } from "react";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 
 import styles from "./ArchiveShell.module.css";
 import Case01FolderObject from "./Case01FolderObject";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { useGameStore } from "@/stores/gameStore";
-
-/*
- * V1.25 NO HDRI / MEMORY FLOOR:
- * Room furniture/window assets use 1024px embedded maps, and the room uses authored lights instead of an HDRI. These are
- * architectural background assets viewed at distance; keeping the
- * inspection objects at their authored resolution preserves close-up
- * evidence quality without carrying ~2K textures for the whole room.
- */
+import FirstPersonHands from "@/components/shared/FirstPersonHands";
+import ArchiveCorridorNetwork, { buildFlowerStyleCeilingLamp, clearFlowerLampTemplate } from "./corridor/ArchiveCorridorNetwork";
+import ArchivePostProcessing from "./ArchivePostProcessing";
+import ArchiveEnvironmentProbe from "./ArchiveEnvironmentProbe";
+import { getArchiveLampCookieTexture } from "./shaders/archiveLightCookies";
+import { applyArchivalPaperShader, archivePaperDraftUniforms } from "./shaders/archiveMaterialEnhancer";
+import {
+  applyBrassPatina,
+} from "./shaders/ArchiveAgingShaders";
+import { getSharedTexture, capTextureResolution, clearSharedTextureCache } from "@/lib/sharedTextureCache";
+import { deepDisposeScene } from "@/lib/sceneDisposer";
 
 const ROOM_FLOOR_Y = 0.0;
 
-/*
- * Static asset bake cache.
- * Identical static GLBs can reuse their baked geometry/material resources
- * across instances. Instance transforms remain independent at the group level.
- */
 const STATIC_ASSET_BAKE_CACHE = new Map<string, THREE.Group>();
+const DESK_DRESSING_TEMPLATE_CACHE = new Map<string, THREE.Group>();
+const REPOSITORY_SHELF_PROP_TEMPLATE_CACHE = new Map<string, THREE.Group>();
+
+export function clearArchiveBakeCache() {
+  STATIC_ASSET_BAKE_CACHE.forEach((group) => {
+    group.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.geometry?.dispose();
+        if (Array.isArray(child.material)) {
+          child.material.forEach((m) => m.dispose());
+        } else if (child.material) {
+          child.material.dispose();
+        }
+      }
+    });
+  });
+  STATIC_ASSET_BAKE_CACHE.clear();
+  DESK_DRESSING_TEMPLATE_CACHE.clear();
+  REPOSITORY_SHELF_PROP_TEMPLATE_CACHE.clear();
+  clearFlowerLampTemplate();
+  clearSharedTextureCache();
+}
+
+export const ARCHIVE_GLB_PATHS = [
+  "/objects/archive/cornices.glb",
+  "/objects/archive/fancy_crown_moulding.glb",
+  "/objects/archive/old_desk_lamp.glb",
+  "/objects/archive/wooden_double_hung_window.glb",
+  "/objects/archive/antique_wall_light.glb",
+  "/objects/archive/late_1800s_ceiling_lamps_type_a.glb",
+  "/objects/archive/door_wooden_old_-9mb.glb",
+  "/objects/archive/victorian_style_tabledesk.glb",
+  "/objects/archive/victorian_chair.glb",
+  "/objects/archive/victorian_bookshelf.glb",
+  "/objects/archive/persian_tabriz_pictorial_carpet.glb",
+  "/objects/archive/desk_lamp.glb",
+  "/objects/archive/computer_terminal.glb",
+  "/objects/archive/wall_lamp_light.glb",
+  "/objects/archive/antique_leather_book_aged_low-poly.glb",
+  "/objects/archive/corner_cupboard.glb",
+  "/objects/archive/victorian_cabinet.glb",
+  "/objects/archive/ps1_investigation_board.glb",
+  "/objects/archive/inkwell_and_nibpen.glb",
+  "/objects/archive/vintage_mantel_clock.glb",
+  "/objects/archive/wall_lamp.glb",
+  "/objects/archive/box_for_documents_or_other_papers..glb",
+  "/objects/archive/cc0_newspaper_stack_-_ready_to_unity_hdrp.glb",
+  "/objects/archive/old_books_props.glb",
+  "/objects/archive/stack_of_papers.glb",
+  "/objects/archive/victorian_framed_painting_-_pbr_game_ready.glb",
+  "/assets/archive/case-01-field-folder.glb",
+];
 
 function getCachedStaticAsset(
   path: string,
@@ -104,31 +122,29 @@ function getCachedStaticAsset(
   return baked;
 }
 
+function seededRandom(seed: number) {
+  let s = seed % 2147483647;
+  if (s <= 0) s += 2147483646;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
 
-const CORNICE_MODEL_PATH =
-  "/objects/archive/cornices.glb";
-const CROWN_MOULDING_MODEL_PATH =
-  "/objects/archive/fancy_crown_moulding.glb";
+const CROWN_MOULDING_MODEL_PATH = "/objects/archive/fancy_crown_moulding.glb";
 const CORNICE_WOOD_DIFFUSE_PATH =
   "/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg";
 const CORNICE_WOOD_NORMAL_PATH =
   "/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg";
 
-
-/*
- * Material-only wood value lift.
- * Clones the material so the source GLB remains untouched, preserves all
- * texture maps, and changes only the material's base color multiplier.
- */
 function liftMaterialValue(
   material: THREE.Material,
   amount: number,
 ): THREE.Material {
   const cloned = material.clone();
-  const candidate =
-    cloned as THREE.Material & {
-      color?: THREE.Color;
-    };
+  const candidate = cloned as THREE.Material & {
+    color?: THREE.Color;
+  };
 
   if (candidate.color instanceof THREE.Color) {
     candidate.color.multiplyScalar(1 + amount);
@@ -142,232 +158,939 @@ function liftMeshMaterials(
   amount: number,
 ): THREE.Material | THREE.Material[] {
   if (Array.isArray(material)) {
-    return material.map((entry) =>
-      liftMaterialValue(entry, amount),
-    );
+    return material.map((entry) => liftMaterialValue(entry, amount));
   }
-
   return liftMaterialValue(material, amount);
 }
 
-// Wall material attribution:
-// Wallpaper 9 by M. Tolga Arslan, ShareTextures, CC0.
-// Source: https://www.sharetextures.com/textures/wall/wallpaper_9
-//
-// Repository examination table asset: user-supplied Library Table.glb.
-// Source metadata embedded in the GLB: chaschinkaa, Sketchfab, CC BY 4.0.
-// Source: https://sketchfab.com/3d-models/library-table-c057701695884bc88c226b10463694b0
-// Repository bookcase asset: user-supplied Bookshelf.glb.
-// Source metadata embedded in the GLB: Fenes.Octavian.Romulus, Sketchfab, CC BY 4.0.
-// Source: https://sketchfab.com/3d-models/bookshelf-964ae9ee60394ca3bad68d5d4a4c6b04
+function optimizeArchivalMaterial(
+  material: THREE.Material,
+  options?: {
+    roughness?: number;
+    metalness?: number;
+    normalScale?: number;
+    anisotropy?: number;
+    clearcoat?: number;
+    clearcoatRoughness?: number;
+    emissive?: THREE.ColorRepresentation;
+    emissiveIntensity?: number;
+    aoMapIntensity?: number;
+    specularAntiAliasing?: boolean;
+  },
+): void {
+  const std = material as THREE.MeshStandardMaterial;
+  if (!std.isMeshStandardMaterial) return;
 
-// Bookshelf asset attribution:
-// Victorian Bookshelf by Okapiguy, Sketchfab, CC BY.
-// Source: https://sketchfab.com/3d-models/victorian-bookshelf-9f548046646f404782b8838ec14932f8
-//
-// Floor material attribution:
-// Old Wooden Floor 02, Poly Haven, CC0.
-// Source: https://polyhaven.com/a/old_wooden_floor_02
-//
-// Right cabinet asset attribution:
-// Vintage Wooden Drawer 01 by James Ray Cock, Poly Haven, CC0.
-// Source: https://polyhaven.com/a/vintage_wooden_drawer_01
-// Runtime asset: public/objects/archive/vintage_wooden_drawer_01/vintage_wooden_drawer_01_1k.gltf
-// Desk lamp asset attribution:
-// Old Desk Lamp by 3D-Dojo, CGTrader, free game-ready asset.
-// Source: https://www.cgtrader.com/3d-models/interior/office-interior/bankers-antique-desk-lamp-pbr-game-ready
-// Runtime asset: public/objects/archive/old_desk_lamp.glb
-// Replacement window attribution:
-// Wooden double hung window by Marsy (@Olexandr.Dotsenko), Sketchfab, CC BY.
-// Source: https://sketchfab.com/3d-models/wooden-double-hung-window-572f866f92664f6cb9ba8ebffa4ca803
-// Runtime asset: public/objects/archive/wooden_double_hung_window.glb
-//
-// Wall sconce asset attribution:
-// Antique Wall Light by R-LAB (@rakshaan), Sketchfab, CC BY.
-// Source: https://sketchfab.com/3d-models/antique-wall-light-ba2bc42641f34e07aeb36a5c99f4e654
-// Runtime asset: public/objects/archive/antique_wall_light.glb
+  const aniso = Math.min(options?.anisotropy ?? 4, 8);
+  const optimizeTex = (tex: THREE.Texture | null) => {
+    if (!tex) return;
+    tex.anisotropy = aniso;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+    capTextureResolution(tex, 1024);
+  };
 
-// Cornices asset attribution:
-// Cornices by EugenPlesca, Sketchfab, CC BY.
-// Source: https://sketchfab.com/3d-models/cornices-1275296dd7bd4347b3b115184d926f5e
-// Runtime asset: public/objects/archive/cornices.glb
-//
-//// Ceiling wood material attribution:
- // Wooden Panels, Poly Haven, CC0.
- // Source: https://polyhaven.com/a/wooden_panels
- // Runtime maps: public/textures/archive/wooden-panels/
- //
-// v3.07: synchronized rear-wall window opening width/height/center with the replacement window.
-// v1.38: widened/shortened front doorway and unified wallpaper scale; window wall untouched.
-// v1.42: repeated the supplied cornice profile into full wall-length runs.
-// v1.43: corrected the GLB node lookup so the actual Object_0 profile is rendered.
-// v1.44: baked the GLB parent transform into the cornice geometry so the profile renders correctly.
-// v1.45: corrected cornice run axes so front/back follow X and side walls follow Z.
-// v1.46: added matching moulding runs at the wall-floor junction.
-// v1.47: seated lower moulding directly on the floor to eliminate the visible gap.
-// v1.48: refined cornice material only: richer dark wood with a controlled polished gloss.
-// v1.49: extended every cornice/baseboard run 0.12 m past each corner to close the corner gaps.
-// v1.50: increased profile overlap at joins and preserved the source texture while applying a warmer wood tint.
-// v1.51: applied the room's Wooden Panels diffuse + normal maps to the moulding for visible wood grain/detail.
-// v1.54: locked the architectural doorway cutout to the intended 2.55 m x 2.86 m opening; window wall and established furniture/sconce placements unchanged.
-// v1.55: restored cornice asset/material constants and removed stale unused declarations; no scene placement changes.
-// v1.56: replaced the previous door with the uploaded RenderStuff wooden door; fitted the architectural opening to 1.45 m x 2.72 m and preserved the asset's authored door hierarchy.
-// v1.57: added click-to-open/close interaction using the asset's authored hinge origin; fixed frame remains stationary and the leaf swings into the room.
-// v1.58: removed render-time ref mutation from the door animation path; hinge leaf is resolved from the memoized asset during useFrame.
-// v1.59: added persistent center crosshair and right-click pointer-lock release; Escape remains supported as the browser-native fallback.
-// v1.60: added a disposable first-person investigator arm prototype using the supplied CC0 base-mesh asset; camera-space placement only, no room geometry or controls changed.
-// v1.61: repaired ArchiveCamera JSX parent structure after the arm prototype insertion; no scene behavior changed.
-// v1.62: moved the arm prototype from room space onto the active camera, recolored the source mesh to a warm skin tone, and kept its placement isolated from all architectural assets.
-// v1.63: normalized the uploaded arm's baked mesh translation before applying camera-space placement; this prevents the source GLB's negative Y coordinates from putting the arm beneath the desk.
-// v1.64: isolated the right arm from the source's two-arm skinned mesh and bent its bone chain into a first-person resting pose; placement is now based on post-rig rendered bounds.
-// v1.66: extracted the right-arm geometry directly from the source vertex weights into right_arm_only.glb; runtime no longer loads the two-arm skinned mesh.
-// v1.67: raised and enlarged the isolated arm in camera space so the prototype is clearly visible for visual evaluation.
-// v1.68: verified the extracted GLB contains one valid 364-vertex/527-triangle mesh; disabled frustum culling, forced double-sided rendering, normalized its authored axis, and made camera-space placement deterministic.
-// v1.69: diagnostic visibility pass: replaced the arm material with an unlit red MeshBasicMaterial, disabled depth testing, centered the mesh directly in front of the active camera, and removed all room-lighting dependencies.
-// v1.70: after confirming the mesh renders, reduced its diagnostic size and rotated the extracted arm into a lower-right first-person diagonal for visual inspection.
-// v1.71: flipped the camera-space arm 180 degrees because the diagnostic confirmed the shoulder end was facing upward; repositioned it toward the lower-right edge so the hand can enter the sightline.
-// v1.72: corrected the transform order: rotation is now applied before camera-space bounds fitting, preventing the rotation from moving the arm outside the camera view.
-// v1.73: restored a normal lit skin material, reduced the arm to a restrained first-person scale, and rolled the hand to show the back/side rather than the diagnostic palm-facing orientation.
-// v1.74: replaced the full upper-arm extraction with a forearm+hand extraction from the source weights; this removes the oversized upper-arm section and gives the first-person limb a natural elbow-offscreen silhouette.
-// v1.75: corrected the forearm/hand facing by rotating the already-bounds-fitted camera-space limb 180 degrees; transform order remains rotation-first so the arm stays visible.
-// v1.52: replaced the previous desk lamp asset with the user-selected desk_lamp.glb.
-// v1.53: added the supplied Persian rug asset as a floor-level room object; existing placements unchanged.
-// v1.54: replaced the missing placeholder rug path with the uploaded persian_tabriz_pictorial_carpet.glb; source mesh inspected at ~3.61 m × 2.62 m.
-// v1.39: moved bookshelf 1.10 m toward the centered window to clear the left wall.
-// v1.40: moved left wall sconce toward the wall to remove the floating appearance.
-// v1.41: reduced the sconce wallward offset after visual inspection.
-//
-// Ceiling fixture attribution:
-// Late 1800s Ceiling Lamps Type A by Mad_Lobster_Workshop,
-// Sketchfab, CC BY.
-// Runtime asset: public/objects/archive/late_1800s_ceiling_lamps_type_a.glb
-//
-// Door attribution:
-// Wooden Old Door by RenderStuff,
-// RenderStuff free 3D model, used under the source asset's stated terms.
-// Runtime asset: public/objects/archive/door_wooden_old_-9mb.glb
-//
-// Archive desk dressing assets selected for production integration:
-// Document box, newspaper stack, old books, old map, and stack of papers.
-// Sources/attribution should be recorded from the supplied asset licenses before
-// public release if these assets retain third-party licensing requirements.
-// Runtime paths are local project copies under public/objects/archive/desk-dressing/.
-// Victorian framed painting is likewise supplied as a local GLB for the archive wall.
+  optimizeTex(std.map);
+  optimizeTex(std.normalMap);
+  optimizeTex(std.roughnessMap);
+  optimizeTex(std.metalnessMap);
+  optimizeTex(std.aoMap);
 
+  if (options?.roughness !== undefined) {
+    std.roughness = options.roughness;
+  }
+  if (options?.metalness !== undefined) {
+    std.metalness = options.metalness;
+  }
+  if (options?.aoMapIntensity !== undefined) {
+    std.aoMapIntensity = options.aoMapIntensity;
+  }
+  if (options?.emissive !== undefined) {
+    std.emissive.set(options.emissive);
+  }
+  if (options?.emissiveIntensity !== undefined) {
+    std.emissiveIntensity = options.emissiveIntensity;
+  }
+  if (std.normalMap && options?.normalScale !== undefined) {
+    std.normalScale.set(options.normalScale, options.normalScale);
+  }
 
-// Authoritative Carrel 7-B architectural envelope. All furniture and
-// future room assets should be placed against this shell, not against
-// ad-hoc visual planes. The camera is intentionally inside the envelope;
-// the camera-side boundary extends beyond the camera so no room edge or
-// exterior frame can enter the shot.
+  const physical = material as THREE.MeshPhysicalMaterial;
+  if (physical.isMeshPhysicalMaterial) {
+    let stripped = false;
+    const matName = (material.name || "").toLowerCase();
+    const isGlass = matName.includes("glass") || physical.transmission > 0.05;
+
+    // Strip redundant physical maps that push shaders over MAX_TEXTURE_IMAGE_UNITS(16)
+    if (physical.clearcoatNormalMap) { physical.clearcoatNormalMap = null; stripped = true; }
+    if (physical.clearcoatRoughnessMap) { physical.clearcoatRoughnessMap = null; stripped = true; }
+    if (physical.clearcoatMap) { physical.clearcoatMap = null; stripped = true; }
+    if (physical.sheenColorMap) { physical.sheenColorMap = null; stripped = true; }
+    if (physical.sheenRoughnessMap) { physical.sheenRoughnessMap = null; stripped = true; }
+    if (physical.iridescenceMap) { physical.iridescenceMap = null; stripped = true; }
+    if (physical.iridescenceThicknessMap) { physical.iridescenceThicknessMap = null; stripped = true; }
+    if (physical.specularIntensityMap) { physical.specularIntensityMap = null; stripped = true; }
+    if (physical.specularColorMap) { physical.specularColorMap = null; stripped = true; }
+    if (physical.transmissionMap) { physical.transmissionMap = null; stripped = true; }
+    if (physical.thicknessMap) { physical.thicknessMap = null; stripped = true; }
+
+    // Eliminate expensive WebGLTransmissionPass which forces redundant full-scene offscreen render passes
+    if (physical.transmission !== 0) {
+      physical.transmission = 0;
+      stripped = true;
+    }
+    if (physical.thickness !== 0) {
+      physical.thickness = 0;
+      stripped = true;
+    }
+
+    if (isGlass) {
+      physical.transparent = true;
+      physical.opacity = 0.35;
+      physical.roughness = 0.08;
+      physical.metalness = 0.12;
+      physical.clearcoat = 0.95;
+      physical.clearcoatRoughness = 0.05;
+      stripped = true;
+    } else {
+      if (physical.clearcoat !== 0) { physical.clearcoat = 0; stripped = true; }
+      if (physical.clearcoatRoughness !== 0) { physical.clearcoatRoughness = 0; stripped = true; }
+      if (physical.sheen !== 0) { physical.sheen = 0; stripped = true; }
+      if (physical.iridescence !== 0) { physical.iridescence = 0; stripped = true; }
+    }
+
+    if (options?.clearcoat !== undefined) {
+      physical.clearcoat = options.clearcoat;
+    }
+    if (options?.clearcoatRoughness !== undefined) {
+      physical.clearcoatRoughness = options.clearcoatRoughness;
+    }
+    // Tame microfacet specular singularity while preserving specular sheen & reflection
+    if (physical.specularIntensity > 0.25) {
+      physical.specularIntensity = 0.22;
+    }
+
+    if (stripped) {
+      physical.needsUpdate = true;
+    }
+  }
+
+  if (std.lightMap) {
+    std.lightMap = null;
+    std.needsUpdate = true;
+  }
+
+  if (options?.specularAntiAliasing) {
+    const prevCompile = std.onBeforeCompile;
+    std.onBeforeCompile = (shader, renderer) => {
+      prevCompile?.(shader, renderer);
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "material.roughness += geometryRoughness;",
+        `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
+        vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
+        float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
+        geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
+        #endif
+        material.roughness += geometryRoughness;`
+      );
+    };
+    std.customProgramCacheKey = () => (std.name || "archival") + "-spec-aa-v2";
+  }
+}
+
 const ROOM_WIDTH = 7.0;
 const ROOM_HEIGHT = 3.6;
 const BACK_WALL_Z = -1.9;
 const FRONT_WALL_Z = 6.0;
 const ROOM_DEPTH = FRONT_WALL_Z - BACK_WALL_Z;
 
-// Exact architectural doorway opening requested for the front/door wall.
-// Keep these independent of the GLB bounds so the wall cutout itself cannot
-// change when the production door asset changes.
 const DOOR_OPENING_WIDTH = 1.39;
 const DOOR_OPENING_HEIGHT = 2.72;
+const PLAYER_EYE_HEIGHT = 1.9484; // Matches St. Elmo standing eye height
+const PLAYER_CROUCH_EYE_HEIGHT = 1.2784; // Matches St. Elmo crouched eye height
+const WALK_SPEED = 2.4;
+const CROUCH_SPEED = 1.4;
 
-/*
- * Doorway opening envelope. The architectural cutout is fixed at the
- * intended dimensions above. The production door remains independently
- * fitted to its own authored proportions inside that opening.
- */
+const WALK_CYCLE_SPEED = 1.65;
+const WALK_BOB_VERTICAL = 0.014;
+const WALK_BOB_LATERAL = 0.0045;
+const WALK_BOB_FORWARD = 0.003;
+const WALK_SWAY_PITCH = THREE.MathUtils.degToRad(0.08);
+const WALK_SWAY_ROLL = THREE.MathUtils.degToRad(0.15);
+const WALK_SWAY_YAW = THREE.MathUtils.degToRad(0.07);
+
+// Physical chair cushion geometry & adult investigator seated ergonomics:
+// - victor_chair.glb cushion top surface bounds: Y = 0.52m (min 0.48m, max backrest 1.428m)
+// - Standing investigator eye height: PLAYER_EYE_HEIGHT = 1.9484m
+// - Adult seated torso/neck/eye height above chair cushion: 0.94m (leg drop ~0.49m)
+// - Resulting seated eye height: 0.52m + 0.94m = 1.46m (0.33m - 0.42m above desk surfaces, exactly at adult eye level)
+const CHAIR_SEAT_CUSHION_Y = 0.52;
+const ADULT_SEATED_TORSO_EYE_OFFSET = 0.94;
+const REALISTIC_SEATED_EYE_HEIGHT = CHAIR_SEAT_CUSHION_Y + ADULT_SEATED_TORSO_EYE_OFFSET; // 1.46m
+
+export interface ArchiveChairConfig {
+  id: string;
+  label: string;
+  seatPos: [number, number, number];
+  facingYaw: number;
+  pitch: number;
+  deskPos: [number, number, number];
+}
+
+const ARCHIVE_CHAIR_CONFIGS: Record<string, ArchiveChairConfig> = {
+  "archive-chair-7b": {
+    id: "archive-chair-7b",
+    label: "CARREL 7-B",
+    seatPos: [0.05, REALISTIC_SEATED_EYE_HEIGHT, 0.78],
+    facingYaw: 0.0,
+    pitch: -0.08,
+    deskPos: [0.05, 1.04, -0.34],
+  },
+  "archive-chair-reel": {
+    id: "archive-chair-reel",
+    label: "REEL STATION",
+    seatPos: [-2.0, REALISTIC_SEATED_EYE_HEIGHT, 7.86],
+    facingYaw: 0.0,
+    pitch: -0.08,
+    deskPos: [-2.0, 1.128, 6.92],
+  },
+  "archive-chair-exam": {
+    id: "archive-chair-exam",
+    label: "EXAMINATION DESK",
+    seatPos: [-0.10, REALISTIC_SEATED_EYE_HEIGHT, 10.06],
+    facingYaw: Math.PI,
+    pitch: -0.08,
+    deskPos: [0.0, 1.128, 11.0],
+  },
+};
+
+const ARCHIVE_CHAIR_IDS = new Set(Object.keys(ARCHIVE_CHAIR_CONFIGS));
+
+const RAYCAST_CENTER = new THREE.Vector2(0, 0);
+
+// Lightweight pub/sub for interaction HUD prompts to prevent full 3D scene re-renders on hover
+type InteractableCallback = (id: string | null) => void;
+const interactableSubscribers = new Set<InteractableCallback>();
+export function setGlobalInteractable(id: string | null) {
+  interactableSubscribers.forEach((fn) => fn(id));
+}
+
+function useGlobalInteractable() {
+  const [interactable, setInteractable] = useState<string | null>(null);
+  useEffect(() => {
+    interactableSubscribers.add(setInteractable);
+    return () => {
+      interactableSubscribers.delete(setInteractable);
+    };
+  }, []);
+  return interactable;
+}
+
+function ArchiveHUDPrompt({
+  deskLampOn: initialDeskLampOn = false,
+  storageDrawerOpen,
+  dossierRetrieved,
+  doorOpen,
+  corridorDoorOpen = true,
+  isSeated,
+}: {
+  deskLampOn?: boolean;
+  storageDrawerOpen: boolean;
+  dossierRetrieved: boolean;
+  doorOpen: boolean;
+  corridorDoorOpen?: boolean;
+  isSeated: boolean;
+}) {
+  const activeInteractable = useGlobalInteractable();
+  const [lampOn, setLampOn] = useState(initialDeskLampOn);
+
+  useEffect(() => {
+    const handleToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ on?: boolean }>;
+      if (typeof custom.detail?.on === "boolean") {
+        setLampOn(custom.detail.on);
+      } else {
+        setLampOn((prev) => !prev);
+      }
+    };
+    window.addEventListener("archive:toggle-lamp", handleToggle);
+    return () => window.removeEventListener("archive:toggle-lamp", handleToggle);
+  }, []);
+
+  if (
+    !(
+      activeInteractable === "archive-door" ||
+      activeInteractable === "repository-corridor-door" ||
+      activeInteractable === "sublevel-archive-door" ||
+      activeInteractable === "upper-archive-door" ||
+      activeInteractable === "basement-vault-door" ||
+      activeInteractable === "repository-uv-lamp" ||
+      activeInteractable === "desk-lamp" ||
+      activeInteractable === "field-case-storage" ||
+      activeInteractable === "case-01-folder" ||
+      activeInteractable === "archive-speaker" ||
+      activeInteractable === "archive-map" ||
+      activeInteractable === "archive-terminal" ||
+      activeInteractable === "hallway-door" ||
+      (activeInteractable && ARCHIVE_CHAIR_IDS.has(activeInteractable)) ||
+      isSeated
+    )
+  ) {
+    return null;
+  }
+
+  const promptText = isSeated
+    ? activeInteractable === "desk-lamp"
+      ? lampOn
+        ? "SWITCH OFF DESK LAMP [CLICK]"
+        : "TURN ON DESK LAMP [CLICK]"
+      : activeInteractable === "case-01-folder"
+      ? dossierRetrieved
+        ? "EXAMINE CASE 01 DOSSIER [CLICK]"
+        : "RETRIEVE DOSSIER: CASE 01 [CLICK]"
+      : "STAND UP [CLICK]"
+    : activeInteractable && ARCHIVE_CHAIR_IDS.has(activeInteractable)
+    ? `SIT AT ${ARCHIVE_CHAIR_CONFIGS[activeInteractable]?.label ?? "DESK"} [CLICK]`
+    : activeInteractable === "desk-lamp"
+    ? lampOn
+      ? "SWITCH OFF DESK LAMP [CLICK]"
+      : "TURN ON DESK LAMP [CLICK]"
+    : activeInteractable === "field-case-storage"
+    ? storageDrawerOpen
+      ? "CLOSE STORAGE COMPARTMENT [CLICK]"
+      : "FIELD-CASE STORAGE [CLICK]"
+    : activeInteractable === "case-01-folder"
+    ? dossierRetrieved
+      ? "EXAMINE CASE 01 DOSSIER [CLICK]"
+      : "RETRIEVE DOSSIER: CASE 01 [CLICK]"
+    : activeInteractable === "archive-speaker"
+    ? "ARCHIVE SPEAKER [CLICK]"
+    : activeInteractable === "archive-map"
+    ? "CONSULT ARCHIVE WALL MAP [CLICK]"
+    : activeInteractable === "archive-terminal"
+    ? "ACCESS CARREL 7-B CRT TERMINAL [CLICK]"
+    : activeInteractable === "archive-door"
+    ? doorOpen
+      ? "CLOSE REPOSITORY DOOR [CLICK]"
+      : "OPEN REPOSITORY DOOR [CLICK]"
+    : activeInteractable === "repository-corridor-door"
+    ? corridorDoorOpen
+      ? "CLOSE CORRIDOR DOORS [CLICK]"
+      : "OPEN CORRIDOR DOORS [CLICK]"
+    : activeInteractable === "sublevel-archive-door"
+    ? "GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED [LOCKED]"
+    : activeInteractable === "upper-archive-door"
+    ? "UPPER OBSERVATORY LEVEL 2 · LOCKED"
+    : activeInteractable === "basement-vault-door"
+    ? "SUB-BASEMENT ARCHIVAL VAULT · SECURED [LOCKED]"
+    : activeInteractable === "repository-uv-lamp"
+    ? "TOGGLE UV EXAMINATION LAMP [CLICK]"
+    : activeInteractable === "hallway-door"
+    ? "OPEN / CLOSE DOOR [CLICK]"
+    : "Click to interact";
+
+  return (
+    <>
+      <div
+        data-testid="archive-hud-prompt"
+        aria-hidden="true"
+        style={{
+          position: "absolute",
+          left: "50%",
+          top: "calc(50% + 22px)",
+          transform: "translateX(-50%)",
+          zIndex: 25,
+          padding: "5px 8px",
+          border: "1px solid rgba(220, 205, 170, 0.20)",
+          background: "rgba(12, 10, 8, 0.58)",
+          color: "rgba(235, 225, 205, 0.88)",
+          fontSize: 10,
+          letterSpacing: "0.12em",
+          textTransform: "uppercase",
+          pointerEvents: "none",
+          userSelect: "none",
+        }}
+      >
+        {promptText}
+      </div>
+      <div
+        role="status"
+        aria-live="polite"
+        className="sr-only"
+        style={{
+          position: "absolute",
+          width: "1px",
+          height: "1px",
+          padding: 0,
+          margin: "-1px",
+          overflow: "hidden",
+          clip: "rect(0, 0, 0, 0)",
+          whiteSpace: "nowrap",
+          border: 0,
+        }}
+      >
+        {promptText}
+      </div>
+    </>
+  );
+}
+
 const DOOR_OPENING_CENTER_X = 0.0;
 const ROOM_CENTER_Z = (BACK_WALL_Z + FRONT_WALL_Z) / 2;
 const SIDE_WALL_X = ROOM_WIDTH / 2;
-// Match the wall opening to the replacement GLB's actual fitted footprint.
-// Source GLB: 6.13042617 wide × 6.93259106 high.
-// Fitted to 2.25 m high => 1.98965419 m wide.
+
 const WINDOW_CENTER_X = 0.0;
 const WINDOW_WIDTH = 1.98965419;
 const WINDOW_HEIGHT = 2.25;
 const WINDOW_CENTER_Y = ROOM_HEIGHT / 2;
 
-// Physical depth of the fitted replacement window.
-// The supplied GLB is authored Z-up, so it is rotated into the room's Y-up
-// coordinate system before fitting. At WINDOW_HEIGHT=2.25 m this gives
-// approximately 0.41 m of physical frame/glass depth.
 const WINDOW_DEPTH = 0.41;
-
-// The replacement window is fitted to the existing architectural opening.
 const WINDOW_INNER_WIDTH = WINDOW_WIDTH - 0.12;
 const WINDOW_INNER_HEIGHT = WINDOW_HEIGHT;
 
-// The window is centered on the room axis and sits flush with the
-// rear wall plane. The desk remains at its existing authored placement.
+/* ============================================================
+   CONTACT SHADOW AO DECAL COMPONENT (PREVENTS FLOATING ARTIFACTS)
+   ============================================================ */
+function ContactShadowDecal({
+  position,
+  scale = [0.3, 0.3],
+  opacity = 0.75,
+}: {
+  position: [number, number, number];
+  scale?: [number, number];
+  opacity?: number;
+}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
+    grad.addColorStop(0, "rgba(0, 0, 0, 1.0)");
+    grad.addColorStop(0.32, "rgba(0, 0, 0, 0.82)");
+    grad.addColorStop(0.68, "rgba(0, 0, 0, 0.28)");
+    grad.addColorStop(1, "rgba(0, 0, 0, 0.0)");
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.generateMipmaps = false;
+    tex.minFilter = THREE.LinearFilter;
+    return tex;
+  }, []);
+
+  if (!texture) return null;
+
+  return (
+    <mesh
+      position={[position[0], position[1] + 0.001, position[2]]}
+      rotation={[-Math.PI / 2, 0, 0]}
+    >
+      <planeGeometry args={[scale[0], scale[1]]} />
+      <meshBasicMaterial
+        map={texture}
+        transparent
+        opacity={opacity}
+        depthWrite={false}
+        polygonOffset
+        polygonOffsetFactor={-1}
+      />
+    </mesh>
+  );
+}
+
+/* ============================================================
+   FEATHERED VOLUMETRIC OPTICAL LAMP CONE (NO HARSH GEOMETRY WEDGES)
+   ============================================================ */
+
+/* ============================================================
+   DESK LAMP 60HZ FILAMENT CURRENT & SURGE SIMULATION
+   ============================================================ */
+
+/* ============================================================
+   INSTANCED VOLUMETRIC DUST DISCS (CLEARLY VISIBLE IN LIGHT POOL)
+   ============================================================ */
+
+/* ============================================================
+   OPTICAL HALATION CORONA (WARM INCANDESCENT FILM BLOOM)
+   ============================================================ */
+function HalationCorona({
+  position,
+  scale = [0.75, 0.75],
+  color = "#ffb055",
+  intensity = 0.35,
+  visible = true,
+}: {
+  position: [number, number, number];
+  scale?: [number, number];
+  color?: string;
+  intensity?: number;
+  visible?: boolean;
+}) {
+  const texture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
+    grad.addColorStop(0.18, "rgba(255, 240, 200, 0.82)");
+    grad.addColorStop(0.42, "rgba(255, 180, 100, 0.42)");
+    grad.addColorStop(0.72, "rgba(255, 120, 50, 0.14)");
+    grad.addColorStop(1.0, "rgba(255, 80, 20, 0.0)");
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    return tex;
+  }, []);
+
+  const meshRef = useRef<THREE.Mesh>(null);
+  const { camera } = useThree();
+
+  useFrame(() => {
+    if (meshRef.current) {
+      meshRef.current.quaternion.copy(camera.quaternion);
+    }
+  });
+
+  if (!texture || !visible || intensity <= 0.001) return null;
+
+  return (
+    <mesh ref={meshRef} position={position} renderOrder={10}>
+      <planeGeometry args={scale} />
+      <meshBasicMaterial
+        map={texture}
+        color={color}
+        transparent
+        opacity={intensity}
+        blending={THREE.AdditiveBlending}
+        depthWrite={false}
+        toneMapped={false}
+      />
+    </mesh>
+  );
+}
+
+/* ============================================================
+   DESK LAMP PRACTICAL LIGHT
+   Physical lamp stays; only the exaggerated volumetric cone is removed.
+   ============================================================ */
+function AnimatedDeskLampPractical({ on: propOn = true }: { on?: boolean }) {
+  const lightRef = useRef<THREE.PointLight>(null);
+  const spotRef = useRef<THREE.SpotLight>(null);
+  const coronaMeshRef = useRef<THREE.Mesh>(null);
+  const surgeTimeRef = useRef(0);
+  const { camera } = useThree();
+  const onRef = useRef(propOn);
+
+  useEffect(() => {
+    onRef.current = propOn;
+    if (propOn) {
+      surgeTimeRef.current = 0.06;
+      if (spotRef.current) spotRef.current.shadow.needsUpdate = true;
+    }
+  }, [propOn]);
+
+  useEffect(() => {
+    const handleToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ on?: boolean }>;
+      const nextOn = typeof custom.detail?.on === "boolean" ? custom.detail.on : !onRef.current;
+      onRef.current = nextOn;
+      if (nextOn) {
+        surgeTimeRef.current = 0.06;
+      }
+      if (spotRef.current) {
+        spotRef.current.shadow.needsUpdate = true;
+      }
+    };
+    window.addEventListener("archive:toggle-lamp", handleToggle);
+    return () => window.removeEventListener("archive:toggle-lamp", handleToggle);
+  }, []);
+
+  const deskTarget = useMemo(() => {
+    const target = new THREE.Object3D();
+    target.position.set(1.10, -0.42, -0.18);
+    return target;
+  }, []);
+
+  const halationTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grad.addColorStop(0.0, "rgba(255, 248, 225, 0.65)");
+    grad.addColorStop(0.20, "rgba(255, 238, 185, 0.32)");
+    grad.addColorStop(0.45, "rgba(255, 218, 130, 0.12)");
+    grad.addColorStop(0.70, "rgba(255, 188, 90, 0.02)");
+    grad.addColorStop(1.0, "rgba(255, 150, 50, 0.0)");
+
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 128, 128);
+
+    return new THREE.CanvasTexture(canvas);
+  }, []);
+
+  const lampCookie = useMemo(() => getArchiveLampCookieTexture(), []);
+
+  useFrame((state, delta) => {
+    if (!lightRef.current) return;
+    const isLampOn = onRef.current;
+
+    if (!isLampOn) {
+      lightRef.current.intensity = 0;
+      if (spotRef.current) {
+        spotRef.current.intensity = 0.00001; // Imperceptible micro-intensity keeps shadow pipeline active and pre-warmed
+        spotRef.current.shadow.autoUpdate = false;
+      }
+      if (coronaMeshRef.current) {
+        coronaMeshRef.current.visible = false;
+      }
+      return;
+    }
+
+    const t = state.clock.getElapsedTime();
+    const acHum = 1.0 + Math.sin(t * 120.0 * Math.PI) * 0.014;
+
+    let targetIntensity = 4.25 * acHum;
+    if (surgeTimeRef.current > 0) {
+      surgeTimeRef.current -= delta;
+      targetIntensity *= 0.55;
+    }
+
+    lightRef.current.intensity = targetIntensity;
+    if (spotRef.current) {
+      // The point practical provides the warm pool; this weaker aimed beam
+      // contributes readable object shadows without doubling desk exposure.
+      spotRef.current.intensity = targetIntensity * 0.30;
+      spotRef.current.shadow.autoUpdate = false;
+    }
+
+    if (coronaMeshRef.current) {
+      coronaMeshRef.current.visible = true;
+      coronaMeshRef.current.quaternion.copy(camera.quaternion);
+      const mat = coronaMeshRef.current.material as THREE.MeshBasicMaterial;
+      if (mat) {
+        mat.opacity = 0.12 * (targetIntensity / 4.25);
+      }
+    }
+  });
+
+  return (
+    <group position={[-1.05, 1.4, -0.16]}>
+      <primitive object={deskTarget} />
+      <pointLight
+        ref={lightRef}
+        intensity={0}
+        distance={3.35}
+        decay={2}
+        color="#fae49d"
+        castShadow={false}
+      />
+      <spotLight
+        ref={spotRef}
+        target={deskTarget}
+        map={lampCookie ?? undefined}
+        intensity={0.00001}
+        visible={true}
+        distance={2.9}
+        angle={Math.PI / 3.25}
+        penumbra={0.82}
+        decay={2}
+        color="#fae49d"
+        castShadow={true}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-bias={-0.00005}
+        shadow-normalBias={0.018}
+        shadow-camera-near={0.05}
+        shadow-camera-far={3.0}
+      />
+      {halationTexture && (
+        <mesh
+          ref={coronaMeshRef}
+          position={[0, -0.06, -0.46]}
+          renderOrder={10}
+          visible={false}
+        >
+          <planeGeometry args={[0.26, 0.26]} />
+          <meshBasicMaterial
+            map={halationTexture}
+            color="#fae8ba"
+            transparent
+            opacity={0}
+            blending={THREE.AdditiveBlending}
+            depthWrite={false}
+            toneMapped={true}
+          />
+        </mesh>
+      )}
+    </group>
+  );
+}
+
 function ArchiveCamera({
   speedRef,
   onInteractableChange,
   onInteract,
+  isSeated = false,
+  seatedChairId = null,
+  onStand,
+  doorOpen = false,
+  corridorDoorOpen = true,
+  deskLampOn = false,
 }: {
   speedRef: { current: number };
-  onInteractableChange: (id: string | null) => void;
+  onInteractableChange?: (id: string | null) => void;
   onInteract: (id: string) => void;
+  isSeated?: boolean;
+  seatedChairId?: string | null;
+  onStand?: () => void;
+  doorOpen?: boolean;
+  corridorDoorOpen?: boolean;
+  deskLampOn?: boolean;
 }) {
-  const cameraRef =
-    useRef<THREE.PerspectiveCamera>(null);
-
+  const cameraRef = useRef<THREE.PerspectiveCamera>(null);
   const raycasterRef = useRef(new THREE.Raycaster());
-  const currentInteractableRef =
-    useRef<string | null>(null);
+  const currentInteractableRef = useRef<string | null>(null);
   const interactRef = useRef(onInteract);
   const interactionClockRef = useRef(0);
+  const interactableRootsRef = useRef<THREE.Object3D[]>([]);
+
+  const isSeatedRef = useRef(isSeated);
+  useEffect(() => {
+    isSeatedRef.current = isSeated;
+  }, [isSeated]);
+
+  const seatedChairIdRef = useRef(seatedChairId);
+  useEffect(() => {
+    seatedChairIdRef.current = seatedChairId;
+  }, [seatedChairId]);
+
+  const doorOpenRef = useRef(doorOpen);
+  useEffect(() => {
+    doorOpenRef.current = doorOpen;
+  }, [doorOpen]);
+
+  const corridorDoorOpenRef = useRef(corridorDoorOpen);
+  useEffect(() => {
+    corridorDoorOpenRef.current = corridorDoorOpen;
+  }, [corridorDoorOpen]);
+
+  const deskLampOnRef = useRef(deskLampOn);
+  useEffect(() => {
+    deskLampOnRef.current = deskLampOn;
+  }, [deskLampOn]);
+
+  useEffect(() => {
+    const handleToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ on?: boolean }>;
+      deskLampOnRef.current =
+        typeof custom.detail?.on === "boolean"
+          ? custom.detail.on
+          : !deskLampOnRef.current;
+    };
+    window.addEventListener("archive:toggle-lamp", handleToggle);
+    return () => window.removeEventListener("archive:toggle-lamp", handleToggle);
+  }, []);
+
+  const inspectingRef = useRef(false);
+  useEffect(() => {
+    const handleInspectStart = () => { inspectingRef.current = true; };
+    const handleInspectEnd = () => { inspectingRef.current = false; };
+    window.addEventListener("archive:inspection-start" as any, handleInspectStart);
+    window.addEventListener("archive:inspection-end" as any, handleInspectEnd);
+    return () => {
+      window.removeEventListener("archive:inspection-start" as any, handleInspectStart);
+      window.removeEventListener("archive:inspection-end" as any, handleInspectEnd);
+    };
+  }, []);
+
+  const onStandRef = useRef(onStand);
+  useEffect(() => {
+    onStandRef.current = onStand;
+  }, [onStand]);
+
+  // Transition state: 'sitting' | 'standing' | 'none'
+  const transitionPhaseRef = useRef<"sitting" | "standing" | "none">("none");
+  const transitionProgressRef = useRef(0);
+  const transitionStartPosRef = useRef(new THREE.Vector3());
+  const transitionTargetPosRef = useRef(new THREE.Vector3());
+  const transitionStartYawRef = useRef(0);
+  const transitionTargetYawRef = useRef(0);
+  const transitionStartPitchRef = useRef(0);
+  const transitionTargetPitchRef = useRef(0);
+
+  const wasSeatedRef = useRef(false);
+  const previousChairIdRef = useRef<string | null>(null);
+
+  const keysRef = useRef<Record<string, boolean>>({});
+  const yawRef = useRef(0.211);
+  const pitchRef = useRef(-0.055);
+  const mouseDeltaRef = useRef({ x: 0, y: 0 });
+  const velocityRef = useRef(new THREE.Vector2(0, 0));
+  const basePositionRef = useRef(new THREE.Vector3(0.9, PLAYER_EYE_HEIGHT, 4.2));
+  const currentEyeHeightRef = useRef(PLAYER_EYE_HEIGHT);
+  const stairFloorElevationRef = useRef(0.0);
+  const walkPhaseRef = useRef(0);
+  const bobIntensityRef = useRef(0);
+  const isCrouchedRef = useRef(false);
+
+  const lastYawRef = useRef(0.211);
+  const yawVelocityRef = useRef(0);
+  const headBankRollRef = useRef(0);
+  const stairPitchBiasRef = useRef(0);
+  const lastStairFloorElevationRef = useRef(0.0);
+
+  useEffect(() => {
+    const was = wasSeatedRef.current;
+    if (isSeated && !was) {
+      // Begin deliberate sitting transition
+      const chairId = seatedChairIdRef.current || "archive-chair-7b";
+      const config = ARCHIVE_CHAIR_CONFIGS[chairId] || ARCHIVE_CHAIR_CONFIGS["archive-chair-7b"];
+      previousChairIdRef.current = chairId;
+
+      transitionPhaseRef.current = "sitting";
+      transitionProgressRef.current = 0;
+      transitionStartPosRef.current.copy(basePositionRef.current);
+      transitionTargetPosRef.current.set(...config.seatPos);
+
+      transitionStartYawRef.current = yawRef.current;
+      transitionTargetYawRef.current = config.facingYaw;
+
+      transitionStartPitchRef.current = pitchRef.current;
+      transitionTargetPitchRef.current = config.pitch;
+
+      velocityRef.current.set(0, 0);
+    } else if (!isSeated && was) {
+      // Begin deliberate standing transition
+      const chairId = previousChairIdRef.current || "archive-chair-7b";
+      const config = ARCHIVE_CHAIR_CONFIGS[chairId] || ARCHIVE_CHAIR_CONFIGS["archive-chair-7b"];
+
+      transitionPhaseRef.current = "standing";
+      transitionProgressRef.current = 0;
+      transitionStartPosRef.current.copy(basePositionRef.current);
+      // Stand directly at chair position raised to standard standing eye height
+      transitionTargetPosRef.current.set(config.seatPos[0], PLAYER_EYE_HEIGHT, config.seatPos[2]);
+
+      transitionStartYawRef.current = yawRef.current;
+      transitionTargetYawRef.current = yawRef.current;
+
+      transitionStartPitchRef.current = pitchRef.current;
+      transitionTargetPitchRef.current = 0.0;
+
+      velocityRef.current.set(0, 0);
+    }
+    wasSeatedRef.current = isSeated;
+  }, [isSeated]);
 
   useEffect(() => {
     interactRef.current = onInteract;
   }, [onInteract]);
 
-  const keysRef = useRef<
-    Record<string, boolean>
-  >({});
-
-  const yawRef = useRef(0.211);
-  const pitchRef = useRef(-0.055);
-
-  const mouseDeltaRef = useRef({
-    x: 0,
-    y: 0,
-  });
-
-  const velocityRef = useRef(
-    new THREE.Vector2(0, 0),
-  );
-
   const { gl, scene } = useThree();
+
+  const refreshInteractables = useCallback(() => {
+    const roots: THREE.Object3D[] = [];
+    scene.traverse((node) => {
+      if (typeof node.userData.interactable === "string") {
+        roots.push(node);
+      }
+    });
+    interactableRootsRef.current = roots;
+  }, [scene]);
+
+  useEffect(() => {
+    refreshInteractables();
+    const t1 = setTimeout(refreshInteractables, 1000);
+    const t2 = setTimeout(refreshInteractables, 2500);
+    const t3 = setTimeout(refreshInteractables, 5000);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+      clearTimeout(t3);
+    };
+  }, [refreshInteractables]);
+
+
+  useEffect(() => {
+    (window as unknown as { __archiveScene?: unknown }).__archiveScene = scene;
+    (window as unknown as { __archiveGl?: unknown }).__archiveGl = gl;
+  }, [scene, gl]);
+
+  useEffect(() => {
+    (window as unknown as { __archiveCameraControls?: unknown }).__archiveCameraControls = {
+      getPosition: () => ({
+        x: basePositionRef.current.x,
+        y: basePositionRef.current.y,
+        z: basePositionRef.current.z,
+      }),
+      getYaw: () => yawRef.current,
+      getPitch: () => pitchRef.current,
+      getStairFloorElevation: () => stairFloorElevationRef.current,
+      teleport: (x: number, y: number, z: number, yaw = 0, pitch = 0, floorY?: number) => {
+        transitionPhaseRef.current = "none";
+        transitionProgressRef.current = 0;
+        currentEyeHeightRef.current = PLAYER_EYE_HEIGHT;
+        const targetFloorY = floorY !== undefined ? floorY : (z > 19.20 ? y - PLAYER_EYE_HEIGHT : 0.0);
+        stairFloorElevationRef.current = targetFloorY;
+        basePositionRef.current.set(x, targetFloorY + PLAYER_EYE_HEIGHT, z);
+        yawRef.current = yaw;
+        pitchRef.current = pitch;
+        velocityRef.current.set(0, 0);
+        if (cameraRef.current) {
+          cameraRef.current.position.set(x, targetFloorY + PLAYER_EYE_HEIGHT, z);
+          cameraRef.current.rotation.y = yaw;
+          cameraRef.current.rotation.x = pitch;
+        }
+      },
+      setKeys: (keys: Record<string, boolean>) => {
+        Object.assign(keysRef.current, keys);
+      },
+      getCurrentInteractable: () => currentInteractableRef.current,
+    };
+    return () => {
+      delete (window as unknown as { __archiveCameraControls?: unknown }).__archiveCameraControls;
+    };
+  }, []);
 
   useEffect(() => {
     const keys = keysRef.current;
     const canvas = gl.domElement;
 
-    /*
-     * The Archive UI contains fixed screen-space elements. Do not depend on
-     * the canvas receiving the mouse event. The window listener sees the
-     * gesture even when a fixed UI element is visually over the canvas.
-     */
-    const onMouseDown = (
-      event: MouseEvent,
-    ) => {
-      if (event.button !== 0) {
+    const onMouseDown = (event: MouseEvent) => {
+      if (event.button !== 0) return;
+
+      // If in seated transition, suppress interactions
+      if (transitionPhaseRef.current !== "none") {
+        event.preventDefault();
         return;
       }
 
-      if (
-        document.pointerLockElement ===
-        canvas
-      ) {
-        const target =
-          currentInteractableRef.current;
-
-        if (target) {
-          event.preventDefault();
-          interactRef.current(target);
+      const target = currentInteractableRef.current;
+      if (target) {
+        event.preventDefault();
+        interactRef.current(target);
+        if (document.pointerLockElement !== canvas) {
+          void canvas.requestPointerLock();
         }
+        return;
+      }
 
+      if (document.pointerLockElement === canvas) {
+        if (isSeatedRef.current) {
+          event.preventDefault();
+          onStandRef.current?.();
+        }
         return;
       }
 
@@ -381,354 +1104,615 @@ function ArchiveCamera({
       }
     };
 
-    const onMouseMove = (
-      event: MouseEvent,
-    ) => {
-      if (
-        document.pointerLockElement !==
-        canvas
-      ) {
-        return;
+    const onMouseMove = (event: MouseEvent) => {
+      if (document.pointerLockElement !== canvas) return;
+      mouseDeltaRef.current.x += event.movementX;
+      mouseDeltaRef.current.y += event.movementY;
+    };
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (isSeatedRef.current) {
+        if (
+          event.code === "KeyW" ||
+          event.code === "KeyS" ||
+          event.code === "KeyA" ||
+          event.code === "KeyD" ||
+          event.code === "Space"
+        ) {
+          event.preventDefault();
+          keys[event.code] = false;
+          velocityRef.current.set(0, 0);
+          if (transitionPhaseRef.current === "none") {
+            onStandRef.current?.();
+          }
+          return;
+        }
       }
-
-      /*
-       * Pointer lock gives us movement deltas independent of cursor
-       * position. Yaw is intentionally unbounded, so turning can continue
-       * through 360° and beyond.
-       */
-      /*
-       * Accumulate input and consume it once per render frame. This prevents
-       * high-frequency mouse events from fighting the render cadence and
-       * makes turning stable on displays with variable frame rates.
-       */
-      mouseDeltaRef.current.x +=
-        event.movementX;
-
-      mouseDeltaRef.current.y +=
-        event.movementY;
+      if (transitionPhaseRef.current === "none") {
+        keys[event.code] = true;
+      }
     };
 
-    const onKeyDown = (
-      event: KeyboardEvent,
-    ) => {
-      keys[event.code] = true;
-    };
-
-    const onKeyUp = (
-      event: KeyboardEvent,
-    ) => {
+    const onKeyUp = (event: KeyboardEvent) => {
       keys[event.code] = false;
     };
 
-    window.addEventListener(
-      "mousedown",
-      onMouseDown,
-    );
-    window.addEventListener(
-      "mousemove",
-      onMouseMove,
-    );
-    window.addEventListener(
-      "contextmenu",
-      onContextMenu,
-    );
-    window.addEventListener(
-      "keydown",
-      onKeyDown,
-    );
-    window.addEventListener(
-      "keyup",
-      onKeyUp,
-    );
+    window.addEventListener("mousedown", onMouseDown);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("contextmenu", onContextMenu);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
 
-    /*
-     * Prevent a held movement key from remaining active if the browser
-     * changes focus while navigating.
-     */
     const clearKeys = () => {
-      Object.keys(keys).forEach(
-        (key) => {
-          keys[key] = false;
-        },
-      );
+      Object.keys(keys).forEach((key) => {
+        keys[key] = false;
+      });
     };
 
-    window.addEventListener(
-      "blur",
-      clearKeys,
-    );
+    window.addEventListener("blur", clearKeys);
 
     return () => {
-      window.removeEventListener(
-        "mousedown",
-        onMouseDown,
-      );
-      window.removeEventListener(
-        "mousemove",
-        onMouseMove,
-      );
-      window.removeEventListener(
-        "contextmenu",
-        onContextMenu,
-      );
-      window.removeEventListener(
-        "keydown",
-        onKeyDown,
-      );
-      window.removeEventListener(
-        "keyup",
-        onKeyUp,
-      );
-      window.removeEventListener(
-        "blur",
-        clearKeys,
-      );
+      window.removeEventListener("mousedown", onMouseDown);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("contextmenu", onContextMenu);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      window.removeEventListener("blur", clearKeys);
 
-      if (
-        document.pointerLockElement ===
-        canvas
-      ) {
+      if (document.pointerLockElement === canvas) {
         document.exitPointerLock();
       }
     };
   }, [gl]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const camera = cameraRef.current;
-    if (!camera) {
-      return;
-    }
+    if (!camera) return;
 
+    const frameDelta = Math.min(delta, 0.05);
     const keys = keysRef.current;
+    const basePos = basePositionRef.current;
 
-    /*
-     * Camera position is authoritative. The previous implementation applied
-     * a visual bob, stored that offset, and subtracted it on the next frame.
-     * That is unnecessary and can expose frame-time variation as jitter.
-     *
-     * For this stability pass, the camera is updated exactly once from the
-     * current input state. Bob remains disabled until base navigation is
-     * confirmed smooth.
-     */
-    const mouseDelta = mouseDeltaRef.current;
+    // 1. Dynamic Eye Adaptation (gl.toneMappingExposure) - restrained range for consistent contrast
+    let targetExposure = 1.10;
+    let exposureSpeed = 1.0;
+    const inRepository = basePos.z >= 5.85 && basePos.x < 4.40;
+    const inStairwell = basePos.x > 20.0 && basePos.z > 19.20;
+    const inCarrel = basePos.z < 5.85 && basePos.x < 4.40;
+    const lookingAtDesk = isSeatedRef.current || (basePos.z < 2.5 && Math.abs(yawRef.current) < 1.1);
 
-    if (mouseDelta.x !== 0 || mouseDelta.y !== 0) {
-      yawRef.current -= mouseDelta.x * 0.0022;
-      pitchRef.current -= mouseDelta.y * 0.0022;
-
-      mouseDelta.x = 0;
-      mouseDelta.y = 0;
-
-      const pitchLimit = THREE.MathUtils.degToRad(84);
-      pitchRef.current = THREE.MathUtils.clamp(
-        pitchRef.current,
-        -pitchLimit,
-        pitchLimit,
-      );
+    if (deskLampOnRef.current && lookingAtDesk) {
+      targetExposure = 1.02;
+      exposureSpeed = 1.4;
+    } else if (inRepository) {
+      targetExposure = 1.06;
+      exposureSpeed = 1.2;
+    } else if (inStairwell || (inCarrel && !deskLampOnRef.current)) {
+      targetExposure = 1.16;
+      exposureSpeed = 0.8;
     }
 
-    const moveSpeed = 3.00;
-    const forward =
-      (keys.KeyW ? 1 : 0) -
-      (keys.KeyS ? 1 : 0);
-    const strafe =
-      (keys.KeyD ? 1 : 0) -
-      (keys.KeyA ? 1 : 0);
-
-    let targetForward = forward;
-    let targetStrafe = strafe;
-
-    if (
-      targetForward !== 0 ||
-      targetStrafe !== 0
-    ) {
-      const length =
-        Math.hypot(
-          targetForward,
-          targetStrafe,
-        ) || 1;
-
-      targetForward /= length;
-      targetStrafe /= length;
-    }
-
-    const velocity =
-      velocityRef.current;
-
-    const acceleration =
-      targetForward !== 0 ||
-      targetStrafe !== 0
-        ? 14
-        : 18;
-
-    const frameDelta = Math.min(
-      delta,
-      0.05,
+    gl.toneMappingExposure = THREE.MathUtils.damp(
+      gl.toneMappingExposure,
+      targetExposure,
+      exposureSpeed,
+      frameDelta
     );
 
-    const smoothing =
-      1 -
-      Math.exp(
-        -acceleration *
-          frameDelta,
-      );
-
-    velocity.x =
-      THREE.MathUtils.lerp(
-        velocity.x,
-        targetStrafe * moveSpeed,
-        smoothing,
-      );
-
-    velocity.y =
-      THREE.MathUtils.lerp(
-        velocity.y,
-        targetForward * moveSpeed,
-        smoothing,
-      );
-
-    speedRef.current =
-      velocity.length();
-
-    if (
-      targetForward === 0 &&
-      targetStrafe === 0 &&
-      Math.abs(velocity.x) < 0.015 &&
-      Math.abs(velocity.y) < 0.015
-    ) {
-      velocity.set(0, 0);
+    // 2. Velocity-Driven Micro-FOV & Focus Breathing
+    let targetFov = 47.0;
+    if (isSeatedRef.current || inspectingRef.current) {
+      targetFov = 45.4; // -1.6 deg focus breathing
+    } else if (isCrouchedRef.current) {
+      targetFov = 45.8; // -1.2 deg crouch compression
     }
 
-    if (
-      Math.abs(velocity.x) > 0.0001 ||
-      Math.abs(velocity.y) > 0.0001
-    ) {
-      const yaw = yawRef.current;
-
-      const dx =
-        (-Math.sin(yaw) * velocity.y +
-          Math.cos(yaw) * velocity.x) *
-        frameDelta;
-
-      const dz =
-        (-Math.cos(yaw) * velocity.y -
-          Math.sin(yaw) * velocity.x) *
-        frameDelta;
-
-      camera.position.x =
-        THREE.MathUtils.clamp(
-          camera.position.x + dx,
-          -3.25,
-          3.25,
-        );
-
-      camera.position.z =
-        THREE.MathUtils.clamp(
-          camera.position.z + dz,
-          -1.55,
-          REPOSITORY_BACK_Z - 0.55,
-        );
+    if (Math.abs(camera.fov - targetFov) > 0.01) {
+      camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 6.0, frameDelta);
+      camera.updateProjectionMatrix();
     }
 
-    const crouching =
-      keys.ShiftLeft ||
-      keys.ShiftRight;
+    // 3. Angular Yaw Velocity, Head-Banking Counter-Roll & Cervical Neck Kinematics
+    let deltaYaw = yawRef.current - lastYawRef.current;
+    while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
+    while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
+    lastYawRef.current = yawRef.current;
+    const instYawVel = deltaYaw / Math.max(0.0001, frameDelta);
+    yawVelocityRef.current = THREE.MathUtils.damp(yawVelocityRef.current, instYawVel, 12.0, frameDelta);
+    const targetBankRoll = THREE.MathUtils.clamp(-yawVelocityRef.current * 0.0035, -0.0105, 0.0105);
+    headBankRollRef.current = THREE.MathUtils.damp(headBankRollRef.current, targetBankRoll, 10.0, frameDelta);
 
-    const targetEyeHeight =
-      crouching ? 1.08 : 1.76;
+    const curPitch = pitchRef.current;
+    const cosPitch = Math.cos(curPitch);
+    const sinPitch = Math.sin(curPitch);
+    const neckLocalY = -0.08 * (1.0 - cosPitch) + 0.06 * sinPitch;
+    const neckLocalZ = 0.08 * sinPitch - 0.06 * (1.0 - cosPitch);
+    const curYaw = yawRef.current;
+    const neckWorldX = -Math.sin(curYaw) * neckLocalZ;
+    const neckWorldY = neckLocalY;
+    const neckWorldZ = -Math.cos(curYaw) * neckLocalZ;
 
-    const crouchBlend =
-      1 -
-      Math.exp(
-        -10 *
-          frameDelta,
+    const activeChairConfig =
+      ARCHIVE_CHAIR_CONFIGS[seatedChairIdRef.current || previousChairIdRef.current || "archive-chair-7b"] ||
+      ARCHIVE_CHAIR_CONFIGS["archive-chair-7b"];
+
+    // Handle smooth transition phase (~0.75s duration)
+    if (transitionPhaseRef.current !== "none") {
+      const TRANSITION_DURATION = 0.75;
+      transitionProgressRef.current = Math.min(
+        1.0,
+        transitionProgressRef.current + frameDelta / TRANSITION_DURATION,
+      );
+      // Smooth cubic ease: easeInOutCubic
+      const p = transitionProgressRef.current;
+      const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+
+      basePos.lerpVectors(transitionStartPosRef.current, transitionTargetPosRef.current, ease);
+
+      // Interpolate angles along shortest arc
+      const startYaw = transitionStartYawRef.current;
+      let targetYaw = transitionTargetYawRef.current;
+      while (targetYaw - startYaw > Math.PI) targetYaw -= Math.PI * 2;
+      while (targetYaw - startYaw < -Math.PI) targetYaw += Math.PI * 2;
+      yawRef.current = THREE.MathUtils.lerp(startYaw, targetYaw, ease);
+
+      pitchRef.current = THREE.MathUtils.lerp(
+        transitionStartPitchRef.current,
+        transitionTargetPitchRef.current,
+        ease,
       );
 
-    camera.position.y =
-      THREE.MathUtils.lerp(
-        camera.position.y,
-        targetEyeHeight,
-        crouchBlend,
-      );
+      velocityRef.current.set(0, 0);
+      speedRef.current = 0;
+      bobIntensityRef.current = 0;
 
-    camera.rotation.order = "YXZ";
-    camera.rotation.y =
-      yawRef.current;
-    camera.rotation.x =
-      pitchRef.current;
-    camera.rotation.z = 0;
+      // Allow subtle mouse-look during transition without destabilizing
+      const mouseDelta = mouseDeltaRef.current;
+      if (mouseDelta.x !== 0 || mouseDelta.y !== 0) {
+        yawRef.current -= mouseDelta.x * 0.0006;
+        pitchRef.current -= mouseDelta.y * 0.0006;
+        mouseDelta.x = 0;
+        mouseDelta.y = 0;
+      }
 
-    /*
-     * Camera bob is deliberately disabled for this diagnostic baseline.
-     * Do not touch camera.position with an additional visual offset until
-     * base movement has been verified as stable.
-     */
+      camera.position.set(basePos.x, basePos.y, basePos.z);
+      camera.rotation.order = "YXZ";
+      camera.rotation.y = yawRef.current;
+      camera.rotation.x = pitchRef.current;
+      camera.rotation.z = 0;
 
-    // Interaction remains throttled to 10 Hz so the full archive hierarchy
-    // is not raycast every render frame.
-    interactionClockRef.current += delta;
-
-    if (
-      interactionClockRef.current >= 0.1
-    ) {
-      interactionClockRef.current = 0;
-
-      const raycaster =
-        raycasterRef.current;
-
-      raycaster.setFromCamera(
-        new THREE.Vector2(0, 0),
-        camera,
-      );
-
-      const interactionRoots: THREE.Object3D[] = [];
-      scene.traverse((node) => {
-        if (typeof node.userData.interactable === "string") {
-          interactionRoots.push(node);
+      if (transitionProgressRef.current >= 1.0) {
+        transitionPhaseRef.current = "none";
+        transitionProgressRef.current = 0;
+        basePos.copy(transitionTargetPosRef.current);
+        if (!isSeatedRef.current) {
+          currentEyeHeightRef.current = PLAYER_EYE_HEIGHT;
         }
-      });
+      }
+    } else if (isSeatedRef.current) {
+      // Normal Seated State
+      const mouseDelta = mouseDeltaRef.current;
+      if (mouseDelta.x !== 0 || mouseDelta.y !== 0) {
+        yawRef.current -= mouseDelta.x * 0.0022;
+        pitchRef.current -= mouseDelta.y * 0.0022;
+        mouseDelta.x = 0;
+        mouseDelta.y = 0;
 
-      const hits =
-        raycaster.intersectObjects(
-          interactionRoots,
-          true,
+        const maxYawDelta = 1.35;
+        yawRef.current = THREE.MathUtils.clamp(
+          yawRef.current,
+          activeChairConfig.facingYaw - maxYawDelta,
+          activeChairConfig.facingYaw + maxYawDelta,
         );
+        pitchRef.current = THREE.MathUtils.clamp(
+          pitchRef.current,
+          -0.85,
+          0.85,
+        );
+      }
 
-      let nextTarget: string | null =
-        null;
+      basePos.x = THREE.MathUtils.damp(basePos.x, activeChairConfig.seatPos[0], 10, frameDelta);
+      basePos.y = THREE.MathUtils.damp(basePos.y, activeChairConfig.seatPos[1], 10, frameDelta);
+      basePos.z = THREE.MathUtils.damp(basePos.z, activeChairConfig.seatPos[2], 10, frameDelta);
 
+      velocityRef.current.set(0, 0);
+      speedRef.current = 0;
+      bobIntensityRef.current = 0;
+
+      const breathTime = typeof performance !== "undefined" ? performance.now() * 0.001 : Date.now() * 0.001;
+      const breathPitch = Math.sin(breathTime * 0.95) * 0.0006;
+      const breathRoll = Math.cos(breathTime * 0.82) * 0.0005;
+
+      camera.position.set(
+        basePos.x + neckWorldX,
+        basePos.y + neckWorldY,
+        basePos.z + neckWorldZ,
+      );
+      camera.rotation.order = "YXZ";
+      camera.rotation.y = yawRef.current;
+      camera.rotation.x = pitchRef.current + breathPitch;
+      camera.rotation.z = breathRoll + headBankRollRef.current;
+    } else {
+      // Normal Standing / Walking State
+      const mouseDelta = mouseDeltaRef.current;
+      if (mouseDelta.x !== 0 || mouseDelta.y !== 0) {
+        yawRef.current -= mouseDelta.x * 0.0022;
+        pitchRef.current -= mouseDelta.y * 0.0022;
+        mouseDelta.x = 0;
+        mouseDelta.y = 0;
+
+        const pitchLimit = THREE.MathUtils.degToRad(84);
+        pitchRef.current = THREE.MathUtils.clamp(
+          pitchRef.current,
+          -pitchLimit,
+          pitchLimit,
+        );
+      }
+
+      const isHoldingCrouch = Boolean(keys.ShiftLeft || keys.ShiftRight || keys.ControlLeft || keys.ControlRight);
+      isCrouchedRef.current = isHoldingCrouch;
+      const targetEyeHeight = isHoldingCrouch ? PLAYER_CROUCH_EYE_HEIGHT : PLAYER_EYE_HEIGHT;
+      currentEyeHeightRef.current = THREE.MathUtils.lerp(
+        currentEyeHeightRef.current,
+        targetEyeHeight,
+        1 - Math.exp(-14 * frameDelta),
+      );
+      basePos.y = currentEyeHeightRef.current;
+
+      const currentMoveSpeed = isHoldingCrouch ? CROUCH_SPEED : WALK_SPEED;
+      const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
+      const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+
+      let targetForward = forward;
+      let targetStrafe = strafe;
+      const inputLength = Math.hypot(targetForward, targetStrafe) || 1;
+      targetForward /= inputLength;
+      targetStrafe /= inputLength;
+
+      const velocity = velocityRef.current;
+      const acceleration = forward || strafe ? 16 : 20;
+      const smoothing = 1 - Math.exp(-acceleration * frameDelta);
+
+      velocity.x = THREE.MathUtils.lerp(
+        velocity.x,
+        targetStrafe * currentMoveSpeed,
+        smoothing,
+      );
+      velocity.y = THREE.MathUtils.lerp(
+        velocity.y,
+        targetForward * currentMoveSpeed,
+        smoothing,
+      );
+
+      if (!forward && !strafe && velocity.lengthSq() < 0.0004) {
+        velocity.set(0, 0);
+      }
+      speedRef.current = velocity.length();
+
+      if (velocity.lengthSq() > 0.000001) {
+        const yaw = yawRef.current;
+        const dx = (-Math.sin(yaw) * velocity.y + Math.cos(yaw) * velocity.x) * frameDelta;
+        const dz = (-Math.cos(yaw) * velocity.y - Math.sin(yaw) * velocity.x) * frameDelta;
+
+        const nextX = basePos.x + dx;
+        const nextZ = basePos.z + dz;
+        const doorOpen = doorOpenRef.current;
+        const corridorDoorOpen = corridorDoorOpenRef.current;
+
+        // 1. STAIRWELL SUB-ZONE (X around 21.64, Z >= 19.20 or actively on stairs)
+        if (nextZ > 19.20 || Math.abs(stairFloorElevationRef.current) > 0.6) {
+          const sX = nextX - 21.64;
+          const sZ = nextZ - 19.20;
+
+          const isNearLevel0 = Math.abs(stairFloorElevationRef.current - 0.0) < 0.6;
+          const minZ = (isNearLevel0 && Math.abs(sX) <= 0.63) ? 19.0 : 19.38;
+
+          let clampedX = THREE.MathUtils.clamp(nextX, 21.64 - 0.92, 21.64 + 0.92);
+          let clampedZ = THREE.MathUtils.clamp(nextZ, minZ, 19.20 + 4.44);
+
+          if (sZ > 1.22 && sZ < 3.42) {
+            const currentSx = basePos.x - 21.64;
+            if (currentSx < 0) {
+              clampedX = THREE.MathUtils.clamp(nextX, 21.64 - 0.92, 21.64 - 0.22);
+            } else {
+              clampedX = THREE.MathUtils.clamp(nextX, 21.64 + 0.22, 21.64 + 0.92);
+            }
+          }
+
+          if (stairFloorElevationRef.current > 3.0 && sX > 0.0) {
+            clampedZ = Math.min(clampedZ, 19.20 + 1.20);
+          }
+          if (stairFloorElevationRef.current < -9.0 && sX < 0.0) {
+            clampedZ = Math.min(clampedZ, 19.20 + 1.20);
+          }
+
+          basePos.x = clampedX;
+          basePos.z = clampedZ;
+        }
+        // 2. CORRIDOR NETWORK & RECORDS ROOM (X >= 4.40 or entering from Repository)
+        else if (basePos.x >= 4.40 || (nextX >= 4.40 && basePos.z >= 8.85 && basePos.z <= 11.55)) {
+          // A. Transition West into Repository
+          if (nextX < 4.40) {
+            if (corridorDoorOpen && nextZ >= 8.85 && nextZ <= 11.55) {
+              basePos.x = nextX;
+              basePos.z = THREE.MathUtils.clamp(nextZ, 8.85, 11.55);
+            } else {
+              basePos.x = Math.max(nextX, 4.40);
+              basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 11.45);
+            }
+          }
+          // B. Records Room (Z <= 1.20)
+          else if (basePos.z < 1.20 || nextZ < 1.20) {
+            // Doorway between T-Junction and Records Room is at Z = 1.20, centered at X = 21.64 (width 1.26m)
+            const isNearDoorwayX = Math.abs(nextX - 21.64) <= 0.58;
+
+            if (nextZ >= 1.20) {
+              // Exiting Records Room into T-Junction (+Z)
+              if (isNearDoorwayX) {
+                basePos.x = THREE.MathUtils.clamp(nextX, 20.68, 22.60);
+                basePos.z = nextZ;
+              } else {
+                basePos.x = THREE.MathUtils.clamp(nextX, 18.40, 24.88);
+                basePos.z = Math.min(nextZ, 1.15); // Hit room south wall
+              }
+            } else if (basePos.z >= 1.20 && nextZ < 1.20) {
+              // Entering Records Room from T-Junction (-Z)
+              if (isNearDoorwayX) {
+                basePos.x = THREE.MathUtils.clamp(nextX, 18.40, 24.88);
+                basePos.z = nextZ;
+              } else {
+                basePos.x = THREE.MathUtils.clamp(nextX, 20.68, 22.60);
+                basePos.z = Math.max(nextZ, 1.22); // Hit T-junction north wall
+              }
+            } else {
+              // Inside Records Room
+              basePos.x = THREE.MathUtils.clamp(nextX, 18.40, 24.88);
+              basePos.z = THREE.MathUtils.clamp(nextZ, -7.40, 1.20);
+            }
+          }
+          // C. T-Junction & Main Corridor Network
+          else {
+            // Is player in the Main Corridor hallway Z-band?
+            // The Main Corridor runs along Z in [8.95, 11.45] from X = 4.40 to X = 20.44 (where it meets the T-Junction).
+            // Inside the intersection (X in [20.44, 22.60] and Z in [8.95, 11.45]), player can move freely both ways.
+            const inHallwayZ = nextZ >= 8.95 && nextZ <= 11.45;
+
+            if (nextX <= 20.44) {
+              // Inside Main Corridor hallway
+              basePos.x = THREE.MathUtils.clamp(nextX, 4.40, 20.44);
+              basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 11.45);
+            } else {
+              // In T-Junction (X > 20.44)
+              // If in the hallway Z-band, allow moving West into Main Corridor (down to 4.40) or East to T-Junction back wall (22.60)
+              if (inHallwayZ) {
+                basePos.x = THREE.MathUtils.clamp(nextX, 4.40, 22.60);
+                basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 11.45);
+              } else {
+                // In North or South branch of T-Junction
+                basePos.x = THREE.MathUtils.clamp(nextX, 20.68, 22.60);
+                basePos.z = THREE.MathUtils.clamp(nextZ, 1.20, 19.20);
+              }
+            }
+          }
+        }
+        // 3. REPOSITORY & CARREL 7-B (X < 4.40)
+        else {
+          // Inside Repository (Z >= 5.85)
+          if (basePos.z >= 5.85 || nextZ >= 5.85) {
+            // Check East doorway into Corridor
+            if (nextX >= 4.20) {
+              if (corridorDoorOpen && nextZ >= 8.85 && nextZ <= 11.55) {
+                basePos.x = nextX;
+                basePos.z = THREE.MathUtils.clamp(nextZ, 8.85, 11.55);
+              } else {
+                basePos.x = Math.min(nextX, 4.15);
+                basePos.z = THREE.MathUtils.clamp(nextZ, 6.0, 13.5);
+              }
+            } else {
+              const clampedX = THREE.MathUtils.clamp(nextX, -4.15, 4.15);
+              let clampedZ = nextZ;
+
+              // Check divider wall at Z = 6.0 into Carrel 7-B
+              if (nextZ < 6.0) {
+                if (doorOpen && Math.abs(nextX) <= 0.65) {
+                  clampedZ = nextZ;
+                } else {
+                  clampedZ = Math.max(nextZ, 6.05);
+                }
+              } else {
+                clampedZ = THREE.MathUtils.clamp(nextZ, 6.0, 13.5);
+              }
+
+              basePos.x = clampedX;
+              basePos.z = clampedZ;
+            }
+          }
+          // Inside Carrel 7-B (Z < 5.85)
+          else {
+            const clampedX = THREE.MathUtils.clamp(nextX, -3.15, 3.15);
+            let clampedZ = nextZ;
+
+            if (nextZ > 5.85) {
+              if (doorOpen && Math.abs(nextX) <= 0.65) {
+                clampedZ = nextZ;
+              } else {
+                clampedZ = Math.min(nextZ, 5.85);
+              }
+            } else {
+              clampedZ = THREE.MathUtils.clamp(nextZ, -1.55, 5.85);
+            }
+
+            basePos.x = clampedX;
+            basePos.z = clampedZ;
+          }
+        }
+      }
+
+      // Dynamic floor elevation resolution across five-level switchback stairwell:
+      let floorElevation = 0;
+      if (basePos.x > 20.0 && basePos.z > 19.20) {
+        const stairLocalX = basePos.x - 21.64;
+        const stairLocalZ = basePos.z - 19.20;
+        const yCur = stairFloorElevationRef.current;
+
+        let targetElev = yCur;
+
+        if (stairLocalZ <= 1.20) {
+          // Floor Landings (+3.20, 0.00, -3.20, -6.40, -9.60)
+          const k = THREE.MathUtils.clamp(Math.round(yCur / -3.20), -1, 3);
+          targetElev = -k * 3.20;
+        } else if (stairLocalZ >= 3.44) {
+          // Intermediate Landings (+1.60, -1.60, -4.80, -8.00)
+          const m = THREE.MathUtils.clamp(Math.round((yCur - 1.60) / -3.20), 0, 3);
+          targetElev = 1.60 - m * 3.20;
+        } else {
+          // Flight Run Zone (1.20 < stairLocalZ < 3.44)
+          const u = THREE.MathUtils.clamp((stairLocalZ - 1.20) / 2.24, 0, 1);
+
+          if (stairLocalX <= 0) {
+            // Flight A (Left): connects Upper Floor Landing (u=0, yUpper) to Intermediate Landing (u=1, yUpper - 1.60)
+            const k = THREE.MathUtils.clamp(Math.round(-(yCur + 0.80) / 3.20), -1, 2);
+            const yUpper = -k * 3.20;
+            targetElev = yUpper - u * 1.60;
+          } else {
+            // Flight B (Right): connects Intermediate Landing (u=1, yUpper - 1.60) to Lower Floor Landing (u=0, yUpper - 3.20)
+            const k = THREE.MathUtils.clamp(Math.round(-(yCur + 2.40) / 3.20), -1, 2);
+            const yUpper = -k * 3.20;
+            targetElev = (yUpper - 3.20) + u * 1.60;
+          }
+        }
+
+        // Continuous responsive tracking without lag
+        stairFloorElevationRef.current = THREE.MathUtils.damp(stairFloorElevationRef.current, targetElev, 30.0, frameDelta);
+        if (Math.abs(stairFloorElevationRef.current - targetElev) < 0.001) {
+          stairFloorElevationRef.current = targetElev;
+        }
+        floorElevation = stairFloorElevationRef.current;
+      } else {
+        // Main hallway, T-junction, Records Room, or Repository (Floor level = 0.00)
+        stairFloorElevationRef.current = THREE.MathUtils.damp(stairFloorElevationRef.current, 0.0, 30.0, frameDelta);
+        if (Math.abs(stairFloorElevationRef.current) < 0.001) {
+          stairFloorElevationRef.current = 0.0;
+        }
+        floorElevation = stairFloorElevationRef.current;
+      }
+
+      basePos.y = floorElevation + currentEyeHeightRef.current;
+
+      const horizontalSpeed = Math.hypot(velocity.x, velocity.y);
+      const isMoving = horizontalSpeed > 0.08;
+      const targetIntensity = isMoving
+        ? Math.min(1.0, horizontalSpeed / (isHoldingCrouch ? CROUCH_SPEED : WALK_SPEED)) * (isHoldingCrouch ? 0.45 : 1.0)
+        : 0.0;
+
+      const envelopeRate = isMoving ? 10.0 : 7.0;
+      bobIntensityRef.current = THREE.MathUtils.lerp(
+        bobIntensityRef.current,
+        targetIntensity,
+        1 - Math.exp(-envelopeRate * frameDelta),
+      );
+      if (!isMoving && bobIntensityRef.current < 0.0002) {
+        bobIntensityRef.current = 0;
+      }
+
+      if (isMoving) {
+        walkPhaseRef.current += horizontalSpeed * WALK_CYCLE_SPEED * frameDelta;
+        if (walkPhaseRef.current > Math.PI * 2000) {
+          walkPhaseRef.current %= (Math.PI * 2);
+        }
+      }
+
+      const intensity = bobIntensityRef.current;
+      let worldOffsetX = 0;
+      let worldOffsetY = 0;
+      let worldOffsetZ = 0;
+      let swayPitch = 0;
+      let swayRoll = 0;
+      let swayYaw = 0;
+
+      const breathTime = typeof performance !== "undefined" ? performance.now() * 0.001 : Date.now() * 0.001;
+      const crouchDamping = isHoldingCrouch ? 0.45 : 1.0;
+      // Smooth physiological breathing cadence that attenuates cleanly during active walking
+      const breathFade = Math.max(0.0, 1.0 - intensity * 0.85) * crouchDamping;
+      const breathPitch = Math.sin(breathTime * 0.95) * 0.0014 * breathFade;
+      const breathRoll = Math.cos(breathTime * 0.82) * 0.0012 * breathFade;
+
+      // Staircase pitch bias & vertical bob scale
+      const inStairFlight = basePos.x > 20.0 && basePos.z > 20.40 && basePos.z < 22.64;
+      const deltaElevation = floorElevation - lastStairFloorElevationRef.current;
+      lastStairFloorElevationRef.current = floorElevation;
+      const elevVelocity = deltaElevation / Math.max(0.0001, frameDelta);
+      let targetStairPitch = 0.0;
+      if (inStairFlight && Math.abs(elevVelocity) > 0.05) {
+        // -1.4° (-0.0244 rad) when ascending, +1.2° (+0.0209 rad) when descending
+        targetStairPitch = elevVelocity > 0 ? -0.0244 : 0.0209;
+      }
+      stairPitchBiasRef.current = THREE.MathUtils.damp(stairPitchBiasRef.current, targetStairPitch, 6.0, frameDelta);
+
+      const verticalBobScale = inStairFlight ? 1.4 : 1.0;
+
+      if (intensity > 0.0001) {
+        const phase = walkPhaseRef.current;
+        const localOffsetY = (Math.cos(phase * 2) - 1) * 0.5 * WALK_BOB_VERTICAL * intensity * verticalBobScale;
+        const localOffsetX = Math.sin(phase) * WALK_BOB_LATERAL * intensity;
+        const localOffsetZ = Math.sin(phase * 2) * WALK_BOB_FORWARD * intensity;
+
+        swayPitch = Math.sin(phase * 2) * WALK_SWAY_PITCH * intensity;
+        swayRoll = Math.cos(phase) * WALK_SWAY_ROLL * intensity;
+        swayYaw = Math.sin(phase) * WALK_SWAY_YAW * intensity;
+
+        const currentYaw = yawRef.current;
+        worldOffsetX = Math.cos(currentYaw) * localOffsetX - Math.sin(currentYaw) * localOffsetZ;
+        worldOffsetY = localOffsetY;
+        worldOffsetZ = -Math.sin(currentYaw) * localOffsetX - Math.cos(currentYaw) * localOffsetZ;
+      }
+
+      camera.position.set(
+        basePos.x + worldOffsetX + neckWorldX,
+        basePos.y + worldOffsetY + neckWorldY,
+        basePos.z + worldOffsetZ + neckWorldZ,
+      );
+
+      camera.rotation.order = "YXZ";
+      camera.rotation.y = yawRef.current + swayYaw;
+      camera.rotation.x = pitchRef.current + swayPitch + breathPitch + stairPitchBiasRef.current;
+      camera.rotation.z = swayRoll + breathRoll + headBankRollRef.current;
+    }
+
+    interactionClockRef.current += delta;
+    if (interactionClockRef.current >= 0.1) {
+      interactionClockRef.current = 0;
+      const raycaster = raycasterRef.current;
+      raycaster.setFromCamera(RAYCAST_CENTER, camera);
+
+      if (interactableRootsRef.current.length === 0) {
+        refreshInteractables();
+      }
+
+      const hits = raycaster.intersectObjects(
+        interactableRootsRef.current,
+        true,
+      );
+
+      let nextTarget: string | null = null;
       for (const hit of hits) {
-        let node:
-          THREE.Object3D | null =
-          hit.object;
-
+        if (hit.distance > 3.5) continue;
+        let node: THREE.Object3D | null = hit.object;
         while (node) {
-          const id =
-            node.userData.interactable;
-
+          const id = node.userData.interactable;
           if (typeof id === "string") {
             nextTarget = id;
             break;
           }
-
           node = node.parent;
         }
-
-        if (nextTarget) {
-          break;
-        }
+        if (nextTarget) break;
       }
 
-      if (
-        nextTarget !==
-        currentInteractableRef.current
-      ) {
-        currentInteractableRef.current =
-          nextTarget;
-
-        onInteractableChange(
-          nextTarget,
-        );
+      if (nextTarget !== currentInteractableRef.current) {
+        currentInteractableRef.current = nextTarget;
+        setGlobalInteractable(nextTarget);
+        onInteractableChange?.(nextTarget);
       }
     }
   });
@@ -740,11 +1724,7 @@ function ArchiveCamera({
       fov={47}
       near={0.01}
       far={30}
-      position={[
-        0.90,
-        1.65,
-        4.20,
-      ]}
+      position={[0.9, PLAYER_EYE_HEIGHT, 4.2]}
     />
   );
 }
@@ -756,121 +1736,154 @@ function CeilingLightAsset() {
 
   const object = useMemo(() => {
     scene.updateMatrixWorld(true);
-
     const flattened = new THREE.Group();
 
+    // Select the single centered austere vintage pendant fixture (Object_4)
     scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
+      if (!(child instanceof THREE.Mesh)) return;
+      if (child.name !== "Object_4") return;
       const mesh = child.clone(true);
       child.updateMatrixWorld(true);
-
       mesh.matrix.copy(child.matrixWorld);
       mesh.matrixAutoUpdate = false;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
       mesh.visible = true;
-
       flattened.add(mesh);
     });
 
     flattened.updateMatrixWorld(true);
-
-    const bounds = new THREE.Box3().setFromObject(
-      flattened,
-    );
-
+    const bounds = new THREE.Box3().setFromObject(flattened);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
-    /*
-     * Keep the fixture compact enough to read as a period room practical,
-     * rather than a chandelier. Fit to a 0.62 m overall height.
-     */
-    const targetHeight = 0.62;
-
+    // Austere pendant fixture drop: 0.78m from ceiling to bottom of shade
+    const targetHeight = 0.78;
     if (size.y > 0.0001) {
-      flattened.scale.setScalar(
-        targetHeight / size.y,
-      );
+      flattened.scale.setScalar(targetHeight / size.y);
     }
 
     flattened.updateMatrixWorld(true);
-
-    const fittedBounds = new THREE.Box3().setFromObject(
-      flattened,
-    );
-
+    const fittedBounds = new THREE.Box3().setFromObject(flattened);
     const fittedCenter = new THREE.Vector3();
     fittedBounds.getCenter(fittedCenter);
 
+    // Anchor top of canopy plate cleanly to y = 0 (ceiling level)
     flattened.position.set(
       -fittedCenter.x,
-      -fittedBounds.min.y,
+      -fittedBounds.max.y,
       -fittedCenter.z,
     );
-
     flattened.updateMatrixWorld(true);
 
-    return flattened;
+    const root = new THREE.Group();
+    root.name = "Carrel7B_CeilingFixture_Root";
+
+    // Authentic architectural ceiling rosette plate to meet ceiling plaster flush at y = 0
+    const rosetteGroup = new THREE.Group();
+    rosetteGroup.name = "Carrel7B_CanopyRosette";
+
+    const plateGeo = new THREE.CylinderGeometry(0.082, 0.090, 0.020, 24);
+    const plateMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#2a2622"),
+      roughness: 0.55,
+      metalness: 0.82,
+      side: THREE.DoubleSide,
+    });
+    const plate = new THREE.Mesh(plateGeo, plateMat);
+    plate.position.set(0, -0.010, 0); // Flush with ceiling plaster at y = 0
+    plate.castShadow = false;
+    plate.receiveShadow = false;
+    rosetteGroup.add(plate);
+
+    // Strain-relief hex collar bushing
+    const bushingGeo = new THREE.CylinderGeometry(0.016, 0.020, 0.024, 16);
+    const bushing = new THREE.Mesh(bushingGeo, plateMat);
+    bushing.position.set(0, -0.022, 0);
+    bushing.castShadow = false;
+    bushing.receiveShadow = false;
+    rosetteGroup.add(bushing);
+
+    // Upper cable bridging sleeve ensuring seamless transition from rosette into fixture canopy
+    const upperSleeveGeo = new THREE.CylinderGeometry(0.007, 0.007, 0.060, 16);
+    const sleeveMat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#181614"),
+      roughness: 0.75,
+      metalness: 0.25,
+    });
+    const upperSleeve = new THREE.Mesh(upperSleeveGeo, sleeveMat);
+    upperSleeve.position.set(0, -0.035, 0);
+    rosetteGroup.add(upperSleeve);
+
+    // Continuous vintage twisted / braided fabric cord bridging the void between canopy stub and lower socket
+    // In scaled coordinates: upper canopy collar ends at y = -0.17m, lower brass socket begins at y = -0.37m
+    const cordGeo = new THREE.CylinderGeometry(0.0055, 0.0055, 0.280, 16);
+    const cordMat = new THREE.MeshStandardMaterial({
+      name: "Carrel7B_BraidedCord",
+      color: new THREE.Color("#181614"),
+      roughness: 0.82,
+      metalness: 0.18,
+    });
+    const cordMesh = new THREE.Mesh(cordGeo, cordMat);
+    cordMesh.position.set(0, -0.270, 0); // Spans seamlessly from y = -0.130 down to y = -0.410
+    cordMesh.castShadow = true;
+    cordMesh.receiveShadow = true;
+    rosetteGroup.add(cordMesh);
+
+    // Mechanical brass strain-relief clamps coupling cord into canopy and lower socket
+    const upperClampGeo = new THREE.CylinderGeometry(0.012, 0.014, 0.018, 16);
+    const upperClamp = new THREE.Mesh(upperClampGeo, plateMat);
+    upperClamp.position.set(0, -0.165, 0);
+    upperClamp.castShadow = true;
+    rosetteGroup.add(upperClamp);
+
+    const lowerClampGeo = new THREE.CylinderGeometry(0.013, 0.015, 0.020, 16);
+    const lowerClamp = new THREE.Mesh(lowerClampGeo, plateMat);
+    lowerClamp.position.set(0, -0.370, 0);
+    lowerClamp.castShadow = true;
+    rosetteGroup.add(lowerClamp);
+
+    root.add(flattened);
+    root.add(rosetteGroup);
+    return root;
   }, [scene]);
 
-  /*
-   * The ceiling fixture hangs slightly forward of the room center so it
-   * occupies the architectural center of the carrel without sitting directly
-   * above the desk lamp's working pool.
-   */
+  const fixtureGroupRef = useRef<THREE.Group>(null);
+
+  useFrame((state) => {
+    if (!fixtureGroupRef.current) return;
+    const t = state.clock.getElapsedTime();
+    // Imperceptible low-frequency pendular sway from natural indoor draft currents near doorway/window
+    fixtureGroupRef.current.rotation.z = 0.003 * Math.sin(t * 1.4);
+    fixtureGroupRef.current.rotation.x = 0.002 * Math.cos(t * 1.1);
+  });
+
   return (
     <group
-      position={[
-        0.00,
-        ROOM_HEIGHT - 0.66,
-        0.65,
-      ]}
+      ref={fixtureGroupRef}
+      position={[0.0, ROOM_HEIGHT, 0.65]}
+      name="archive-ceiling-fixture-practical"
     >
       <primitive object={object} />
     </group>
   );
 }
 
+function RearDoorAsset({ doorOpen: propDoorOpen }: { doorOpen?: boolean } = {}) {
+  const { scene } = useGLTF("/objects/archive/door_wooden_old_-9mb.glb");
+  const [internalDoorOpen, setInternalDoorOpen] = useState(false);
+  const doorLeafRef = useRef<THREE.Object3D | null>(null);
 
-
-function RearDoorAsset() {
-  const { scene } = useGLTF(
-    "/objects/archive/door_wooden_old_-9mb.glb",
-  );
-
-  const [doorOpen, setDoorOpen] = useState(false);
+  const doorOpen = propDoorOpen !== undefined ? propDoorOpen : internalDoorOpen;
 
   useEffect(() => {
-    const toggle = () => {
-      setDoorOpen((open) => !open);
-    };
-
-    window.addEventListener(
-      "archive:toggle-door",
-      toggle,
-    );
-
-    return () => {
-      window.removeEventListener(
-        "archive:toggle-door",
-        toggle,
-      );
-    };
+    const toggle = () => setInternalDoorOpen((open) => !open);
+    window.addEventListener("archive:toggle-door", toggle);
+    return () => window.removeEventListener("archive:toggle-door", toggle);
   }, []);
 
   const object = useMemo(() => {
-    /*
-     * The uploaded asset's closed assembly is "01".
-     * Its "door" child has its origin at the hinge edge, while "F"
-     * is the fixed frame. That lets us rotate the leaf itself without
-     * rotating the architectural frame.
-     */
     scene.updateMatrixWorld(true);
-
     const source = scene.getObjectByName("01");
     if (!source) {
       throw new Error(
@@ -878,64 +1891,58 @@ function RearDoorAsset() {
       );
     }
 
-    const object = source.clone(true);
-
-    object.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
-      child.castShadow = false;
+    const obj = source.clone(true);
+    obj.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.castShadow = true;
       child.receiveShadow = true;
       child.visible = true;
     });
 
-    object.updateMatrixWorld(true);
-
-    const bounds = new THREE.Box3().setFromObject(object);
+    obj.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(obj);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
-    // Fit the complete framed door to the architectural opening height.
     const targetHeight = DOOR_OPENING_HEIGHT;
-
     if (size.y > 0.0001) {
-      object.scale.setScalar(targetHeight / size.y);
+      obj.scale.setScalar(targetHeight / size.y);
     }
 
-    object.updateMatrixWorld(true);
-
-    const fittedBounds = new THREE.Box3().setFromObject(object);
+    obj.updateMatrixWorld(true);
+    const fittedBounds = new THREE.Box3().setFromObject(obj);
     const fittedCenter = new THREE.Vector3();
     fittedBounds.getCenter(fittedCenter);
 
-    object.position.x -= fittedCenter.x;
-    object.position.y -= fittedBounds.min.y;
-    object.position.z -= fittedCenter.z;
+    obj.position.x -= fittedCenter.x;
+    obj.position.y -= fittedBounds.min.y;
+    obj.position.z -= fittedCenter.z;
+    obj.updateMatrixWorld(true);
 
-    object.updateMatrixWorld(true);
-
-    const doorLeaf = object.getObjectByName("door");
+    const doorLeaf = obj.getObjectByName("door");
     if (!doorLeaf) {
       throw new Error(
         'door_wooden_old_-9mb.glb is missing the expected "door" hinge child.',
       );
     }
-
-    return object;
+    return obj;
   }, [scene]);
 
+  useEffect(() => {
+    doorLeafRef.current = object.getObjectByName("door") ?? null;
+    return () => {
+      doorLeafRef.current = null;
+    };
+  }, [object]);
+
   useFrame((_, delta) => {
-    const leaf = object.getObjectByName("door");
-    if (!leaf) {
-      return;
-    }
+    const targetLeaf = doorLeafRef.current;
+    if (!targetLeaf) return;
 
     const target = doorOpen ? -Math.PI * 0.48 : 0;
-    const blend = 1 - Math.exp(-1.4 * delta);
-
-    leaf.rotation.y = THREE.MathUtils.lerp(
-      leaf.rotation.y,
+    const blend = 1 - Math.exp(-2.2 * delta);
+    targetLeaf.rotation.y = THREE.MathUtils.lerp(
+      targetLeaf.rotation.y,
       target,
       blend,
     );
@@ -943,14 +1950,8 @@ function RearDoorAsset() {
 
   return (
     <group
-      position={[
-        DOOR_OPENING_CENTER_X,
-        ROOM_FLOOR_Y,
-        FRONT_WALL_Z,
-      ]}
-      userData={{
-        interactable: "archive-door",
-      }}
+      position={[DOOR_OPENING_CENTER_X, ROOM_FLOOR_Y, FRONT_WALL_Z]}
+      userData={{ interactable: "archive-door" }}
     >
       <primitive object={object} />
     </group>
@@ -960,323 +1961,54 @@ function RearDoorAsset() {
 useGLTF.preload("/objects/archive/door_wooden_old_-9mb.glb");
 
 
+
 function DeskAsset() {
-  const { scene } = useGLTF(
-    "/objects/archive/victorian_style_tabledesk.glb",
-  );
-
-  const object = useMemo(() => {
-    /*
-     * Do not trust the Sketchfab asset's authored root transform.
-     * Flatten every mesh into a fresh group using its current
-     * world transform, then fit that flattened geometry to the
-     * locked Carrel 7-B desk envelope.
-     */
-    scene.updateMatrixWorld(true);
-
-    const flattened = new THREE.Group();
-
-    scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
-      const mesh = child.clone(true);
-
-      // Subtle value lift only. Geometry, textures, transforms, and maps stay intact.
-      mesh.material = liftMeshMaterials(mesh.material, 0.48);
-
-      child.updateMatrixWorld(true);
-
-      /*
-       * Bake the complete authored hierarchy into the mesh.
-       * This removes parent translation/rotation/scale surprises.
-       */
-      mesh.matrix.copy(child.matrixWorld);
-      mesh.matrixAutoUpdate = false;
-
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.visible = true;
-
-      flattened.add(mesh);
-    });
-
-    flattened.updateMatrixWorld(true);
-
-    /*
-     * Measure the flattened geometry in its actual rendered
-     * coordinate system.
-     */
-    const bounds =
-      new THREE.Box3().setFromObject(
-        flattened,
-      );
-
-    const size = new THREE.Vector3();
-    const center = new THREE.Vector3();
-
-    bounds.getSize(size);
-    bounds.getCenter(center);
-
-    /*
-     * The source desk's long axis is Z. Rotate the entire flattened object so the long dimension becomes X,
-     * matching the room's desk orientation, with the desk front facing
-     * the window so a chair belongs on the viewer-facing side.
-     */
-    flattened.rotation.set(
-      0,
-      -Math.PI / 2,
-      0,
-    );
-
-    flattened.updateMatrixWorld(true);
-
-    const rotatedBounds =
-      new THREE.Box3().setFromObject(
-        flattened,
-      );
-
-    const rotatedSize =
-      new THREE.Vector3();
-
-    rotatedBounds.getSize(
-      rotatedSize,
-    );
-
-    /*
-     * Fit to the established blockout envelope.
-     * Uniform scale preserves the model's proportions.
-     */
-    const targetWidth = 3.60;
-    const fitScale =
-      rotatedSize.x > 0.0001
-        ? targetWidth / rotatedSize.x
-        : 0.006;
-
-    flattened.scale.setScalar(
-      fitScale,
-    );
-
-    flattened.updateMatrixWorld(true);
-
-    /*
-     * Normalize the final rendered bounds.
-     * The visual bottom becomes Y=0 and the visual center
-     * becomes X/Z=0, independent of the source origin.
-     */
-    const fittedBounds =
-      new THREE.Box3().setFromObject(
-        flattened,
-      );
-
-    const fittedCenter =
-      new THREE.Vector3();
-
-    fittedBounds.getCenter(
-      fittedCenter,
-    );
-
-    flattened.position.set(
-      -fittedCenter.x,
-      -fittedBounds.min.y,
-      -fittedCenter.z,
-    );
-
-    flattened.updateMatrixWorld(true);
-
-    return flattened;
-  }, [scene]);
-
-  /*
-   * Composition fit:
-   * The normalized desk is intentionally smaller than the raw
-   * mathematical blockout envelope. This preserves the existing
-   * foreground investigation objects and restores the visual
-   * proportions of the original working-desk composition.
-   *
-   * The group origin is the desk's actual floor contact point.
-   * Horizontal scale remains frozen at 0.78; the vertical scale
-   * is increased independently so the desktop meets the existing
-   * working plane while the feet remain grounded.
-   */
-  return (
-    <group
-      position={[
-        0.05,
-        ROOM_FLOOR_Y,
-        -0.34,
-      ]}
-      /*
-       * Keep the established floor contact and horizontal footprint.
-       * Increase only vertical scale so the desktop rises into the
-       * existing working plane without moving the feet off the floor.
-       */
-      /*
-       * The desk is already bottom-normalized to ROOM_FLOOR_Y.
-       * The remaining problem is vertical proportion: the source
-       * asset's normalized height is too tall for a seated writing desk.
-       * Reduce Y independently while preserving its footprint and
-       * keeping the bottom contact point fixed.
-       */
-      scale={[
-        0.78,
-        0.60,
-        0.78,
-      ]}
-    >
-      <primitive object={object} />
-    </group>
-  );
-}
-
-function ChairAsset() {
-  const { scene } = useGLTF(
-    "/objects/archive/victorian_chair.glb",
-  );
-
-  const object = useMemo(() => {
-    /*
-     * Normalize the chair independently from the desk. The source
-     * asset is treated as untrusted authored geometry so its original
-     * hierarchy/origin cannot distort placement in the room.
-     */
-    scene.updateMatrixWorld(true);
-
-    const flattened = new THREE.Group();
-
-    scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
-      const mesh = child.clone(true);
-
-      // Subtle value lift only. Keep upholstery/wood texture detail intact.
-      mesh.material = liftMeshMaterials(mesh.material, 0.36);
-
-      child.updateMatrixWorld(true);
-
-      mesh.matrix.copy(child.matrixWorld);
-      mesh.matrixAutoUpdate = false;
-
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      mesh.visible = true;
-
-      flattened.add(mesh);
-    });
-
-    flattened.updateMatrixWorld(true);
-
-    /*
-     * The chair should face the window, which is along negative Z.
-     * Rotate the source asset into that room-facing direction.
-     *
-     * The selected Victorian Chairs asset is authored as a seated
-     * furniture prop, so preserve its proportions with a uniform fit.
-     */
-    flattened.rotation.set(
-      0,
-      Math.PI,
-      0,
-    );
-
-    flattened.updateMatrixWorld(true);
-
-    const bounds =
-      new THREE.Box3().setFromObject(
-        flattened,
-      );
-
-    const size = new THREE.Vector3();
-
-    bounds.getSize(size);
-
-    /*
-     * Preserve the source chair's authored proportions.
-     * The supplied Abdullah Mohammed model is already a properly
-     * proportioned Victorian chair, so do not force it into an
-     * arbitrary target height.
-     */
-    /*
-     * The previous navigation pass reduced this chair too aggressively.
-     * Use a near-authored scale so it reads as full-size adult seating
-     * beside the executive desk. Keep the floor normalization below so
-     * the feet remain grounded.
-     */
-    flattened.scale.setScalar(0.98);
-
-    flattened.updateMatrixWorld(true);
-
-    /*
-     * Normalize the visible geometry so the chair's feet sit at
-     * Y=0 and its visual center is aligned in X/Z.
-     */
-    const fittedBounds =
-      new THREE.Box3().setFromObject(
-        flattened,
-      );
-
-    const fittedCenter =
-      new THREE.Vector3();
-
-    fittedBounds.getCenter(
-      fittedCenter,
-    );
-
-    flattened.position.set(
-      -fittedCenter.x,
-      -fittedBounds.min.y,
-      -fittedCenter.z,
-    );
-
-    flattened.updateMatrixWorld(true);
-
-    return flattened;
-  }, [scene]);
-
-  /*
-   * The chair belongs on the investigator-facing side of the desk.
-   * It faces negative Z toward the window.
-   *
-   * Keep it clearly on the investigator side of the desk, with a
-   * modest pullback from the desk so the chair reads as usable seating
-   * rather than intersecting the furniture.
-   */
-  return (
-    <group
-      position={[
-        0.05,
-        ROOM_FLOOR_Y,
-        0.82,
-      ]}
-    >
-      <primitive object={object} />
-    </group>
-  );
-}
-
-function BookshelfAsset() {
-  const { scene } = useGLTF(
-    "/objects/archive/victorian_bookshelf.glb",
-  );
+  const { scene } = useGLTF("/objects/archive/victorian_style_tabledesk.glb");
 
   const object = useMemo(() => {
     scene.updateMatrixWorld(true);
-
     const flattened = new THREE.Group();
 
     scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
+      if (!(child instanceof THREE.Mesh)) return;
       const mesh = child.clone(true);
+      const isTableMesh =
+        Array.isArray(child.material)
+          ? child.material.some((m) => m.name === "Table")
+          : (child.material as THREE.Material)?.name === "Table";
 
-      // Slightly stronger lift because the bookshelf is the most visually
-      // suppressed of the three production furniture assets.
-      mesh.material = liftMeshMaterials(mesh.material, 0.15);
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      const upgradedMats = mats.map((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          // Warm rich wood tone to lift the dark diffuse map and reveal wood grain and panel details
+          const woodTint = new THREE.Color("#c49268");
+          const tablePhys = new THREE.MeshPhysicalMaterial({
+            color: woodTint,
+            map: m.map,
+            roughness: isTableMesh ? 0.34 : 0.38,
+            roughnessMap: m.roughnessMap,
+            metalness: 0.0,
+            metalnessMap: m.metalnessMap,
+            normalMap: m.normalMap,
+            normalScale: new THREE.Vector2(0.55, 0.55),
+            clearcoat: 0.42,
+            clearcoatRoughness: 0.20,
+            aoMap: m.aoMap,
+            aoMapIntensity: 0.25, // Restrain the heavy glTF ambient occlusion so drawers/legs aren't crushed to black
+          });
+
+          optimizeArchivalMaterial(tablePhys, {
+            anisotropy: 16,
+            clearcoat: 0.42,
+            clearcoatRoughness: 0.20,
+            specularAntiAliasing: true,
+          });
+
+          return tablePhys;
+        }
+        return m;
+      });
+      mesh.material = Array.isArray(child.material) ? upgradedMats : upgradedMats[0];
 
       child.updateMatrixWorld(true);
       mesh.matrix.copy(child.matrixWorld);
@@ -1288,27 +2020,17 @@ function BookshelfAsset() {
     });
 
     flattened.updateMatrixWorld(true);
-
-    // The source model's long axis is Z. Turn it to the room's X axis and
-    // orient the finished face into the room, away from the wall.
     flattened.rotation.set(0, -Math.PI / 2, 0);
     flattened.updateMatrixWorld(true);
 
-    const bounds = new THREE.Box3().setFromObject(flattened);
-    const size = new THREE.Vector3();
-    bounds.getSize(size);
+    const rotatedBounds = new THREE.Box3().setFromObject(flattened);
+    const rotatedSize = new THREE.Vector3();
+    rotatedBounds.getSize(rotatedSize);
 
-    // Preserve the existing placeholder envelope.
-    const targetWidth = 3.00;
-    const targetHeight = 3.05;
-    const targetDepth = 0.38;
-
-    flattened.scale.set(
-      size.x > 0.0001 ? targetWidth / size.x : 1,
-      size.y > 0.0001 ? targetHeight / size.y : 1,
-      size.z > 0.0001 ? targetDepth / size.z : 1,
-    );
-
+    const targetWidth = 3.6;
+    const fitScale =
+      rotatedSize.x > 0.0001 ? targetWidth / rotatedSize.x : 0.006;
+    flattened.scale.setScalar(fitScale);
     flattened.updateMatrixWorld(true);
 
     const fittedBounds = new THREE.Box3().setFromObject(flattened);
@@ -1320,87 +2042,295 @@ function BookshelfAsset() {
       -fittedBounds.min.y,
       -fittedCenter.z,
     );
-
     flattened.updateMatrixWorld(true);
-
     return flattened;
   }, [scene]);
 
   return (
     <group
-      position={[
-        -2.05,
-        ROOM_FLOOR_Y,
-        -1.35,
-      ]}
+      position={[0.05, ROOM_FLOOR_Y, -0.34]}
+      scale={[0.78, 0.6, 0.78]}
     >
       <primitive object={object} />
     </group>
   );
 }
 
+function CarrelPlaque() {
+  const texture = useMemo(() => {
+    if (typeof document === "undefined") return null;
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 128;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    // Brushed antique brass background
+    ctx.fillStyle = "#a88540";
+    ctx.fillRect(0, 0, 512, 128);
+
+    // Subtle horizontal brushed brass grain
+    const rand = seededRandom(42);
+    for (let i = 0; i < 400; i++) {
+      ctx.fillStyle = rand() > 0.5 ? "rgba(225, 195, 115, 0.15)" : "rgba(80, 55, 20, 0.12)";
+      ctx.fillRect(0, rand() * 128, 512, 1 + rand() * 2);
+    }
+
+    // Border bevel
+    ctx.strokeStyle = "#4a3512";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(6, 6, 500, 116);
+    ctx.strokeStyle = "rgba(255, 235, 175, 0.35)";
+    ctx.lineWidth = 2;
+    ctx.strokeRect(10, 10, 492, 108);
+
+    // Dark oxidized engraved lettering
+    ctx.fillStyle = "#1e160a";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.font = "bold 44px 'Georgia', serif";
+    ctx.shadowColor = "rgba(255, 235, 175, 0.45)";
+    ctx.shadowOffsetX = 0;
+    ctx.shadowOffsetY = 1;
+    ctx.shadowBlur = 1;
+    ctx.fillText("CARREL 7-B", 256, 50);
+
+    ctx.font = "500 20px 'Georgia', serif";
+    ctx.fillText("HISTORICAL INQUIRY DEPT", 256, 92);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    tex.needsUpdate = true;
+    return tex;
+  }, []);
+
+  const plaqueMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: texture ?? undefined,
+      roughness: 0.22,
+      metalness: 0.90,
+      color: "#ffffff",
+    });
+    applyBrassPatina(mat, {
+      polishedColor: "#d8b248",
+      patinaColor: "#3a3e26",
+      creviceStrength: 2.2,
+      keySuffix: "carrel-plaque",
+    });
+    return mat;
+  }, [texture]);
+
+  return (
+    <group position={[0.24, 1.047, 0.22]} rotation={[-Math.PI / 2, 0, 0]} name="carrel-7b-plaque">
+      <mesh castShadow receiveShadow material={plaqueMaterial}>
+        <boxGeometry args={[0.16, 0.042, 0.005]} />
+      </mesh>
+      {/* Brass screw rivets on left and right */}
+      <mesh position={[-0.07, 0, 0.003]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.0025, 0.0025, 0.003, 12]} />
+        <meshStandardMaterial roughness={0.28} metalness={0.92} color="#d4af37" />
+      </mesh>
+      <mesh position={[0.07, 0, 0.003]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.0025, 0.0025, 0.003, 12]} />
+        <meshStandardMaterial roughness={0.28} metalness={0.92} color="#d4af37" />
+      </mesh>
+    </group>
+  );
+}
+
+function ChairAsset() {
+  const { scene } = useGLTF("/objects/archive/victorian_chair.glb");
+
+  const object = useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const flattened = new THREE.Group();
+
+    scene.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mesh = child.clone(true);
+      const isCloth =
+        child.name.includes("cloth") ||
+        (Array.isArray(child.material)
+          ? child.material.some((m) => m.name === "cloth")
+          : (child.material as THREE.Material)?.name === "cloth");
+
+      mesh.material = liftMeshMaterials(mesh.material, isCloth ? 0.08 : 0.18);
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mats.forEach((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          if (isCloth) {
+            optimizeArchivalMaterial(m, {
+              roughness: 0.90,
+              metalness: 0.0,
+              anisotropy: 8,
+            });
+            m.emissive.setRGB(0, 0, 0);
+            m.emissiveIntensity = 0;
+            m.onBeforeCompile = () => {};
+            m.customProgramCacheKey = () => "archive-chair-default";
+          } else {
+            optimizeArchivalMaterial(m, {
+              roughness: 0.44,
+              metalness: 0.0,
+              normalScale: 0.75,
+              anisotropy: 8,
+            });
+            m.emissive.setRGB(0, 0, 0);
+            m.emissiveIntensity = 0;
+          }
+        }
+      });
+
+      child.updateMatrixWorld(true);
+      mesh.matrix.copy(child.matrixWorld);
+      mesh.matrixAutoUpdate = false;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.visible = true;
+      flattened.add(mesh);
+    });
+
+    flattened.updateMatrixWorld(true);
+    flattened.rotation.set(0, Math.PI, 0);
+    flattened.updateMatrixWorld(true);
+
+    flattened.scale.setScalar(0.98);
+    flattened.updateMatrixWorld(true);
+
+    const fittedBounds = new THREE.Box3().setFromObject(flattened);
+    const fittedCenter = new THREE.Vector3();
+    fittedBounds.getCenter(fittedCenter);
+
+    flattened.position.set(
+      -fittedCenter.x,
+      -fittedBounds.min.y,
+      -fittedCenter.z,
+    );
+    flattened.updateMatrixWorld(true);
+    return flattened;
+  }, [scene]);
+
+  return (
+    <group position={[0.05, ROOM_FLOOR_Y, 0.82]}>
+      <primitive object={object} />
+    </group>
+  );
+}
+
+function BookshelfAsset() {
+  const { scene } = useGLTF("/objects/archive/victorian_bookshelf.glb");
+
+  const object = useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const flattened = new THREE.Group();
+
+    scene.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mesh = child.clone(true);
+      mesh.material = Array.isArray(child.material)
+        ? child.material.map((m) => m.clone())
+        : child.material.clone();
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mats.forEach((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          // Preserve the original authored textures, rich leather bindings, gold leaf lettering and wood grain
+          if (m.map) {
+            m.map.colorSpace = THREE.SRGBColorSpace;
+            m.map.anisotropy = 16;
+          }
+          if (m.normalMap) m.normalMap.anisotropy = 16;
+          if (m.roughnessMap) m.roughnessMap.anisotropy = 16;
+          if (m.metalnessMap) m.metalnessMap.anisotropy = 16;
+        }
+      });
+      child.updateMatrixWorld(true);
+      mesh.matrix.copy(child.matrixWorld);
+      mesh.matrixAutoUpdate = false;
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.visible = true;
+      flattened.add(mesh);
+    });
+
+    flattened.updateMatrixWorld(true);
+    flattened.rotation.set(0, -Math.PI / 2, 0);
+    flattened.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(flattened);
+    const size = new THREE.Vector3();
+    bounds.getSize(size);
+
+    const targetWidth = 3.0;
+    const targetHeight = 3.05;
+    const targetDepth = 0.38;
+
+    flattened.scale.set(
+      size.x > 0.0001 ? targetWidth / size.x : 1,
+      size.y > 0.0001 ? targetHeight / size.y : 1,
+      size.z > 0.0001 ? targetDepth / size.z : 1,
+    );
+    flattened.updateMatrixWorld(true);
+
+    const fittedBounds = new THREE.Box3().setFromObject(flattened);
+    const fittedCenter = new THREE.Vector3();
+    fittedBounds.getCenter(fittedCenter);
+
+    flattened.position.set(
+      -fittedCenter.x,
+      -fittedBounds.min.y,
+      -fittedCenter.z,
+    );
+    flattened.updateMatrixWorld(true);
+    return flattened;
+  }, [scene]);
+
+  return (
+    <group position={[-2.05, ROOM_FLOOR_Y, -1.35]}>
+      <primitive object={object} />
+    </group>
+  );
+}
 
 function CorniceAsset() {
-  const { scene: legacyScene } = useGLTF(CORNICE_MODEL_PATH);
   const { scene: crownScene } = useGLTF(CROWN_MOULDING_MODEL_PATH);
 
   const crownModule = useMemo(() => {
-    /*
-     * The supplied GLB is already authored with X as the long run, Y as
-     * vertical height, and Z as wall projection. Do not remap its axes.
-     *
-     * More importantly, bake the GLB hierarchy into fresh mesh geometry before
-     * fitting it. This avoids relying on the source scene's nested FBX/GLTF
-     * transforms when the module is cloned repeatedly around the room.
-     */
-    const textureLoader = new THREE.TextureLoader();
-    const woodDiffuse = textureLoader.load(CORNICE_WOOD_DIFFUSE_PATH);
-    const woodNormal = textureLoader.load(CORNICE_WOOD_NORMAL_PATH);
-    const woodArm = textureLoader.load(
+    const woodDiffuse = getSharedTexture(CORNICE_WOOD_DIFFUSE_PATH, {
+      colorSpace: THREE.SRGBColorSpace,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      repeat: [3.0, 1.2],
+      anisotropy: 8,
+    });
+    const woodNormal = getSharedTexture(CORNICE_WOOD_NORMAL_PATH, {
+      colorSpace: THREE.NoColorSpace,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      repeat: [3.0, 1.2],
+      anisotropy: 8,
+    });
+    const woodArm = getSharedTexture(
       "/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [3.0, 1.2],
+        anisotropy: 8,
+      },
     );
 
-    woodDiffuse.colorSpace = THREE.SRGBColorSpace;
-    woodDiffuse.wrapS = THREE.RepeatWrapping;
-    woodDiffuse.wrapT = THREE.RepeatWrapping;
-    woodDiffuse.repeat.set(3.0, 1.2);
-    woodDiffuse.anisotropy = 8;
-
-    woodNormal.colorSpace = THREE.NoColorSpace;
-    woodNormal.wrapS = THREE.RepeatWrapping;
-    woodNormal.wrapT = THREE.RepeatWrapping;
-    woodNormal.repeat.copy(woodDiffuse.repeat);
-    woodNormal.anisotropy = 8;
-
-    woodArm.colorSpace = THREE.NoColorSpace;
-    woodArm.wrapS = THREE.RepeatWrapping;
-    woodArm.wrapT = THREE.RepeatWrapping;
-    woodArm.repeat.copy(woodDiffuse.repeat);
-    woodArm.anisotropy = 8;
-
     crownScene.updateMatrixWorld(true);
-
     const object = new THREE.Group();
 
     crownScene.traverse((child: THREE.Object3D) => {
       if (!(child instanceof THREE.Mesh)) return;
-
       child.updateWorldMatrix(true, false);
 
       const geometry = child.geometry.clone();
       geometry.applyMatrix4(child.matrixWorld);
-
-      /*
-       * The supplied asset's finished/profiled face is authored toward the
-       * opposite side of its depth axis. Turn the baked geometry around its
-       * vertical axis once, so the finished face is the inward-facing side
-       * when the four wall runs use their existing per-wall rotations.
-       *
-       * This is a geometry correction, not a wall-placement change.
-       */
-      geometry.applyMatrix4(
-        new THREE.Matrix4().makeRotationY(Math.PI),
-      );
+      geometry.applyMatrix4(new THREE.Matrix4().makeRotationY(Math.PI));
 
       const materials = Array.isArray(child.material)
         ? child.material
@@ -1423,11 +2353,8 @@ function CorniceAsset() {
 
       const mesh = new THREE.Mesh(
         geometry,
-        fittedMaterials.length === 1
-          ? fittedMaterials[0]
-          : fittedMaterials,
+        fittedMaterials.length === 1 ? fittedMaterials[0] : fittedMaterials,
       );
-
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.visible = true;
@@ -1435,205 +2362,94 @@ function CorniceAsset() {
     });
 
     object.updateMatrixWorld(true);
-
     let bounds = new THREE.Box3().setFromObject(object);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
     const targetLength = 1.05;
     const targetHeight = 0.24;
-    const targetDepth = 0.20;
+    const targetDepth = 0.2;
 
     object.scale.set(
       size.x > 0.0001 ? targetLength / size.x : 1,
       size.y > 0.0001 ? targetHeight / size.y : 1,
       size.z > 0.0001 ? targetDepth / size.z : 1,
     );
-
     object.updateMatrixWorld(true);
 
-    // Normalize the rendered bounds: centered on X, sitting on Y=0, and
-    // starting at Z=0 so the wall-facing edge can be placed deterministically.
     bounds = new THREE.Box3().setFromObject(object);
     const center = new THREE.Vector3();
     bounds.getCenter(center);
-    object.position.set(
-      -center.x,
-      -bounds.min.y,
-      -bounds.min.z,
-    );
-
+    object.position.set(-center.x, -bounds.min.y, -bounds.min.z);
     object.updateMatrixWorld(true);
-
     return object;
   }, [crownScene]);
-
-  const legacyCorniceModule = useMemo(() => {
-    const source = legacyScene.getObjectByName("Object_5");
-    if (!(source instanceof THREE.Mesh)) return new THREE.Group();
-
-    source.updateWorldMatrix(true, false);
-
-    const geometry = source.geometry.clone();
-    geometry.applyMatrix4(source.matrixWorld);
-
-    const bounds = new THREE.Box3().setFromBufferAttribute(
-      geometry.getAttribute("position") as THREE.BufferAttribute,
-    );
-    const size = new THREE.Vector3();
-    bounds.getSize(size);
-
-    const targetHeight = 0.22;
-    const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
-    geometry.scale(fitScale, fitScale, fitScale);
-
-    const fitted = new THREE.Box3().setFromBufferAttribute(
-      geometry.getAttribute("position") as THREE.BufferAttribute,
-    );
-    const center = new THREE.Vector3();
-    fitted.getCenter(center);
-    geometry.translate(-center.x, -fitted.min.y, -center.z);
-    geometry.computeBoundingBox();
-    geometry.computeBoundingSphere();
-
-    const textureLoader = new THREE.TextureLoader();
-    const woodDiffuse = textureLoader.load(CORNICE_WOOD_DIFFUSE_PATH);
-    const woodNormal = textureLoader.load(CORNICE_WOOD_NORMAL_PATH);
-    const woodArm = textureLoader.load(
-      "/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg",
-    );
-
-    woodDiffuse.colorSpace = THREE.SRGBColorSpace;
-    woodDiffuse.wrapS = THREE.RepeatWrapping;
-    woodDiffuse.wrapT = THREE.RepeatWrapping;
-    woodDiffuse.repeat.set(2.5, 1.5);
-    woodDiffuse.anisotropy = 8;
-
-    woodNormal.colorSpace = THREE.NoColorSpace;
-    woodNormal.wrapS = THREE.RepeatWrapping;
-    woodNormal.wrapT = THREE.RepeatWrapping;
-    woodNormal.repeat.copy(woodDiffuse.repeat);
-    woodNormal.anisotropy = 8;
-
-    woodArm.colorSpace = THREE.NoColorSpace;
-    woodArm.wrapS = THREE.RepeatWrapping;
-    woodArm.wrapT = THREE.RepeatWrapping;
-    woodArm.repeat.copy(woodDiffuse.repeat);
-    woodArm.anisotropy = 8;
-
-    const materials = Array.isArray(source.material)
-      ? source.material
-      : [source.material];
-
-    const material = materials.map((m) => {
-      const clone = m.clone() as THREE.MeshStandardMaterial;
-      clone.map = woodDiffuse;
-      clone.normalMap = woodNormal;
-      clone.roughnessMap = woodArm;
-      clone.metalnessMap = null;
-      clone.color.setRGB(0.78, 0.55, 0.36);
-      clone.roughness = 0.72;
-      clone.metalness = 0.0;
-      clone.emissive.setRGB(0, 0, 0);
-      clone.emissiveIntensity = 0;
-      clone.normalScale.set(0.65, 0.65);
-      return clone;
-    });
-
-    const mesh = new THREE.Mesh(
-      geometry,
-      material.length === 1 ? material[0] : material,
-    );
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-
-    return mesh;
-  }, [legacyScene]);
-
-  const makeCrownRun = (
-    length: number,
-    position: [number, number, number],
-    rotationY: number,
-  ) => {
-    const run = new THREE.Group();
-    const moduleLength = 1.05;
-    const count = Math.max(1, Math.ceil(length / moduleLength));
-    const spacing = length / count;
-
-    for (let i = 0; i < count; i += 1) {
-      const piece = crownModule.clone(true);
-      piece.position.x += -length / 2 + spacing * (i + 0.5);
-      run.add(piece);
-    }
-
-    run.position.set(...position);
-    run.rotation.y = rotationY;
-    return run;
-  };
-
-  const makeLegacyRun = (
-    length: number,
-    position: [number, number, number],
-    rotationY: number,
-  ) => {
-    const moduleBounds = new THREE.Box3().setFromObject(legacyCorniceModule);
-    const moduleSize = new THREE.Vector3();
-    moduleBounds.getSize(moduleSize);
-
-    const moduleLength = Math.max(moduleSize.z, 0.01);
-    const count = Math.max(1, Math.ceil(length / moduleLength));
-    const spacing = length / count;
-    const run = new THREE.Group();
-
-    for (let i = 0; i < count; i += 1) {
-      const piece = legacyCorniceModule.clone(true);
-      piece.position.z = -length / 2 + spacing * (i + 0.5);
-      piece.scale.z *= 1.08;
-      run.add(piece);
-    }
-
-    run.position.set(...position);
-    run.rotation.y = rotationY;
-    return run;
-  };
 
   const crownY = ROOM_HEIGHT - 0.24;
   const wallInset = 0.09;
 
-  return (
-    <group>
-      {/* Upper crown moulding remains only on the two side walls. */}
-      <primitive
-        object={makeCrownRun(
-          ROOM_DEPTH + 0.18,
-          [-SIDE_WALL_X + wallInset, crownY, ROOM_CENTER_Z],
-          Math.PI / 2,
-        )}
-      />
-      <primitive
-        object={makeCrownRun(
-          ROOM_DEPTH + 0.18,
-          [SIDE_WALL_X - wallInset, crownY, ROOM_CENTER_Z],
-          -Math.PI / 2,
-        )}
-      />
+  const mergedCrown = useMemo(() => {
+    const subMeshes: { geometry: THREE.BufferGeometry; material: THREE.Material | THREE.Material[] }[] = [];
+    crownModule.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        subMeshes.push({
+          geometry: child.geometry.clone().applyMatrix4(child.matrix),
+          material: child.material,
+        });
+      }
+    });
+    if (subMeshes.length === 0) return null;
 
-    </group>
-  );
+    const moduleLength = 1.05;
+    const length = ROOM_DEPTH + 0.18;
+    const count = Math.max(1, Math.ceil(length / moduleLength));
+    const spacing = length / count;
+
+    const runConfigs = [
+      { pos: [-SIDE_WALL_X + wallInset, crownY, ROOM_CENTER_Z] as [number, number, number], rotY: Math.PI / 2 },
+      { pos: [SIDE_WALL_X - wallInset, crownY, ROOM_CENTER_Z] as [number, number, number], rotY: -Math.PI / 2 },
+    ];
+
+    const group = new THREE.Group();
+
+    subMeshes.forEach(({ geometry, material }) => {
+      const geos: THREE.BufferGeometry[] = [];
+      runConfigs.forEach(({ pos, rotY }) => {
+        const runMat = new THREE.Matrix4().makeRotationY(rotY).setPosition(...pos);
+        for (let i = 0; i < count; i += 1) {
+          const pieceMat = runMat.clone().multiply(
+            new THREE.Matrix4().setPosition(-length / 2 + spacing * (i + 0.5), 0, 0)
+          );
+          geos.push(geometry.clone().applyMatrix4(pieceMat));
+        }
+      });
+      const mergedGeo = mergeGeometries(geos, false);
+      if (mergedGeo) {
+        const mesh = new THREE.Mesh(mergedGeo, material);
+        mesh.castShadow = false;
+        mesh.receiveShadow = true;
+        group.add(mesh);
+      }
+    });
+
+    return group;
+  }, [crownModule, crownY, wallInset]);
+
+  if (!mergedCrown) return null;
+
+  return <primitive object={mergedCrown} />;
 }
 
 function WindowExteriorBlackSurround() {
   return (
     <mesh
-      position={[
-        0,
-        WINDOW_CENTER_Y,
-        BACK_WALL_Z - 2.55,
-      ]}
+      position={[0, WINDOW_CENTER_Y, BACK_WALL_Z - 3.2]}
+      castShadow={false}
+      receiveShadow={false}
     >
       <planeGeometry args={[18, 12]} />
       <meshBasicMaterial
-        color="#000000"
+        color="#020305"
         toneMapped={false}
         side={THREE.DoubleSide}
       />
@@ -1641,33 +2457,286 @@ function WindowExteriorBlackSurround() {
   );
 }
 
-function WindowBackdrop() {
-  const texture = useMemo(() => {
-    const loader = new THREE.TextureLoader();
-    const loaded = loader.load("/images/window-view.png");
-    loaded.colorSpace = THREE.SRGBColorSpace;
-    loaded.wrapS = THREE.ClampToEdgeWrapping;
-    loaded.wrapT = THREE.ClampToEdgeWrapping;
-    loaded.minFilter = THREE.LinearFilter;
-    loaded.magFilter = THREE.LinearFilter;
-    return loaded;
+// Multi-layered depth exterior for the Archive double-hung window:
+// - Far layer (sky & distant buildings silhouette, dark muted slate tone)
+// - Mid layer (the photographic hero buildings at /images/window-view.png)
+// - Near layer (soft foreground atmospheric window-level depth)
+// - Exterior precipitation (lightweight vertical rain streak layer)
+// Responsive to camera perspective via smooth physical parallax.
+function WindowBackdrop({ deskLampOn = false }: { deskLampOn?: boolean }) {
+  const midTexture = useMemo(() => {
+    return getSharedTexture("/images/window-view.png", {
+      colorSpace: THREE.SRGBColorSpace,
+      wrapS: THREE.ClampToEdgeWrapping,
+      wrapT: THREE.ClampToEdgeWrapping,
+      minFilter: THREE.LinearMipmapLinearFilter,
+      magFilter: THREE.LinearFilter,
+      maxDimension: 1024,
+    });
   }, []);
 
+  const farTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 512;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    // Atmospheric night sky gradient with cold slate overcast horizon
+    const skyGrad = ctx.createLinearGradient(0, 0, 0, 512);
+    skyGrad.addColorStop(0.0, "#0e1622");
+    skyGrad.addColorStop(0.45, "#182636");
+    skyGrad.addColorStop(0.72, "#203042");
+    skyGrad.addColorStop(1.0, "#162230");
+    ctx.fillStyle = skyGrad;
+    ctx.fillRect(0, 0, 512, 512);
+
+    // Subtle distant roofline silhouettes across the deep background
+    ctx.fillStyle = "rgba(14, 20, 28, 0.80)";
+    ctx.beginPath();
+    ctx.moveTo(0, 320);
+    ctx.lineTo(80, 310);
+    ctx.lineTo(120, 290);
+    ctx.lineTo(170, 290);
+    ctx.lineTo(210, 325);
+    ctx.lineTo(290, 315);
+    ctx.lineTo(340, 275);
+    ctx.lineTo(390, 275);
+    ctx.lineTo(430, 320);
+    ctx.lineTo(512, 305);
+    ctx.lineTo(512, 512);
+    ctx.lineTo(0, 512);
+    ctx.closePath();
+    ctx.fill();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    return tex;
+  }, []);
+
+  // Lightweight animated rain streaks texture
+  const rainTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 256;
+    canvas.height = 512;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+
+    ctx.clearRect(0, 0, 256, 512);
+    ctx.fillStyle = "rgba(180, 205, 230, 0.22)";
+
+    // Staggered delicate rain drops
+    const rand = seededRandom(101);
+    for (let i = 0; i < 95; i++) {
+      const rx = rand() * 256;
+      const ry = rand() * 512;
+      const rlen = 16 + rand() * 26;
+      ctx.fillRect(rx, ry, 1.2, rlen);
+    }
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.RepeatWrapping;
+    tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 2);
+    return tex;
+  }, []);
+
+  const rainMaterial = useMemo(() => {
+    if (!rainTexture) return null;
+    return new THREE.ShaderMaterial({
+      uniforms: {
+        uMap: { value: rainTexture },
+        uTime: { value: 0 },
+        uDeskLampOn: { value: 0 },
+        uCameraPos: { value: new THREE.Vector3() },
+        uRainOffset: { value: new THREE.Vector2(0, 0) },
+      },
+      vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+        void main() {
+          vUv = uv;
+          vec4 worldPos = modelMatrix * vec4(position, 1.0);
+          vWorldPos = worldPos.xyz;
+          gl_Position = projectionMatrix * viewMatrix * worldPos;
+        }
+      `,
+      fragmentShader: `
+        uniform sampler2D uMap;
+        uniform float uTime;
+        uniform float uDeskLampOn;
+        uniform vec3 uCameraPos;
+        uniform vec2 uRainOffset;
+        varying vec2 vUv;
+        varying vec3 vWorldPos;
+
+        void main() {
+          vec2 scrolledUv = vUv * vec2(2.0, 2.0) + uRainOffset;
+          vec4 texColor = texture2D(uMap, scrolledUv);
+          float rainMask = texColor.a;
+          if (rainMask <= 0.01) discard;
+
+          // Base cool slate ambient precipitation
+          vec3 baseRainColor = vec3(0.52, 0.64, 0.78) * 0.38;
+
+          // Analytical specular glint calculation
+          vec3 toCam = normalize(uCameraPos - vWorldPos);
+
+          // Exterior overcast street/sky vector
+          vec3 lightDirSky = normalize(vec3(-0.35, 0.72, 0.58));
+          // Interior warm light spill emerging from the archival carrel
+          vec3 lightDirSpill = normalize(vec3(0.12, 0.15, -0.98));
+
+          // Cross-streak cylindrical normal estimate
+          float dropCross = fract(scrolledUv.x * 32.0) - 0.5;
+          vec3 dropletNormal = normalize(vec3(dropCross * 1.85, 0.12, 1.0));
+
+          // Specular response to cold exterior sky/street lamp
+          vec3 halfSky = normalize(lightDirSky + toCam);
+          float NdotH_Sky = max(dot(dropletNormal, halfSky), 0.0);
+          float specSky = pow(NdotH_Sky, 36.0);
+
+          // Specular response to warm interior window aperture light spill
+          vec3 halfSpill = normalize(lightDirSpill + toCam);
+          float NdotH_Spill = max(dot(dropletNormal, halfSpill), 0.0);
+          float specSpill = pow(NdotH_Spill, 28.0);
+
+          // Spatial hashing for sparse, non-synchronized glint distribution
+          vec2 cell = floor(scrolledUv * vec2(48.0, 96.0));
+          float hash = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+          
+          // Sparse distribution: only ~12% of droplets catch noticeable specular reflections
+          float isGlinting = smoothstep(0.84, 0.98, hash);
+
+          // Smooth, non-strobing temporal sparkle variation
+          float timePhase = uTime * 6.5 + hash * 31.4159;
+          float sparkle = (0.55 + 0.45 * sin(timePhase)) * isGlinting;
+
+          // Exterior cool glint tone
+          vec3 coolGlintColor = vec3(0.75, 0.90, 1.08) * specSky * 1.6;
+
+          // Interior warm light spill glint (heightened when banker's desk lamp is turned on)
+          float warmIntensity = 0.60 + (uDeskLampOn * 1.05);
+          vec3 warmGlintColor = vec3(1.08, 0.94, 0.68) * specSpill * warmIntensity;
+
+          vec3 totalGlint = (coolGlintColor + warmGlintColor) * sparkle;
+
+          vec3 finalColor = baseRainColor + totalGlint;
+          float finalAlpha = rainMask * (0.22 + sparkle * 0.42);
+
+          gl_FragColor = vec4(finalColor, finalAlpha);
+        }
+      `,
+      transparent: true,
+      depthWrite: false,
+      toneMapped: false,
+      side: THREE.DoubleSide,
+    });
+  }, [rainTexture]);
+
+  const farMeshRef = useRef<THREE.Mesh>(null);
+  const midMeshRef = useRef<THREE.Mesh>(null);
+  const rainMeshRef = useRef<THREE.Mesh>(null);
+  const { camera } = useThree();
+  const lampOnRef = useRef(deskLampOn);
+
+  useEffect(() => {
+    lampOnRef.current = deskLampOn;
+  }, [deskLampOn]);
+
+  useEffect(() => {
+    const handleToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ on?: boolean }>;
+      if (typeof custom.detail?.on === "boolean") {
+        lampOnRef.current = custom.detail.on;
+      } else {
+        lampOnRef.current = !lampOnRef.current;
+      }
+    };
+    window.addEventListener("archive:toggle-lamp", handleToggle);
+    return () => window.removeEventListener("archive:toggle-lamp", handleToggle);
+  }, []);
+
+  useFrame((state, delta) => {
+    const camX = camera.position.x;
+    const camY = camera.position.y - WINDOW_CENTER_Y;
+
+    // Subtle 3D multiplane parallax
+    if (farMeshRef.current) {
+      farMeshRef.current.position.x = camX * 0.012;
+      farMeshRef.current.position.y = WINDOW_CENTER_Y + 0.18 + camY * 0.008;
+    }
+
+    if (midMeshRef.current) {
+      // Natural mid-distance parallax (buildings across the street)
+      midMeshRef.current.position.x = camX * 0.024;
+      midMeshRef.current.position.y = WINDOW_CENTER_Y - 0.14 + camY * 0.016;
+    }
+
+    const rainMesh = rainMeshRef.current;
+    if (rainMesh) {
+      rainMesh.position.x = camX * 0.045;
+      rainMesh.position.y = WINDOW_CENTER_Y + camY * 0.03;
+      const material = rainMesh.material;
+      if (material instanceof THREE.ShaderMaterial) {
+        material.uniforms.uTime.value = state.clock.getElapsedTime();
+        material.uniforms.uDeskLampOn.value = lampOnRef.current ? 1.0 : 0.0;
+        (material.uniforms.uCameraPos.value as THREE.Vector3).copy(camera.position);
+        (material.uniforms.uRainOffset.value as THREE.Vector2).y += delta * 1.85;
+      }
+    }
+  });
+
   return (
-    <mesh
-      position={[
-        0,
-        WINDOW_CENTER_Y - 0.35,
-        BACK_WALL_Z - 1.50,
-      ]}
-    >
-      <planeGeometry args={[8.0, 5.3333333333]} />
-      <meshBasicMaterial
-        map={texture}
-        toneMapped={false}
-        side={THREE.DoubleSide}
-      />
-    </mesh>
+    <group position={[0, 0, 0]}>
+      {/* 1. FAR LAYER: Deep slate overcast sky and distant silhouettes */}
+      {farTexture && (
+        <mesh
+          ref={farMeshRef}
+          position={[0, WINDOW_CENTER_Y + 0.18, BACK_WALL_Z - 2.8]}
+          castShadow={false}
+          receiveShadow={false}
+        >
+          <planeGeometry args={[11.0, 7.0]} />
+          <meshBasicMaterial
+            map={farTexture}
+            toneMapped={false}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
+
+      {/* 2. MID LAYER (HERO): Photographic brick & masonry buildings across the street */}
+      {/* Aspect ratio 1.573, sized to fill the aperture naturally without distortion */}
+      <mesh
+        ref={midMeshRef}
+        position={[0, WINDOW_CENTER_Y - 0.14, BACK_WALL_Z - 1.55]}
+        castShadow={false}
+        receiveShadow={false}
+      >
+        <planeGeometry args={[7.2, 4.577]} />
+        <meshBasicMaterial
+          map={midTexture}
+          color="#ffffff"
+          toneMapped={false}
+          side={THREE.DoubleSide}
+        />
+      </mesh>
+
+      {/* 3. LIGHTWEIGHT EXTERIOR RAIN: Delicate vertical falling droplets with analytical glints */}
+      {rainMaterial && (
+        <mesh
+          ref={rainMeshRef}
+          name="archive-rain-mesh"
+          position={[0, WINDOW_CENTER_Y, BACK_WALL_Z - 0.42]}
+          material={rainMaterial}
+          castShadow={false}
+          receiveShadow={false}
+        >
+          <planeGeometry args={[WINDOW_WIDTH * 1.25, WINDOW_HEIGHT * 1.15]} />
+        </mesh>
+      )}
+    </group>
   );
 }
 
@@ -1678,51 +2747,33 @@ function WindowExteriorBottomFog() {
     canvas.height = 256;
 
     const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      return null;
-    }
+    if (!ctx) return null;
 
-    // A soft elliptical fog field: strongest at the lower center,
-    // fading toward both the top and the side edges. This avoids
-    // exposing the rectangular boundary of the fog plane.
-    const gradient = ctx.createRadialGradient(
-      256,
-      256,
-      20,
-      256,
-      256,
-      330,
-    );
-
-    gradient.addColorStop(0, "rgba(12, 16, 20, 0.92)");
-    gradient.addColorStop(0.28, "rgba(18, 25, 30, 0.72)");
-    gradient.addColorStop(0.55, "rgba(24, 32, 38, 0.36)");
-    gradient.addColorStop(0.78, "rgba(24, 32, 38, 0.10)");
-    gradient.addColorStop(1, "rgba(24, 32, 38, 0)");
+    const gradient = ctx.createLinearGradient(0, 0, 0, 256);
+    gradient.addColorStop(0.0, "rgba(14, 20, 28, 0)");
+    gradient.addColorStop(0.50, "rgba(16, 22, 32, 0.08)");
+    gradient.addColorStop(0.82, "rgba(18, 25, 36, 0.22)");
+    gradient.addColorStop(1.0, "rgba(14, 20, 30, 0.35)");
 
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 512, 256);
 
-    const texture = new THREE.CanvasTexture(canvas);
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.minFilter = THREE.LinearFilter;
-    texture.magFilter = THREE.LinearFilter;
-    return texture;
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.minFilter = THREE.LinearFilter;
+    tex.magFilter = THREE.LinearFilter;
+    return tex;
   }, []);
 
-  if (!texture) {
-    return null;
-  }
+  if (!texture) return null;
 
   return (
     <mesh
-      position={[
-        0,
-        WINDOW_CENTER_Y - 1.35,
-        BACK_WALL_Z - 1.75,
-      ]}
+      position={[0, WINDOW_CENTER_Y - 0.95, BACK_WALL_Z - 1.48]}
+      castShadow={false}
+      receiveShadow={false}
     >
-      <planeGeometry args={[8.0, 3.0]} />
+      <planeGeometry args={[6.5, 2.2]} />
       <meshBasicMaterial
         map={texture}
         transparent
@@ -1735,78 +2786,298 @@ function WindowExteriorBottomFog() {
 }
 
 function WindowExteriorMovement() {
-  const groupRef = useRef<THREE.Group>(null);
-  const { camera } = useThree();
+  // Retained as clean null stub for architecture hierarchy
+  return null;
+}
 
-  useFrame(() => {
-    // Extremely restrained camera-responsive parallax. The movement is
-    // intentionally tiny so the photograph never reads as a floating screen.
-    if (!groupRef.current) {
-      return;
+let cachedWindowTextures: { normalTex: THREE.CanvasTexture | null; roughnessTex: THREE.CanvasTexture | null } | null = null;
+
+function getWindowTextures() {
+  if (typeof document === "undefined") {
+    return { normalTex: null, roughnessTex: null };
+  }
+  if (cachedWindowTextures) {
+    return cachedWindowTextures;
+  }
+  const size = 512;
+
+  const normCanvas = document.createElement("canvas");
+  normCanvas.width = size;
+  normCanvas.height = size;
+  const normCtx = normCanvas.getContext("2d");
+
+  const roughCanvas = document.createElement("canvas");
+  roughCanvas.width = size;
+  roughCanvas.height = size;
+  const roughCtx = roughCanvas.getContext("2d");
+
+  if (!normCtx || !roughCtx) {
+    cachedWindowTextures = { normalTex: null, roughnessTex: null };
+    return cachedWindowTextures;
+  }
+
+  const normImgData = normCtx.createImageData(size, size);
+  const roughImgData = roughCtx.createImageData(size, size);
+  const nData = normImgData.data;
+  const rData = roughImgData.data;
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const idx = (y * size + x) * 4;
+
+      // Vintage cylinder/drawn glass large-period optical undulations
+      const waveX = Math.sin(x * 0.045) * 5.0 + Math.cos(y * 0.032) * 3.5;
+      const waveY = Math.cos(y * 0.040) * 4.5 + Math.sin(x * 0.028) * 3.0;
+
+      const nx = THREE.MathUtils.clamp(128 + Math.round(waveX), 0, 255);
+      const ny = THREE.MathUtils.clamp(128 + Math.round(waveY), 0, 255);
+
+      nData[idx] = nx;
+      nData[idx + 1] = ny;
+      nData[idx + 2] = 255;
+      nData[idx + 3] = 255;
+
+      // Edge condensation gradient: thermal bridging along mullions & frame
+      const edgeDistX = Math.min(x, size - 1 - x);
+      const edgeDistY = Math.min(y, size - 1 - y);
+      const edgeDist = Math.min(edgeDistX, edgeDistY);
+
+      // Pronounced condensation along lower 3-5cm where glass meets bottom wooden muntin
+      const bottomDist = size - 1 - y;
+      const bottomCondensation = Math.pow(1.0 - THREE.MathUtils.clamp(bottomDist / 85.0, 0, 1), 1.5);
+      const perimeterFog = Math.pow(1.0 - THREE.MathUtils.clamp(edgeDist / 38.0, 0, 1), 2.0);
+      const totalFog = Math.max(perimeterFog, bottomCondensation * 0.92);
+
+      // Clear glass central roughness ~ 0.08 (20); dense bottom condensation roughness ~ 0.68 (175)
+      const roughVal = Math.round(20 + totalFog * 155);
+      rData[idx] = roughVal;
+      rData[idx + 1] = roughVal;
+      rData[idx + 2] = roughVal;
+      rData[idx + 3] = 255;
     }
+  }
 
-    groupRef.current.position.x = THREE.MathUtils.clamp(
-      camera.position.x * 0.025,
-      -0.06,
-      0.06,
-    );
+  // Scattered beaded micro-droplets on exterior glass surface, heavily biased toward lower muntin
+  const seedRandom = (seed: number) => {
+    const s = Math.sin(seed++) * 10000;
+    return s - Math.floor(s);
+  };
 
-    groupRef.current.position.y = THREE.MathUtils.clamp(
-      (camera.position.y - WINDOW_CENTER_Y) * 0.018,
-      -0.035,
-      0.035,
-    );
-  });
+  let rnd = 101;
+  // 1. General sparse window droplets
+  for (let i = 0; i < 220; i++) {
+    const dropX = Math.floor(seedRandom(rnd++) * size);
+    const dropY = Math.floor(seedRandom(rnd++) * size);
+    const radius = 1.4 + seedRandom(rnd++) * 2.0;
+    const iRadius = Math.ceil(radius);
 
-  return (
-    <group
-      ref={groupRef}
-      position={[0, 0, BACK_WALL_Z - 1.08]}
-    />
-  );
+    for (let dy = -iRadius; dy <= iRadius; dy++) {
+      for (let dx = -iRadius; dx <= iRadius; dx++) {
+        const d2 = dx * dx + dy * dy;
+        if (d2 <= radius * radius) {
+          const px = dropX + dx;
+          const py = dropY + dy;
+          if (px >= 0 && px < size && py >= 0 && py < size) {
+            const idx = (py * size + px) * 4;
+            const dist = Math.sqrt(d2);
+            const falloff = 1.0 - dist / radius;
+
+            const dnx = 128 + Math.round((dx / radius) * 65 * falloff);
+            const dny = 128 + Math.round((dy / radius) * 65 * falloff);
+
+            nData[idx] = THREE.MathUtils.clamp(dnx, 0, 255);
+            nData[idx + 1] = THREE.MathUtils.clamp(dny, 0, 255);
+            nData[idx + 2] = 240;
+            rData[idx] = 28;
+            rData[idx + 1] = 28;
+            rData[idx + 2] = 28;
+          }
+        }
+      }
+    }
+  }
+
+  // 2. Concentrated fine condensation beads & vertical runoff accumulation along lower 3-5cm
+  for (let i = 0; i < 480; i++) {
+    const dropX = Math.floor(seedRandom(rnd++) * size);
+    // Bias heavily toward bottom 80 pixels (lower muntin junction)
+    const dropY = size - 1 - Math.floor(Math.pow(seedRandom(rnd++), 2.2) * 80);
+    // Vertical elongation for gravity runoff
+    const rx = 1.1 + seedRandom(rnd++) * 1.5;
+    const ry = rx * (1.2 + seedRandom(rnd++) * 1.8);
+    const iRx = Math.ceil(rx);
+    const iRy = Math.ceil(ry);
+
+    for (let dy = -iRy; dy <= iRy; dy++) {
+      for (let dx = -iRx; dx <= iRx; dx++) {
+        const d2 = (dx * dx) / (rx * rx) + (dy * dy) / (ry * ry);
+        if (d2 <= 1.0) {
+          const px = dropX + dx;
+          const py = dropY + dy;
+          if (px >= 0 && px < size && py >= 0 && py < size) {
+            const idx = (py * size + px) * 4;
+            const dist = Math.sqrt(d2);
+            const falloff = 1.0 - dist;
+
+            const dnx = 128 + Math.round((dx / rx) * 70 * falloff);
+            const dny = 128 + Math.round((dy / ry) * 70 * falloff);
+
+            nData[idx] = THREE.MathUtils.clamp(dnx, 0, 255);
+            nData[idx + 1] = THREE.MathUtils.clamp(dny, 0, 255);
+            nData[idx + 2] = 230;
+            rData[idx] = 24;
+            rData[idx + 1] = 24;
+            rData[idx + 2] = 24;
+          }
+        }
+      }
+    }
+  }
+
+  normCtx.putImageData(normImgData, 0, 0);
+  roughCtx.putImageData(roughImgData, 0, 0);
+
+  const normalTex = new THREE.CanvasTexture(normCanvas);
+  normalTex.wrapS = THREE.RepeatWrapping;
+  normalTex.wrapT = THREE.RepeatWrapping;
+  normalTex.repeat.set(1 / 0.372, 1 / 0.237);
+
+  const roughnessTex = new THREE.CanvasTexture(roughCanvas);
+  roughnessTex.wrapS = THREE.RepeatWrapping;
+  roughnessTex.wrapT = THREE.RepeatWrapping;
+  roughnessTex.repeat.set(1 / 0.372, 1 / 0.237);
+
+  cachedWindowTextures = { normalTex, roughnessTex };
+  return cachedWindowTextures;
 }
 
 function WindowAsset() {
-  const { scene } = useGLTF(
-    "/objects/archive/wooden_double_hung_window.glb",
-  );
+  const { scene } = useGLTF("/objects/archive/wooden_double_hung_window.glb");
 
   const object = useMemo(() => {
-    // Diagnostic baseline: preserve the uploaded GLB's authored hierarchy and
-    // materials completely. No rotation, flattening, recentering, or custom
-    // transparency is applied here. This establishes that the replacement
-    // geometry itself renders before we add the glass pass back.
+    const { normalTex, roughnessTex } = getWindowTextures();
     const root = scene.clone(true);
 
     root.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
+      if (!(child instanceof THREE.Mesh)) return;
       child.visible = true;
-      child.castShadow = false;
-      child.receiveShadow = false;
+      child.castShadow = true;
+      child.receiveShadow = true;
+
+      if (child.name === "Object_3") {
+        child.castShadow = false;
+        child.receiveShadow = false;
+        const geom = child.geometry.clone();
+        const posAttr = geom.attributes.position;
+        const indexAttr = geom.index;
+
+        if (posAttr && indexAttr) {
+          const newIndices: number[] = [];
+          for (let i = 0; i < indexAttr.count; i += 3) {
+            const i0 = indexAttr.getX(i);
+            const z0 = posAttr.getZ(i0);
+            const quadIndex = Math.floor(i / 6);
+            const isOpenLeafLowerPane =
+              quadIndex === 10 ||
+              quadIndex === 11 ||
+              quadIndex === 14 ||
+              quadIndex === 15;
+
+            if (isOpenLeafLowerPane || z0 >= 3.7) {
+              newIndices.push(
+                indexAttr.getX(i),
+                indexAttr.getX(i + 1),
+                indexAttr.getX(i + 2),
+              );
+            }
+          }
+          geom.setIndex(newIndices);
+        }
+
+        child.geometry = geom;
+
+        // Vintage architectural glass with optical waviness, micro-droplets, and edge condensation
+        child.material = new THREE.MeshPhysicalMaterial({
+          color: new THREE.Color("#eaf2f5"),
+          transparent: true,
+          opacity: 0.16,
+          roughness: 0.06,
+          metalness: 0.0,
+          normalMap: normalTex || null,
+          normalScale: new THREE.Vector2(0.45, 0.45),
+          roughnessMap: roughnessTex || null,
+          clearcoat: 0.85,
+          clearcoatRoughness: 0.04,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        });
+      } else {
+        // Wooden window frame and bottom sill: localized rot, water staining, and peeling finish
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const upgraded = mats.map((m) => {
+          if (m instanceof THREE.MeshStandardMaterial) {
+            const frameMat = m.clone();
+            frameMat.roughness = 0.78;
+            frameMat.metalness = 0.02;
+            const prevCompile = frameMat.onBeforeCompile;
+            frameMat.onBeforeCompile = (shader, renderer) => {
+              prevCompile?.(shader, renderer);
+              shader.vertexShader = shader.vertexShader.replace(
+                "#include <common>",
+                `#include <common>
+                varying vec3 vFrameWorldPos;`
+              );
+              shader.vertexShader = shader.vertexShader.replace(
+                "#include <worldpos_vertex>",
+                `#include <worldpos_vertex>
+                vFrameWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
+              );
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <common>",
+                `#include <common>
+                varying vec3 vFrameWorldPos;`
+              );
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <color_fragment>",
+                `#include <color_fragment>
+                {
+                  // Bottom sill moisture accumulation & rot staining:
+                  // Window sill is around Y = 1.05 - 1.25m in room coordinates
+                  float sillZone = smoothstep(1.45, 1.12, vFrameWorldPos.y);
+                  // Waterlogged dark staining and peeling paint
+                  vec3 waterStain = diffuseColor.rgb * vec3(0.58, 0.50, 0.42);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, waterStain, sillZone * 0.65);
+                }
+                `
+              );
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <roughnessmap_fragment>",
+                `#include <roughnessmap_fragment>
+                {
+                  float sillZone = smoothstep(1.45, 1.12, vFrameWorldPos.y);
+                  roughnessFactor = mix(roughnessFactor, 0.94, sillZone * 0.85);
+                }
+                `
+              );
+            };
+            frameMat.customProgramCacheKey = () => "window-sill-rot-v1";
+            return frameMat;
+          }
+          return m;
+        });
+        child.material = Array.isArray(child.material) ? upgraded : upgraded[0];
+      }
     });
 
     root.scale.setScalar(WINDOW_HEIGHT / 6.93259106);
-
-    // The source mesh starts just above Y=0. Seat that tiny offset at the
-    // opening floor without changing the authored X/Z placement.
-    root.position.y =
-      -(0.013801 * WINDOW_HEIGHT / 6.93259106);
-
+    root.position.y = -((0.013801 * WINDOW_HEIGHT) / 6.93259106);
     root.updateMatrixWorld(true);
-
     return root;
   }, [scene]);
 
   return (
     <group
-      position={[
-        0,
-        ROOM_HEIGHT / 2 - WINDOW_HEIGHT / 2,
-        BACK_WALL_Z + 0.105,
-      ]}
+      position={[0, ROOM_HEIGHT / 2 - WINDOW_HEIGHT / 2, BACK_WALL_Z + 0.105]}
       rotation={[0, Math.PI, 0]}
     >
       <primitive object={object} />
@@ -1817,55 +3088,106 @@ function WindowAsset() {
 useGLTF.preload("/objects/archive/wooden_double_hung_window.glb");
 
 function PersianRugAsset() {
-  const { scene } = useGLTF("/objects/archive/persian_tabriz_pictorial_carpet.glb");
+  const { scene } = useGLTF(
+    "/objects/archive/persian_tabriz_pictorial_carpet.glb",
+  );
 
   const rug = useMemo(() => {
     const root = scene.clone(true);
-
     root.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         child.castShadow = false;
         child.receiveShadow = true;
       }
     });
-
     return root;
   }, [scene]);
 
   return (
     <primitive
       object={rug}
-      // Source mesh is ~3.61 m × 2.62 m and is already floor-oriented.
-      // Keep it at 1:1 scale for the first placement pass.
-      position={[0, 0.012, 0.15]}
+      position={[0, 0.014, 0.15]}
       scale={[1, 1, 1]}
     />
   );
 }
 
 useGLTF.preload("/objects/archive/persian_tabriz_pictorial_carpet.glb");
+useGLTF.preload("/objects/archive/desk_lamp.glb");
 
-function DeskLampAsset() {
-  const { scene } = useGLTF(
-    "/objects/archive/desk_lamp.glb",
-  );
+function DeskLampAsset({ deskLampOn = false }: { deskLampOn?: boolean }) {
+  const { scene } = useGLTF("/objects/archive/desk_lamp.glb");
 
-  const object = useMemo(() => {
-    /*
-     * Normalize the lamp from its actual rendered bounds. The source GLB
-     * is centered around its authored origin, with the visible base below
-     * Y=0. Do not trust that origin as the desk contact point.
-     */
+  const { object, lampMaterials } = useMemo(() => {
     scene.updateMatrixWorld(true);
-
     const flattened = new THREE.Group();
+    const matsList: THREE.MeshPhysicalMaterial[] = [];
 
     scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
+      if (!(child instanceof THREE.Mesh)) return;
       const mesh = child.clone(true);
+      const originalMats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      const upgradedMats = originalMats.map((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          // Upgrade to MeshPhysicalMaterial for authentic emerald cased glass clearcoat
+          const phys = new THREE.MeshPhysicalMaterial({
+            color: m.color ? m.color.clone() : new THREE.Color(0xffffff),
+            map: m.map,
+            roughness: Math.min(m.roughness, 0.24),
+            roughnessMap: m.roughnessMap,
+            metalness: m.metalness,
+            metalnessMap: m.metalnessMap,
+            normalMap: m.normalMap,
+            normalScale: m.normalScale ? m.normalScale.clone().multiplyScalar(0.67) : new THREE.Vector2(0.50, 0.50),
+            aoMap: m.aoMap,
+            aoMapIntensity: m.aoMapIntensity,
+            emissive: m.emissive ? m.emissive.clone() : new THREE.Color(0x000000),
+            emissiveMap: m.emissiveMap,
+            emissiveIntensity: m.emissiveIntensity,
+            transparent: m.transparent,
+            opacity: m.opacity,
+            clearcoat: 0.88,
+            clearcoatRoughness: 0.12,
+          });
+          optimizeArchivalMaterial(phys, {
+            normalScale: 0.50,
+            anisotropy: 16,
+            clearcoat: 0.88,
+            clearcoatRoughness: 0.12,
+          });
+
+          // Restrained emerald cased glass shader modification:
+          // In the banker's lamp texture atlas, emerald glass has higher green than red.
+          // Mask totalEmissiveRadiance so only the glass shade glows while the cast brass stand remains non-emissive.
+          phys.onBeforeCompile = (shader) => {
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <emissivemap_fragment>",
+              `#include <emissivemap_fragment>
+              #ifdef USE_MAP
+                vec4 diffSample = texture2D( map, vMapUv );
+                float isEmeraldGlass = step(0.05, diffSample.g - diffSample.r);
+                totalEmissiveRadiance *= isEmeraldGlass;
+              #endif`
+            );
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "material.roughness += geometryRoughness;",
+              `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
+              vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
+              float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
+              geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
+              #endif
+              material.roughness += geometryRoughness;`
+            );
+          };
+          phys.customProgramCacheKey = () => "archive-bankers-lamp-emerald-pbr-v2";
+
+          matsList.push(phys);
+          return phys;
+        }
+        return m;
+      });
+      mesh.material = Array.isArray(mesh.material) ? upgradedMats : upgradedMats[0];
+
       child.updateMatrixWorld(true);
       mesh.matrix.copy(child.matrixWorld);
       mesh.matrixAutoUpdate = false;
@@ -1876,28 +3198,16 @@ function DeskLampAsset() {
     });
 
     flattened.updateMatrixWorld(true);
-
-    /*
-     * The supplied lamp is already upright: its long axis is Y and its
-     * broad shade sits above the narrow stem. Preserve that orientation.
-     */
     const bounds = new THREE.Box3().setFromObject(flattened);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
-    // A 0.50 m lamp is proportionate to the established 0.92 m work surface.
-    const targetHeight = 0.50;
-    const fitScale =
-      size.y > 0.0001 ? targetHeight / size.y : 1;
+    const targetHeight = 0.5;
+    const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
 
     flattened.scale.setScalar(fitScale);
     flattened.updateMatrixWorld(true);
 
-    /*
-     * Ground the visible base at local Y=0 and center only the horizontal
-     * footprint. This makes the parent group's Y coordinate the exact desk
-     * contact plane rather than relying on the GLB origin.
-     */
     const fittedBounds = new THREE.Box3().setFromObject(flattened);
     const fittedCenter = new THREE.Vector3();
     fittedBounds.getCenter(fittedCenter);
@@ -1907,34 +3217,55 @@ function DeskLampAsset() {
       -fittedBounds.min.y,
       -fittedCenter.z,
     );
-
     flattened.updateMatrixWorld(true);
-
-    return flattened;
+    return { object: flattened, lampMaterials: matsList };
   }, [scene]);
+
+  useEffect(() => {
+    const updateEmissive = (isOn: boolean) => {
+      lampMaterials.forEach((m) => {
+        if (isOn) {
+          m.emissive.set("#154828");
+          m.emissiveIntensity = 0.65;
+        } else {
+          m.emissive.set("#000000");
+          m.emissiveIntensity = 0;
+        }
+      });
+    };
+
+    updateEmissive(deskLampOn);
+
+    const handleToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ on?: boolean }>;
+      if (typeof custom.detail?.on === "boolean") {
+        updateEmissive(custom.detail.on);
+      } else {
+        const currentlyOn = lampMaterials.some((m) => m.emissiveIntensity > 0);
+        updateEmissive(!currentlyOn);
+      }
+    };
+
+    window.addEventListener("archive:toggle-lamp", handleToggle);
+    return () => window.removeEventListener("archive:toggle-lamp", handleToggle);
+  }, [lampMaterials, deskLampOn]);
 
   return (
     <group
-      position={[
-        -1.05,
-        0.98,
-        -0.62,
-      ]}
-      // Keep the approved placement and increase only the horizontal
-      // rotation so the lamp sits more naturally askew on the desk.
-      rotation={[
-        0,
-        0.32,
-        0,
-      ]}
+      position={[-1.05, 0.98, -0.62]}
+      rotation={[0, 0.32, 0]}
       userData={{ interactable: "desk-lamp" }}
       name="archive-desk-lamp"
     >
       <primitive object={object} />
-      {/* Raycast volume covering the lamp shade and switch stem */}
       <mesh position={[0, 0.26, 0]}>
         <cylinderGeometry args={[0.22, 0.22, 0.52, 10]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        <meshBasicMaterial
+          transparent
+          opacity={0}
+          depthWrite={false}
+          colorWrite={false}
+        />
       </mesh>
     </group>
   );
@@ -1956,12 +3287,7 @@ function ComputerTerminalAsset({
     const flattened = new THREE.Group();
 
     scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
-      // The source asset includes presentation/background planes.
-      // Only the actual terminal meshes belong in the Archive room.
+      if (!(child instanceof THREE.Mesh)) return;
       if (
         child.name === "Plane_BackgroundMaterial_0" ||
         child.name === "Plane_ShadowMaterial_0"
@@ -1975,16 +3301,19 @@ function ComputerTerminalAsset({
       mesh.matrixAutoUpdate = false;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.visible = true;
-      mesh.material = Array.isArray(mesh.material)
+      const rawMaterials = Array.isArray(mesh.material)
         ? mesh.material.map((material) => material.clone())
-        : mesh.material.clone();
-
+        : [mesh.material.clone()];
+      rawMaterials.forEach((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          optimizeArchivalMaterial(m, { anisotropy: 8 });
+        }
+      });
+      mesh.material = Array.isArray(mesh.material) ? rawMaterials : rawMaterials[0];
       flattened.add(mesh);
     });
 
     flattened.updateMatrixWorld(true);
-
     const bounds = new THREE.Box3().setFromObject(flattened);
     const size = new THREE.Vector3();
     bounds.getSize(size);
@@ -1994,7 +3323,6 @@ function ComputerTerminalAsset({
     }
 
     flattened.updateMatrixWorld(true);
-
     const fittedBounds = new THREE.Box3().setFromObject(flattened);
     const fittedCenter = new THREE.Vector3();
     fittedBounds.getCenter(fittedCenter);
@@ -2004,18 +3332,25 @@ function ComputerTerminalAsset({
       -fittedBounds.min.y,
       -fittedCenter.z,
     );
-
     flattened.updateMatrixWorld(true);
     return flattened;
   }, [scene, targetHeight]);
 
   return (
-    <group position={position} rotation={rotation}>
+    <group
+      position={position}
+      rotation={rotation}
+      userData={{ interactable: "archive-terminal" }}
+      name="archive-terminal"
+    >
       <primitive object={object} />
+      <mesh visible={false} position={[0, targetHeight / 2, 0]} userData={{ interactable: "archive-terminal" }}>
+        <boxGeometry args={[0.5, targetHeight, 0.5]} />
+        <meshBasicMaterial transparent opacity={0} />
+      </mesh>
     </group>
   );
 }
-
 
 function CurioCabinetAsset({
   path,
@@ -2030,21 +3365,15 @@ function CurioCabinetAsset({
 }) {
   const { scene } = useGLTF(path);
   const [open, setOpen] = useState(false);
+  const leftDoorRef = useRef<THREE.Object3D | null>(null);
+  const rightDoorRef = useRef<THREE.Object3D | null>(null);
+
   const object = useMemo(() => {
     scene.updateMatrixWorld(true);
-
     const flattened = new THREE.Group();
-    const doorEntries: Array<{
-      mesh: THREE.Mesh;
-      pivot: THREE.Group;
-      side: "left" | "right";
-    }> = [];
 
     scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
+      if (!(child instanceof THREE.Mesh)) return;
       const mesh = child.clone(true);
       child.updateMatrixWorld(true);
       mesh.matrix.copy(child.matrixWorld);
@@ -2062,24 +3391,24 @@ function CurioCabinetAsset({
         : [mesh.material];
 
       materials.forEach((material) => {
+        if (material instanceof THREE.MeshStandardMaterial) {
+          optimizeArchivalMaterial(material, {
+            roughness: 0.52,
+            metalness: 0.0,
+            normalScale: 0.85,
+            anisotropy: 8,
+          });
+        }
         if (material.name === "lambert8" && "color" in material) {
           material.color.setHSL(0.075, 0.22, 0.24);
           if ("roughness" in material) {
             material.roughness = 0.82;
           }
         }
-
-        // The corner cupboard's source texture is much too orange for the
-        // archive. Multiply its wood texture toward a darker, muted walnut
-        // while preserving the authored grain.
         if (material.name === "CPB0003_Textures" && "color" in material) {
-          // The source wood has a strongly orange baked albedo. Use a
-          // deliberately cool, desaturated brown multiplier so the existing
-          // grain remains visible but the cabinet reads with the same dark
-          // brown character as the archive furniture.
-          material.color.setRGB(0.30, 0.20, 0.17);
+          material.color.setRGB(0.3, 0.2, 0.17);
           if ("roughness" in material) {
-            material.roughness = 0.80;
+            material.roughness = 0.8;
           }
         }
       });
@@ -2108,7 +3437,9 @@ function CurioCabinetAsset({
         );
 
         const pivot = new THREE.Group();
-        pivot.name = isLeftDoor ? "curio-left-door-pivot" : "curio-right-door-pivot";
+        pivot.name = isLeftDoor
+          ? "curio-left-door-pivot"
+          : "curio-right-door-pivot";
         pivot.position.copy(hinge);
 
         const inversePivot = new THREE.Matrix4().makeTranslation(
@@ -2120,12 +3451,6 @@ function CurioCabinetAsset({
 
         pivot.add(mesh);
         flattened.add(pivot);
-
-        doorEntries.push({
-          mesh,
-          pivot,
-          side: isLeftDoor ? "left" : "right",
-        });
         return;
       }
 
@@ -2133,16 +3458,11 @@ function CurioCabinetAsset({
     });
 
     flattened.updateMatrixWorld(true);
-
     const bounds = new THREE.Box3().setFromObject(flattened);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
-    const fitScale =
-      size.y > 0.0001
-        ? targetHeight / size.y
-        : 1;
-
+    const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
     flattened.scale.setScalar(fitScale);
     flattened.updateMatrixWorld(true);
 
@@ -2155,21 +3475,20 @@ function CurioCabinetAsset({
       -fittedBounds.min.y,
       -fittedCenter.z,
     );
-
-    flattened.updateMatrixWorld(true);
-
     return flattened;
   }, [scene, targetHeight]);
+
+  useEffect(() => {
+    leftDoorRef.current = object.getObjectByName("curio-left-door-pivot") ?? null;
+    rightDoorRef.current = object.getObjectByName("curio-right-door-pivot") ?? null;
+  }, [object]);
 
   useFrame((_, delta) => {
     const targetLeft = open ? -Math.PI * 0.58 : 0;
     const targetRight = open ? Math.PI * 0.58 : 0;
 
-    // Look up the already-created hinge groups during the animation frame.
-    // This avoids mutating React refs during render while keeping the GLB
-    // geometry and authored hinge transforms intact.
-    const leftDoor = object.getObjectByName("curio-left-door-pivot");
-    const rightDoor = object.getObjectByName("curio-right-door-pivot");
+    const leftDoor = leftDoorRef.current;
+    const rightDoor = rightDoorRef.current;
 
     if (leftDoor) {
       leftDoor.rotation.y = THREE.MathUtils.damp(
@@ -2179,7 +3498,6 @@ function CurioCabinetAsset({
         delta,
       );
     }
-
     if (rightDoor) {
       rightDoor.rotation.y = THREE.MathUtils.damp(
         rightDoor.rotation.y,
@@ -2190,17 +3508,11 @@ function CurioCabinetAsset({
     }
   });
 
-  const toggleDoors = () => {
-    setOpen((value) => !value);
-  };
+  const toggleDoors = () => setOpen((value) => !value);
 
   return (
     <group position={position} rotation={rotation}>
       <primitive object={object} />
-
-      {/* Reliable interaction target for the cabinet. It covers the actual
-          fitted cabinet volume rather than assuming the GLB's original local
-          coordinates. It is visually transparent but remains raycastable. */}
       <mesh
         position={[0, 1.075, 0.31]}
         onClick={toggleDoors}
@@ -2232,18 +3544,17 @@ function CornerCupboardAsset({
 }) {
   const { scene } = useGLTF(path);
   const [open, setOpen] = useState(false);
+  const doorRef = useRef<THREE.Object3D | null>(null);
+  const windowMeshRef = useRef<THREE.Object3D | null>(null);
 
   const object = useMemo(() => {
     const root = scene.clone(true);
-
     root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
-
-      child.castShadow = false;
+      child.castShadow = true;
       child.receiveShadow = true;
-
       child.material = Array.isArray(child.material)
-        ? child.material.map((material) => material.clone())
+        ? child.material.map((mat) => mat.clone())
         : child.material.clone();
 
       const materials = Array.isArray(child.material)
@@ -2251,27 +3562,26 @@ function CornerCupboardAsset({
         : [child.material];
 
       materials.forEach((material) => {
-        if (
-          material.name === "CPB0003_Textures" &&
-          "color" in material
-        ) {
-          material.color.setRGB(0.42, 0.27, 0.21);
+        if (material.name === "CPB0003_Textures" && "color" in material) {
+          // Dark walnut: preserve grain while removing the bright orange cast.
+          material.color.setRGB(0.20, 0.12, 0.075);
           if ("roughness" in material) {
-            material.roughness = 0.80;
+            material.roughness = 0.88;
+          }
+          if ("emissive" in material && material.emissive instanceof THREE.Color) {
+            material.emissive.setRGB(0, 0, 0);
+            if ("emissiveIntensity" in material) material.emissiveIntensity = 0;
           }
         }
       });
     });
 
     root.updateMatrixWorld(true);
-
     const bounds = new THREE.Box3().setFromObject(root);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
-    const fitScale =
-      size.y > 0.0001 ? targetHeight / size.y : 1;
-
+    const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
     root.scale.setScalar(fitScale);
     root.updateMatrixWorld(true);
 
@@ -2284,37 +3594,25 @@ function CornerCupboardAsset({
       -fittedBounds.min.y,
       -fittedCenter.z,
     );
-
-    root.updateMatrixWorld(true);
-
     return root;
   }, [scene, targetHeight]);
 
-  useFrame((_, delta) => {
-    // The source GLB has a real door node with its origin at the door edge,
-    // which is the useful hinge pivot. Its window/glass is a sibling with the
-    // same transform, so both pieces rotate together.
-    const door = object.getObjectByName("#CPB0003_Door");
-    const window = object.getObjectByName("#CPB0003_Door_Window");
+  useEffect(() => {
+    doorRef.current = object.getObjectByName("#CPB0003_Door") ?? null;
+    windowMeshRef.current = object.getObjectByName("#CPB0003_Door_Window") ?? null;
+  }, [object]);
 
-    // The GLB's door lies in its local X/Y plane after the asset's
-    // Sketchfab root transform, so its actual hinge axis is local Z.
-    // Rotating Y was causing the door to pitch vertically instead of
-    // swinging outward.
+  useFrame((_, delta) => {
+    const door = doorRef.current;
+    const windowMesh = windowMeshRef.current;
     const target = open ? Math.PI * 0.62 : 0;
 
     if (door) {
-      door.rotation.z = THREE.MathUtils.damp(
-        door.rotation.z,
-        target,
-        7,
-        delta,
-      );
+      door.rotation.z = THREE.MathUtils.damp(door.rotation.z, target, 7, delta);
     }
-
-    if (window) {
-      window.rotation.z = THREE.MathUtils.damp(
-        window.rotation.z,
+    if (windowMesh) {
+      windowMesh.rotation.z = THREE.MathUtils.damp(
+        windowMesh.rotation.z,
         target,
         7,
         delta,
@@ -2322,25 +3620,18 @@ function CornerCupboardAsset({
     }
   });
 
-  const toggleDoor = () => {
-    setOpen((value) => !value);
-  };
+  const toggleDoor = () => setOpen((value) => !value);
 
   return (
     <group position={position} rotation={rotation}>
       <primitive object={object} />
-
-      {/* Two generous click regions cover the two halves of the glass door.
-          The GLB itself contains one physical door assembly, not two
-          independently hinged doors, so both regions operate that actual
-          hinge rather than inventing a second door. */}
       <mesh
         position={[-0.22, 1.12, 0.34]}
         onClick={toggleDoor}
         visible
         renderOrder={100}
       >
-        <boxGeometry args={[0.42, 1.60, 0.06]} />
+        <boxGeometry args={[0.42, 1.6, 0.06]} />
         <meshBasicMaterial
           transparent
           opacity={0}
@@ -2354,7 +3645,7 @@ function CornerCupboardAsset({
         visible
         renderOrder={100}
       >
-        <boxGeometry args={[0.42, 1.60, 0.06]} />
+        <boxGeometry args={[0.42, 1.6, 0.06]} />
         <meshBasicMaterial
           transparent
           opacity={0}
@@ -2381,26 +3672,21 @@ function ArchiveWallLampAsset({
 
   const object = useMemo(() => {
     const root = scene.clone(true);
-
     root.traverse((child) => {
       if (!(child instanceof THREE.Mesh)) return;
-
       child.castShadow = false;
-      child.receiveShadow = true;
+      child.receiveShadow = false;
       child.material = Array.isArray(child.material)
-        ? child.material.map((material) => material.clone())
+        ? child.material.map((mat) => mat.clone())
         : child.material.clone();
     });
 
     root.updateMatrixWorld(true);
-
     const bounds = new THREE.Box3().setFromObject(root);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
-    const fitScale =
-      size.y > 0.0001 ? targetHeight / size.y : 1;
-
+    const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
     root.scale.setScalar(fitScale);
     root.updateMatrixWorld(true);
 
@@ -2408,16 +3694,12 @@ function ArchiveWallLampAsset({
     const fittedCenter = new THREE.Vector3();
     fittedBounds.getCenter(fittedCenter);
 
-    // Normalize the fixture so the parent position is its wall mounting
-    // center while preserving the authored proportions.
     root.position.set(
       -fittedCenter.x,
       -fittedCenter.y,
       -fittedCenter.z,
     );
-
     root.updateMatrixWorld(true);
-
     return root;
   }, [scene, targetHeight]);
 
@@ -2433,87 +3715,89 @@ function DeskPropAsset({
   position,
   targetHeight,
   rotation = [0, 0, 0],
-  excludeMeshes = [],
 }: {
   path: string;
   position: [number, number, number];
   targetHeight: number;
   rotation?: [number, number, number];
-  excludeMeshes?: string[];
 }) {
   const { scene } = useGLTF(path);
 
   const object = useMemo(() => {
     scene.updateMatrixWorld(true);
-
     const flattened = new THREE.Group();
 
     scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
+      if (!(child instanceof THREE.Mesh)) return;
       const mesh = child.clone(true);
       child.updateMatrixWorld(true);
-
       mesh.matrix.copy(child.matrixWorld);
       mesh.matrixAutoUpdate = false;
-      mesh.castShadow = false;
+      mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.visible = true;
-
-      // The cabinet has a dedicated interaction volume below. Prevent its
-      // visual meshes from consuming the pointer ray before that volume gets
-      // a chance to receive the click.
       mesh.raycast = () => {};
 
-      // Clone materials so this prop cannot mutate the source GLB.
       mesh.material = Array.isArray(mesh.material)
         ? mesh.material.map((material) => material.clone())
         : mesh.material.clone();
 
-      // The investigation-board GLB uses lambert8 for its wooden frame and
-      // lambert38 for the board face. Keep the image untouched while making
-      // the frame less orange/saturated so it belongs in the room.
       const materials = Array.isArray(mesh.material)
         ? mesh.material
         : [mesh.material];
       materials.forEach((material) => {
+        if (material instanceof THREE.MeshStandardMaterial) {
+          if (material.name === "Brass__-_Brushed") {
+            optimizeArchivalMaterial(material, {
+              roughness: 0.36,
+              metalness: 0.88,
+              normalScale: 0.70,
+              anisotropy: 8,
+              aoMapIntensity: 1.25,
+            });
+          } else if (material.name === "gold_pattern") {
+            optimizeArchivalMaterial(material, {
+              roughness: 0.42,
+              metalness: 0.82,
+              normalScale: 0.65,
+              anisotropy: 8,
+            });
+          } else if (material.name === "black_metal") {
+            optimizeArchivalMaterial(material, {
+              roughness: 0.55,
+              metalness: 0.70,
+              normalScale: 0.60,
+              anisotropy: 8,
+            });
+          } else if (material.name === "wood") {
+            optimizeArchivalMaterial(material, {
+              roughness: 0.48,
+              metalness: 0.02,
+              normalScale: 0.75,
+              anisotropy: 8,
+            });
+          }
+        }
         if (material.name === "lambert8" && "color" in material) {
           material.color.setHSL(0.075, 0.22, 0.24);
           if ("roughness" in material) {
             material.roughness = 0.82;
           }
         }
-
       });
 
       flattened.add(mesh);
     });
 
     flattened.updateMatrixWorld(true);
-
-    /*
-     * Fit from the actual rendered bounds, not the GLTF origin.
-     * Every desk prop gets a predictable physical height.
-     */
     const bounds = new THREE.Box3().setFromObject(flattened);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
-    const fitScale =
-      size.y > 0.0001
-        ? targetHeight / size.y
-        : 1;
-
+    const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
     flattened.scale.setScalar(fitScale);
     flattened.updateMatrixWorld(true);
 
-    /*
-     * Ground the visible bottom at local Y=0 and center the horizontal
-     * footprint. The parent position therefore represents the exact
-     * desk-contact point.
-     */
     const fittedBounds = new THREE.Box3().setFromObject(flattened);
     const fittedCenter = new THREE.Vector3();
     fittedBounds.getCenter(fittedCenter);
@@ -2523,20 +3807,234 @@ function DeskPropAsset({
       -fittedBounds.min.y,
       -fittedCenter.z,
     );
-
     flattened.updateMatrixWorld(true);
-
     return flattened;
   }, [scene, targetHeight]);
 
   return (
-    <group
-      position={position}
-      rotation={rotation}
-    >
+    <group position={position} rotation={rotation}>
       <primitive object={object} />
     </group>
   );
+}
+
+function WorkingMantelClock({
+  position,
+  targetHeight,
+  rotation = [0, 0, 0],
+}: {
+  position: [number, number, number];
+  targetHeight: number;
+  rotation?: [number, number, number];
+}) {
+  const { scene } = useGLTF("/objects/archive/vintage_mantel_clock.glb");
+  const secHandRef = useRef<THREE.Object3D | null>(null);
+  const minHandRef = useRef<THREE.Object3D | null>(null);
+  const hourHandRef = useRef<THREE.Object3D | null>(null);
+
+  const object = useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const root = scene.clone(true);
+    root.updateMatrixWorld(true);
+
+    const bounds = new THREE.Box3().setFromObject(root, true);
+    const size = new THREE.Vector3();
+    bounds.getSize(size);
+    const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
+    root.scale.setScalar(fitScale);
+    root.updateMatrixWorld(true);
+
+    const fittedBounds = new THREE.Box3().setFromObject(root, true);
+    const fittedCenter = new THREE.Vector3();
+    fittedBounds.getCenter(fittedCenter);
+    root.position.set(-fittedCenter.x, -fittedBounds.min.y, -fittedCenter.z);
+    root.updateMatrixWorld(true);
+
+    root.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.raycast = () => {};
+        const materials = Array.isArray(child.material) ? child.material : [child.material];
+        materials.forEach((mat) => {
+          if (mat instanceof THREE.MeshStandardMaterial) {
+            optimizeArchivalMaterial(mat, {
+              roughness: 0.38,
+              metalness: 0.85,
+              normalScale: 0.65,
+              anisotropy: 8,
+              aoMapIntensity: 1.25,
+            });
+          }
+        });
+      }
+    });
+
+    secHandRef.current = root.getObjectByName("sec_hand_11") ?? null;
+    minHandRef.current = root.getObjectByName("min_hand_9") ?? null;
+    hourHandRef.current = root.getObjectByName("hour_hand_8") ?? null;
+
+    return root;
+  }, [scene, targetHeight]);
+
+  useFrame(() => {
+    const now = typeof performance !== "undefined" ? performance.now() * 0.001 : Date.now() * 0.001;
+    const secNow = now % 60;
+    const tickStep = Math.floor(secNow * 2);
+    const tickFrac = (secNow * 2) - tickStep;
+    const bounce = Math.sin(tickFrac * Math.PI * 3.3) * Math.exp(-tickFrac * 14.0) * 0.006;
+    const baseSecAngle = (tickStep / 120) * Math.PI * 2;
+    const secAngle = baseSecAngle + bounce;
+
+    if (secHandRef.current) {
+      secHandRef.current.rotation.z = -secAngle;
+    }
+    if (minHandRef.current) {
+      const minAngle = ((now / 60) % 60) * (Math.PI * 2 / 60);
+      minHandRef.current.rotation.z = -minAngle;
+    }
+    if (hourHandRef.current) {
+      const hourAngle = ((now / 3600) % 12) * (Math.PI * 2 / 12);
+      hourHandRef.current.rotation.z = -hourAngle;
+    }
+  });
+
+  return (
+    <group position={position} rotation={rotation}>
+      <primitive object={object} />
+    </group>
+  );
+}
+
+function getDeskDressingTemplate(
+  scene: THREE.Group,
+  path: string,
+  targetHeight: number,
+): THREE.Group {
+  const cacheKey = `${path}:${targetHeight}`;
+  const existing = DESK_DRESSING_TEMPLATE_CACHE.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+
+  scene.updateMatrixWorld(true);
+  const flattened = new THREE.Group();
+
+  scene.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    child.updateMatrixWorld(true);
+    const mesh = new THREE.Mesh(child.geometry, child.material);
+    mesh.matrix.copy(child.matrixWorld);
+    mesh.matrixAutoUpdate = false;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    mesh.visible = true;
+
+    const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+    materials.forEach((mat) => {
+      if (!mat) return;
+      if (path.includes("old_books_props")) {
+        optimizeArchivalMaterial(mat, {
+          roughness: 0.88,
+          metalness: 0.0,
+          normalScale: 0.65,
+          anisotropy: 4,
+        });
+      } else if (path.includes("stack_of_papers") || path.includes("newspaper")) {
+        optimizeArchivalMaterial(mat, {
+          roughness: 0.94,
+          metalness: 0.0,
+          normalScale: 0.45,
+          anisotropy: 4,
+        });
+        if (mat instanceof THREE.MeshStandardMaterial) {
+          applyArchivalPaperShader(mat);
+        }
+      } else if (path.includes("box_for_documents")) {
+        optimizeArchivalMaterial(mat, {
+          roughness: 0.94,
+          metalness: 0.0,
+          normalScale: 0.30,
+          anisotropy: 4,
+        });
+        const cabinetMaterial = mat as THREE.MeshStandardMaterial;
+        if (cabinetMaterial.isMeshStandardMaterial && !cabinetMaterial.userData?.tinted) {
+          cabinetMaterial.color.multiply(new THREE.Color("#d0b894"));
+          cabinetMaterial.metalness = 0;
+          cabinetMaterial.roughness = 0.94;
+          cabinetMaterial.emissive.set("#000000");
+          cabinetMaterial.emissiveIntensity = 0;
+          cabinetMaterial.userData = { ...cabinetMaterial.userData, tinted: true };
+        }
+      } else if (path.includes("victorian_framed_painting")) {
+        optimizeArchivalMaterial(mat, {
+          roughness: 0.68,
+          metalness: 0.22,
+          anisotropy: 8,
+        });
+      } else if (path.includes("vintage_mantel_clock")) {
+        const matName = mat.name.toLowerCase();
+        if (matName.includes("brass") || matName.includes("gold")) {
+          optimizeArchivalMaterial(mat, {
+            roughness: 0.22,
+            metalness: 0.92,
+            anisotropy: 8,
+          });
+        } else if (matName.includes("steel") || matName.includes("black_metal")) {
+          optimizeArchivalMaterial(mat, {
+            roughness: 0.32,
+            metalness: 0.88,
+            anisotropy: 8,
+          });
+        } else if (matName.includes("glass")) {
+          mat.transparent = true;
+          mat.opacity = 0.72;
+          optimizeArchivalMaterial(mat, {
+            roughness: 0.08,
+            metalness: 0.0,
+            anisotropy: 8,
+          });
+        } else if (matName.includes("nmber") || matName.includes("dial")) {
+          optimizeArchivalMaterial(mat, {
+            roughness: 0.55,
+            metalness: 0.0,
+            anisotropy: 8,
+          });
+        } else {
+          optimizeArchivalMaterial(mat, {
+            roughness: 0.44,
+            metalness: 0.0,
+            anisotropy: 8,
+          });
+        }
+      }
+    });
+
+    flattened.add(mesh);
+  });
+
+  flattened.updateMatrixWorld(true);
+  const bounds = new THREE.Box3().setFromObject(flattened);
+  const size = new THREE.Vector3();
+  bounds.getSize(size);
+
+  const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
+  flattened.scale.setScalar(fitScale);
+  flattened.updateMatrixWorld(true);
+
+  const fittedBounds = new THREE.Box3().setFromObject(flattened);
+  const fittedCenter = new THREE.Vector3();
+  fittedBounds.getCenter(fittedCenter);
+
+  flattened.position.set(
+    -fittedCenter.x,
+    -fittedBounds.min.y,
+    -fittedCenter.z,
+  );
+  flattened.updateMatrixWorld(true);
+
+  DESK_DRESSING_TEMPLATE_CACHE.set(cacheKey, flattened);
+  return flattened;
 }
 
 function ArchiveDeskDressingAsset({
@@ -2553,54 +4051,9 @@ function ArchiveDeskDressingAsset({
   const { scene } = useGLTF(path);
 
   const object = useMemo(() => {
-    scene.updateMatrixWorld(true);
-
-    const flattened = new THREE.Group();
-
-    scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-
-      const mesh = child.clone(true);
-      child.updateMatrixWorld(true);
-      mesh.matrix.copy(child.matrixWorld);
-      mesh.matrixAutoUpdate = false;
-      mesh.castShadow = false;
-      mesh.receiveShadow = false;
-      mesh.visible = true;
-      // These are mid/background dressing assets. Reuse the GLB's existing
-      // material references instead of cloning a full material set per mesh.
-      // The authored textures remain intact, but we avoid needless material
-      // object duplication.
-      flattened.add(mesh);
-    });
-
-    flattened.updateMatrixWorld(true);
-
-    const bounds = new THREE.Box3().setFromObject(flattened);
-    const size = new THREE.Vector3();
-    bounds.getSize(size);
-
-    const fitScale = size.y > 0.0001
-      ? targetHeight / size.y
-      : 1;
-
-    flattened.scale.setScalar(fitScale);
-    flattened.updateMatrixWorld(true);
-
-    const fittedBounds = new THREE.Box3().setFromObject(flattened);
-    const fittedCenter = new THREE.Vector3();
-    fittedBounds.getCenter(fittedCenter);
-
-    flattened.position.set(
-      -fittedCenter.x,
-      -fittedBounds.min.y,
-      -fittedCenter.z,
-    );
-
-    flattened.updateMatrixWorld(true);
-
-    return flattened;
-  }, [scene, targetHeight]);
+    const template = getDeskDressingTemplate(scene, path, targetHeight);
+    return template.clone(true);
+  }, [scene, targetHeight, path]);
 
   return (
     <group position={position} rotation={rotation}>
@@ -2609,72 +4062,149 @@ function ArchiveDeskDressingAsset({
   );
 }
 
+function InstancedDocumentStorageBoxes() {
+  const { scene } = useGLTF("/objects/archive/box_for_documents_or_other_papers..glb");
+  const template = useMemo(() => {
+    return getDeskDressingTemplate(scene, "/objects/archive/box_for_documents_or_other_papers..glb", 1.45);
+  }, [scene]);
+
+  const instancedGroup = useMemo(() => {
+    const boxPositions: [number, number, number][] = [
+      [1.55, ROOM_FLOOR_Y, 5.58],
+      [2.1, ROOM_FLOOR_Y, 5.58],
+      [2.65, ROOM_FLOOR_Y, 5.58],
+    ];
+    const rot = new THREE.Euler(0, Math.PI / 2, 0);
+
+    const group = new THREE.Group();
+    template.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        const instMesh = new THREE.InstancedMesh(child.geometry, child.material, boxPositions.length);
+        instMesh.castShadow = false;
+        instMesh.receiveShadow = true;
+        boxPositions.forEach((pos, i) => {
+          const mat = new THREE.Matrix4().compose(
+            new THREE.Vector3(...pos),
+            new THREE.Quaternion().setFromEuler(rot),
+            new THREE.Vector3(1, 1, 1)
+          );
+          instMesh.setMatrixAt(i, mat);
+        });
+        instMesh.instanceMatrix.needsUpdate = true;
+        instMesh.computeBoundingBox();
+        instMesh.computeBoundingSphere();
+        group.add(instMesh);
+      }
+    });
+    return group;
+  }, [template]);
+
+  return <primitive object={instancedGroup} />;
+}
+
+function ArchiveWallLampLight({
+  position,
+}: {
+  position: [number, number, number];
+}) {
+  const { scene } = useGLTF("/objects/archive/wall_lamp_light.glb");
+
+  const lamp = useMemo(() => {
+    const root = scene.clone(true);
+    root.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      child.castShadow = false;
+      child.receiveShadow = true;
+      child.material = Array.isArray(child.material)
+        ? child.material.map((material) => material.clone())
+        : child.material.clone();
+    });
+    return root;
+  }, [scene]);
+
+  return (
+    <group
+      name="archive-painting-wall-lamp"
+      position={position}
+      // Rotate the complete fixture and its local light 180 degrees around Y
+      // from the previous orientation so it faces the intended side of the wall.
+      rotation={[0, Math.PI / 2, 0]}
+    >
+      {/* Keep the map fixture's scale and wall stand-off. */}
+      <primitive object={lamp} scale={0.55} position={[0, 0, 0.055]} />
+      <pointLight
+        position={[0.09, -0.22, 0.075]}
+        intensity={0.76}
+        distance={2.8}
+        decay={2}
+        color="#fae7b8"
+        castShadow={false}
+      />
+    </group>
+  );
+}
+
 function WorldMapWallAsset() {
   const mapTexture = useMemo(() => {
-    const texture = new THREE.TextureLoader().load(
-      "/images/archive/maps/larousse-world-map-1900.jpg",
-    );
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    return texture;
+    return getSharedTexture("/images/archive/maps/larousse-world-map-1900.jpg", {
+      colorSpace: THREE.SRGBColorSpace,
+      anisotropy: 4,
+      maxDimension: 1024,
+    });
   }, []);
 
   const astroTexture = useMemo(() => {
-    const texture = new THREE.TextureLoader().load(
-      "/objects/archive/astro.jpg",
-    );
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    return texture;
+    return getSharedTexture("/objects/archive/astro.jpg", {
+      colorSpace: THREE.SRGBColorSpace,
+      anisotropy: 4,
+      maxDimension: 1024,
+    });
   }, []);
 
-  const astroMaterial = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        map: astroTexture,
-        color: 0xffffff,
-        roughness: 0.96,
-        metalness: 0,
-        side: THREE.FrontSide,
-      }),
-    [astroTexture],
-  );
+  const astroMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: astroTexture,
+      color: 0xffffff,
+      roughness: 0.96,
+      metalness: 0,
+      side: THREE.FrontSide,
+    });
+    applyArchivalPaperShader(mat);
+    return mat;
+  }, [astroTexture]);
 
   const botanyTexture = useMemo(() => {
-    const texture = new THREE.TextureLoader().load(
-      "/objects/archive/botany.png",
-    );
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 4;
-    return texture;
+    return getSharedTexture("/objects/archive/botany.png", {
+      colorSpace: THREE.SRGBColorSpace,
+      anisotropy: 4,
+      maxDimension: 1024,
+    });
   }, []);
 
-  const botanyMaterial = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        map: botanyTexture,
-        color: 0xffffff,
-        roughness: 0.96,
-        metalness: 0,
-        side: THREE.FrontSide,
-      }),
-    [botanyTexture],
-  );
+  const botanyMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: botanyTexture,
+      color: 0xffffff,
+      roughness: 0.96,
+      metalness: 0,
+      side: THREE.FrontSide,
+    });
+    applyArchivalPaperShader(mat);
+    return mat;
+  }, [botanyTexture]);
 
-  const mapMaterial = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        map: mapTexture,
-        color: 0xffffff,
-        roughness: 0.94,
-        metalness: 0,
-        side: THREE.FrontSide,
-      }),
-    [mapTexture],
-  );
+  const mapMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      map: mapTexture,
+      color: 0xffffff,
+      roughness: 0.94,
+      metalness: 0,
+      side: THREE.FrontSide,
+    });
+    applyArchivalPaperShader(mat);
+    return mat;
+  }, [mapTexture]);
 
-  // All materials below are map-specific. Nothing is shared with the room
-  // shell, furniture, filing cabinets, desk dressing, or other GLBs.
   const backingMaterial = useMemo(
     () =>
       new THREE.MeshStandardMaterial({
@@ -2686,26 +4216,28 @@ function WorldMapWallAsset() {
   );
 
   const frameWoodTexture = useMemo(() => {
-    const texture = new THREE.TextureLoader().load(
+    return getSharedTexture(
       "/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [2.8, 1.0],
+        anisotropy: 4,
+      },
     );
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(2.8, 1.0);
-    texture.anisotropy = 4;
-    return texture;
   }, []);
 
   const frameWoodNormal = useMemo(() => {
-    const texture = new THREE.TextureLoader().load(
+    return getSharedTexture(
       "/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg",
+      {
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [2.8, 1.0],
+        anisotropy: 4,
+      },
     );
-    texture.wrapS = THREE.RepeatWrapping;
-    texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(2.8, 1.0);
-    texture.anisotropy = 4;
-    return texture;
   }, []);
 
   const frameMaterial = useMemo(
@@ -2714,8 +4246,8 @@ function WorldMapWallAsset() {
         map: frameWoodTexture,
         normalMap: frameWoodNormal,
         color: new THREE.Color(1.58, 1.18, 0.88),
-        roughness: 0.50,
-        emissive: new THREE.Color(0.030, 0.014, 0.006),
+        roughness: 0.5,
+        emissive: new THREE.Color(0.03, 0.014, 0.006),
         emissiveIntensity: 0.08,
         metalness: 0.0,
         normalScale: new THREE.Vector2(0.55, 0.55),
@@ -2775,13 +4307,11 @@ function WorldMapWallAsset() {
   const mapLight = useMemo(() => {
     const root = mapLightScene.clone(true);
     root.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
+      if (!(child instanceof THREE.Mesh)) return;
       child.castShadow = false;
       child.receiveShadow = true;
       if (Array.isArray(child.material)) {
-        child.material = child.material.map((material) => material.clone());
+        child.material = child.material.map((mat) => mat.clone());
       } else {
         child.material = child.material.clone();
       }
@@ -2791,41 +4321,29 @@ function WorldMapWallAsset() {
 
   useEffect(() => {
     return () => {
-      mapTexture.dispose();
-      astroTexture.dispose();
-      botanyTexture.dispose();
       mapMaterial.dispose();
       astroMaterial.dispose();
+      botanyMaterial.dispose();
       backingMaterial.dispose();
       frameMaterial.dispose();
       frameLipMaterial.dispose();
-      frameWoodTexture.dispose();
-      frameWoodNormal.dispose();
       brassMaterial.dispose();
       paperMaterial.dispose();
       inkMaterial.dispose();
     };
   }, [
-    mapTexture,
-    astroTexture,
-    botanyTexture,
-    botanyMaterial,
     mapMaterial,
     astroMaterial,
+    botanyMaterial,
     backingMaterial,
     frameMaterial,
     frameLipMaterial,
-    frameWoodTexture,
-    frameWoodNormal,
     brassMaterial,
     paperMaterial,
     inkMaterial,
   ]);
 
-  // The cropped Larousse page is 2048 x 1348 px. Increase the established
-  // footprint modestly so the map has proper architectural authority on the
-  // open wall, while preserving the source aspect ratio exactly.
-  const mapWidth = 2.90;
+  const mapWidth = 2.9;
   const mapHeight = mapWidth * (1348 / 2048);
   const frameWidth = 0.075;
   const outerWidth = mapWidth + frameWidth * 2;
@@ -2833,19 +4351,13 @@ function WorldMapWallAsset() {
 
   return (
     <group
-      position={[3.30, 1.85, 2.05]}
+      position={[3.3, 1.85, 2.05]}
       rotation={[0, -Math.PI / 2, 0]}
     >
-      {/* The map remains landscape: long edges run left-to-right on the wall. */}
-
-      {/* Shallow archival backing board. */}
       <mesh position={[0, 0, -0.014]} material={backingMaterial}>
         <boxGeometry args={[outerWidth + 0.035, outerHeight + 0.035, 0.028]} />
       </mesh>
 
-      {/* Refined one-piece hardwood frame. The frame is an actual beveled ring,
-          so the corners are continuous and the front profile catches light like
-          finished joinery rather than four intersecting boxes. */}
       {(() => {
         const outerFrameWidth = outerWidth;
         const outerFrameHeight = outerHeight;
@@ -2871,7 +4383,7 @@ function WorldMapWallAsset() {
           depth: 0.064,
           bevelEnabled: true,
           bevelThickness: 0.012,
-          bevelSize: 0.010,
+          bevelSize: 0.01,
           bevelOffset: 0,
           bevelSegments: 3,
           curveSegments: 2,
@@ -2890,8 +4402,6 @@ function WorldMapWallAsset() {
         );
       })()}
 
-      {/* A very narrow dark inner bead separates the map paper from the main
-          timber. It is inset rather than sitting on top as a second crude bar. */}
       {(() => {
         const beadOuterWidth = mapWidth + 0.018;
         const beadOuterHeight = mapHeight + 0.018;
@@ -2911,7 +4421,7 @@ function WorldMapWallAsset() {
         beadHole.closePath();
         beadShape.holes = [beadHole];
         const geometry = new THREE.ExtrudeGeometry(beadShape, {
-          depth: 0.010,
+          depth: 0.01,
           bevelEnabled: true,
           bevelThickness: 0.003,
           bevelSize: 0.0025,
@@ -2929,7 +4439,6 @@ function WorldMapWallAsset() {
         );
       })()}
 
-      {/* The original historical map remains the visible archival surface. */}
       <mesh
         position={[0, 0, 0.004]}
         material={mapMaterial}
@@ -2938,8 +4447,6 @@ function WorldMapWallAsset() {
         <planeGeometry args={[mapWidth, mapHeight]} />
       </mesh>
 
-      {/* Small brass retaining caps make the installation read as a mounted
-          institutional reference sheet rather than a floating texture. */}
       {[
         [-mapWidth / 2 + 0.055, mapHeight / 2 - 0.055],
         [mapWidth / 2 - 0.055, mapHeight / 2 - 0.055],
@@ -2956,7 +4463,6 @@ function WorldMapWallAsset() {
         </mesh>
       ))}
 
-      {/* Small institutional identification plate below the map. */}
       <mesh
         position={[0, -(outerHeight / 2 + 0.115), 0.026]}
         material={brassMaterial}
@@ -2970,24 +4476,13 @@ function WorldMapWallAsset() {
         <boxGeometry args={[0.56, 0.012, 0.004]} />
       </mesh>
 
-      {/* One archival reference plate beside the map. The supplied cropped
-          astronomical image is used directly as the paper face; the mounting
-          pin is scene geometry, so the source image remains untouched. */}
       <group position={[-outerWidth / 2 - 0.24, 0.16, 0.012]} rotation={[0, 0, -0.035]}>
-        {/* Solid paper backing. The image sits just proud of it, eliminating
-            coplanar/z-fighting surfaces. */}
         <mesh material={paperMaterial} position={[0, 0, 0]}>
           <boxGeometry args={[0.34, 0.48, 0.012]} />
         </mesh>
-        <mesh
-          material={astroMaterial}
-          position={[0, 0, 0.009]}
-        >
+        <mesh material={astroMaterial} position={[0, 0, 0.009]}>
           <planeGeometry args={[0.326, 0.466]} />
         </mesh>
-
-        {/* Refined brass mounting tacks: shallow domed heads with a small
-            darker center, rather than flat cylinders. */}
         {[
           [-0.135, 0.205],
           [0.135, 0.205],
@@ -2998,19 +4493,16 @@ function WorldMapWallAsset() {
             <mesh material={brassMaterial}>
               <sphereGeometry args={[0.017, 16, 8]} />
             </mesh>
-            <mesh
-              position={[0, 0, 0.014]}
-              material={inkMaterial}
-            >
+            <mesh position={[0, 0, 0.014]} material={inkMaterial}>
               <sphereGeometry args={[0.006, 12, 6]} />
             </mesh>
           </group>
         ))}
       </group>
 
-      <group position={[outerWidth / 2 + 0.20, -0.08, 0.012]} rotation={[0, 0, 0.025]}>
+      <group position={[outerWidth / 2 + 0.2, -0.08, 0.012]} rotation={[0, 0, 0.025]}>
         <mesh material={paperMaterial}>
-          <boxGeometry args={[0.30, 0.40, 0.012]} />
+          <boxGeometry args={[0.3, 0.4, 0.012]} />
         </mesh>
         <mesh material={botanyMaterial} position={[0, 0, 0.009]}>
           <planeGeometry args={[0.286, 0.386]} />
@@ -3032,25 +4524,20 @@ function WorldMapWallAsset() {
         ))}
       </group>
 
-      {/* Dedicated map light. The supplied GLB is used as the physical fixture;
-          only its local transform and its local illumination are controlled here. */}
-      {/* The supplied lamp is already authored in its intended upright wall-sconce
-          orientation: the wooden backplate is the wall-facing rear surface, while
-          the black fixture projects into the room. Keep its local orientation intact. */}
       <group
         position={[0, outerHeight / 2 + 0.28, 0.055]}
         rotation={[0, Math.PI / 2 + Math.PI, 0]}
       >
         <primitive object={mapLight} scale={0.55} />
+        {/* Local warm practical lift for the world map, matching the door-side
+            lift without adding any global or ambient illumination. */}
         <pointLight
           position={[0.09, -0.22, 0.02]}
-          intensity={0.42}
+          intensity={1.2}
           distance={3.2}
           decay={2}
-          color="#d8b77c"
+          color="#fae8ba"
           castShadow={false}
-          shadow-bias={-0.0002}
-          shadow-normalBias={0.02}
         />
       </group>
     </group>
@@ -3066,25 +4553,15 @@ function WallSconceAsset({
   rotation: [number, number, number];
   hasPracticalLight?: boolean;
 }) {
-  const { scene } = useGLTF(
-    "/objects/archive/antique_wall_light.glb",
-  );
+  const { scene } = useGLTF("/objects/archive/antique_wall_light.glb");
 
   const object = useMemo(() => {
     scene.updateMatrixWorld(true);
-
     const flattened = new THREE.Group();
 
     scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
+      if (!(child instanceof THREE.Mesh)) return;
       const mesh = child.clone(true);
-
-      // The source sconce includes an emissive map. Keep the map, but reduce
-      // its contribution so the fixture remains a secondary practical rather
-      // than competing visually with the desk lamp.
       const materials = Array.isArray(mesh.material)
         ? mesh.material
         : [mesh.material];
@@ -3099,24 +4576,19 @@ function WallSconceAsset({
       child.updateMatrixWorld(true);
       mesh.matrix.copy(child.matrixWorld);
       mesh.matrixAutoUpdate = false;
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
       mesh.visible = true;
       flattened.add(mesh);
     });
 
     flattened.updateMatrixWorld(true);
-
-    // The source asset is centered on its authored origin. Preserve its
-    // authored orientation and normalize from the actual rendered bounds.
     const bounds = new THREE.Box3().setFromObject(flattened);
     const size = new THREE.Vector3();
     bounds.getSize(size);
 
-    // Compact wall fixture sized for the wall above the cabinet.
     const targetHeight = 0.58;
-    const fitScale =
-      size.y > 0.0001 ? targetHeight / size.y : 1;
+    const fitScale = size.y > 0.0001 ? targetHeight / size.y : 1;
 
     flattened.scale.setScalar(fitScale);
     flattened.updateMatrixWorld(true);
@@ -3125,31 +4597,25 @@ function WallSconceAsset({
     const fittedCenter = new THREE.Vector3();
     fittedBounds.getCenter(fittedCenter);
 
-    // Normalize visible geometry so the parent controls the mounting point.
     flattened.position.set(
       -fittedCenter.x,
       -fittedCenter.y,
       -fittedCenter.z,
     );
-
     flattened.updateMatrixWorld(true);
-
     return flattened;
   }, [scene]);
 
   return (
-    <group
-      position={position}
-      rotation={rotation}
-    >
+    <group position={position} rotation={rotation}>
       <primitive object={object} />
       {hasPracticalLight && (
         <pointLight
-          position={[0, 0.12, -0.10]}
-          intensity={2.35}
-          distance={3.4}
+          position={[0, 0.12, -0.1]}
+          intensity={0.82}
+          distance={2.45}
           decay={2}
-          color="#dfba7a"
+          color="#fae6b2"
           castShadow={false}
         />
       )}
@@ -3165,94 +4631,23 @@ function ArchiveSpeakerAsset() {
       userData={{ interactable: "archive-speaker" }}
       name="archive-speaker"
     >
-      {/* Institutional sloped-front wooden speaker housing */}
       <mesh castShadow receiveShadow position={[0, 0, 0]}>
-        <boxGeometry args={[0.32, 0.40, 0.16]} />
+        <boxGeometry args={[0.32, 0.4, 0.16]} />
         <meshStandardMaterial color="#302418" roughness={0.78} metalness={0.06} />
       </mesh>
-      {/* Dark textured acoustic cloth grille */}
       <mesh position={[0, 0.02, 0.082]}>
         <planeGeometry args={[0.25, 0.28]} />
         <meshStandardMaterial color="#161412" roughness={0.92} metalness={0.02} />
       </mesh>
-      {/* Stamped archival brass inventory label */}
       <mesh position={[0, -0.15, 0.083]}>
         <planeGeometry args={[0.16, 0.03]} />
         <meshStandardMaterial color="#8e7344" roughness={0.45} metalness={0.75} />
       </mesh>
-      {/* Raycast target volume */}
       <mesh position={[0, 0, 0.04]}>
-        <boxGeometry args={[0.40, 0.48, 0.26]} />
+        <boxGeometry args={[0.4, 0.48, 0.26]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
       </mesh>
     </group>
-  );
-}
-
-function AtmosphericDust() {
-  const pointsRef = useRef<THREE.Points>(null);
-
-  const positions = useMemo(() => {
-    const values: number[] = [];
-
-    // Deliberately sparse and concentrated around the working area.
-    // This is a quiet environmental cue, not a particle effect.
-    const samples = [
-      [-1.35, 1.62, -0.92],
-      [-0.92, 1.18, -0.64],
-      [-0.48, 1.48, -1.05],
-      [-0.12, 1.02, -0.58],
-      [0.32, 1.72, -0.84],
-      [0.76, 1.34, -0.66],
-      [1.12, 1.92, -0.98],
-      [1.48, 1.16, -0.78],
-      [-1.68, 2.02, -1.08],
-      [0.08, 2.28, -1.16],
-      [0.96, 2.18, -1.02],
-      [-0.34, 1.05, -0.36],
-    ];
-
-    for (const [x, y, z] of samples) {
-      values.push(x, y, z);
-    }
-
-    return new Float32Array(values);
-  }, []);
-
-  useFrame(({ clock }) => {
-    const points = pointsRef.current;
-    if (!points) {
-      return;
-    }
-
-    const t = clock.getElapsedTime();
-    points.rotation.y = Math.sin(t * 0.035) * 0.025;
-    points.position.y = Math.sin(t * 0.11) * 0.012;
-    points.position.x = Math.sin(t * 0.071) * 0.008;
-  });
-
-  return (
-    <points
-      ref={pointsRef}
-      position={[0, 0, 0]}
-      renderOrder={2}
-    >
-      <bufferGeometry>
-        <bufferAttribute
-          attach="attributes-position"
-          args={[positions, 3]}
-        />
-      </bufferGeometry>
-
-      <pointsMaterial
-        color="#d7c9ad"
-        size={0.018}
-        sizeAttenuation
-        transparent
-        opacity={0.16}
-        depthWrite={false}
-      />
-    </points>
   );
 }
 
@@ -3271,16 +4666,26 @@ function RightStorageAsset({
 
   const { bodyObject, drawerObject, fitScale, offset } = useMemo(() => {
     scene.updateMatrixWorld(true);
-
     const bodyGroup = new THREE.Group();
     const drawerGroup = new THREE.Group();
 
     scene.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) {
-        return;
-      }
-
+      if (!(child instanceof THREE.Mesh)) return;
       const mesh = child.clone(true);
+      mesh.material = Array.isArray(child.material)
+        ? child.material.map((m) => m.clone())
+        : child.material.clone();
+      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      mats.forEach((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          optimizeArchivalMaterial(m, {
+            roughness: 0.50,
+            metalness: 0.0,
+            normalScale: 0.85,
+            anisotropy: 8,
+          });
+        }
+      });
       child.updateMatrixWorld(true);
       mesh.matrix.copy(child.matrixWorld);
       mesh.matrixAutoUpdate = false;
@@ -3344,11 +4749,7 @@ function RightStorageAsset({
 
   return (
     <group
-      position={[
-        2.45,
-        ROOM_FLOOR_Y,
-        -1.45,
-      ]}
+      position={[2.45, ROOM_FLOOR_Y, -1.45]}
       userData={{ interactable: "field-case-storage" }}
       name="field-case-storage"
     >
@@ -3358,7 +4759,7 @@ function RightStorageAsset({
           <primitive object={drawerObject} />
           {!caseRetrieved && (
             <Case01FolderObject
-              position={[0.0, 0.40, 0.05]}
+              position={[0.0, 0.4, 0.05]}
               rotation={[-0.15, 0.04, 0]}
               scale={0.28}
               interactable={drawerOpen}
@@ -3366,68 +4767,60 @@ function RightStorageAsset({
           )}
         </group>
       </group>
-      {/* Invisible raycast helper volume for the cabinet */}
       <mesh position={[0, 0.54, 0]}>
         <boxGeometry args={[1.75, 1.15, 0.95]} />
-        <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        <meshBasicMaterial
+          transparent
+          opacity={0}
+          depthWrite={false}
+          colorWrite={false}
+        />
       </mesh>
     </group>
   );
 }
 
-const REPOSITORY_PRELOAD_ASSETS = [
-  "/objects/repository/circular_wooden_bookshelf.glb",
-  "/objects/repository/artifactbookshelf.glb",
-  "/objects/repository/game_ready_pbr_microscope.glb",
-  "/objects/repository/pestle_and_mortar.glb",
-  "/objects/repository/apothecary_wooden_specimen_jar_prop.glb",
-  "/objects/repository/eth_tellurium_with_lunarium.glb",
-  "/objects/repository/vintage_radio.glb",
-  "/objects/repository/antique_wooden_table.glb",
-  "/objects/repository/camera.glb",
-  "/objects/repository/latex_gloves_fallen.glb",
-  "/objects/repository/electronic_scale.glb",
-  "/objects/repository/digital_measuring_caliper_preciva.glb",
-  "/objects/repository/1920s_gooseneck_desk_lamp.glb",
-  "/objects/repository/wooden_retro_desk.glb",
-  "/objects/repository/reel-to-reel_tape_recorder.glb",
-  "/objects/repository/vintage_wooden_table_with_lower_shelf.glb",
-  "/objects/repository/ceiling_lamp_flower_style.glb",
-  "/objects/repository/sci-fi_wall_light.glb",
-  "/objects/repository/classic_wooden_double_door_-_4096px2.glb",
-];
-
-for (const assetPath of REPOSITORY_PRELOAD_ASSETS) {
-  useGLTF.preload(assetPath);
-}
-
-const REPOSITORY_WIDTH = 9.00;
-const REPOSITORY_DEPTH = 8.00;
+const REPOSITORY_WIDTH = 9.0;
+const REPOSITORY_DEPTH = 8.0;
 const REPOSITORY_SIDE_WALL_INSET = 0.04;
-// Start exactly at the Carrel doorway plane so the existing architectural
-// opening leads directly into the repository. There is intentionally no
-// repository front wall or threshold slab to block the passage.
 const REPOSITORY_FRONT_Z = FRONT_WALL_Z;
 const REPOSITORY_BACK_Z = REPOSITORY_FRONT_Z + REPOSITORY_DEPTH;
-const REPOSITORY_CENTER_Z =
-  (REPOSITORY_FRONT_Z + REPOSITORY_BACK_Z) / 2;
+const REPOSITORY_CENTER_Z = (REPOSITORY_FRONT_Z + REPOSITORY_BACK_Z) / 2;
 const REPOSITORY_WALL_HEIGHT = ROOM_HEIGHT;
+// Hidden structural overlap seals the four joints around the archive/repository transition.
+const REPOSITORY_SEAM_OVERLAP = 0.08;
+const REPOSITORY_WALL_TOP = ROOM_HEIGHT + REPOSITORY_SEAM_OVERLAP / 2;
+const REPOSITORY_RETURN_WIDTH =
+  (REPOSITORY_WIDTH - ROOM_WIDTH) / 2 + REPOSITORY_SEAM_OVERLAP;
+const REPOSITORY_RETURN_CENTER_X =
+  ROOM_WIDTH / 2 +
+  (REPOSITORY_WIDTH - ROOM_WIDTH) / 4 -
+  REPOSITORY_SEAM_OVERLAP / 2;
+const REPOSITORY_CEILING_LAMP_POSITION = [
+  0,
+  ROOM_HEIGHT,
+  REPOSITORY_CENTER_Z,
+] as const;
+// The practical source sits inside the bulb fixture (bulb is at y = -1.05 from canopy)
+const REPOSITORY_CEILING_LIGHT_POSITION = [
+  0,
+  ROOM_HEIGHT - 1.05,
+  REPOSITORY_CENTER_Z,
+] as const;
 
-// Side-door openings are derived from the inspected GLB dimensions.
-// The doors are rotated onto the side walls, so source X becomes Z.
-const REPOSITORY_DOOR_SOURCE_WIDTH = 3.106;
-const REPOSITORY_DOOR_SOURCE_HEIGHT = 2.460;
-const REPOSITORY_DOOR_TARGET_HEIGHT = 2.72;
-const REPOSITORY_DOOR_FITTED_WIDTH =
-  REPOSITORY_DOOR_SOURCE_WIDTH *
-  (REPOSITORY_DOOR_TARGET_HEIGHT / REPOSITORY_DOOR_SOURCE_HEIGHT);
-const REPOSITORY_DOOR_SIDE_INSET = 0.06;
-const REPOSITORY_DOOR_OPENING_WIDTH =
-  REPOSITORY_DOOR_FITTED_WIDTH - REPOSITORY_DOOR_SIDE_INSET * 2;
+// Double door source model dimensions:
+// Total crown width at top is 3.106m, but door body/frame width is 2.5778m.
+// Opening and corridor walls must be flush with the door body width (2.8502m), not the top crown.
+const REPOSITORY_DOOR_SOURCE_BODY_WIDTH = 2.5778;
+const REPOSITORY_DOOR_SOURCE_HEIGHT = 2.46;
+const REPOSITORY_DOOR_TARGET_HEIGHT = DOOR_OPENING_HEIGHT;
+const REPOSITORY_DOOR_BODY_WIDTH =
+  REPOSITORY_DOOR_SOURCE_BODY_WIDTH *
+  (REPOSITORY_DOOR_TARGET_HEIGHT / REPOSITORY_DOOR_SOURCE_HEIGHT); // 2.8502m
+const REPOSITORY_DOOR_OPENING_WIDTH = REPOSITORY_DOOR_BODY_WIDTH;
 const REPOSITORY_DOOR_OPENING_HEIGHT = REPOSITORY_DOOR_TARGET_HEIGHT;
-const REPOSITORY_LEFT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z - 0.20;
-const REPOSITORY_RIGHT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z + 0.20;
-
+const REPOSITORY_LEFT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z - 0.2;
+const REPOSITORY_RIGHT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z + 0.2;
 
 function RepositoryNewBookshelfAsset({
   path,
@@ -3443,34 +4836,69 @@ function RepositoryNewBookshelfAsset({
   const { scene } = useGLTF(path);
 
   const object = useMemo(() => {
-    const template = getCachedStaticAsset(path, scene);
-    const object = template.clone(true);
+    const cacheKey = `${path}:deflected:${targetHeight}`;
+    let template = STATIC_ASSET_BAKE_CACHE.get(cacheKey);
+    if (!template) {
+      scene.updateMatrixWorld(true);
+      template = new THREE.Group();
 
-    object.children.forEach((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      child.castShadow = false;
-      child.receiveShadow = false;
-    });
+      scene.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        child.updateMatrixWorld(true);
+        let geo = child.geometry;
+        if (geo && geo.attributes.position) {
+          geo = geo.clone();
+          const pos = geo.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const x = pos.getX(i);
+            const y = pos.getY(i);
+            if (y > 0.35 && y < 2.2) {
+              const spanDist = Math.abs(x);
+              if (spanDist < 0.65) {
+                const deflection = 0.0075 * Math.cos((spanDist / 0.65) * (Math.PI / 2));
+                pos.setY(i, y - deflection);
+              }
+            }
+          }
+          geo.computeVertexNormals();
+        }
 
-    object.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(object, true);
-    const size = bounds.getSize(new THREE.Vector3());
-    const uniformScale =
-      size.y > 0.0001 ? targetHeight / size.y : 1;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        const upgraded = mats.map((m) => {
+          if (m instanceof THREE.MeshStandardMaterial) {
+            const clonedMat = m.clone();
+            if (clonedMat.map) clonedMat.map.anisotropy = 16;
+            if (clonedMat.normalMap) clonedMat.normalMap.anisotropy = 16;
+            return clonedMat;
+          }
+          return m;
+        });
 
-    object.scale.setScalar(uniformScale);
-    object.updateMatrixWorld(true);
+        const mesh = new THREE.Mesh(geo, Array.isArray(child.material) ? upgraded : upgraded[0]);
+        mesh.matrix.copy(child.matrixWorld);
+        mesh.matrixAutoUpdate = false;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        template!.add(mesh);
+      });
 
-    const fitted = new THREE.Box3().setFromObject(object, true);
-    const center = fitted.getCenter(new THREE.Vector3());
-    object.position.set(
-      -center.x,
-      -fitted.min.y,
-      -center.z,
-    );
-    object.updateMatrixWorld(true);
+      template.updateMatrixWorld(true);
+      const bounds = new THREE.Box3().setFromObject(template, true);
+      const size = bounds.getSize(new THREE.Vector3());
+      const uniformScale = size.y > 0.0001 ? targetHeight / size.y : 1;
 
-    return object;
+      template.scale.setScalar(uniformScale);
+      template.updateMatrixWorld(true);
+
+      const fitted = new THREE.Box3().setFromObject(template, true);
+      const center = fitted.getCenter(new THREE.Vector3());
+      template.position.set(-center.x, -fitted.min.y, -center.z);
+      template.updateMatrixWorld(true);
+
+      STATIC_ASSET_BAKE_CACHE.set(cacheKey, template);
+    }
+
+    return template.clone(true);
   }, [path, scene, targetHeight]);
 
   return (
@@ -3492,8 +4920,8 @@ function RepositoryNewBookshelves() {
       <RepositoryNewBookshelfAsset
         path="/objects/repository/circular_wooden_bookshelf.glb"
         position={[-3.05, ROOM_FLOOR_Y, shelfZ - 0.35]}
-        targetHeight={2.20}
-        rotationY={0.10}
+        targetHeight={2.2}
+        rotationY={0.1}
       />
       <RepositoryNewBookshelfAsset
         path="/objects/repository/artifactbookshelf.glb"
@@ -3504,14 +4932,12 @@ function RepositoryNewBookshelves() {
       <RepositoryNewBookshelfAsset
         path="/objects/repository/circular_wooden_bookshelf.glb"
         position={[3.05, ROOM_FLOOR_Y, shelfZ - 0.35]}
-        targetHeight={2.20}
-        rotationY={-0.10}
+        targetHeight={2.2}
+        rotationY={-0.1}
       />
     </group>
   );
 }
-
-const REPOSITORY_SHELF_PROP_TEMPLATE_CACHE = new Map<string, THREE.Group>();
 
 function getRepositoryShelfPropTemplate(
   scene: THREE.Group,
@@ -3526,20 +4952,15 @@ function getRepositoryShelfPropTemplate(
   }
 
   scene.updateMatrixWorld(true);
-
   const baked = new THREE.Group();
+
   scene.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
-
-    // The vintage radio GLB contains two mirrored radio props in one file.
-    // Keep only the positive-X half when this prop is requested as a single radio.
     if (keepPositiveXOnly) {
       const worldBox = new THREE.Box3().setFromObject(node, true);
       if (worldBox.getCenter(new THREE.Vector3()).x <= 0) return;
     }
 
-    // Class A fix: Share geometry and materials directly from Drei useGLTF cache.
-    // Accomplish relative positioning via mesh transform rather than cloning and baking vertices.
     const mesh = new THREE.Mesh(node.geometry, node.material);
     node.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
     mesh.castShadow = true;
@@ -3551,9 +4972,7 @@ function getRepositoryShelfPropTemplate(
   const bounds = new THREE.Box3().setFromObject(baked, true);
   const size = bounds.getSize(new THREE.Vector3());
   const largestAxis = Math.max(size.x, size.y, size.z);
-  const uniformScale = largestAxis > 0.0001
-    ? targetSize / largestAxis
-    : 1;
+  const uniformScale = largestAxis > 0.0001 ? targetSize / largestAxis : 1;
   baked.scale.setScalar(uniformScale);
   baked.updateMatrixWorld(true);
 
@@ -3588,8 +5007,6 @@ function RepositoryShelfPropAsset({
       targetSize,
       keepPositiveXOnly,
     );
-    // Class B: clone the Object3D hierarchy for independent instance placement.
-    // Geometries and materials are shared references, avoiding buffer duplication.
     return template.clone(true);
   }, [scene, path, targetSize, keepPositiveXOnly]);
 
@@ -3606,14 +5023,10 @@ function RepositoryShelfPropAsset({
 
 function RepositoryCircularShelfContents() {
   const shelfZ = REPOSITORY_BACK_Z - 0.42 - 0.35;
-  // Put the display objects on the actual top surfaces of the circular shelves.
-  // Keep them slightly aisle-facing so they remain visible from the room.
-  const leftShelfTopY = ROOM_FLOOR_Y + 2.20;
-  const rightShelfTopY = ROOM_FLOOR_Y + 2.20;
+  const leftShelfTopY = ROOM_FLOOR_Y + 2.2;
 
   return (
     <group name="repository-circular-shelf-contents">
-      {/* Left circular shelf: microscope + small examination objects on top */}
       <RepositoryShelfPropAsset
         path="/objects/repository/game_ready_pbr_microscope.glb"
         position={[-3.22, leftShelfTopY, shelfZ - 0.48]}
@@ -3623,780 +5036,131 @@ function RepositoryCircularShelfContents() {
       <RepositoryShelfPropAsset
         path="/objects/repository/pestle_and_mortar.glb"
         position={[-2.72, leftShelfTopY, shelfZ - 0.42]}
-        targetSize={0.40}
+        targetSize={0.4}
         rotationY={0.16}
-      />
-      <RepositoryShelfPropAsset
-        path="/objects/repository/apothecary_wooden_specimen_jar_prop.glb"
-        position={[-3.03, leftShelfTopY, shelfZ - 0.72]}
-        targetSize={0.42}
-        rotationY={-0.10}
-      />
-
-      {/* Right circular shelf: lunarium on top */}
-      <RepositoryShelfPropAsset
-        path="/objects/repository/eth_tellurium_with_lunarium.glb"
-        position={[3.05, rightShelfTopY, shelfZ - 0.48]}
-        targetSize={1.20}
-        rotationY={0.28}
-      />
-
-      {/* Vintage radio: move it beside the reel-to-reel station rather than
-          treating it as shelf storage. */}
-      <RepositoryShelfPropAsset
-        path="/objects/repository/vintage_radio.glb"
-        position={[-1.28, ROOM_FLOOR_Y + 1.00, REPOSITORY_FRONT_Z + 0.62]}
-        targetSize={0.63}
-        rotationY={3.261592653589793}
-        keepPositiveXOnly
       />
     </group>
   );
 }
 
-function RepositoryExaminationTable() {
-  const { scene } = useGLTF(
-    "/objects/repository/antique_wooden_table.glb",
-  );
+function useRepositoryArchiveDesk(targetWidth: number) {
+  const { scene } = useGLTF("/objects/archive/victorian_style_tabledesk.glb");
 
-  const object = useMemo(() => {
-    /*
-     * First resolve and inspect the complete GLB hierarchy.
-     * No mesh is extracted and no transform is discarded until the authored
-     * hierarchy has been evaluated in world space.
-     */
+  return useMemo(() => {
     scene.updateMatrixWorld(true);
-
-    const hierarchy: string[] = [];
-    const meshDiagnostics: string[] = [];
-
-    scene.traverse((node) => {
-      const worldPosition = new THREE.Vector3();
-      const worldScale = new THREE.Vector3();
-      const worldQuaternion = new THREE.Quaternion();
-
-      node.getWorldPosition(worldPosition);
-      node.getWorldScale(worldScale);
-      node.getWorldQuaternion(worldQuaternion);
-
-      hierarchy.push(
-        [
-          `node=${node.name || "(unnamed)"}`,
-          `type=${node.type}`,
-          `localPos=${node.position.toArray().map((v) => v.toFixed(6)).join(",")}`,
-          `localRot=${node.rotation.x.toFixed(6)},${node.rotation.y.toFixed(6)},${node.rotation.z.toFixed(6)}`,
-          `localScale=${node.scale.toArray().map((v) => v.toFixed(6)).join(",")}`,
-          `worldPos=${worldPosition.toArray().map((v) => v.toFixed(6)).join(",")}`,
-          `worldScale=${worldScale.toArray().map((v) => v.toFixed(6)).join(",")}`,
-          `worldQuat=${[
-            worldQuaternion.x,
-            worldQuaternion.y,
-            worldQuaternion.z,
-            worldQuaternion.w,
-          ].map((v) => v.toFixed(6)).join(",")}`,
-        ].join(" | "),
-      );
-
-      if (node instanceof THREE.Mesh) {
-        const positionAttribute = node.geometry.getAttribute("position");
-
-        if (positionAttribute) {
-          const geometryBounds = new THREE.Box3().setFromBufferAttribute(
-            positionAttribute as THREE.BufferAttribute,
-          );
-          const geometrySize = geometryBounds.getSize(
-            new THREE.Vector3(),
-          );
-
-          meshDiagnostics.push(
-            [
-              `mesh=${node.name || "(unnamed)"}`,
-              `geometryMin=${geometryBounds.min.toArray().map((v) => v.toFixed(6)).join(",")}`,
-              `geometryMax=${geometryBounds.max.toArray().map((v) => v.toFixed(6)).join(",")}`,
-              `geometrySize=${geometrySize.toArray().map((v) => v.toFixed(6)).join(",")}`,
-            ].join(" | "),
-          );
-        }
-      }
-    });
-
-    const authoredBounds = new THREE.Box3().setFromObject(scene, true);
-    const authoredSize = authoredBounds.getSize(new THREE.Vector3());
-    const authoredCenter = authoredBounds.getCenter(new THREE.Vector3());
-
-    console.info(
-      "[Vanishing Points] antique_wooden_table.glb hierarchy",
-      hierarchy,
-    );
-    console.info(
-      "[Vanishing Points] antique_wooden_table.glb mesh geometry diagnostics",
-      meshDiagnostics,
-    );
-    console.info(
-      "[Vanishing Points] antique_wooden_table.glb world bounds",
-      {
-        min: authoredBounds.min.toArray(),
-        max: authoredBounds.max.toArray(),
-        size: authoredSize.toArray(),
-        center: authoredCenter.toArray(),
-      },
-    );
-
-    /*
-     * Now, and only now, flatten the fully resolved world transforms.
-     * This preserves the visible result of every authored parent transform
-     * while giving the finished table a clean local coordinate system.
-     */
     const flattened = new THREE.Group();
 
-    scene.traverse((node) => {
-      if (!(node instanceof THREE.Mesh)) {
-        return;
-      }
+    scene.traverse((child) => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const mesh = child.clone(true);
+      const isTableMesh =
+        Array.isArray(child.material)
+          ? child.material.some((m) => m.name === "Table")
+          : (child.material as THREE.Material)?.name === "Table";
 
-      const geometry = node.geometry.clone();
-      const sourceMaterials = Array.isArray(node.material)
-        ? node.material
-        : [node.material];
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      const upgradedMats = mats.map((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          const woodTint = new THREE.Color("#c49268");
+          const tablePhys = new THREE.MeshPhysicalMaterial({
+            color: woodTint,
+            map: m.map,
+            roughness: isTableMesh ? 0.34 : 0.38,
+            roughnessMap: m.roughnessMap,
+            metalness: 0.0,
+            metalnessMap: m.metalnessMap,
+            normalMap: m.normalMap,
+            normalScale: new THREE.Vector2(0.55, 0.55),
+            clearcoat: 0.42,
+            clearcoatRoughness: 0.20,
+            aoMap: m.aoMap,
+            aoMapIntensity: 0.25,
+          });
+          optimizeArchivalMaterial(tablePhys, {
+            anisotropy: 16,
+            clearcoat: 0.42,
+            clearcoatRoughness: 0.20,
+            specularAntiAliasing: true,
+          });
+          return tablePhys;
+        }
+        return m;
+      });
+      mesh.material = Array.isArray(child.material) ? upgradedMats : upgradedMats[0];
 
-      const materials = sourceMaterials.map(
-        (sourceMaterial: THREE.Material) => {
-          const material = sourceMaterial.clone();
-
-          if (material instanceof THREE.MeshStandardMaterial) {
-            material.color.multiply(new THREE.Color("#765039"));
-            // The examination surface should read as worn, low-sheen wood.
-            // Preserve the existing color/texture while suppressing distracting
-            // varnish-like highlights.
-            material.roughness = 1.0;
-            material.metalness = 0;
-
-            // The GLB supplies a metallic/roughness texture. Its green
-            // roughness channel was overriding the scalar roughness above
-            // and is the reason the tabletop could remain visibly glossy.
-            // Keep the wood base-color and normal detail, but remove only
-            // the roughness map so the examination surface stays matte.
-            material.roughnessMap = null;
-          }
-
-          return material;
-        },
-      );
-
-      const mesh = new THREE.Mesh(
-        geometry,
-        materials.length === 1 ? materials[0] : materials,
-      );
-
-      mesh.applyMatrix4(node.matrixWorld);
+      child.updateMatrixWorld(true);
+      mesh.matrix.copy(child.matrixWorld);
+      mesh.matrixAutoUpdate = false;
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      mesh.frustumCulled = true;
       mesh.visible = true;
-
       flattened.add(mesh);
     });
 
     flattened.updateMatrixWorld(true);
-
-    const resolvedBounds = new THREE.Box3().setFromObject(
-      flattened,
-      true,
-    );
-    const resolvedSize = resolvedBounds.getSize(
-      new THREE.Vector3(),
-    );
-
-    if (
-      !Number.isFinite(resolvedSize.x) ||
-      !Number.isFinite(resolvedSize.y) ||
-      !Number.isFinite(resolvedSize.z) ||
-      resolvedSize.x <= 0 ||
-      resolvedSize.y <= 0 ||
-      resolvedSize.z <= 0
-    ) {
-      console.error(
-        "[Vanishing Points] antique_wooden_table.glb has invalid visible bounds",
-        resolvedSize.toArray(),
-      );
-      return new THREE.Group();
-    }
-
-    /*
-     * After hierarchy resolution, Y is the physical vertical axis.
-     * The larger of X/Z is treated as the long table axis. We fit the two
-     * horizontal axes independently so the table cannot become undersized
-     * merely because the source asset was authored with unusual proportions.
-     */
-    const longAxis =
-      resolvedSize.x >= resolvedSize.z ? "x" : "z";
-
-    const targetWidth = 4.20;
-    const targetDepth = 2.40;
-    const targetHeight = 1.00;
-
-    const scaleX =
-      longAxis === "x"
-        ? targetWidth / resolvedSize.x
-        : targetDepth / resolvedSize.x;
-
-    const scaleY = targetHeight / resolvedSize.y;
-
-    const scaleZ =
-      longAxis === "z"
-        ? targetWidth / resolvedSize.z
-        : targetDepth / resolvedSize.z;
-
-    flattened.scale.set(
-      scaleX,
-      scaleY,
-      scaleZ,
-    );
+    flattened.rotation.set(0, -Math.PI / 2, 0);
     flattened.updateMatrixWorld(true);
 
-    /*
-     * Canonical local origin:
-     *   X = footprint center
-     *   Z = footprint center
-     *   Y = lowest visible point
-     */
-    const fittedBounds = new THREE.Box3().setFromObject(
-      flattened,
-      true,
-    );
-    const fittedCenter = fittedBounds.getCenter(
-      new THREE.Vector3(),
-    );
+    const bounds = new THREE.Box3().setFromObject(flattened, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const fitScale = size.x > 0.0001 ? targetWidth / size.x : 1;
 
-    flattened.position.set(
-      -fittedCenter.x,
-      -fittedBounds.min.y,
-      -fittedCenter.z,
-    );
+    flattened.scale.setScalar(fitScale);
     flattened.updateMatrixWorld(true);
 
-    const finalBounds = new THREE.Box3().setFromObject(
-      flattened,
-      true,
-    );
-    const finalSize = finalBounds.getSize(
-      new THREE.Vector3(),
-    );
-
-    console.info(
-      "[Vanishing Points] antique_wooden_table.glb normalized",
-      {
-        sourceWorldSize: resolvedSize.toArray(),
-        longAxis,
-        targetSize: [
-          targetWidth,
-          targetHeight,
-          targetDepth,
-        ],
-        finalSize: finalSize.toArray(),
-        finalMinY: finalBounds.min.y,
-      },
-    );
-
-    return flattened;
-  }, [scene]);
-
-  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
-
-  return (
-    <group
-      position={[
-        0,
-        ROOM_FLOOR_Y,
-        tableCenterZ,
-      ]}
-      rotation={[0, Math.PI / 2, 0]}
-      name="repository-examination-table"
-    >
-      <primitive object={object} />
-    </group>
-  );
-}
-
-
-function RepositoryExaminationCamera() {
-  const { scene } = useGLTF(
-    "/objects/repository/camera.glb",
-  );
-
-  const camera = useMemo(() => {
-    scene.updateMatrixWorld(true);
-
-    // Preserve the supplied camera's authored geometry and materials. Bake
-    // its authored transforms first, then fit the complete camera to a
-    // believable tabletop size without changing its proportions.
-    const source = scene.clone(true);
-    source.updateMatrixWorld(true);
-
-    const meshes: THREE.Mesh[] = [];
-    source.traverse((node) => {
-      if (node instanceof THREE.Mesh) meshes.push(node);
-    });
-
-    const baked = new THREE.Group();
-    for (const sourceMesh of meshes) {
-      const geometry = sourceMesh.geometry.clone();
-      geometry.applyMatrix4(sourceMesh.matrixWorld);
-
-      const material = Array.isArray(sourceMesh.material)
-        ? sourceMesh.material.map((mat) => mat.clone())
-        : sourceMesh.material.clone();
-
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      baked.add(mesh);
-    }
-
-    baked.updateMatrixWorld(true);
-
-    const bounds = new THREE.Box3().setFromObject(baked, true);
-    const size = bounds.getSize(new THREE.Vector3());
-    const largestAxis = Math.max(size.x, size.y, size.z);
-    const targetLargestAxis = 0.28;
-    const uniformScale =
-      largestAxis > 0.0001
-        ? targetLargestAxis / largestAxis
-        : 1;
-
-    baked.scale.setScalar(uniformScale);
-    baked.updateMatrixWorld(true);
-
-    // Center the footprint and place the lowest visible point at the table
-    // surface. No additional rotation is imposed on the supplied camera.
-    const fitted = new THREE.Box3().setFromObject(baked, true);
+    const fitted = new THREE.Box3().setFromObject(flattened, true);
     const center = fitted.getCenter(new THREE.Vector3());
-    baked.position.set(
-      -center.x,
-      -fitted.min.y,
-      -center.z,
-    );
-    baked.updateMatrixWorld(true);
+    const deskHeight = fitted.max.y - fitted.min.y;
 
-    return baked;
-  }, [scene]);
+    flattened.position.set(-center.x, -fitted.min.y, -center.z);
+    flattened.updateMatrixWorld(true);
 
-  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
+    return { object: flattened, deskHeight };
+  }, [scene, targetWidth]);
+}
+
+function RepositoryArchiveDeskModel({
+  name,
+  position,
+  targetWidth = 2.3,
+  rotationY = 0,
+}: {
+  name: string;
+  position: [number, number, number];
+  targetWidth?: number;
+  rotationY?: number;
+}) {
+  const deskData = useRepositoryArchiveDesk(targetWidth);
 
   return (
-    <group
-      position={[
-        0.82,
-        ROOM_FLOOR_Y + 1.00,
-        tableCenterZ + 0.20,
-      ]}
-      name="repository-examination-camera"
-    >
-      <primitive object={camera} />
+    <group position={position} rotation={[0, rotationY, 0]} name={name}>
+      <primitive object={deskData.object} />
     </group>
   );
 }
 
-
-function RepositoryExaminationGloves() {
-  const { scene } = useGLTF(
-    "/objects/repository/latex_gloves_fallen.glb",
-  );
-
-  const gloves = useMemo(() => {
-    scene.updateMatrixWorld(true);
-
-    // Resolve the authored transforms first so the supplied fallen pose is
-    // preserved. The source asset is modeled in meters but is much larger
-    // than a real pair of examination gloves, so fit it to a compact,
-    // believable tabletop footprint.
-    const source = scene.clone(true);
-    source.updateMatrixWorld(true);
-
-    const bounds = new THREE.Box3().setFromObject(source, true);
-    const size = bounds.getSize(new THREE.Vector3());
-    const targetFootprint = 0.52;
-    const horizontalSize = Math.max(size.x, size.z);
-    const uniformScale =
-      horizontalSize > 0.0001
-        ? targetFootprint / horizontalSize
-        : 1;
-
-    source.scale.setScalar(uniformScale);
-    source.updateMatrixWorld(true);
-
-    // Center the gloves on their own footprint and place their lowest point
-    // just above the table surface. Keep the authored fallen orientation.
-    const fitted = new THREE.Box3().setFromObject(source, true);
-    const center = fitted.getCenter(new THREE.Vector3());
-    source.position.set(
-      -center.x,
-      -fitted.min.y + 0.012,
-      -center.z,
-    );
-    source.updateMatrixWorld(true);
-
-    source.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-      }
-    });
-
-    return source;
-  }, [scene]);
-
-  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
-
-  return (
-    <group
-      position={[
-        0.15,
-        ROOM_FLOOR_Y + 0.98,
-        tableCenterZ - 0.15,
-      ]}
-      rotation={[0, Math.PI / 2, 0]}
-      name="repository-examination-gloves"
-    >
-      <primitive object={gloves} />
-    </group>
-  );
-}
-
-
-function RepositoryExaminationElectronicScale() {
-  const { scene } = useGLTF(
-    "/objects/repository/electronic_scale.glb",
-  );
-
-  const scale = useMemo(() => {
-    scene.updateMatrixWorld(true);
-    const source = scene.clone(true);
-    source.updateMatrixWorld(true);
-
-    const meshes: THREE.Mesh[] = [];
-    source.traverse((node) => {
-      if (node instanceof THREE.Mesh) meshes.push(node);
-    });
-
-    const baked = new THREE.Group();
-    for (const sourceMesh of meshes) {
-      const geometry = sourceMesh.geometry.clone();
-      geometry.applyMatrix4(sourceMesh.matrixWorld);
-      const material = Array.isArray(sourceMesh.material)
-        ? sourceMesh.material.map((mat) => mat.clone())
-        : sourceMesh.material.clone();
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      baked.add(mesh);
-    }
-
-    baked.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(baked, true);
-    const size = bounds.getSize(new THREE.Vector3());
-    const largestAxis = Math.max(size.x, size.y, size.z);
-    const targetLargestAxis = 0.672;
-    const uniformScale = largestAxis > 0.0001
-      ? targetLargestAxis / largestAxis
-      : 1;
-    baked.scale.setScalar(uniformScale);
-    baked.updateMatrixWorld(true);
-
-    const fitted = new THREE.Box3().setFromObject(baked, true);
-    const center = fitted.getCenter(new THREE.Vector3());
-    baked.position.set(-center.x, -fitted.min.y, -center.z);
-    baked.updateMatrixWorld(true);
-    return baked;
-  }, [scene]);
-
-  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
-
-  return (
-    <group
-      position={[-0.72, ROOM_FLOOR_Y + 1.00, tableCenterZ + 0.30]}
-      rotation={[0, -Math.PI / 4 + 0.18, 0]}
-      name="repository-examination-electronic-scale"
-    >
-      <primitive object={scale} />
-    </group>
-  );
-}
-
-function RepositoryExaminationCaliper() {
-  const { scene } = useGLTF(
-    "/objects/repository/digital_measuring_caliper_preciva.glb",
-  );
-
-  const caliper = useMemo(() => {
-    scene.updateMatrixWorld(true);
-    const source = scene.clone(true);
-    source.updateMatrixWorld(true);
-
-    const meshes: THREE.Mesh[] = [];
-    source.traverse((node) => {
-      if (node instanceof THREE.Mesh) meshes.push(node);
-    });
-
-    const baked = new THREE.Group();
-    for (const sourceMesh of meshes) {
-      const geometry = sourceMesh.geometry.clone();
-      geometry.applyMatrix4(sourceMesh.matrixWorld);
-      const material = Array.isArray(sourceMesh.material)
-        ? sourceMesh.material.map((mat) => mat.clone())
-        : sourceMesh.material.clone();
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      baked.add(mesh);
-    }
-
-    baked.updateMatrixWorld(true);
-    const bounds = new THREE.Box3().setFromObject(baked, true);
-    const size = bounds.getSize(new THREE.Vector3());
-    const largestAxis = Math.max(size.x, size.y, size.z);
-    const targetLargestAxis = 0.48;
-    const uniformScale = largestAxis > 0.0001
-      ? targetLargestAxis / largestAxis
-      : 1;
-    baked.scale.setScalar(uniformScale);
-    baked.updateMatrixWorld(true);
-
-    const fitted = new THREE.Box3().setFromObject(baked, true);
-    const center = fitted.getCenter(new THREE.Vector3());
-    baked.position.set(-center.x, -fitted.min.y, -center.z);
-    baked.updateMatrixWorld(true);
-    return baked;
-  }, [scene]);
-
-  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
-
-  return (
-    <group
-      position={[0.58, ROOM_FLOOR_Y + 1.00, tableCenterZ + 0.48]}
-      rotation={[0, Math.PI / 2 - 0.18, 0]}
-      name="repository-examination-caliper"
-    >
-      <primitive object={caliper} />
-    </group>
-  );
-}
-
-
-function RepositoryExaminationLamp() {
-  const { scene } = useGLTF(
-    "/objects/repository/1920s_gooseneck_desk_lamp.glb",
-  );
-
-  const object = useMemo(() => {
-    /*
-     * Attribution: "1920s Gooseneck Desk Lamps Type A" by
-     * Mad_Lobster_Workshop, Sketchfab, CC Attribution license.
-     *
-     * The supplied GLB contains seven posed lamp meshes in one scene. We use
-     * the first authored mesh rather than rendering all seven variants
-     * side-by-side. Its authored Y axis is already vertical, so no
-     * speculative axis remap is applied.
-     */
-    scene.updateMatrixWorld(true);
-
-    const meshes: THREE.Mesh[] = [];
-    scene.traverse((node) => {
-      if (node instanceof THREE.Mesh) {
-        meshes.push(node);
-      }
-    });
-
-    const source = meshes[0];
-    if (!source) {
-      console.error(
-        "[Vanishing Points] 1920s gooseneck lamp: no mesh found",
-      );
-      return new THREE.Group();
-    }
-
-    const geometry = source.geometry.clone();
-    geometry.applyMatrix4(source.matrixWorld);
-
-    const materialSource: THREE.Material[] = Array.isArray(source.material)
-      ? source.material
-      : [source.material];
-    const materials = materialSource.map((material: THREE.Material) => {
-      const clone = material.clone();
-      if (clone instanceof THREE.MeshStandardMaterial) {
-        clone.roughness = Math.max(clone.roughness, 0.72);
-        clone.metalness = Math.min(clone.metalness, 0.15);
-      }
-      return clone;
-    });
-
-    const mesh = new THREE.Mesh(
-      geometry,
-      materials.length === 1 ? materials[0] : materials,
-    );
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    mesh.frustumCulled = true;
-    mesh.visible = true;
-
-    const bounds = new THREE.Box3().setFromObject(mesh, true);
-    const size = bounds.getSize(new THREE.Vector3());
-
-    if (
-      !Number.isFinite(size.x) ||
-      !Number.isFinite(size.y) ||
-      !Number.isFinite(size.z) ||
-      size.x <= 0 ||
-      size.y <= 0 ||
-      size.z <= 0
-    ) {
-      console.error(
-        "[Vanishing Points] 1920s gooseneck lamp has invalid bounds",
-        size.toArray(),
-      );
-      return new THREE.Group();
-    }
-
-    // Keep the lamp compact on the examination table while preserving its
-    // authored proportions and geometry.
-    const targetHeight = 0.70;
-    const uniformScale = targetHeight / size.y;
-    mesh.scale.setScalar(uniformScale);
-    mesh.updateMatrixWorld(true);
-
-    const fittedBounds = new THREE.Box3().setFromObject(mesh, true);
-    const fittedCenter = fittedBounds.getCenter(new THREE.Vector3());
-
-    const normalized = new THREE.Group();
-    mesh.position.set(
-      -fittedCenter.x,
-      -fittedBounds.min.y,
-      -fittedCenter.z,
-    );
-    normalized.add(mesh);
-    normalized.updateMatrixWorld(true);
-
-    console.info(
-      "[Vanishing Points] 1920s gooseneck lamp normalized",
-      {
-        sourceSize: size.toArray(),
-        targetHeight,
-        finalSize: new THREE.Box3()
-          .setFromObject(normalized, true)
-          .getSize(new THREE.Vector3())
-          .toArray(),
-      },
-    );
-
-    return normalized;
-  }, [scene]);
-
-  const tableCenterZ = REPOSITORY_BACK_Z - 3.00;
-
-  return (
-    <group
-      position={[
-        -0.78,
-        ROOM_FLOOR_Y + 1.00,
-        tableCenterZ - 0.58,
-      ]}
-      rotation={[0, -Math.PI / 2, 0]}
-      name="repository-examination-lamp"
-    >
-      <primitive object={object} />
-
-      {/* Local practical illumination for the examination lamp.
-       * This is intentionally limited to the lamp's immediate work area.
-       * No interaction/switch logic is added yet. */}
-      <pointLight
-        position={[0.27, 0.60, 0]}
-        intensity={3.5}
-        distance={2.6}
-        decay={1.7}
-        color="#fff1d6"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={0.01}
-        shadow-camera-far={3}
-        shadow-bias={-0.00015}
-        shadow-normalBias={0.015}
-      />
-    </group>
-  );
-}
-
-function RepositoryReelStation() {
-  const { scene: deskScene } = useGLTF(
-    "/objects/repository/wooden_retro_desk.glb",
-  );
+function RepositoryReelStation({
+  isSeated = false,
+  seatedChairId = null,
+}: {
+  isSeated?: boolean;
+  seatedChairId?: string | null;
+}) {
   const { scene: recorderScene } = useGLTF(
     "/objects/repository/reel-to-reel_tape_recorder.glb",
   );
-
-  // The source GLB is authored with Z as its vertical axis. Rotate the
-  // baked desk exactly once around X so its original Z height becomes the
-  // runtime Y height. Do not rotate the recorder.
-  const desk = useMemo(() => {
-    deskScene.updateMatrixWorld(true);
-
-    const meshes: THREE.Mesh[] = [];
-    deskScene.traverse((node) => {
-      if (node instanceof THREE.Mesh) meshes.push(node);
-    });
-
-    const baked = new THREE.Group();
-
-    for (const sourceMesh of meshes) {
-      const geometry = sourceMesh.geometry.clone();
-      geometry.applyMatrix4(sourceMesh.matrixWorld);
-
-      const material = Array.isArray(sourceMesh.material)
-        ? sourceMesh.material.map((mat) => mat.clone())
-        : sourceMesh.material.clone();
-
-      const mesh = new THREE.Mesh(geometry, material);
-      mesh.castShadow = true;
-      mesh.receiveShadow = true;
-      baked.add(mesh);
-    }
-
-    // Source: X = width, Y = depth, Z = height.
-    // +90 degrees about X maps the source Z-down axis into runtime Y-up.
-    baked.rotation.x = Math.PI / 2;
-    baked.updateMatrixWorld(true);
-
-    const rotatedBounds = new THREE.Box3().setFromObject(baked, true);
-    const rotatedSize = rotatedBounds.getSize(new THREE.Vector3());
-    const targetHeight = 1.00;
-    const uniformScale =
-      rotatedSize.y > 0.0001
-        ? targetHeight / rotatedSize.y
-        : 1;
-
-    baked.scale.setScalar(uniformScale);
-    baked.updateMatrixWorld(true);
-
-    // Center the footprint and put the lowest visible point on the room floor.
-    const fitted = new THREE.Box3().setFromObject(baked, true);
-    const center = fitted.getCenter(new THREE.Vector3());
-    baked.position.set(-center.x, -fitted.min.y, -center.z);
-    baked.updateMatrixWorld(true);
-
-    return baked;
-  }, [deskScene]);
+  const wheelsRef = useRef<{ a: THREE.Object3D | null; b: THREE.Object3D | null }>({ a: null, b: null });
 
   const recorder = useMemo(() => {
     recorderScene.updateMatrixWorld(true);
-
     const source = recorderScene.clone(true);
     source.updateMatrixWorld(true);
 
     const bounds = new THREE.Box3().setFromObject(source, true);
     const size = bounds.getSize(new THREE.Vector3());
-
     const targetWidth = 0.84;
-    const uniformScale = targetWidth / size.x;
+    const uniformScale = size.x > 0.0001 ? targetWidth / size.x : 1;
+
     source.scale.setScalar(uniformScale);
     source.updateMatrixWorld(true);
 
@@ -4411,38 +5175,230 @@ function RepositoryReelStation() {
       if (child instanceof THREE.Mesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((m) => {
+          if (m instanceof THREE.MeshStandardMaterial) {
+            optimizeArchivalMaterial(m, {
+              anisotropy: 8,
+              normalScale: 0.75,
+            });
+          }
+        });
       }
     });
+
+    wheelsRef.current.a = source.getObjectByName("PI_REC_WHEEL_A") ?? null;
+    wheelsRef.current.b = source.getObjectByName("PI_REC_WHEEL_B") ?? null;
 
     return source;
   }, [recorderScene]);
 
-  // Keep the recorder at its confirmed repository position. The desk is now
-  // physically inside the repository, immediately behind/under that station,
-  // near the Archive-room connection. The recorder position is intentionally
-  // not changed here.
-  const deskX = -2.00;
+  useFrame((_, delta) => {
+    if (isSeated && seatedChairId === "archive-chair-reel") {
+      const step = delta * 2.4;
+      if (wheelsRef.current.a) wheelsRef.current.a.rotateZ(-step);
+      if (wheelsRef.current.b) wheelsRef.current.b.rotateZ(-step);
+    }
+  });
+
+  const deskX = -2.0;
   const deskZ = REPOSITORY_FRONT_Z + 0.92;
-  // Keep the recorder on the established desk station. Its previous X
-  // coordinate placed it beside the desk after the repository was widened.
-  const recorderX = deskX;
-  const recorderZ = deskZ - 0.30;
-  const deskHeight = 1.00;
+  const deskWidth = 2.3;
+  const deskHeight = useRepositoryArchiveDesk(deskWidth).deskHeight;
+  const recorderX = deskX - 0.30;
+  const recorderZ = deskZ - 0.18;
+  const radioX = deskX + 0.48;
+  const radioZ = deskZ + 0.06;
 
   return (
     <group name="repository-reel-station">
-      <group
-        position={[deskX, ROOM_FLOOR_Y, deskZ]}
+      <RepositoryArchiveDeskModel
         name="repository-reel-desk"
+        position={[deskX, ROOM_FLOOR_Y, deskZ]}
+        targetWidth={deskWidth}
+      />
+      <group
+        position={[deskX - 0.05, ROOM_FLOOR_Y, deskZ + 0.16]}
+        userData={{ interactable: "archive-chair-reel" }}
+        name="reel-chair-group"
       >
-        <primitive object={desk} />
+        <ChairAsset />
+        <mesh
+          position={[0.05, 0.45, 0.78]}
+          userData={{ interactable: "archive-chair-reel" }}
+        >
+          <boxGeometry args={[0.55, 0.35, 0.55]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        <mesh
+          position={[0.05, 0.95, 1.03]}
+          userData={{ interactable: "archive-chair-reel" }}
+        >
+          <boxGeometry args={[0.52, 0.65, 0.22]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
       </group>
-
       <group
         position={[recorderX, ROOM_FLOOR_Y + deskHeight, recorderZ]}
         name="repository-reel-recorder"
       >
         <primitive object={recorder} />
+      </group>
+      <RepositoryShelfPropAsset
+        path="/objects/repository/vintage_radio.glb"
+        position={[radioX, ROOM_FLOOR_Y + deskHeight, radioZ]}
+        targetSize={0.63}
+        rotationY={Math.PI}
+        keepPositiveXOnly
+      />
+      {/* Vintage Radio Dial Amber Backlight */}
+      <pointLight
+        position={[radioX + 0.02, ROOM_FLOOR_Y + deskHeight + 0.18, radioZ + 0.14]}
+        color="#ff9d3b"
+        intensity={0.35}
+        distance={0.6}
+        decay={2}
+        castShadow={false}
+      />
+    </group>
+  );
+}
+
+function RepositoryExaminationDeskStation() {
+  const { scene: cameraScene } = useGLTF("/objects/repository/camera.glb");
+  const { scene: glovesScene } = useGLTF("/objects/repository/latex_gloves_fallen.glb");
+  const { scene: scaleScene } = useGLTF("/objects/repository/electronic_scale.glb");
+  const { scene: caliperScene } = useGLTF(
+    "/objects/repository/digital_measuring_caliper_preciva.glb",
+  );
+  const { scene: lampScene } = useGLTF(
+    "/objects/repository/1920s_gooseneck_desk_lamp.glb",
+  );
+
+  const makeProp = useCallback((scene: THREE.Object3D, targetLargestAxis: number) => {
+    scene.updateMatrixWorld(true);
+    const source = scene.clone(true);
+    source.updateMatrixWorld(true);
+    const bounds = new THREE.Box3().setFromObject(source, true);
+    const size = bounds.getSize(new THREE.Vector3());
+    const largestAxis = Math.max(size.x, size.y, size.z);
+    const uniformScale =
+      largestAxis > 0.0001 ? targetLargestAxis / largestAxis : 1;
+
+    source.scale.setScalar(uniformScale);
+    source.updateMatrixWorld(true);
+
+    const fitted = new THREE.Box3().setFromObject(source, true);
+    const center = fitted.getCenter(new THREE.Vector3());
+    source.position.set(-center.x, -fitted.min.y, -center.z);
+    source.updateMatrixWorld(true);
+
+    source.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        const mats = Array.isArray(child.material) ? child.material : [child.material];
+        mats.forEach((m) => {
+          if (m instanceof THREE.MeshStandardMaterial) {
+            optimizeArchivalMaterial(m, {
+              anisotropy: 8,
+              normalScale: 0.75,
+            });
+          }
+        });
+      }
+    });
+
+    return source;
+  }, []);
+
+  const camera = useMemo(() => makeProp(cameraScene, 0.22), [cameraScene, makeProp]);
+  const gloves = useMemo(() => makeProp(glovesScene, 0.34), [glovesScene, makeProp]);
+  const scale = useMemo(() => makeProp(scaleScene, 0.38), [scaleScene, makeProp]);
+  const caliper = useMemo(() => makeProp(caliperScene, 0.34), [caliperScene, makeProp]);
+  const lamp = useMemo(() => {
+    const variant = lampScene.getObjectByName(
+      "1920s_Gooseneck_Desk_Lamp_Type_A_TallPose02_0",
+    );
+    if (!variant) {
+      throw new Error(
+        "1920s_gooseneck_desk_lamp.glb is missing the selected lamp variant.",
+      );
+    }
+    return makeProp(variant, 0.62);
+  }, [lampScene, makeProp]);
+
+  const deskX = 0.0;
+  const deskZ = REPOSITORY_BACK_Z - 3.0;
+  const deskWidth = 2.3;
+  const deskHeight = useRepositoryArchiveDesk(deskWidth).deskHeight;
+  const topY = ROOM_FLOOR_Y + deskHeight;
+
+  return (
+    <group name="repository-examination-desk-station">
+      <RepositoryArchiveDeskModel
+        name="repository-examination-desk"
+        position={[deskX, ROOM_FLOOR_Y, deskZ]}
+        targetWidth={deskWidth}
+        rotationY={Math.PI}
+      />
+      <group
+        position={[deskX - 0.05, ROOM_FLOOR_Y, deskZ - 0.16]}
+        rotation={[0, Math.PI, 0]}
+        userData={{ interactable: "archive-chair-exam" }}
+        name="exam-chair-group"
+      >
+        <ChairAsset />
+        <mesh
+          position={[0.05, 0.45, 0.78]}
+          userData={{ interactable: "archive-chair-exam" }}
+        >
+          <boxGeometry args={[0.55, 0.35, 0.55]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        <mesh
+          position={[0.05, 0.95, 1.03]}
+          userData={{ interactable: "archive-chair-exam" }}
+        >
+          <boxGeometry args={[0.52, 0.65, 0.22]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      </group>
+
+      <group position={[0.82, topY, deskZ + 0.2]} name="repository-camera">
+        <primitive object={camera} />
+      </group>
+
+      <group
+        position={[0.78, topY, deskZ - 0.22]}
+        rotation={[0, Math.PI / 2, 0]}
+        name="repository-gloves"
+      >
+        <primitive object={gloves} />
+      </group>
+
+      <group
+        position={[-0.62, topY, deskZ - 0.18]}
+        rotation={[0, 0.14, 0]}
+        name="repository-electronic-scale"
+      >
+        <primitive object={scale} />
+      </group>
+
+      <group
+        position={[0.48, topY, deskZ + 0.12]}
+        rotation={[0, 0.22, 0]}
+        name="repository-caliper"
+      >
+        <primitive object={caliper} />
+      </group>
+
+      <group
+        position={[-1.52, topY, deskZ + 0.52]}
+        rotation={[0, 0.28, 0]}
+        name="repository-examination-lamp"
+      >
+        <primitive object={lamp} />
       </group>
     </group>
   );
@@ -4455,8 +5411,6 @@ function RepositoryUVStation() {
 
   const table = useMemo(() => {
     scene.updateMatrixWorld(true);
-
-    // The supplied table is already Y-up. Do not rotate it.
     const source = scene.clone(true);
     source.updateMatrixWorld(true);
 
@@ -4485,13 +5439,9 @@ function RepositoryUVStation() {
           const candidate = cloned as THREE.Material & {
             color?: THREE.Color;
           };
-
           if (candidate.color instanceof THREE.Color) {
-            // Lift the existing tint without touching maps, roughness,
-            // metalness, or the material class.
             candidate.color.multiplyScalar(1.55);
           }
-
           return cloned;
         };
 
@@ -4504,8 +5454,6 @@ function RepositoryUVStation() {
     return source;
   }, [scene]);
 
-  // Place the UV table against the shared wall between the Archive room and Repository.
-  // Keep its existing rotation and size unchanged.
   const stationX = REPOSITORY_WIDTH / 2 - 2.75;
   const stationZ = REPOSITORY_FRONT_Z + 0.59;
 
@@ -4521,69 +5469,36 @@ function RepositoryUVStation() {
 }
 
 function RepositoryCeilingLamp() {
-  const { scene } = useGLTF(
-    "/objects/repository/ceiling_lamp_flower_style.glb",
-  );
+  const { scene } = useGLTF("/objects/repository/ceiling_lamp_flower_style.glb");
 
-  const lamp = useMemo(() => {
-    scene.updateMatrixWorld(true);
-
-    const source = scene.clone(true);
-    source.updateMatrixWorld(true);
-
-    const bounds = new THREE.Box3().setFromObject(source, true);
-    const size = bounds.getSize(new THREE.Vector3());
-
-    // The source is authored in centimetre-scale units. Preserve its
-    // proportions and normalize it to metres without rotating it.
-    const scale = 0.01;
-    source.scale.setScalar(scale);
-    source.updateMatrixWorld(true);
-
-    const fitted = new THREE.Box3().setFromObject(source, true);
-    const center = fitted.getCenter(new THREE.Vector3());
-    source.position.set(-center.x, -center.y, -center.z);
-    source.updateMatrixWorld(true);
-
-    source.traverse((child) => {
-      if (child instanceof THREE.Mesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
-      }
-    });
-
-    return source;
-  }, [scene]);
+  const lamp = useMemo(() => buildFlowerStyleCeilingLamp(scene), [scene]);
 
   return (
     <group
-      position={[0, 3.05, REPOSITORY_CENTER_Z]}
+      position={REPOSITORY_CEILING_LAMP_POSITION}
       name="repository-ceiling-lamp"
     >
       <primitive object={lamp} />
+      <HalationCorona
+        position={[0, -1.05, 0]}
+        scale={[1.15, 1.15]}
+        color="#ffcc77"
+        intensity={0.22}
+        visible={true}
+      />
     </group>
   );
 }
 
-
 function RepositoryUVWallLamp() {
-  const { scene } = useGLTF(
-    "/objects/repository/sci-fi_wall_light.glb",
-  );
-
+  const { scene } = useGLTF("/objects/repository/sci-fi_wall_light.glb");
   const [uvOn, setUvOn] = useState(false);
   const target = useMemo(() => new THREE.Object3D(), []);
 
   useEffect(() => {
-    const toggle = () => {
-      setUvOn((on) => !on);
-    };
-
+    const toggle = () => setUvOn((on) => !on);
     window.addEventListener("repository:toggle-uv", toggle);
-
-    return () => {
-      window.removeEventListener("repository:toggle-uv", toggle);
-    };
+    return () => window.removeEventListener("repository:toggle-uv", toggle);
   }, []);
 
   const lamp = useMemo(() => {
@@ -4592,8 +5507,6 @@ function RepositoryUVWallLamp() {
 
     source.traverse((child) => {
       if (child instanceof THREE.Light) {
-        // The GLB contains its own light/emission setup. Disable it so the
-        // repository UV effect is controlled entirely by our Three.js light.
         child.visible = false;
         child.intensity = 0;
         return;
@@ -4604,22 +5517,18 @@ function RepositoryUVWallLamp() {
       child.castShadow = true;
       child.receiveShadow = true;
 
-      // Disable the model's built-in glowing/emissive appearance without
-      // changing any geometry, lens color, housing, or mounting hardware.
       const materials = Array.isArray(child.material)
         ? child.material
         : [child.material];
 
       const nextMaterials = materials.map((material) => {
         const next = material.clone();
-
         if ("emissiveIntensity" in next) {
           next.emissiveIntensity = 0;
         }
         if ("emissiveMap" in next) {
           next.emissiveMap = null;
         }
-
         return next;
       });
 
@@ -4631,9 +5540,6 @@ function RepositoryUVWallLamp() {
     return source;
   }, [scene]);
 
-  // Mount directly to the shared wall, slightly above the UV table.
-  // The supplied model's wall connector sits on its +Z side, so rotate
-  // it 180 degrees around Y to project the lamp body into the Repository.
   const stationX = REPOSITORY_WIDTH / 2 - 2.75;
   const wallY = ROOM_FLOOR_Y + 1.6548;
   const wallZ = REPOSITORY_FRONT_Z + 0.159;
@@ -4644,161 +5550,199 @@ function RepositoryUVWallLamp() {
       rotation={[0, Math.PI, 0]}
       scale={0.5}
       name="repository-uv-wall-lamp"
-      userData={{
-        interactable: "repository-uv-lamp",
-      }}
+      userData={{ interactable: "repository-uv-lamp" }}
     >
       <primitive object={lamp} />
-
-      {/*
-       * Three.js has no native ultraviolet wavelength transport. This is
-       * the interaction/illumination rig: the physical fixture toggles an
-       * examination beam aimed at the UV table. The restrained violet
-       * contribution makes the active state readable in the rendered scene.
-       */}
-      <primitive
-        object={target}
-        position={[0, -0.95, -0.95]}
-      />
+      <primitive object={target} position={[0, -0.95, -0.95]} />
       <spotLight
-          position={[0, 0, -0.12]}
-          target={target}
-          color="#756cff"
-          intensity={uvOn ? 24 : 0}
-          distance={4.0}
-          angle={0.72}
-          penumbra={0.62}
-          decay={2}
-          castShadow={false}
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-          shadow-camera-near={0.01}
-          shadow-camera-far={3.5}
-          shadow-bias={-0.00015}
-          shadow-normalBias={0.015}
-        />
+        position={[0, 0, -0.12]}
+        target={target}
+        color="#756cff"
+        intensity={uvOn ? 24 : 0}
+        distance={4.0}
+        angle={0.72}
+        penumbra={0.62}
+        decay={2}
+        castShadow={false}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-near={0.01}
+        shadow-camera-far={3.5}
+        shadow-bias={-0.00015}
+        shadow-normalBias={0.015}
+      />
+      <HalationCorona
+        position={[0, 0, -0.22]}
+        scale={[0.85, 0.85]}
+        color="#8855ff"
+        intensity={uvOn ? 0.42 : 0}
+        visible={uvOn}
+      />
     </group>
   );
 }
 
 function ArchiveRepositoryEnvelope() {
   const materials = useMemo(() => {
-    const loader = new THREE.TextureLoader();
-
-    const floorDiffuse = loader.load(
+    const floorDiffuse = getSharedTexture(
       "/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [REPOSITORY_DEPTH / 1.75, REPOSITORY_WIDTH / 1.75],
+        anisotropy: 8,
+      },
     );
-    const floorNormal = loader.load(
+    const floorNormal = getSharedTexture(
       "/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [REPOSITORY_DEPTH / 1.75, REPOSITORY_WIDTH / 1.75],
+        anisotropy: 8,
+      },
     );
-    const floorArm = loader.load(
+    const floorArm = getSharedTexture(
       "/textures/archive/floor/old_wooden_floor_02_arm_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [REPOSITORY_DEPTH / 1.75, REPOSITORY_WIDTH / 1.75],
+        anisotropy: 8,
+      },
     );
 
-    floorDiffuse.colorSpace = THREE.SRGBColorSpace;
-    floorNormal.colorSpace = THREE.NoColorSpace;
-    floorArm.colorSpace = THREE.NoColorSpace;
-
-    for (const texture of [floorDiffuse, floorNormal, floorArm]) {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.anisotropy = 2;
-      texture.repeat.set(
-        REPOSITORY_DEPTH / 1.75,
-        REPOSITORY_WIDTH / 1.75,
-      );
-    }
-
-    const floor = new THREE.MeshStandardMaterial({
+    const floor = new THREE.MeshPhysicalMaterial({
       map: floorDiffuse,
       normalMap: floorNormal,
       roughnessMap: floorArm,
       metalnessMap: floorArm,
-      roughness: 0.82,
-      metalness: 0,
+      roughness: 0.45,
+      metalness: 0.02,
+      clearcoat: 0.50,
+      clearcoatRoughness: 0.16,
       normalScale: new THREE.Vector2(0.42, 0.42),
     });
 
-    const wallDiffuse = loader.load(
-      "/textures/archive/plaster-005/Plaster005_1K-JPG_Color.jpg",
-    );
-    const wallNormal = loader.load(
-      "/textures/archive/plaster-005/Plaster005_1K-JPG_NormalGL.jpg",
-    );
-    const wallRoughness = loader.load(
-      "/textures/archive/plaster-005/Plaster005_1K-JPG_Roughness.jpg",
-    );
-
-    wallDiffuse.colorSpace = THREE.SRGBColorSpace;
-    wallNormal.colorSpace = THREE.NoColorSpace;
-    wallRoughness.colorSpace = THREE.NoColorSpace;
-
-    for (const texture of [wallDiffuse, wallNormal, wallRoughness]) {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.anisotropy = 4;
-      texture.repeat.set(
-        REPOSITORY_WIDTH / 1.10,
-        REPOSITORY_WALL_HEIGHT / 1.10,
+    floor.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vRepositoryFloorWorldPosition;`,
       );
-    }
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+vRepositoryFloorWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vRepositoryFloorWorldPosition;
 
-    const makeWallMaterial = (
-      worldWidth: number,
-      worldHeight: number,
-    ) => {
-      const material = new THREE.MeshStandardMaterial({
-        map: wallDiffuse.clone(),
-        normalMap: wallNormal.clone(),
-        roughnessMap: wallRoughness.clone(),
-        color: "#ffffff",
-        roughness: 0.90,
-        metalness: 0,
-        normalScale: new THREE.Vector2(0.32, 0.32),
-      });
+float repositoryFloorHash(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.5);
+  return fract(p.x * p.y);
+}
 
-      // BoxGeometry's visible side-wall UVs are normalized. Scale the texture
-      // repeat from the section's actual dimensions so the plaster has the
-      // same physical texel density on both sides of every door.
-      for (const texture of [
-        material.map,
-        material.normalMap,
-        material.roughnessMap,
-      ]) {
-        if (!texture) continue;
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.wrapT = THREE.RepeatWrapping;
-        texture.anisotropy = 4;
-        texture.repeat.set(
-          worldWidth / 1.10,
-          worldHeight / 1.10,
-        );
-      }
+float repositoryFloorNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = repositoryFloorHash(i);
+  float b = repositoryFloorHash(i + vec2(1.0, 0.0));
+  float c = repositoryFloorHash(i + vec2(0.0, 1.0));
+  float d = repositoryFloorHash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}`,
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
 
-      return material;
+vec2 repositoryFloorXZ = vRepositoryFloorWorldPosition.xz;
+float floorBroad = repositoryFloorNoise(repositoryFloorXZ * 0.28);
+float floorMedium = repositoryFloorNoise(repositoryFloorXZ * 0.92 + 13.0);
+float floorFine = repositoryFloorNoise(repositoryFloorXZ * 4.8 + 37.0);
+
+float floorAgePatch = smoothstep(0.56, 0.82, repositoryFloorNoise(repositoryFloorXZ * 0.50 + 61.0));
+float floorPerimeter = 1.0 - smoothstep(
+  0.22,
+  1.20,
+  min(
+    min(
+      abs(repositoryFloorXZ.x - ${(-REPOSITORY_WIDTH / 2).toFixed(2)}),
+      abs(repositoryFloorXZ.x - ${(REPOSITORY_WIDTH / 2).toFixed(2)})
+    ),
+    min(
+      abs(repositoryFloorXZ.y - ${REPOSITORY_FRONT_Z.toFixed(2)}),
+      abs(repositoryFloorXZ.y - ${REPOSITORY_BACK_Z.toFixed(2)})
+    )
+  )
+);
+
+vec3 agedRepositoryFloor = diffuseColor.rgb;
+agedRepositoryFloor *= 0.88 + floorBroad * 0.18;
+agedRepositoryFloor *= 1.0 - floorAgePatch * 0.10;
+agedRepositoryFloor *= 1.0 - floorPerimeter * 0.27;
+agedRepositoryFloor = mix(
+  agedRepositoryFloor,
+  agedRepositoryFloor * vec3(0.68, 0.64, 0.57),
+  floorAgePatch * 0.16
+);
+agedRepositoryFloor *= 1.0 - smoothstep(0.72, 0.94, floorFine) * 0.085;
+
+diffuseColor.rgb = agedRepositoryFloor;`,
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+roughnessFactor = clamp(
+  roughnessFactor +
+  0.035 * floorAgePatch +
+  0.07 * floorPerimeter +
+  0.03 * floorMedium,
+  0.0,
+  1.0
+);`,
+      );
     };
+    floor.customProgramCacheKey = () => "archive-repository-floor-aged-v3";
 
-    const repositoryWoodBaseColor = new THREE.TextureLoader().load(
+    const repositoryWoodBaseColor = getSharedTexture(
       "/objects/repository/wood_basecolor_lifted.png",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 4,
+        maxDimension: 1024,
+      },
     );
-    const repositoryWoodMetallicRoughness = new THREE.TextureLoader().load(
+    const repositoryWoodMetallicRoughness = getSharedTexture(
       "/objects/repository/wood_metallic_roughness.png",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 4,
+        maxDimension: 1024,
+      },
     );
-    const repositoryWoodNormal = new THREE.TextureLoader().load(
+    const repositoryWoodNormal = getSharedTexture(
       "/objects/repository/wood_normal.png",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 4,
+        maxDimension: 1024,
+      },
     );
-
-    for (const texture of [
-      repositoryWoodBaseColor,
-      repositoryWoodMetallicRoughness,
-      repositoryWoodNormal,
-    ]) {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.colorSpace = THREE.NoColorSpace;
-      texture.anisotropy = 4;
-    }
-    repositoryWoodBaseColor.colorSpace = THREE.SRGBColorSpace;
 
     const makeRepositoryWoodMaterial = (
       worldWidth: number,
@@ -4807,161 +5751,314 @@ function ArchiveRepositoryEnvelope() {
       worldOffsetV = 0,
     ) => {
       const material = new THREE.MeshStandardMaterial({
-        map: repositoryWoodBaseColor.clone(),
-        normalMap: repositoryWoodNormal.clone(),
-        roughnessMap: repositoryWoodMetallicRoughness.clone(),
-        // Darken the repository paneling so it sits behind the furniture
-        // visually instead of competing with the room's darker woodwork.
+        map: repositoryWoodBaseColor,
+        normalMap: repositoryWoodNormal,
+        roughnessMap: repositoryWoodMetallicRoughness,
         color: "#6b3f25",
         roughness: 0.82,
         metalness: 0,
         normalScale: new THREE.Vector2(0.55, 0.55),
       });
 
-      const textures = [
-        material.map,
-        material.normalMap,
-        material.roughnessMap,
-      ];
+      applyArchiveUvTransform(
+        material,
+        worldWidth / 1.1,
+        worldHeight / 1.1,
+        worldOffsetU / 1.1,
+        worldOffsetV / 1.1,
+        "archive-repository-wood-uv-v1",
+      );
 
-      for (const texture of textures) {
-        if (!texture) continue;
+      material.onBeforeCompile = (shader) => {
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <common>",
+          `#include <common>
+varying vec3 vRepositoryAgingWorldPosition;`,
+        );
 
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.wrapT = THREE.RepeatWrapping;
-        texture.repeat.set(
-          worldWidth / 1.10,
-          worldHeight / 1.10,
+        shader.vertexShader = shader.vertexShader.replace(
+          "#include <begin_vertex>",
+          `#include <begin_vertex>
+vRepositoryAgingWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
         );
-        texture.offset.set(
-          worldOffsetU / 1.10,
-          worldOffsetV / 1.10,
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <common>",
+          `#include <common>
+varying vec3 vRepositoryAgingWorldPosition;
+
+float repositoryHash(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.5);
+  return fract(p.x * p.y);
+}
+
+float repositoryNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+
+  float a = repositoryHash(i);
+  float b = repositoryHash(i + vec2(1.0, 0.0));
+  float c = repositoryHash(i + vec2(0.0, 1.0));
+  float d = repositoryHash(i + vec2(1.0, 1.0));
+
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}`,
         );
-      }
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+
+vec2 repositoryXZ = vRepositoryAgingWorldPosition.xz;
+float broadAge = repositoryNoise(repositoryXZ * 0.42);
+float mediumAge = repositoryNoise(repositoryXZ * 1.35);
+float fineAge = repositoryNoise(repositoryXZ * 5.5);
+
+float lowerWear = 1.0 - smoothstep(0.25, 1.20, vRepositoryAgingWorldPosition.y);
+float verticalFlow = repositoryNoise(vec2(
+  repositoryXZ.x * 2.8,
+  vRepositoryAgingWorldPosition.y * 0.72
+));
+float stainMask = smoothstep(0.56, 0.78, broadAge);
+stainMask *= 0.58 + 0.42 * mediumAge;
+
+float darkAge = stainMask * 0.62;
+darkAge += lowerWear * (0.14 + 0.10 * verticalFlow);
+
+vec3 agedWood = diffuseColor.rgb;
+agedWood *= 1.0 - darkAge;
+agedWood = mix(
+  agedWood,
+  agedWood * vec3(0.70, 0.64, 0.55),
+  smoothstep(0.42, 0.82, broadAge) * 0.58
+);
+
+float desaturation = smoothstep(0.36, 0.86, broadAge) * 0.24;
+float woodLuminance = dot(agedWood, vec3(0.299, 0.587, 0.114));
+agedWood = mix(agedWood, vec3(woodLuminance), desaturation);
+
+float ageSpeckle = smoothstep(0.68, 0.90, fineAge) * 0.07;
+agedWood *= 1.0 - ageSpeckle;
+
+diffuseColor.rgb = agedWood;`,
+        );
+
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <roughnessmap_fragment>",
+          `#include <roughnessmap_fragment>
+float repositoryRoughnessAge =
+  0.08 * smoothstep(0.48, 0.86, broadAge) +
+  0.035 * lowerWear +
+  0.025 * fineAge;
+roughnessFactor = clamp(roughnessFactor + repositoryRoughnessAge, 0.0, 1.0);`,
+        );
+      };
+
+      material.customProgramCacheKey = () =>
+        "archive-repository-aged-wood-v2";
 
       return material;
     };
 
     const ceiling = new THREE.MeshStandardMaterial({
-      color: "#171310",
+      color: "#5a4a3c",
       roughness: 0.88,
       metalness: 0,
     });
 
-    return { floor, makeWallMaterial, makeRepositoryWoodMaterial, ceiling };
+    ceiling.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vRepositoryCeilingWorldPosition;`,
+      );
+
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+vRepositoryCeilingWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+      );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vRepositoryCeilingWorldPosition;
+
+float repositoryCeilingHash(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.5);
+  return fract(p.x * p.y);
+}
+
+float repositoryCeilingNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = repositoryCeilingHash(i);
+  float b = repositoryCeilingHash(i + vec2(1.0, 0.0));
+  float c = repositoryCeilingHash(i + vec2(0.0, 1.0));
+  float d = repositoryCeilingHash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}`,
+      );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+
+vec2 repositoryCeilingXZ = vRepositoryCeilingWorldPosition.xz;
+float broad = repositoryCeilingNoise(repositoryCeilingXZ * 0.34);
+float medium = repositoryCeilingNoise(repositoryCeilingXZ * 1.15);
+float fine = repositoryCeilingNoise(repositoryCeilingXZ * 4.8);
+
+float wallEdgeX = min(
+  abs(repositoryCeilingXZ.x - ${(-REPOSITORY_WIDTH / 2).toFixed(2)}),
+  abs(repositoryCeilingXZ.x - ${(REPOSITORY_WIDTH / 2).toFixed(2)})
+);
+float wallEdgeZ = min(
+  abs(repositoryCeilingXZ.y - ${REPOSITORY_FRONT_Z.toFixed(2)}),
+  abs(repositoryCeilingXZ.y - ${REPOSITORY_BACK_Z.toFixed(2)})
+);
+
+float perimeter = 1.0 - smoothstep(0.45, 1.35, min(wallEdgeX, wallEdgeZ));
+float stain = smoothstep(0.48, 0.78, broad);
+stain *= 0.55 + 0.45 * medium;
+
+vec3 agedCeiling = diffuseColor.rgb;
+agedCeiling *= 1.0 - stain * 0.28;
+agedCeiling *= 1.0 - perimeter * (0.16 + 0.10 * medium);
+
+vec3 agedTone = vec3(0.72, 0.67, 0.58);
+agedCeiling = mix(
+  agedCeiling,
+  agedCeiling * agedTone,
+  stain * 0.18
+);
+
+float fineBreakup = smoothstep(0.64, 0.94, fine) * 0.075;
+agedCeiling *= 1.0 - fineBreakup;
+
+diffuseColor.rgb = agedCeiling;`,
+      );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+roughnessFactor = clamp(
+  roughnessFactor +
+  0.10 * smoothstep(0.48, 0.86, broad) +
+  0.08 * perimeter,
+  0.0,
+  1.0
+);`,
+      );
+    };
+
+    ceiling.customProgramCacheKey = () =>
+      "archive-repository-aged-ceiling-v2";
+
+    return { floor, makeRepositoryWoodMaterial, ceiling };
   }, []);
 
   return (
     <group>
-      {/* The repository begins directly at the existing Carrel 7-B doorway.
-          The Carrel wall already contains the 1.45 m × 2.72 m opening, so this
-          room deliberately has no front wall or threshold blocking it. */}
       <mesh
         position={[0, -0.08, REPOSITORY_CENTER_Z]}
         material={materials.floor}
+        castShadow
         receiveShadow
       >
-        <boxGeometry
-          args={[
-            REPOSITORY_WIDTH,
-            0.08,
-            REPOSITORY_DEPTH,
-          ]}
-        />
+        <boxGeometry args={[REPOSITORY_WIDTH, 0.16, REPOSITORY_DEPTH]} />
       </mesh>
 
-      {/* Transition returns close the 1.0 m width difference between the
-          original Carrel 7-B shell (7 m wide) and the widened repository
-          (9 m wide). These are structural seam walls at the repository
-          entrance, keeping the widened side walls physically connected to
-          the existing room instead of exposing the exterior. */}
+      <ArchiveFloorAgingOverlay
+        width={REPOSITORY_WIDTH}
+        backZ={REPOSITORY_FRONT_Z}
+        frontZ={REPOSITORY_BACK_Z}
+        centerZ={REPOSITORY_CENTER_Z}
+        opacityMultiplier={0.15}
+      />
 
-      {/* Low floor returns close the remaining lower seam where the widened
-          repository meets the original 7 m Carrel shell. They sit just below
-          the finished floor plane so the widened entrance reads as one
-          continuous architectural envelope rather than a gap at floor level. */}
       <mesh
         position={[
-          -(ROOM_WIDTH / 2 + (REPOSITORY_WIDTH - ROOM_WIDTH) / 4),
-          -0.06,
+          -REPOSITORY_RETURN_CENTER_X,
+          -0.08,
           REPOSITORY_FRONT_Z,
         ]}
         material={materials.floor}
+        castShadow
         receiveShadow
       >
         <boxGeometry
-          args={[
-            (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
-            0.12,
-            0.20,
-          ]}
+          args={[REPOSITORY_RETURN_WIDTH, 0.16, 0.18]}
         />
       </mesh>
 
       <mesh
         position={[
-          ROOM_WIDTH / 2 + (REPOSITORY_WIDTH - ROOM_WIDTH) / 4,
-          -0.06,
+          REPOSITORY_RETURN_CENTER_X,
+          -0.08,
           REPOSITORY_FRONT_Z,
         ]}
         material={materials.floor}
+        castShadow
         receiveShadow
       >
         <boxGeometry
-          args={[
-            (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
-            0.12,
-            0.20,
-          ]}
+          args={[REPOSITORY_RETURN_WIDTH, 0.16, 0.18]}
         />
       </mesh>
+
       <mesh
         position={[
-          -(ROOM_WIDTH / 2 + (REPOSITORY_WIDTH - ROOM_WIDTH) / 4),
+          -REPOSITORY_RETURN_CENTER_X,
           REPOSITORY_WALL_HEIGHT / 2,
-          REPOSITORY_FRONT_Z,
+          REPOSITORY_FRONT_Z + 0.03,
         ]}
         material={materials.makeRepositoryWoodMaterial(
-          (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
-          REPOSITORY_WALL_HEIGHT,
+          REPOSITORY_RETURN_WIDTH,
+          REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
           -REPOSITORY_WIDTH / 2,
           0,
         )}
+        castShadow
         receiveShadow
       >
         <boxGeometry
           args={[
-            (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
-            REPOSITORY_WALL_HEIGHT,
-            0.18,
+            REPOSITORY_RETURN_WIDTH,
+            REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
+            0.22,
           ]}
         />
       </mesh>
 
       <mesh
         position={[
-          ROOM_WIDTH / 2 + (REPOSITORY_WIDTH - ROOM_WIDTH) / 4,
+          REPOSITORY_RETURN_CENTER_X,
           REPOSITORY_WALL_HEIGHT / 2,
-          REPOSITORY_FRONT_Z,
+          REPOSITORY_FRONT_Z + 0.03,
         ]}
         material={materials.makeRepositoryWoodMaterial(
-          (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
-          REPOSITORY_WALL_HEIGHT,
+          REPOSITORY_RETURN_WIDTH,
+          REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
           ROOM_WIDTH / 2,
           0,
         )}
+        castShadow
         receiveShadow
       >
         <boxGeometry
           args={[
-            (REPOSITORY_WIDTH - ROOM_WIDTH) / 2,
-            REPOSITORY_WALL_HEIGHT,
-            0.18,
+            REPOSITORY_RETURN_WIDTH,
+            REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
+            0.22,
           ]}
         />
       </mesh>
 
-      {/* Side walls are split around the two matching door openings. */}
       {[
         {
           wallX: -REPOSITORY_WIDTH / 2 + REPOSITORY_SIDE_WALL_INSET,
@@ -4976,10 +6073,8 @@ function ArchiveRepositoryEnvelope() {
           openingCenterZ - REPOSITORY_DOOR_OPENING_WIDTH / 2;
         const openingMaxZ =
           openingCenterZ + REPOSITORY_DOOR_OPENING_WIDTH / 2;
-        const frontSectionDepth =
-          openingMinZ - REPOSITORY_FRONT_Z;
-        const rearSectionDepth =
-          REPOSITORY_BACK_Z - openingMaxZ;
+        const frontSectionDepth = openingMinZ - REPOSITORY_FRONT_Z;
+        const rearSectionDepth = REPOSITORY_BACK_Z - openingMaxZ;
 
         return (
           <group key={wallX}>
@@ -4992,14 +6087,15 @@ function ArchiveRepositoryEnvelope() {
                 ]}
                 material={materials.makeRepositoryWoodMaterial(
                   frontSectionDepth,
-                  REPOSITORY_WALL_HEIGHT,
+                  REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
                   REPOSITORY_FRONT_Z,
                   0,
                 )}
+                castShadow
                 receiveShadow
               >
                 <boxGeometry
-                  args={[0.18, REPOSITORY_WALL_HEIGHT, frontSectionDepth]}
+                  args={[0.18, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, frontSectionDepth]}
                 />
               </mesh>
             )}
@@ -5013,14 +6109,15 @@ function ArchiveRepositoryEnvelope() {
                 ]}
                 material={materials.makeRepositoryWoodMaterial(
                   rearSectionDepth,
-                  REPOSITORY_WALL_HEIGHT,
+                  REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
                   openingMaxZ,
                   0,
                 )}
+                castShadow
                 receiveShadow
               >
                 <boxGeometry
-                  args={[0.18, REPOSITORY_WALL_HEIGHT, rearSectionDepth]}
+                  args={[0.18, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, rearSectionDepth]}
                 />
               </mesh>
             )}
@@ -5029,22 +6126,24 @@ function ArchiveRepositoryEnvelope() {
               position={[
                 wallX,
                 REPOSITORY_DOOR_OPENING_HEIGHT +
-                  (REPOSITORY_WALL_HEIGHT -
-                    REPOSITORY_DOOR_OPENING_HEIGHT) / 2,
+                  (REPOSITORY_WALL_TOP -
+                    REPOSITORY_DOOR_OPENING_HEIGHT) /
+                    2,
                 openingCenterZ,
               ]}
               material={materials.makeRepositoryWoodMaterial(
                 REPOSITORY_DOOR_OPENING_WIDTH,
-                REPOSITORY_WALL_HEIGHT - REPOSITORY_DOOR_OPENING_HEIGHT,
+                REPOSITORY_WALL_TOP - REPOSITORY_DOOR_OPENING_HEIGHT,
                 openingMinZ,
                 REPOSITORY_DOOR_OPENING_HEIGHT,
               )}
+              castShadow
               receiveShadow
             >
               <boxGeometry
                 args={[
                   0.18,
-                  REPOSITORY_WALL_HEIGHT - REPOSITORY_DOOR_OPENING_HEIGHT,
+                  REPOSITORY_WALL_TOP - REPOSITORY_DOOR_OPENING_HEIGHT,
                   REPOSITORY_DOOR_OPENING_WIDTH,
                 ]}
               />
@@ -5053,86 +6152,41 @@ function ArchiveRepositoryEnvelope() {
         );
       })}
 
-      {/* Back wall closes the repository and establishes its depth. */}
       <mesh
-        position={[
-          0,
-          REPOSITORY_WALL_HEIGHT / 2,
-          REPOSITORY_BACK_Z + 0.09,
-        ]}
+        position={[0, REPOSITORY_WALL_HEIGHT / 2, REPOSITORY_BACK_Z + 0.09]}
         material={materials.makeRepositoryWoodMaterial(
           REPOSITORY_WIDTH,
-          REPOSITORY_WALL_HEIGHT,
+          REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
           -REPOSITORY_WIDTH / 2,
           0,
         )}
+        castShadow
         receiveShadow
       >
         <boxGeometry
-          args={[
-            REPOSITORY_WIDTH,
-            REPOSITORY_WALL_HEIGHT,
-            0.18,
-          ]}
+          args={[REPOSITORY_WIDTH, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, 0.18]}
         />
       </mesh>
 
-      {/* Ceiling shell: align the widened repository ceiling with the
-          authoritative Carrel 7-B ceiling so the widened shell has no open
-          seam into the exterior. */}
       <mesh
-        position={[
-          0,
-          ROOM_HEIGHT + 0.04,
-          REPOSITORY_CENTER_Z,
-        ]}
+        position={[0, ROOM_HEIGHT + 0.04, REPOSITORY_CENTER_Z]}
         material={materials.ceiling}
+        castShadow
         receiveShadow
       >
         <boxGeometry
-          args={[
-            REPOSITORY_WIDTH,
-            0.16,
-            REPOSITORY_DEPTH,
-          ]}
+          args={[REPOSITORY_WIDTH, 0.08, REPOSITORY_DEPTH]}
         />
       </mesh>
 
-      {/* Deep rear floor marker: gives the empty repository immediate visible
-          depth from the existing doorway without adding furniture yet. */}
       <mesh
-        position={[
-          0,
-          0.01,
-          REPOSITORY_BACK_Z - 0.12,
-        ]}
+        position={[0, 0.01, REPOSITORY_BACK_Z - 0.12]}
         material={materials.floor}
+        castShadow
         receiveShadow
       >
-        <boxGeometry args={[REPOSITORY_WIDTH - 0.30, 0.03, 0.24]} />
+        <boxGeometry args={[REPOSITORY_WIDTH - 0.3, 0.03, 0.24]} />
       </mesh>
-    </group>
-  );
-}
-
-function RepositorySideDoors() {
-  return (
-    <group>
-      {/* Secondary circulation portals. These are architectural destinations,
-          not case-specific storage. The doorway cutouts are intentionally
-          placed on the repository's left and right walls. */}
-      <RepositoryDoorAsset
-        path="/objects/repository/classic_wooden_double_door_-_4096px2.glb"
-        position={[-REPOSITORY_WIDTH / 2 + 0.06, ROOM_FLOOR_Y, REPOSITORY_CENTER_Z - 0.20]}
-        targetHeight={REPOSITORY_DOOR_TARGET_HEIGHT}
-        rotation={[0, Math.PI / 2, 0]}
-      />
-      <RepositoryDoorAsset
-        path="/objects/repository/classic_wooden_double_door_-_4096px2.glb"
-        position={[REPOSITORY_WIDTH / 2 - 0.06, ROOM_FLOOR_Y, REPOSITORY_CENTER_Z + 0.20]}
-        targetHeight={REPOSITORY_DOOR_TARGET_HEIGHT}
-        rotation={[0, -Math.PI / 2, 0]}
-      />
     </group>
   );
 }
@@ -5142,20 +6196,11 @@ const SIMPLIFIED_REPOSITORY_MATERIAL_CACHE = new WeakMap<
   THREE.Material
 >();
 
-function simplifyRepositoryMaterial(
-  material: THREE.Material,
-): THREE.Material {
+function simplifyRepositoryMaterial(material: THREE.Material): THREE.Material {
   const cached = SIMPLIFIED_REPOSITORY_MATERIAL_CACHE.get(material);
-  if (cached) {
-    return cached;
-  }
+  if (cached) return cached;
 
   const simplified = material.clone();
-
-  // Secondary repository doors are midground architectural assets. Preserve
-  // the authored albedo/normal/roughness appearance, but remove optional
-  // MeshPhysicalMaterial features that add texture samplers with little
-  // visible benefit at this viewing distance.
   const physical = simplified as THREE.MeshPhysicalMaterial;
 
   if (physical.isMeshPhysicalMaterial) {
@@ -5183,7 +6228,6 @@ function simplifyRepositoryMaterial(
     physical.specularIntensityMap = null;
     physical.specularColorMap = null;
 
-    // Wooden architectural doors do not need metalness sampling.
     physical.metalness = 0;
     physical.metalnessMap = null;
 
@@ -5212,21 +6256,12 @@ function getRepositoryDoorTemplate(
 ): THREE.Group {
   const cacheKey = `${path}:${targetHeight}`;
   const existing = REPOSITORY_DOOR_TEMPLATE_CACHE.get(cacheKey);
-  if (existing) {
-    return existing;
-  }
+  if (existing) return existing;
 
   const template = scene.clone(true);
-
   template.traverse((child) => {
-    if (!(child instanceof THREE.Mesh)) {
-      return;
-    }
-
-    // Keep the GLB hierarchy and geometry intact. This is a material-only
-    // optimization for secondary doors so additional repository assets can
-    // coexist without exhausting the renderer's texture-unit budget.
-    child.castShadow = false;
+    if (!(child instanceof THREE.Mesh)) return;
+    child.castShadow = true;
     child.receiveShadow = true;
     child.material = simplifyRepositoryMeshMaterials(child.material);
   });
@@ -5248,146 +6283,699 @@ function RepositoryDoorAsset({
   position,
   targetHeight,
   rotation,
+  userData,
+  children,
 }: {
   path: string;
   position: [number, number, number];
   targetHeight: number;
   rotation: [number, number, number];
+  userData?: Record<string, unknown>;
+  children?: React.ReactNode;
 }) {
   const { scene } = useGLTF(path);
   const object = useMemo(() => {
     const template = getRepositoryDoorTemplate(scene, path, targetHeight);
-    // Class B: clone Object3D hierarchy so each door instance has independent transform.
-    // Geometries and simplified materials are shared across all instances.
     return template.clone(true);
   }, [scene, path, targetHeight]);
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position} rotation={rotation} userData={userData}>
       <primitive object={object} />
+      {children}
     </group>
   );
 }
 
+function RepositoryEastDoubleDoorAsset({
+  corridorDoorOpen = true,
+}: {
+  corridorDoorOpen?: boolean;
+}) {
+  const { scene } = useGLTF("/objects/repository/classic_wooden_double_door_-_4096px2.glb");
+  const leftDoorRef = useRef<THREE.Object3D | null>(null);
+  const rightDoorRef = useRef<THREE.Object3D | null>(null);
+
+  const object = useMemo(() => {
+    const cloned = scene.clone(true);
+    cloned.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        child.material = simplifyRepositoryMeshMaterials(child.material);
+      }
+    });
+
+    const bounds = new THREE.Box3().setFromObject(cloned);
+    const size = new THREE.Vector3();
+    bounds.getSize(size);
+    const targetHeight = REPOSITORY_DOOR_TARGET_HEIGHT;
+    const scale = size.y > 0.0001 ? targetHeight / size.y : 1;
+    cloned.scale.setScalar(scale);
+
+    return cloned;
+  }, [scene]);
+
+  useEffect(() => {
+    leftDoorRef.current = object.getObjectByName("EntranceDoorLeft") ?? null;
+    rightDoorRef.current = object.getObjectByName("EntranceDoorRight") ?? null;
+    return () => {
+      leftDoorRef.current = null;
+      rightDoorRef.current = null;
+    };
+  }, [object]);
+
+  useFrame((_, delta) => {
+    const leftDoor = leftDoorRef.current;
+    const rightDoor = rightDoorRef.current;
+    if (!leftDoor || !rightDoor) return;
+
+    const blend = 1 - Math.exp(-3.5 * delta);
+    const targetLeft = corridorDoorOpen ? -Math.PI * 0.48 : 0;
+    const targetRight = corridorDoorOpen ? Math.PI * 0.48 : 0;
+
+    leftDoor.rotation.z = THREE.MathUtils.lerp(leftDoor.rotation.z, targetLeft, blend);
+    rightDoor.rotation.z = THREE.MathUtils.lerp(rightDoor.rotation.z, targetRight, blend);
+  });
+
+  return (
+    <group
+      position={[
+        REPOSITORY_WIDTH / 2 - 0.06,
+        ROOM_FLOOR_Y,
+        REPOSITORY_CENTER_Z + 0.2,
+      ]}
+      rotation={[0, -Math.PI / 2, 0]}
+    >
+      <primitive object={object} />
+      <mesh
+        position={[0, REPOSITORY_DOOR_TARGET_HEIGHT / 2, 0]}
+        userData={{ interactable: "repository-corridor-door" }}
+      >
+        <boxGeometry args={[0.3, REPOSITORY_DOOR_TARGET_HEIGHT, REPOSITORY_DOOR_OPENING_WIDTH]} />
+        <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function RepositorySideDoors({
+  corridorDoorOpen = true,
+}: {
+  corridorDoorOpen?: boolean;
+} = {}) {
+  return (
+    <group>
+      {/* West Door (Remains unchanged and static as mandated) */}
+      <RepositoryDoorAsset
+        path="/objects/repository/classic_wooden_double_door_-_4096px2.glb"
+        position={[
+          -REPOSITORY_WIDTH / 2 + 0.06,
+          ROOM_FLOOR_Y,
+          REPOSITORY_CENTER_Z - 0.2,
+        ]}
+        targetHeight={REPOSITORY_DOOR_TARGET_HEIGHT}
+        rotation={[0, Math.PI / 2, 0]}
+      />
+      {/* East Door (Connecting threshold into Corridor Network with functional swing) */}
+      <RepositoryEastDoubleDoorAsset corridorDoorOpen={corridorDoorOpen} />
+    </group>
+  );
+}
+
+function applyArchiveUvTransform(
+  material: THREE.MeshStandardMaterial,
+  scaleX: number,
+  scaleY: number,
+  offsetX = 0,
+  offsetY = 0,
+  programKey = "archive-uv-transform-v1",
+) {
+  const previousOnBeforeCompile = material.onBeforeCompile;
+
+  material.onBeforeCompile = (shader, renderer) => {
+    shader.uniforms.archiveUvTransform = {
+      value: new THREE.Vector4(scaleX, scaleY, offsetX, offsetY),
+    };
+
+    shader.vertexShader = shader.vertexShader.replace(
+      "void main() {",
+      `uniform vec4 archiveUvTransform;\n\nvoid main() {`,
+    );
+
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <uv_vertex>",
+      `
+      #include <uv_vertex>
+
+      #ifdef USE_MAP
+        vMapUv = vMapUv * archiveUvTransform.xy + archiveUvTransform.zw;
+      #endif
+
+      #ifdef USE_ALPHAMAP
+        vAlphaMapUv = vAlphaMapUv * archiveUvTransform.xy + archiveUvTransform.zw;
+      #endif
+
+      #ifdef USE_AOMAP
+        vAoMapUv = vAoMapUv * archiveUvTransform.xy + archiveUvTransform.zw;
+      #endif
+
+      #ifdef USE_BUMPMAP
+        vBumpMapUv = vBumpMapUv * archiveUvTransform.xy + archiveUvTransform.zw;
+      #endif
+
+      #ifdef USE_NORMALMAP
+        vNormalMapUv = vNormalMapUv * archiveUvTransform.xy + archiveUvTransform.zw;
+      #endif
+
+      #ifdef USE_ROUGHNESSMAP
+        vRoughnessMapUv = vRoughnessMapUv * archiveUvTransform.xy + archiveUvTransform.zw;
+      #endif
+
+      #ifdef USE_METALNESSMAP
+        vMetalnessMapUv = vMetalnessMapUv * archiveUvTransform.xy + archiveUvTransform.zw;
+      #endif
+
+      #ifdef USE_EMISSIVEMAP
+        vEmissiveMapUv = vEmissiveMapUv * archiveUvTransform.xy + archiveUvTransform.zw;
+      #endif
+      `,
+    );
+
+    previousOnBeforeCompile(shader, renderer);
+  };
+
+  material.customProgramCacheKey = () => programKey;
+  return material;
+}
+
+
+
+/* ============================================================
+   ARCHIVE / REPOSITORY FLOOR WEAR
+   Subtle accumulated grime and traffic history. This is deliberately
+   much softer than the old broad gray stain treatment.
+   ============================================================ */
+function ArchiveFloorAgingOverlay({
+  width,
+  backZ,
+  frontZ,
+  centerZ,
+  opacityMultiplier = 0.15,
+}: {
+  width: number;
+  backZ: number;
+  frontZ: number;
+  centerZ: number;
+  opacityMultiplier?: number;
+}) {
+  const material = useMemo(() => {
+    return new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      depthTest: true,
+      toneMapped: false,
+      uniforms: {
+        uRoomWidth: { value: width },
+        uBackZ: { value: backZ },
+        uFrontZ: { value: frontZ },
+        uOpacityMultiplier: { value: opacityMultiplier },
+      },
+      vertexShader: `
+        varying vec3 vWorldPosition;
+        void main() {
+          vec4 world = modelMatrix * vec4(position, 1.0);
+          vWorldPosition = world.xyz;
+          gl_Position = projectionMatrix * viewMatrix * world;
+        }
+      `,
+      fragmentShader: `
+        uniform float uRoomWidth;
+        uniform float uBackZ;
+        uniform float uFrontZ;
+        uniform float uOpacityMultiplier;
+        varying vec3 vWorldPosition;
+
+        float hash(vec2 p) {
+          p = fract(p * vec2(127.1, 311.7));
+          p += dot(p, p + 34.19);
+          return fract(p.x * p.y);
+        }
+
+        float noise(vec2 p) {
+          vec2 i = floor(p);
+          vec2 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+          float a = hash(i);
+          float b = hash(i + vec2(1.0, 0.0));
+          float c = hash(i + vec2(0.0, 1.0));
+          float d = hash(i + vec2(1.0, 1.0));
+          return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+        }
+
+        void main() {
+          vec2 p = vWorldPosition.xz;
+          float halfWidth = uRoomWidth * 0.5;
+
+          float edgeDistance = min(
+            min(abs(p.x + halfWidth), abs(p.x - halfWidth)),
+            min(abs(p.y - uBackZ), abs(p.y - uFrontZ))
+          );
+
+          float edgeGrime = 1.0 - smoothstep(0.10, 0.82, edgeDistance);
+          edgeGrime *= mix(
+            0.45,
+            0.85,
+            smoothstep(0.25, 0.78, noise(p * 2.0 + 13.7))
+          );
+
+          float broad = noise(p * 0.46 + 8.2);
+          float medium = noise(p * 1.35 + 27.4);
+
+          // Broad, low-contrast accumulated age, not isolated blobs.
+          float broadWear = smoothstep(0.42, 0.72, broad) * 0.34;
+          float mediumWear = smoothstep(0.54, 0.78, medium) * 0.18;
+
+          // A broken central walking route is slightly cleaner.
+          float trafficAcross = 1.0 - smoothstep(0.30, 1.10, abs(p.x - 0.15));
+          float trafficAlong =
+            smoothstep(uBackZ + 0.45, uBackZ + 1.20, p.y) *
+            (1.0 - smoothstep(uFrontZ - 1.90, uFrontZ - 0.55, p.y));
+          float trafficBreakup = mix(0.45, 0.90, noise(p * 1.15 + 61.0));
+          float traffic = trafficAcross * trafficAlong * trafficBreakup;
+
+          float grime = edgeGrime * 0.26 + broadWear + mediumWear;
+          grime *= 1.0 - traffic * 0.26;
+
+          // Warm brown/umber keeps the overlay in the wood's palette.
+          vec3 grimeColor = vec3(0.075, 0.052, 0.035);
+          float alpha = clamp(grime * uOpacityMultiplier, 0.0, 0.22);
+
+          if (alpha < 0.006) discard;
+          gl_FragColor = vec4(grimeColor, alpha);
+        }
+      `,
+    });
+  }, [width, backZ, frontZ, opacityMultiplier]);
+
+  useEffect(() => {
+    return () => material.dispose();
+  }, [material]);
+
+  return (
+    <mesh
+      position={[0, 0.012, centerZ]}
+      rotation={[-Math.PI / 2, 0, 0]}
+      renderOrder={20}
+      material={material}
+    >
+      <planeGeometry args={[width - 0.025, frontZ - backZ - 0.025]} />
+    </mesh>
+  );
+}
+
+function ArchivalCeilingSpotLight({
+  position,
+  targetPosition,
+  intensity,
+  distance,
+  angle,
+  penumbra,
+  color,
+  corridorDoorOpen,
+  deskLampOn,
+  cookieTexture,
+  castShadow = false,
+}: {
+  position: [number, number, number] | readonly [number, number, number];
+  targetPosition: [number, number, number] | readonly [number, number, number];
+  intensity: number;
+  distance: number;
+  angle: number;
+  penumbra: number;
+  color: string;
+  corridorDoorOpen?: boolean;
+  deskLampOn?: boolean;
+  cookieTexture?: THREE.CanvasTexture | null;
+  castShadow?: boolean;
+}) {
+  const spotRef = useRef<THREE.SpotLight>(null);
+
+  useEffect(() => {
+    if (!castShadow) return;
+    // Static shadow optimization: Render initial shadows then disable per-frame re-rendering
+    const timer = setTimeout(() => {
+      if (spotRef.current) {
+        spotRef.current.shadow.autoUpdate = false;
+        spotRef.current.shadow.needsUpdate = true;
+      }
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [castShadow]);
+
+  useEffect(() => {
+    if (!castShadow) return;
+    // Invalidate static shadow map on dynamic events (doors)
+    if (spotRef.current) {
+      spotRef.current.shadow.needsUpdate = true;
+    }
+  }, [corridorDoorOpen, castShadow]);
+
+  return (
+    <spotLight
+      ref={spotRef}
+      map={cookieTexture ?? undefined}
+      position={position}
+      target-position={targetPosition}
+      intensity={intensity}
+      distance={distance}
+      angle={angle}
+      penumbra={penumbra}
+      decay={2}
+      color={color}
+      castShadow={castShadow}
+      shadow-mapSize-width={1024}
+      shadow-mapSize-height={1024}
+      shadow-bias={-0.00005}
+      shadow-normalBias={0.022}
+      shadow-camera-near={0.1}
+      shadow-camera-far={distance}
+    />
+  );
+}
+
+/* ============================================================
+   DRYING WET FOOTPRINT DECALS (DOORWAY THRESHOLD REALISM)
+   - Staggered entry footsteps passing from corridor into Carrel 7-B
+   - Dynamic roughness evaporation: lerps 0.18 (wet) to 0.75 (dry) over 12s
+   - Zero runtime heap allocation: single shared material & static geometry
+   ============================================================ */
+function DryingWetFootprintDecals() {
+  const footprintTexture = useMemo(() => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 128;
+    canvas.height = 256;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.clearRect(0, 0, 128, 256);
+
+    // Front ball/sole of shoe
+    ctx.fillStyle = "rgba(255, 255, 255, 0.95)";
+    ctx.beginPath();
+    ctx.ellipse(64, 75, 42, 60, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Heel
+    ctx.beginPath();
+    ctx.ellipse(64, 195, 34, 42, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.wrapS = THREE.ClampToEdgeWrapping;
+    tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  }, []);
+
+  const footprintMaterial = useMemo(() => {
+    return new THREE.MeshPhysicalMaterial({
+      color: 0x060504,
+      roughness: 0.18,
+      metalness: 0.05,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.20,
+      alphaMap: footprintTexture ?? undefined,
+      transparent: true,
+      opacity: 0.45,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -2,
+    });
+  }, [footprintTexture]);
+
+  useFrame(({ clock }) => {
+    const cycle = clock.elapsedTime % 14.0;
+    const drying = Math.min(1.0, cycle / 12.0);
+    footprintMaterial.roughness = THREE.MathUtils.lerp(0.18, 0.75, drying);
+    footprintMaterial.opacity = THREE.MathUtils.lerp(0.48, 0.06, drying);
+    footprintMaterial.clearcoat = THREE.MathUtils.lerp(0.65, 0.05, drying);
+  });
+
+  useEffect(() => {
+    return () => {
+      footprintMaterial.dispose();
+      footprintTexture?.dispose();
+    };
+  }, [footprintMaterial, footprintTexture]);
+
+  const footprints = useMemo(
+    () => [
+      { x: -0.11, z: FRONT_WALL_Z + 0.40, rot: 0.05 },
+      { x: 0.10, z: FRONT_WALL_Z + 0.15, rot: -0.04 },
+      { x: -0.09, z: FRONT_WALL_Z - 0.12, rot: 0.03 },
+      { x: 0.08, z: FRONT_WALL_Z - 0.38, rot: -0.05 },
+      { x: -0.07, z: FRONT_WALL_Z - 0.65, rot: 0.02 },
+    ],
+    [],
+  );
+
+  return (
+    <group position={[DOOR_OPENING_CENTER_X, 0.014, 0]}>
+      {footprints.map((fp, i) => (
+        <mesh
+          key={i}
+          position={[fp.x, 0, fp.z]}
+          rotation={[-Math.PI / 2, 0, fp.rot]}
+          material={footprintMaterial}
+          renderOrder={22}
+        >
+          <planeGeometry args={[0.13, 0.29]} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
 
 function RoomArchitecture({
-  deskLampOn,
+  deskLampOn: _deskLampOn = true,
   storageDrawerOpen,
   caseRetrieved,
+  doorOpen,
+  corridorDoorOpen = true,
 }: {
-  deskLampOn: boolean;
+  deskLampOn?: boolean;
   storageDrawerOpen: boolean;
   caseRetrieved: boolean;
+  doorOpen: boolean;
+  corridorDoorOpen?: boolean;
 }) {
+  const lampCookie = useMemo(() => getArchiveLampCookieTexture(), []);
   const doorOpeningWidth = DOOR_OPENING_WIDTH;
 
+  useFrame(({ clock }, delta) => {
+    archivePaperDraftUniforms.uTime.value = clock.elapsedTime;
+    const targetDraft = (doorOpen ? 0.75 : 0.0) + (corridorDoorOpen ? 0.35 : 0.0);
+    archivePaperDraftUniforms.uDraftIntensity.value = THREE.MathUtils.damp(
+      archivePaperDraftUniforms.uDraftIntensity.value,
+      targetDraft,
+      3.5,
+      delta,
+    );
+  });
+
   const floorMaterial = useMemo(() => {
-    const loader = new THREE.TextureLoader();
-
-    const diffuse = loader.load(
-      "/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg",
-    );
-    const normal = loader.load(
-      "/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg",
-    );
-    const arm = loader.load(
-      "/textures/archive/floor/old_wooden_floor_02_arm_1k.jpg",
-    );
-
-    diffuse.colorSpace = THREE.SRGBColorSpace;
-    normal.colorSpace = THREE.NoColorSpace;
-    arm.colorSpace = THREE.NoColorSpace;
-
-    for (const texture of [diffuse, normal, arm]) {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.anisotropy = 2;
-    }
-
-    // Keep the 1K floor texture physically believable across the
-    // 7 m x 8 m room instead of stretching one image over the shell.
     const repeatX = ROOM_DEPTH / 1.75;
     const repeatY = ROOM_WIDTH / 1.75;
 
-    diffuse.repeat.set(repeatX, repeatY);
-    normal.repeat.set(repeatX, repeatY);
-    arm.repeat.set(repeatX, repeatY);
+    const diffuse = getSharedTexture(
+      "/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 8,
+      },
+    );
+    const normal = getSharedTexture(
+      "/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 8,
+      },
+    );
+    const arm = getSharedTexture(
+      "/textures/archive/floor/old_wooden_floor_02_arm_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 8,
+      },
+    );
 
-    return new THREE.MeshStandardMaterial({
+    const material = new THREE.MeshPhysicalMaterial({
       map: diffuse,
       normalMap: normal,
       roughnessMap: arm,
       metalnessMap: arm,
-      roughness: 0.82,
-      metalness: 0,
+      roughness: 0.45,
+      metalness: 0.02,
+      clearcoat: 0.50,
+      clearcoatRoughness: 0.16,
       normalScale: new THREE.Vector2(0.42, 0.42),
     });
+
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vArchiveFloorWorldPosition;`,
+      );
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
+vArchiveFloorWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vArchiveFloorWorldPosition;
+
+float archiveFloorHash(vec2 p) {
+  p = fract(p * vec2(127.1, 311.7));
+  p += dot(p, p + 34.5);
+  return fract(p.x * p.y);
+}
+
+float archiveFloorNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = archiveFloorHash(i);
+  float b = archiveFloorHash(i + vec2(1.0, 0.0));
+  float c = archiveFloorHash(i + vec2(0.0, 1.0));
+  float d = archiveFloorHash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}`,
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
+
+vec2 floorXZ = vArchiveFloorWorldPosition.xz;
+float broadFloorAge = archiveFloorNoise(floorXZ * 0.24);
+float mediumFloorAge = archiveFloorNoise(floorXZ * 0.82 + 17.0);
+float fineFloorAge = archiveFloorNoise(floorXZ * 4.5 + 39.0);
+
+float trafficWear = 1.0 - smoothstep(0.55, 0.92, broadFloorAge);
+float agePatch = smoothstep(0.58, 0.84, archiveFloorNoise(floorXZ * 0.48 + 71.0));
+float edgeGrime = max(
+  1.0 - smoothstep(0.18, 1.05, abs(floorXZ.x - ${(-ROOM_WIDTH / 2).toFixed(2)})),
+  1.0 - smoothstep(0.18, 1.05, abs(floorXZ.x - ${(ROOM_WIDTH / 2).toFixed(2)}))
+);
+edgeGrime = max(edgeGrime,
+  max(
+    1.0 - smoothstep(0.18, 1.05, abs(floorXZ.y - ${BACK_WALL_Z.toFixed(2)})),
+    1.0 - smoothstep(0.18, 1.05, abs(floorXZ.y - ${FRONT_WALL_Z.toFixed(2)}))
+  )
+);
+
+vec3 agedFloor = diffuseColor.rgb;
+agedFloor *= 1.0 - trafficWear * 0.20;
+agedFloor *= 1.0 - agePatch * 0.10;
+agedFloor *= 1.0 - edgeGrime * 0.24;
+agedFloor = mix(
+  agedFloor,
+  agedFloor * vec3(0.72, 0.68, 0.60),
+  agePatch * 0.18
+);
+agedFloor *= 0.94 + mediumFloorAge * 0.10;
+agedFloor *= 1.0 - smoothstep(0.76, 0.94, fineFloorAge) * 0.045;
+
+diffuseColor.rgb = agedFloor;`,
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
+roughnessFactor = clamp(
+  roughnessFactor +
+  0.035 * agePatch +
+  0.07 * edgeGrime +
+  0.035 * fineFloorAge,
+  0.0,
+  1.0
+);`,
+      );
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "material.roughness += geometryRoughness;",
+        `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
+        vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
+        float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
+        geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
+        #endif
+        material.roughness += geometryRoughness;`
+      );
+    };
+    material.customProgramCacheKey = () => "archive-main-floor-aged-v4-spec-aa";
+
+    return material;
   }, []);
 
-  /*
-   * Plaster 005 is now the single wall-covering material for the
-   * complete architectural shell: rear/window wall, both side walls, and the
-   * front/door wall. Each mesh gets the same source maps and the repeat counts
-   * are derived from that mesh's physical dimensions so the plaster stays at
-   * a consistent scale instead of appearing as stretched panels.
-   */
   const wallMaterials = useMemo(() => {
-    const loader = new THREE.TextureLoader();
-
-    const diffuseSource = loader.load(
+    const diffuseSource = getSharedTexture(
       "/textures/archive/plaster-005/Plaster005_1K-JPG_Color.jpg",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 4,
+      },
     );
-    const normalSource = loader.load(
+    const normalSource = getSharedTexture(
       "/textures/archive/plaster-005/Plaster005_1K-JPG_NormalGL.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 4,
+      },
     );
-    const roughnessSource = loader.load(
+    const roughnessSource = getSharedTexture(
       "/textures/archive/plaster-005/Plaster005_1K-JPG_Roughness.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 4,
+      },
     );
 
-    diffuseSource.colorSpace = THREE.SRGBColorSpace;
-    normalSource.colorSpace = THREE.NoColorSpace;
-    roughnessSource.colorSpace = THREE.NoColorSpace;
-
-    const tileSize = 1.10;
+    const tileSize = 1.1;
 
     const makeMaterial = (width: number, height: number) => {
-      const diffuse = diffuseSource.clone();
-      const normal = normalSource.clone();
-      const roughness = roughnessSource.clone();
-
       const repeatX = Math.max(1, width / tileSize);
       const repeatY = Math.max(1, height / tileSize);
 
-      for (const texture of [diffuse, normal, roughness]) {
-        texture.wrapS = THREE.RepeatWrapping;
-        texture.wrapT = THREE.RepeatWrapping;
-        texture.anisotropy = 4;
-        texture.repeat.set(repeatX, repeatY);
-        texture.needsUpdate = true;
-      }
-
       const material = new THREE.MeshStandardMaterial({
-        map: diffuse,
-        normalMap: normal,
-        roughnessMap: roughness,
-        color: "#ffffff",
-        roughness: 0.90,
+        map: diffuseSource,
+        normalMap: normalSource,
+        roughnessMap: roughnessSource,
+        color: "#e6dac5",
+        roughness: 0.9,
         metalness: 0,
         normalScale: new THREE.Vector2(0.32, 0.32),
       });
 
-      /*
-       * Painted plaster should not read like a perfectly repeated wallpaper
-       * tile. Add restrained, world-space aging variation so broad patches,
-       * faded areas, and subtle vertical staining continue across the seams
-       * between the individual wall meshes.
-       */
       material.onBeforeCompile = (shader) => {
         shader.vertexShader = shader.vertexShader.replace(
           "void main() {",
           `
           varying vec3 vAgedPlasterWorldPosition;
-
           void main() {
           `,
         );
@@ -5396,8 +6984,7 @@ function RoomArchitecture({
           "#include <begin_vertex>",
           `
           #include <begin_vertex>
-          vAgedPlasterWorldPosition =
-            (modelMatrix * vec4(transformed, 1.0)).xyz;
+          vAgedPlasterWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
           `,
         );
 
@@ -5417,7 +7004,7 @@ function RoomArchitecture({
             vec3 f = fract(p);
             f = f * f * (3.0 - 2.0 * f);
 
-            float n000 = agedHash(i + vec3(0.0, 0.0, 0.0));
+            float n000 = agedHash(i);
             float n100 = agedHash(i + vec3(1.0, 0.0, 0.0));
             float n010 = agedHash(i + vec3(0.0, 1.0, 0.0));
             float n110 = agedHash(i + vec3(1.0, 1.0, 0.0));
@@ -5447,44 +7034,65 @@ function RoomArchitecture({
 
           vec3 agePosition = vAgedPlasterWorldPosition;
 
-          // Large, soft variations prevent the wall from reading as a uniform
-          // procedural field while remaining subtle at room distance.
-          float broadMottle = agedNoise(agePosition * 0.48);
+          float broadMottle = agedNoise(agePosition * 0.42);
           float mediumMottle = agedNoise(
-            agePosition * vec3(1.15, 0.72, 1.15) + 13.7
+            agePosition * vec3(1.25, 0.58, 1.25) + 19.3
           );
 
-          // Sparse darker deposits, deliberately soft rather than noisy.
-          float stainField = agedNoise(
-            agePosition * vec3(0.72, 1.65, 0.72) + 37.2
+          float verticalFlow = agedNoise(
+            agePosition * vec3(0.55, 2.8, 0.55) + 41.7
           );
-          float stains = smoothstep(0.66, 0.86, stainField);
 
-          // Very subtle vertical weathering/fading.
-          float verticalVariation = agedNoise(
-            agePosition * vec3(0.34, 2.4, 0.34) + 71.5
+          float darkBloom = smoothstep(
+            0.54,
+            0.82,
+            agedNoise(agePosition * 0.78 + 63.1)
           );
+
+          float lowerWear =
+            1.0 - smoothstep(0.10, 0.85, agePosition.y);
+
+          float ceilingAge =
+            smoothstep(2.65, 3.48, agePosition.y);
+
+          float wallSideVariation =
+            agedNoise(vec3(agePosition.x * 0.22, agePosition.y * 1.7, agePosition.z * 0.22) + 91.0);
 
           float ageFactor =
-            0.91
-            + (broadMottle - 0.5) * 0.16
-            + (mediumMottle - 0.5) * 0.07
-            - stains * 0.12
-            + (verticalVariation - 0.5) * 0.035;
+            0.88
+            + (broadMottle - 0.5) * 0.42
+            + (mediumMottle - 0.5) * 0.24
+            - darkBloom * 0.16
+            - lowerWear * 0.07
+            - ceilingAge * 0.04
+            + (verticalFlow - 0.5) * 0.22
+            + (wallSideVariation - 0.5) * 0.12;
 
-          diffuseColor.rgb *= clamp(ageFactor, 0.72, 1.04);
-          `,
-        );
+          vec3 agedTint = vec3(0.92, 0.88, 0.79);
 
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "void main() {",
-          `
-          void main() {
+          diffuseColor.rgb *= agedTint;
+          diffuseColor.rgb *= clamp(ageFactor, 0.40, 1.12);
+
+          float runoff =
+            smoothstep(0.58, 0.80, verticalFlow) *
+            smoothstep(0.12, 0.82, agePosition.y);
+
+          diffuseColor.rgb *= 1.0 - runoff * 0.22;
+
+          float visibleAge =
+            smoothstep(0.52, 0.78, broadMottle) *
+            (0.35 + 0.65 * mediumMottle);
+
+          diffuseColor.rgb = mix(
+            diffuseColor.rgb,
+            diffuseColor.rgb * vec3(0.76, 0.72, 0.65),
+            visibleAge * 0.12
+          );
           `,
         );
       };
 
-      return material;
+      return applyArchiveUvTransform(material, repeatX, repeatY);
     };
 
     const sideWallHeight = ROOM_HEIGHT;
@@ -5495,12 +7103,9 @@ function RoomArchitecture({
       ROOM_WIDTH / 2 - WINDOW_CENTER_X - WINDOW_WIDTH / 2;
     const rearTopHeight =
       ROOM_HEIGHT - (WINDOW_CENTER_Y + WINDOW_HEIGHT / 2);
-    const rearBottomHeight =
-      WINDOW_CENTER_Y - WINDOW_HEIGHT / 2;
-    const frontSideWidth =
-      (ROOM_WIDTH - doorOpeningWidth) / 2;
-    const frontHeaderHeight =
-      ROOM_HEIGHT - DOOR_OPENING_HEIGHT;
+    const rearBottomHeight = WINDOW_CENTER_Y - WINDOW_HEIGHT / 2;
+    const frontSideWidth = (ROOM_WIDTH - doorOpeningWidth) / 2;
+    const frontHeaderHeight = ROOM_HEIGHT - DOOR_OPENING_HEIGHT;
 
     return {
       backLeft: makeMaterial(rearSideWidth, ROOM_HEIGHT),
@@ -5515,55 +7120,178 @@ function RoomArchitecture({
   }, [doorOpeningWidth]);
 
   const ceilingWoodMaterial = useMemo(() => {
-    const loader = new THREE.TextureLoader();
-
-    const diffuse = loader.load(
-      "/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg",
-    );
-    const normal = loader.load(
-      "/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg",
-    );
-    const arm = loader.load(
-      "/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg",
-    );
-
-    diffuse.colorSpace = THREE.SRGBColorSpace;
-    normal.colorSpace = THREE.NoColorSpace;
-    arm.colorSpace = THREE.NoColorSpace;
-
-    for (const texture of [diffuse, normal, arm]) {
-      texture.wrapS = THREE.RepeatWrapping;
-      texture.wrapT = THREE.RepeatWrapping;
-      texture.anisotropy = 4;
-    }
-
-    // The ceiling is 7 m wide by 7.9 m deep. Keep the panel pattern
-    // architectural and clearly larger than the wall plaster texture.
     const tileSize = 1.35;
-    diffuse.repeat.set(ROOM_WIDTH / tileSize, ROOM_DEPTH / tileSize);
-    normal.repeat.set(ROOM_WIDTH / tileSize, ROOM_DEPTH / tileSize);
-    arm.repeat.set(ROOM_WIDTH / tileSize, ROOM_DEPTH / tileSize);
+    const repeatX = ROOM_WIDTH / tileSize;
+    const repeatY = ROOM_DEPTH / tileSize;
 
-    return new THREE.MeshStandardMaterial({
+    const diffuse = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 4,
+      },
+    );
+    const normal = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 4,
+      },
+    );
+    const arm = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 4,
+      },
+    );
+
+    const material = new THREE.MeshStandardMaterial({
       map: diffuse,
       normalMap: normal,
       roughnessMap: arm,
       metalnessMap: arm,
-      roughness: 0.78,
+      roughness: 0.84,
       metalness: 0,
-      normalScale: new THREE.Vector2(0.28, 0.28),
+      normalScale: new THREE.Vector2(0.30, 0.30),
     });
+
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "void main() {",
+        `
+        varying vec3 vArchiveCeilingWorldPosition;
+        void main() {
+        `,
+      );
+
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+        #include <begin_vertex>
+        vArchiveCeilingWorldPosition =
+          (modelMatrix * vec4(transformed, 1.0)).xyz;
+        `,
+      );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "void main() {",
+        `
+        varying vec3 vArchiveCeilingWorldPosition;
+
+        float ceilingHash(vec3 p) {
+          p = fract(p * 0.3183099 + vec3(0.17, 0.31, 0.47));
+          p *= 19.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float ceilingNoise(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+
+          float a = ceilingHash(i);
+          float b = ceilingHash(i + vec3(1.0, 0.0, 0.0));
+          float c = ceilingHash(i + vec3(0.0, 0.0, 1.0));
+          float d = ceilingHash(i + vec3(1.0, 0.0, 1.0));
+
+          float x0 = mix(a, b, f.x);
+          float x1 = mix(c, d, f.x);
+
+          return mix(x0, x1, f.z);
+        }
+
+        void main() {
+        `,
+      );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `
+        #include <map_fragment>
+
+        vec3 ceilingXZ = vArchiveCeilingWorldPosition;
+
+        float broadAge = ceilingNoise(ceilingXZ * 0.52);
+        float mediumAge = ceilingNoise(
+          ceilingXZ * vec3(1.35, 1.0, 1.35) + 17.4
+        );
+
+        float fineAge = ceilingNoise(
+          ceilingXZ * 4.2 + 51.8
+        );
+
+        float ceilingStain = smoothstep(
+          0.52,
+          0.82,
+          ceilingNoise(ceilingXZ * 0.88 + 33.6)
+        );
+
+        float beamStain =
+          smoothstep(0.58, 0.90, ceilingNoise(
+            vec3(ceilingXZ.x * 0.30, 0.0, ceilingXZ.z * 1.15) + 74.0
+          ));
+
+        float rearPerimeter =
+          1.0 - smoothstep(0.10, 0.95, abs(ceilingXZ.z - ${BACK_WALL_Z.toFixed(2)}));
+
+        float frontPerimeter =
+          1.0 - smoothstep(0.10, 0.95, abs(ceilingXZ.z - ${FRONT_WALL_Z.toFixed(2)}));
+
+        float leftPerimeter =
+          1.0 - smoothstep(0.10, 0.72, abs(ceilingXZ.x + ${(
+            ROOM_WIDTH / 2
+          ).toFixed(2)}));
+
+        float rightPerimeter =
+          1.0 - smoothstep(0.10, 0.72, abs(ceilingXZ.x - ${(
+            ROOM_WIDTH / 2
+          ).toFixed(2)}));
+
+        float perimeterGrime = max(
+          max(rearPerimeter, frontPerimeter),
+          max(leftPerimeter, rightPerimeter)
+        );
+
+        float ageFactor =
+          0.84
+          + (broadAge - 0.5) * 0.42
+          + (mediumAge - 0.5) * 0.24
+          - ceilingStain * 0.30
+          - beamStain * 0.16
+          - perimeterGrime * 0.28
+          + (fineAge - 0.5) * 0.08;
+
+        vec3 oldWoodTint = vec3(0.80, 0.74, 0.61);
+
+        diffuseColor.rgb *= oldWoodTint;
+        diffuseColor.rgb *= clamp(ageFactor, 0.42, 1.0);
+
+        float grimeMask =
+          smoothstep(0.48, 0.82, ceilingStain) *
+          smoothstep(0.35, 0.85, broadAge);
+
+        diffuseColor.rgb = mix(
+          diffuseColor.rgb,
+          diffuseColor.rgb * vec3(0.50, 0.45, 0.36),
+          grimeMask * 0.52
+        );
+        `,
+      );
+    };
+
+    return material;
   }, []);
 
-  const trim = useMemo(
-    () =>
-      new THREE.MeshStandardMaterial({
-        color: "#14100d",
-        roughness: 0.92,
-        metalness: 0,
-      }),
-    [],
-  );
 
   const paper = useMemo(
     () =>
@@ -5577,36 +7305,35 @@ function RoomArchitecture({
 
   return (
     <>
-
-      {/* =====================================================
-          ROOM ARCHITECTURE / AUTHORITATIVE PHYSICAL SHELL
-          ===================================================== */}
-
-      {/* Floor: top surface is exactly Y=0. */}
       <mesh
         position={[0, -0.08, ROOM_CENTER_Z]}
         material={floorMaterial}
         receiveShadow
       >
-        <boxGeometry
-          args={[ROOM_WIDTH, 0.16, ROOM_DEPTH]}
-        />
+        <boxGeometry args={[ROOM_WIDTH, 0.16, ROOM_DEPTH]} />
       </mesh>
 
-      {/* Rear wall with a real opening matched to the production
-          window's inner frame dimensions. The wood frame overlaps the
-          opening naturally; the wall does not cut through the glass. */}
+      <ArchiveFloorAgingOverlay
+        width={ROOM_WIDTH}
+        backZ={BACK_WALL_Z}
+        frontZ={FRONT_WALL_Z}
+        centerZ={ROOM_CENTER_Z}
+        opacityMultiplier={0.12}
+      />
+
+      {/* Modern facility maintenance realism: drying wet footprint decals at doorway threshold */}
+      <DryingWetFootprintDecals />
+
+
       <mesh
         position={[
-          -(
-            ROOM_WIDTH +
-            WINDOW_INNER_WIDTH
-          ) / 4,
+          -(ROOM_WIDTH + WINDOW_INNER_WIDTH) / 4,
           ROOM_HEIGHT / 2,
           BACK_WALL_Z,
         ]}
         material={wallMaterials.backLeft}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
         <boxGeometry
           args={[
@@ -5619,15 +7346,13 @@ function RoomArchitecture({
 
       <mesh
         position={[
-          (
-            ROOM_WIDTH +
-            WINDOW_INNER_WIDTH
-          ) / 4,
+          (ROOM_WIDTH + WINDOW_INNER_WIDTH) / 4,
           ROOM_HEIGHT / 2,
           BACK_WALL_Z,
         ]}
         material={wallMaterials.backLeft}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
         <boxGeometry
           args={[
@@ -5645,18 +7370,18 @@ function RoomArchitecture({
             WINDOW_INNER_HEIGHT / 2 +
             (ROOM_HEIGHT -
               WINDOW_CENTER_Y -
-              WINDOW_INNER_HEIGHT / 2) / 2,
+              WINDOW_INNER_HEIGHT / 2) /
+              2,
           BACK_WALL_Z,
         ]}
         material={wallMaterials.backLeft}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
         <boxGeometry
           args={[
             WINDOW_INNER_WIDTH,
-            ROOM_HEIGHT -
-              (WINDOW_CENTER_Y +
-                WINDOW_INNER_HEIGHT / 2),
+            ROOM_HEIGHT - (WINDOW_CENTER_Y + WINDOW_INNER_HEIGHT / 2),
             WINDOW_DEPTH,
           ]}
         />
@@ -5665,235 +7390,241 @@ function RoomArchitecture({
       <mesh
         position={[
           0,
-          (WINDOW_CENTER_Y -
-            WINDOW_INNER_HEIGHT / 2) / 2,
+          (WINDOW_CENTER_Y - WINDOW_INNER_HEIGHT / 2) / 2,
           BACK_WALL_Z,
         ]}
         material={wallMaterials.backLeft}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
         <boxGeometry
           args={[
             WINDOW_INNER_WIDTH,
-            WINDOW_CENTER_Y -
-              WINDOW_INNER_HEIGHT / 2,
+            WINDOW_CENTER_Y - WINDOW_INNER_HEIGHT / 2,
             WINDOW_DEPTH,
           ]}
         />
       </mesh>
 
-      {/* Side walls. Their bottoms sit on the authoritative floor and
-          their tops meet the authoritative ceiling. */}
       <mesh
         position={[-SIDE_WALL_X + 0.09, ROOM_HEIGHT / 2, ROOM_CENTER_Z]}
         material={wallMaterials.side}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
-        <boxGeometry args={[0.18, ROOM_HEIGHT, ROOM_DEPTH]} />
+        <boxGeometry args={[0.18, ROOM_HEIGHT + REPOSITORY_SEAM_OVERLAP, ROOM_DEPTH]} />
       </mesh>
 
       <mesh
         position={[SIDE_WALL_X - 0.09, ROOM_HEIGHT / 2, ROOM_CENTER_Z]}
         material={wallMaterials.side}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
-        <boxGeometry args={[0.18, ROOM_HEIGHT, ROOM_DEPTH]} />
+        <boxGeometry args={[0.18, ROOM_HEIGHT + REPOSITORY_SEAM_OVERLAP, ROOM_DEPTH]} />
       </mesh>
 
-      {/* Ceiling: a real upper boundary, kept dark and quiet. */}
       <mesh
         position={[0, ROOM_HEIGHT + 0.04, ROOM_CENTER_Z]}
         material={ceilingWoodMaterial}
+        castShadow
         receiveShadow
       >
         <boxGeometry args={[ROOM_WIDTH, 0.08, ROOM_DEPTH]} />
       </mesh>
 
-      {/* BLACK EXTERIOR SURROUND */}
       <WindowExteriorBlackSurround />
-
-      {/* NIGHT CITY WINDOW BACKDROP */}
       <WindowBackdrop />
-
-      {/* LOW EXTERIOR FOG TO SOFTEN THE PHOTO'S BOTTOM EDGE */}
       <WindowExteriorBottomFog />
-
-      {/* EXTERIOR MOVEMENT / PARALLAX */}
       <WindowExteriorMovement />
-
-      {/* PRODUCTION WINDOW ASSET */}
       <WindowAsset />
 
-      {/* Camera-side boundary. This is a real wall, not a thin visual
-          edge. It closes the architectural envelope beyond the camera
-          while remaining completely outside the composition. */}
-      {/* Front wall with a real doorway opening. The old implementation used
-          one continuous wall slab, which left the door embedded inside it.
-          Build the wall around the opening instead. */}
       <mesh
         position={[
-          -(
-            ROOM_WIDTH +
-            doorOpeningWidth
-          ) / 4,
+          -(ROOM_WIDTH + doorOpeningWidth) / 4,
           ROOM_HEIGHT / 2,
           FRONT_WALL_Z,
         ]}
         material={wallMaterials.frontLeft}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
         <boxGeometry
-          args={[
-            (ROOM_WIDTH - doorOpeningWidth) / 2,
-            ROOM_HEIGHT,
-            0.18,
-          ]}
+          args={[(ROOM_WIDTH - doorOpeningWidth) / 2, ROOM_HEIGHT + REPOSITORY_SEAM_OVERLAP, 0.18]}
         />
       </mesh>
 
       <mesh
         position={[
-          (
-            ROOM_WIDTH +
-            doorOpeningWidth
-          ) / 4,
+          (ROOM_WIDTH + doorOpeningWidth) / 4,
           ROOM_HEIGHT / 2,
           FRONT_WALL_Z,
         ]}
         material={wallMaterials.frontRight}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
         <boxGeometry
-          args={[
-            (ROOM_WIDTH - doorOpeningWidth) / 2,
-            ROOM_HEIGHT,
-            0.18,
-          ]}
+          args={[(ROOM_WIDTH - doorOpeningWidth) / 2, ROOM_HEIGHT + REPOSITORY_SEAM_OVERLAP, 0.18]}
         />
       </mesh>
 
       <mesh
         position={[
           DOOR_OPENING_CENTER_X,
-          DOOR_OPENING_HEIGHT +
-            (ROOM_HEIGHT - DOOR_OPENING_HEIGHT) / 2,
+          DOOR_OPENING_HEIGHT + (REPOSITORY_WALL_TOP - DOOR_OPENING_HEIGHT) / 2,
           FRONT_WALL_Z,
         ]}
         material={wallMaterials.frontHeader}
-              receiveShadow
+        castShadow
+        receiveShadow
       >
         <boxGeometry
           args={[
             doorOpeningWidth,
-            ROOM_HEIGHT - DOOR_OPENING_HEIGHT,
+            REPOSITORY_WALL_TOP - DOOR_OPENING_HEIGHT,
             0.18,
           ]}
         />
       </mesh>
 
-
-      {/* =====================================================
-          PRODUCTION BOOKSHELF ASSET
-          ===================================================== */}
+      {/*
+        Hidden repository-side baffle behind the divider wall. The visible room-side
+        wall face stays exactly where it is. This secondary opaque wall layer overlaps
+        the floor, ceiling, and both side walls, so the high-intensity repository
+        practical cannot shine through hairline raster/geometry joins. The doorway
+        remains open; only the side panels and header are backed.
+      */}
+      <group name="repository-divider-light-baffle">
+        <mesh
+          position={[
+            -(ROOM_WIDTH + doorOpeningWidth) / 4 - 0.06,
+            ROOM_HEIGHT / 2,
+            FRONT_WALL_Z + 0.11,
+          ]}
+          material={wallMaterials.frontLeft}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry
+            args={[
+              (ROOM_WIDTH - doorOpeningWidth) / 2 + 0.12,
+              ROOM_HEIGHT + 0.20,
+              0.14,
+            ]}
+          />
+        </mesh>
+        <mesh
+          position={[
+            (ROOM_WIDTH + doorOpeningWidth) / 4 + 0.06,
+            ROOM_HEIGHT / 2,
+            FRONT_WALL_Z + 0.11,
+          ]}
+          material={wallMaterials.frontRight}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry
+            args={[
+              (ROOM_WIDTH - doorOpeningWidth) / 2 + 0.12,
+              ROOM_HEIGHT + 0.20,
+              0.14,
+            ]}
+          />
+        </mesh>
+        <mesh
+          position={[
+            DOOR_OPENING_CENTER_X,
+            DOOR_OPENING_HEIGHT +
+              (ROOM_HEIGHT + 0.20 - DOOR_OPENING_HEIGHT) / 2,
+            FRONT_WALL_Z + 0.11,
+          ]}
+          material={wallMaterials.frontHeader}
+          castShadow
+          receiveShadow
+        >
+          <boxGeometry
+            args={[
+              doorOpeningWidth + 0.12,
+              ROOM_HEIGHT + 0.20 - DOOR_OPENING_HEIGHT,
+              0.14,
+            ]}
+          />
+        </mesh>
+      </group>
 
       <BookshelfAsset />
-
-      {/* =====================================================
-          ARCHITECTURAL CORNICE
-          ===================================================== */}
       <CorniceAsset />
-
-      {/* =====================================================
-          PRODUCTION CEILING FIXTURE
-          ===================================================== */}
-
       <CeilingLightAsset />
-
-      {/* =====================================================
-          REAR ARCHIVE DOOR
-          ===================================================== */}
-
-      <RearDoorAsset />
-
-      {/* =====================================================
-          PRODUCTION RIGHT STORAGE ASSET (FIELD-CASE STORAGE)
-          ===================================================== */}
+      <RearDoorAsset doorOpen={doorOpen} />
 
       <RightStorageAsset
         drawerOpen={storageDrawerOpen}
         caseRetrieved={caseRetrieved}
       />
 
-      {/* =====================================================
-          PRODUCTION WALL SCONCE (ABOVE STORAGE DRAWER)
-          ===================================================== */}
-
       <WallSconceAsset
-        position={[
-          2.45,
-          1.55,
-          -1.48,
-        ]}
+        position={[2.45, 1.55, -1.48]}
         rotation={[0, Math.PI, 0]}
         hasPracticalLight
       />
 
-      {/* =====================================================
-          LEFT WALL SCONCE
-          ===================================================== */}
-
       <WallSconceAsset
-        position={[
-          -3.14,
-          1.55,
-          -0.25,
-        ]}
+        position={[-3.14, 1.55, -0.25]}
         rotation={[0, -Math.PI / 2, 0]}
+        hasPracticalLight
       />
-
-      {/* =====================================================
-          ARCHIVE INTERCOM / WALL SPEAKER
-          ===================================================== */}
 
       <ArchiveSpeakerAsset />
-
-      {/* =====================================================
-          PRODUCTION DESK ASSET
-          ===================================================== */}
-
       <DeskAsset />
-
-      <ChairAsset />
+      <CarrelPlaque />
+      <group
+        userData={{ interactable: "archive-chair-7b" }}
+        name="carrel-7b-chair-group"
+      >
+        <ChairAsset />
+        <mesh
+          position={[0.05, 0.45, 0.78]}
+          userData={{ interactable: "archive-chair-7b" }}
+        >
+          <boxGeometry args={[0.55, 0.35, 0.55]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+        <mesh
+          position={[0.05, 0.95, 1.03]}
+          userData={{ interactable: "archive-chair-7b" }}
+        >
+          <boxGeometry args={[0.52, 0.65, 0.22]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+        </mesh>
+      </group>
 
       {/* =====================================================
-          DESK LAMP
+          DESK LAMP & VOLUMETRIC OPTICAL SHAFT
           ===================================================== */}
-
       <PersianRugAsset />
       <DeskLampAsset />
-
-      {/* =====================================================
-          DESK DRESSING
-          ===================================================== */}
-
-      {/* Leather book: placed toward the rear-left of the working area,
-          leaving the center clear for investigation materials. */}
-      <DeskPropAsset
-        path="/objects/archive/antique_leather_book_aged_low-poly.glb"
-        position={[
-          -0.95,
-          1.04,
-          -0.25,
-        ]}
-        targetHeight={0.085}
-        rotation={[
-          0,
-          0.18,
-          0,
-        ]}
+      <ContactShadowDecal
+        position={[-1.05, 1.041, -0.62]}
+        scale={[0.32, 0.32]}
+        opacity={0.82}
       />
 
-      {/* New corner cupboard occupying the back-left corner. */}
+      {/* =====================================================
+          DESK PROPS & GROUND CONTACT SHADOWS
+          ===================================================== */}
+      <DeskPropAsset
+        path="/objects/archive/antique_leather_book_aged_low-poly.glb"
+        position={[-0.95, 1.04, -0.25]}
+        targetHeight={0.085}
+        rotation={[0, 0.18, 0]}
+      />
+      <ContactShadowDecal
+        position={[-0.95, 1.042, -0.25]}
+        scale={[0.42, 0.32]}
+        opacity={0.78}
+      />
+
       <CornerCupboardAsset
         path="/objects/archive/corner_cupboard.glb"
         position={[-3.06, 0.02, 5.68]}
@@ -5901,80 +7632,67 @@ function RoomArchitecture({
         rotation={[0, (3 * Math.PI) / 4, 0]}
       />
 
-
-      {/* Victorian display cabinet: a restrained vertical anchor for the
-          otherwise empty back corner. */}
       <CurioCabinetAsset
         path="/objects/archive/victorian_cabinet.glb"
-        position={[-3.00, 0.03, 3.60]}
+        position={[-3.0, 0.03, 3.6]}
         targetHeight={2.15}
         rotation={[0, Math.PI / 2, 0]}
       />
-      {/* Soft warm practical glows, one inside each cabinet compartment. */}
       {[1.78].map((y) => (
         <pointLight
           key={`curio-light-${y}`}
-          position={[-3.00, y, 3.60]}
-          intensity={0.30}
-          distance={0.82}
+          position={[-3.0, y, 3.6]}
+          intensity={0.35}
+          distance={0.92}
           decay={2}
-          color="#f0c56a"
+          color="#fae8b4"
           castShadow={false}
         />
       ))}
 
-      {/* Investigation board on the wall opposite the map. The authored board
-          face is rotated inward toward the room. */}
       <DeskPropAsset
         path="/objects/archive/ps1_investigation_board.glb"
-        position={[-3.27, 1.37, 1.50]}
+        position={[-3.27, 1.37, 1.5]}
         targetHeight={1.15}
         rotation={[0, Math.PI / 2, 0]}
       />
 
-      {/* Inkwell and nib: a compact writing station on the rear-right. */}
       <ComputerTerminalAsset
-        position={[0.78, 1.01, -0.30]}
+        position={[0.78, 1.01, -0.3]}
         targetHeight={0.48}
-        rotation={[0, -0.20, 0]}
+        rotation={[0, -0.2, 0]}
+      />
+      <ContactShadowDecal
+        position={[0.78, 1.036, -0.3]}
+        scale={[0.54, 0.44]}
+        opacity={0.82}
       />
 
       <DeskPropAsset
         path="/objects/archive/inkwell_and_nibpen.glb"
-        position={[
-          -0.72,
-          1.02,
-          -0.50,
-        ]}
+        position={[-0.72, 1.02, -0.5]}
         targetHeight={0.2}
-        rotation={[
-          0,
-          0.18,
-          0,
-        ]}
+        rotation={[0, 0.18, 0]}
+      />
+      <ContactShadowDecal
+        position={[-0.72, 1.038, -0.5]}
+        scale={[0.26, 0.26]}
+        opacity={0.72}
       />
 
-
-
-      {/* Mantel clock: farther back and to the right so it reads as a
-          desk object without competing with the lamp. */}
-      <DeskPropAsset
-        path="/objects/archive/vintage_mantel_clock.glb"
-        position={[0.00, 1.02, -0.62]}
+      <WorkingMantelClock
+        position={[0.0, 1.02, -0.62]}
         targetHeight={0.3}
-        rotation={[
-          0,
-          -0.06,
-          0,
-        ]}
+        rotation={[0, -0.06, 0]}
+      />
+      <ContactShadowDecal
+        position={[0.0, 1.036, -0.62]}
+        scale={[0.46, 0.28]}
+        opacity={0.75}
       />
 
-      {/* =====================================================
-          SELECTED ARCHIVE DESK DRESSING
-          ===================================================== */}
-
-      {/* New wall lamp above the filing-cabinet run. */}
-      <group position={[2.10, 2.22, 5.84]} rotation={[0, 0, 0]}>
+      {/* Warm practical restored above the filing-cabinet run. */}
+      <group position={[2.1, 2.22, 5.84]} rotation={[0, 0, 0]}>
         <ArchiveWallLampAsset
           path="/objects/archive/wall_lamp.glb"
           position={[0, 0, 0]}
@@ -5983,43 +7701,27 @@ function RoomArchitecture({
         />
         <pointLight
           position={[0, -0.08, -0.10]}
-          intensity={0.28}
-          distance={2.2}
+          intensity={0.33}
+          distance={2.45}
           decay={2}
-          color="#e8bd62"
+          color="#f8e5b0"
           castShadow={false}
         />
       </group>
 
-      {/* Filing cabinets: a matching three-unit run on the right side
-          of the doorway. Each remains independently placed so the row
-          can be adjusted later without changing the asset scale. */}
-      <ArchiveDeskDressingAsset
-        path="/objects/archive/box_for_documents_or_other_papers..glb"
-        position={[1.55, ROOM_FLOOR_Y, 5.58]}
-        targetHeight={1.45}
-        rotation={[0, Math.PI / 2, 0]}
-      />
-
-      <ArchiveDeskDressingAsset
-        path="/objects/archive/box_for_documents_or_other_papers..glb"
-        position={[2.10, ROOM_FLOOR_Y, 5.58]}
-        targetHeight={1.45}
-        rotation={[0, Math.PI / 2, 0]}
-      />
-
-      <ArchiveDeskDressingAsset
-        path="/objects/archive/box_for_documents_or_other_papers..glb"
-        position={[2.65, ROOM_FLOOR_Y, 5.58]}
-        targetHeight={1.45}
-        rotation={[0, Math.PI / 2, 0]}
-      />
+      {/* Instanced Document Storage Boxes on Cabinet Run (1 Draw Call instead of 3x) */}
+      <InstancedDocumentStorageBoxes />
 
       <ArchiveDeskDressingAsset
         path="/objects/archive/cc0_newspaper_stack_-_ready_to_unity_hdrp.glb"
-        position={[-1.50, ROOM_FLOOR_Y, -0.62]}
+        position={[-1.5, ROOM_FLOOR_Y, -0.62]}
         targetHeight={0.17}
         rotation={[0, 0.28, -0.045]}
+      />
+      <ContactShadowDecal
+        position={[-1.5, ROOM_FLOOR_Y, -0.62]}
+        scale={[0.55, 0.45]}
+        opacity={0.5}
       />
 
       <ArchiveDeskDressingAsset
@@ -6029,22 +7731,24 @@ function RoomArchitecture({
         rotation={[0, -0.06, 0]}
       />
 
-      {/* World map: large wall-mounted geographic index on the open right wall.
-          The model is fitted by width because its raw Y dimension is only
-          the physical relief thickness.
-
-          Attribution: World Map by Daniel.Riches, Sketchfab, CC BY. */}
       <WorldMapWallAsset />
 
       <ArchiveDeskDressingAsset
         path="/objects/archive/stack_of_papers.glb"
-        position={[2.20, 1.08, -1.32]}
+        position={[2.2, 1.08, -1.32]}
         targetHeight={0.012}
         rotation={[0, -0.18, 0]}
       />
 
-      {/* Framed painting: reserved for the front wall so it can be seen
-          naturally when the investigator turns back toward the door. */}
+      {/* Matching wall-lamp fixture and local warm practical above the painting. */}
+      <ArchiveWallLampLight
+        position={[
+          -1.85,
+          1.67 + 1.05 + 0.28,
+          FRONT_WALL_Z - 0.115,
+        ]}
+      />
+
       <ArchiveDeskDressingAsset
         path="/objects/archive/victorian_framed_painting_-_pbr_game_ready.glb"
         position={[-1.85, 1.67, FRONT_WALL_Z - 0.115]}
@@ -6052,179 +7756,532 @@ function RoomArchitecture({
         rotation={[0, Math.PI, 0]}
       />
 
-      {/* =====================================================
-          WORK SURFACE
-          ===================================================== */}
-
-      {/* Case 01 dossier appears on the working surface only after physical retrieval from storage */}
-      {caseRetrieved && <Case01FolderObject />}
-
-      <mesh
-        position={[
-          -0.22,
-          0.92,
-          -0.12,
-        ]}
-        rotation={[
-          -0.025,
-          0.03,
-          0.015,
-        ]}
-        material={paper}
-              receiveShadow
-      >
-        <boxGeometry
-          args={[
-            1.35,
-            0.018,
-            0.82,
-          ]}
-        />
-      </mesh>
-
-      <mesh
-        position={[
-          0.55,
-          0.925,
-          -0.26,
-        ]}
-        rotation={[
-          -0.02,
-          -0.05,
-          -0.025,
-        ]}
-        material={paper}
-              receiveShadow
-      >
-        <boxGeometry
-          args={[
-            1.05,
-            0.019,
-            0.48,
-          ]}
-        />
-      </mesh>
+      {caseRetrieved && (
+        <group name="case-01-dossier-assembly">
+          <Case01FolderObject scale={0.5} />
+          <mesh
+            position={[-0.295, 0.92, -0.10]}
+            rotation={[-0.025, 0.03, 0.015]}
+            material={paper}
+            receiveShadow
+          >
+            <boxGeometry args={[0.675, 0.009, 0.41]} />
+          </mesh>
+          <mesh
+            position={[0.09, 0.925, -0.17]}
+            rotation={[-0.02, -0.05, -0.025]}
+            material={paper}
+            receiveShadow
+          >
+            <boxGeometry args={[0.525, 0.0095, 0.24]} />
+          </mesh>
+        </group>
+      )}
 
       {/* =====================================================
           FINAL ROOM LIGHTING
+          Fixture-based lighting only.
+          No global ambient or directional fill.
           ===================================================== */}
 
-      {/* Lamp sources only. No source-less ambient/mood/fill lights. */}
+      <AnimatedDeskLampPractical />
 
-      {/* Warm practical from the desk lamp: begins OFF, toggled by physical interaction */}
-      {deskLampOn && (
-        <pointLight
-          position={[
-            -1.05,
-            1.40,
-            -0.16,
-          ]}
-          intensity={3.75}
-          distance={3.1}
-          decay={2}
-          color="#e0b34f"
-          castShadow
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-          shadow-camera-near={0.01}
-          shadow-camera-far={5}
-          shadow-bias={-0.0002}
-          shadow-normalBias={0.02}
-        />
-      )}
-
-      {/* Ceiling practical, corresponding to the period ceiling fixture. */}
-      <pointLight
-        position={[
-          0.00,
-          2.98,
-          0.95,
-        ]}
-        intensity={1.45}
-        distance={5.6}
-        decay={2}
-        color="#d8c09a"
-        castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-bias={-0.0002}
-        shadow-normalBias={0.02}
-      />
-
-      {/* Right/rear wall sconce practical is integrated into the WallSconceAsset mounted at [2.45, 1.55, -1.48] directly above the field-case storage drawer. */}
-
-      {/* Left wall sconce practical. The fixture is mounted on the left wall
-          and faces into the room, so the light source sits just inside the
-          shade rather than on the wall plane. */}
-
-      {/* Invisible architectural fill for the door-side half of the room.
-          Kept broad and non-shadow-casting so it restores readable midtones
-          without becoming a visible competing practical source. */}
-      <pointLight
-        position={[0.00, 2.45, 2.85]}
-        intensity={3.00}
-        distance={6.50}
-        decay={1.35}
-        color="#c7b9a3"
+      {/* Main archive ceiling practical with cached static shadow map */}
+      <ArchivalCeilingSpotLight
+        position={[0.0, ROOM_HEIGHT - 0.72, 0.65]}
+        targetPosition={[0.0, 0.0, 0.65]}
+        intensity={4.2}
+        distance={7.0}
+        angle={Math.PI / 3.4}
+        penumbra={0.88}
+        color="#fae8b4"
+        corridorDoorOpen={corridorDoorOpen}
+        cookieTexture={undefined}
         castShadow={false}
       />
 
-      {/* =====================================================
-          ATMOSPHERE
-          ===================================================== */}
+      {/* Restrained warm bounce directly beneath the ceiling practical */}
+      <pointLight
+        position={[0.0, ROOM_HEIGHT - 0.76, 0.65]}
+        intensity={1.2}
+        distance={3.8}
+        decay={2}
+        color="#f6e1a6"
+        castShadow={false}
+      />
 
-      <AtmosphericDust />
+      {/* Dedicated Carrel 7-B desk illumination: fills the front apron, drawer pedestals,
+          and turned legs so the desk structure is clearly visible and grounded under room light */}
+      <pointLight
+        position={[0.05, 1.25, 0.55]}
+        intensity={1.8}
+        distance={2.8}
+        decay={2}
+        color="#fae8b8"
+        castShadow={false}
+      />
+
+      {/* Soft low floor bounce beneath the desk knee-well and pedestal sides */}
+      <pointLight
+        position={[0.05, 0.38, -0.28]}
+        intensity={0.7}
+        distance={1.8}
+        decay={2}
+        color="#e4c492"
+        castShadow={false}
+      />
+
+      {/* Gentle warm fill light on Carrel 7-B bookshelf to reveal leather textures and gilt spines */}
+      <pointLight
+        position={[-1.75, 1.80, -0.65]}
+        intensity={1.2}
+        distance={2.8}
+        decay={2}
+        color="#fae7b8"
+        castShadow={false}
+      />
+
+      {/* Local warm practical lift for the door-side half of the archive */}
+      <pointLight
+        position={[DOOR_OPENING_CENTER_X, 2.25, FRONT_WALL_Z - 1.55]}
+        intensity={1.4}
+        distance={3.4}
+        decay={2}
+        color="#fae7b6"
+        castShadow={false}
+      />
+
+
     </>
   );
 }
 
+function sanitizeScenePropMaterials(root: THREE.Object3D) {
+  root.traverse((node) => {
+    if (node instanceof THREE.Mesh && node.material) {
+      const mats = Array.isArray(node.material) ? node.material : [node.material];
+      mats.forEach((m) => {
+        if (!m || m.userData?.stElmoSanitized) return;
+        if (!m.userData) m.userData = {};
+        m.userData.stElmoSanitized = true;
+        optimizeArchivalMaterial(m);
+      });
+    }
+  });
+}
 
+function ArchiveCanvasDisposer() {
+  const { scene, gl, camera } = useThree();
+  const frameCountRef = useRef(0);
 
-/**
- * Environmental audio bed.
- */
-function ArchiveEnvironmentalAudio({
+  useFrame(() => {
+    if (frameCountRef.current === 0) {
+      frameCountRef.current = 1;
+      sanitizeScenePropMaterials(scene);
+    }
+  });
+
+  useEffect(() => {
+    (window as unknown as { __threeRenderer?: THREE.WebGLRenderer }).__threeRenderer = gl;
+    (window as unknown as { __archiveScene?: THREE.Scene }).__archiveScene = scene;
+    (window as unknown as { __archiveCamera?: THREE.Camera }).__archiveCamera = camera;
+
+    sanitizeScenePropMaterials(scene);
+    const timer = setTimeout(() => sanitizeScenePropMaterials(scene), 200);
+
+    return () => {
+      clearTimeout(timer);
+      delete (window as unknown as { __threeRenderer?: THREE.WebGLRenderer }).__threeRenderer;
+      delete (window as unknown as { __archiveScene?: THREE.Scene }).__archiveScene;
+      delete (window as unknown as { __archiveCamera?: THREE.Camera }).__archiveCamera;
+    };
+  }, [gl, scene, camera]);
+
+  useEffect(() => {
+    return () => {
+      if (useGameStore.getState().session.phase !== "archive") {
+        clearArchiveBakeCache();
+        deepDisposeScene(scene, gl, ARCHIVE_GLB_PATHS);
+      }
+    };
+  }, [scene, gl]);
+
+  return null;
+}
+
+const dustCameraPosScratch = new THREE.Vector3();
+const audioListenerDirScratch = new THREE.Vector3();
+
+/* ============================================================
+   ARCHIVE ATMOSPHERE DUST PARTICLES (SINGLE DRAW-CALL GPU POINTS)
+   ============================================================ */
+// Retained for the optional dust pass; not currently mounted in the archive scene.
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function ArchiveAtmosphereDust({
   deskLampOn,
+  speedRef,
 }: {
   deskLampOn: boolean;
+  speedRef: { current: number };
 }) {
-  const settlingTimerRef = useRef<number | null>(null);
+  const pointsRef = useRef<THREE.Points>(null);
+
+  const geometry = useMemo(() => {
+    const count = 380;
+    const positions = new Float32Array(count * 3);
+    const sizes = new Float32Array(count);
+    const phases = new Float32Array(count);
+    const seeds = new Float32Array(count);
+    const drifts = new Float32Array(count);
+
+    for (let i = 0; i < count; i += 1) {
+      const a = (i + 0.5) / count;
+      const r1 = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+      const r2 = (Math.sin(i * 78.233) * 19341.113) % 1;
+      const r3 = (Math.sin(i * 39.425) * 9182.171) % 1;
+      const r4 = (Math.sin(i * 17.719) * 5412.773) % 1;
+
+      const u1 = r1 < 0 ? r1 + 1 : r1;
+      const u2 = r2 < 0 ? r2 + 1 : r2;
+      const u3 = r3 < 0 ? r3 + 1 : r3;
+      const u4 = r4 < 0 ? r4 + 1 : r4;
+
+      positions[i * 3 + 0] = -3.8 + u1 * 7.6;
+      positions[i * 3 + 1] = 0.4 + u2 * 2.8;
+      positions[i * 3 + 2] = -3.2 + u3 * 9.0;
+
+      sizes[i] = THREE.MathUtils.lerp(0.06, 0.11, u3);
+      phases[i] = a * Math.PI * 2.0;
+      seeds[i] = u4;
+      drifts[i] = THREE.MathUtils.lerp(0.04, 0.12, u2);
+    }
+
+    const buffer = new THREE.BufferGeometry();
+    buffer.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+    buffer.setAttribute("aSize", new THREE.BufferAttribute(sizes, 1));
+    buffer.setAttribute("aPhase", new THREE.BufferAttribute(phases, 1));
+    buffer.setAttribute("aSeed", new THREE.BufferAttribute(seeds, 1));
+    buffer.setAttribute("aDrift", new THREE.BufferAttribute(drifts, 1));
+    return buffer;
+  }, []);
+
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        blending: THREE.NormalBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uLampPos: { value: new THREE.Vector3(-1.05, 1.15, -0.62) },
+          uLampOn: { value: 0.0 },
+          uPlayerPos: { value: new THREE.Vector3(0, 1.7, 0) },
+          uPlayerSpeed: { value: 0.0 },
+        },
+        vertexShader: `
+          uniform float uTime;
+          uniform vec3 uPlayerPos;
+          uniform float uPlayerSpeed;
+          attribute float aSize;
+          attribute float aPhase;
+          attribute float aSeed;
+          attribute float aDrift;
+          varying float vDustAlpha;
+          varying vec3 vDustWorldPos;
+
+          void main() {
+            vec3 p = position;
+            float t = uTime * aDrift;
+
+            // Subtle air drift currents
+            p.x += sin(t + aPhase * 1.6) * 0.14;
+            p.y += sin(t * 0.65 + aPhase) * 0.08 - mod(uTime * 0.02 * aDrift, 2.8);
+            p.z += cos(t * 0.8 + aPhase * 1.2) * 0.14;
+
+            // Wrap bounds cleanly in archive interior
+            if (p.x > 3.8) p.x = -3.8;
+            if (p.x < -3.8) p.x = 3.8;
+            if (p.y < 0.35) p.y = 3.2;
+            if (p.y > 3.2) p.y = 0.35;
+            if (p.z > 5.8) p.z = -3.2;
+            if (p.z < -3.2) p.z = 5.8;
+
+            // Player movement turbulence: lift settled particles near player when moving
+            float distToPlayer = length(p.xz - uPlayerPos.xz);
+            if (distToPlayer < 1.4 && uPlayerSpeed > 0.1) {
+              float lift = (1.4 - distToPlayer) * 0.22 * min(1.0, uPlayerSpeed);
+              p.y += lift * sin(t * 2.5 + aPhase);
+            }
+
+            vDustWorldPos = p;
+            vec4 mvPosition = modelViewMatrix * vec4(p, 1.0);
+            gl_Position = projectionMatrix * mvPosition;
+
+            float sizeScale = 110.0 / max(1.0, -mvPosition.z);
+            gl_PointSize = clamp(aSize * sizeScale, 2.5, 7.5);
+            vDustAlpha = 0.35 + 0.35 * aSeed;
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uLampPos;
+          uniform float uLampOn;
+          varying float vDustAlpha;
+          varying vec3 vDustWorldPos;
+
+          void main() {
+            vec2 centered = gl_PointCoord - vec2(0.5);
+            float dist2 = dot(centered, centered);
+            float soft = 1.0 - smoothstep(0.04, 0.25, dist2);
+            if (soft <= 0.01) discard;
+
+            // Banker's lamp illumination cone
+            vec3 toLamp = vDustWorldPos - uLampPos;
+            float distToLamp = length(toLamp);
+            float lampCone = dot(normalize(toLamp), vec3(0.0, -1.0, 0.0));
+            float lampBoost = 0.0;
+            if (uLampOn > 0.5 && distToLamp < 2.5 && lampCone > 0.15) {
+              lampBoost = smoothstep(2.5, 0.2, distToLamp) * smoothstep(0.15, 0.65, lampCone) * 2.8;
+            }
+
+            // Warm archival rag & paper fiber fleck tone
+            vec3 dustColor = mix(vec3(0.85, 0.80, 0.72), vec3(1.0, 0.94, 0.76), min(1.0, lampBoost * 0.6));
+            float alpha = soft * vDustAlpha * (0.35 + lampBoost * 0.85);
+
+            gl_FragColor = vec4(dustColor, alpha);
+          }
+        `,
+        toneMapped: false,
+      }),
+    [],
+  );
+
+  useFrame(({ clock, camera }) => {
+    const points = pointsRef.current;
+    if (!points) return;
+    const mat = points.material;
+    if (!(mat instanceof THREE.ShaderMaterial)) return;
+
+    mat.uniforms.uTime.value = clock.elapsedTime;
+    mat.uniforms.uLampOn.value = deskLampOn ? 1.0 : 0.0;
+    camera.getWorldPosition(dustCameraPosScratch);
+    mat.uniforms.uPlayerPos.value.copy(dustCameraPosScratch);
+    mat.uniforms.uPlayerSpeed.value = speedRef.current;
+    points.frustumCulled = false;
+  });
+
+  return (
+    <points ref={pointsRef} geometry={geometry} material={material} renderOrder={3} />
+  );
+}
+
+/* ============================================================
+   ARCHIVE UNIFIED SPATIAL AUDIO SYSTEM
+   - Single AudioContext shared across room ambience, clock, lamp & footsteps
+   - Listener 3D orientation tracking Three.js Camera
+   - HRTF Spatial Panner for Antique Mantel Clock ([0.0, 1.04, -0.62])
+   - HRTF Spatial Panner for Banker's Lamp electrical hum ([-1.05, 1.15, -0.62])
+   ============================================================ */
+function ArchiveAudioSystem({
+  deskLampOn = true,
+  speedRef,
+}: {
+  deskLampOn?: boolean;
+  speedRef: { current: number };
+}) {
   const audioCtxRef = useRef<AudioContext | null>(null);
-  const humRef = useRef<HTMLAudioElement | null>(null);
+  const nextClockTickRef = useRef<number>(0);
+  const clockTickToggleRef = useRef<boolean>(false);
+  const lampGainRef = useRef<GainNode | null>(null);
+
+  // Footstep engine refs
+  const lastStepTime = useRef(0);
+  const nextStepInterval = useRef(720);
+  const stepBuffersRef = useRef<AudioBuffer[]>([]);
+  const stepFilterRef = useRef<BiquadFilterNode | null>(null);
+  const stepGainRef = useRef<GainNode | null>(null);
+  const stepIndexRef = useRef(0);
+  const stairDelayRef = useRef<DelayNode | null>(null);
+
+  const settlingTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
     const AudioCtor =
       window.AudioContext ||
       (window as typeof window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    const ctx = AudioCtor ? new AudioCtor() : null;
+    if (!AudioCtor) return;
+
+    const ctx = new AudioCtor();
     audioCtxRef.current = ctx;
 
+    // Room ambience audio elements
     const roomTone = new Audio("/audio/ambience/room-tone.mp3");
-    const electricalHum = new Audio("/audio/ambience/electrical-hum.mp3");
-    const rainOnGlass = new Audio("/audio/boot/boot-ambience.wav");
-    const woodCreak = new Audio("/audio/ambience/wood-creak.mp3");
-    const doorCreak = new Audio("/audio/doors/door-creak.wav");
-
-    humRef.current = electricalHum;
-
     roomTone.loop = true;
-    electricalHum.loop = true;
-    rainOnGlass.loop = true;
-
-    // Calibrated target audio hierarchy:
-    // 1. Room tone: continuous acoustic floor (~0.38)
-    // 2. Electrical hum: audible beneath room tone (~0.24, lifts to ~0.28 with lamp)
-    // 3. Rain against glass: present environmental bed (~0.15)
-    // 4. Settling: subtle and intermittent (~0.045)
-    // 5. Interaction/speaker/creaks: distinct above bed (~0.22 - 0.28)
-    roomTone.volume = 0.38;
-    electricalHum.volume = 0.24;
-    rainOnGlass.volume = 0.15;
-    woodCreak.volume = 0.045;
-    doorCreak.volume = 0.24;
+    roomTone.volume = 0.28;
 
     let unlocked = false;
 
+    // 1. Spatial Panner for Antique Mantel Clock
+    const clockPanner = ctx.createPanner();
+    clockPanner.panningModel = "HRTF";
+    clockPanner.distanceModel = "inverse";
+    clockPanner.refDistance = 0.75;
+    clockPanner.maxDistance = 6.0;
+    clockPanner.rolloffFactor = 1.7;
+    if (clockPanner.positionX) {
+      clockPanner.positionX.setValueAtTime(0.0, ctx.currentTime);
+      clockPanner.positionY.setValueAtTime(1.04, ctx.currentTime);
+      clockPanner.positionZ.setValueAtTime(-0.62, ctx.currentTime);
+    } else {
+      (clockPanner as unknown as { setPosition: (x: number, y: number, z: number) => void }).setPosition(0.0, 1.04, -0.62);
+    }
+    clockPanner.connect(ctx.destination);
+
+    // 2. Spatial Panner for Banker's Lamp 60Hz/120Hz Hum
+    const lampPanner = ctx.createPanner();
+    lampPanner.panningModel = "HRTF";
+    lampPanner.distanceModel = "inverse";
+    lampPanner.refDistance = 0.65;
+    lampPanner.maxDistance = 4.5;
+    lampPanner.rolloffFactor = 2.0;
+    if (lampPanner.positionX) {
+      lampPanner.positionX.setValueAtTime(-1.05, ctx.currentTime);
+      lampPanner.positionY.setValueAtTime(1.15, ctx.currentTime);
+      lampPanner.positionZ.setValueAtTime(-0.62, ctx.currentTime);
+    } else {
+      (lampPanner as unknown as { setPosition: (x: number, y: number, z: number) => void }).setPosition(-1.05, 1.15, -0.62);
+    }
+
+    const lampGain = ctx.createGain();
+    lampGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    lampGainRef.current = lampGain;
+
+    const osc60 = ctx.createOscillator();
+    osc60.type = "sine";
+    osc60.frequency.setValueAtTime(60, ctx.currentTime);
+
+    const osc120 = ctx.createOscillator();
+    osc120.type = "sine";
+    osc120.frequency.setValueAtTime(120, ctx.currentTime);
+
+    const lampOscGain = ctx.createGain();
+    lampOscGain.gain.setValueAtTime(0.65, ctx.currentTime);
+
+    const lampFilter = ctx.createBiquadFilter();
+    lampFilter.type = "lowpass";
+    lampFilter.frequency.setValueAtTime(240, ctx.currentTime);
+
+    osc60.connect(lampFilter);
+    osc120.connect(lampOscGain);
+    lampOscGain.connect(lampFilter);
+    lampFilter.connect(lampGain);
+    lampGain.connect(lampPanner);
+    lampPanner.connect(ctx.destination);
+
+    osc60.start();
+    osc120.start();
+
+    // 3. Spatial Panner for Rain Window Wind Pressure ([0.0, 1.85, -1.55])
+    const windowPanner = ctx.createPanner();
+    windowPanner.panningModel = "HRTF";
+    windowPanner.distanceModel = "inverse";
+    windowPanner.refDistance = 0.9;
+    windowPanner.maxDistance = 5.2;
+    windowPanner.rolloffFactor = 1.8;
+    if (windowPanner.positionX) {
+      windowPanner.positionX.setValueAtTime(0.0, ctx.currentTime);
+      windowPanner.positionY.setValueAtTime(1.85, ctx.currentTime);
+      windowPanner.positionZ.setValueAtTime(-1.55, ctx.currentTime);
+    } else {
+      (windowPanner as unknown as { setPosition: (x: number, y: number, z: number) => void }).setPosition(0.0, 1.85, -1.55);
+    }
+
+    const windowFilter = ctx.createBiquadFilter();
+    windowFilter.type = "lowpass";
+    windowFilter.frequency.setValueAtTime(260, ctx.currentTime);
+
+    const windowGain = ctx.createGain();
+    windowGain.gain.setValueAtTime(0.038, ctx.currentTime);
+
+    // Doorway Acoustic Occlusion (Low-Pass Filter Transition):
+    // Door Closed: Set filter cutoff to 380 Hz (heavy wood/masonry muffling)
+    // Door Open: Sweep filter cutoff smoothly to 16,000 Hz over 180ms
+    const acousticDoorFilter = ctx.createBiquadFilter();
+    acousticDoorFilter.type = "lowpass";
+    acousticDoorFilter.frequency.setValueAtTime(380, ctx.currentTime);
+    acousticDoorFilter.Q.setValueAtTime(0.7, ctx.currentTime);
+
+    const winBufLen = Math.floor(ctx.sampleRate * 2.0);
+    const winBuf = ctx.createBuffer(1, winBufLen, ctx.sampleRate);
+    const winData = winBuf.getChannelData(0);
+    for (let i = 0; i < winBufLen; i++) {
+      winData[i] = (Math.random() * 2 - 1) * 0.05;
+    }
+    const winNoise = ctx.createBufferSource();
+    winNoise.buffer = winBuf;
+    winNoise.loop = true;
+    winNoise.connect(windowFilter);
+    windowFilter.connect(windowGain);
+    windowGain.connect(windowPanner);
+    windowPanner.connect(acousticDoorFilter);
+    acousticDoorFilter.connect(ctx.destination);
+    winNoise.start();
+
+    // 4. Footstep Graph
+    const stepFilter = ctx.createBiquadFilter();
+    stepFilter.type = "lowpass";
+    stepFilter.frequency.value = 760;
+    stepFilter.Q.value = 0.3;
+
+    const stepGain = ctx.createGain();
+    stepGain.gain.value = 0.0001;
+
+    stepFilter.connect(stepGain);
+    stepGain.connect(ctx.destination);
+
+    stepFilterRef.current = stepFilter;
+    stepGainRef.current = stepGain;
+
+    // 5. Stairwell Slapback Delay Node (0.045s delay, 0.20 feedback, 900Hz lowpass)
+    const stairDelay = ctx.createDelay();
+    stairDelay.delayTime.setValueAtTime(0.045, ctx.currentTime);
+    const stairFeedback = ctx.createGain();
+    stairFeedback.gain.setValueAtTime(0.20, ctx.currentTime);
+    const stairFilter = ctx.createBiquadFilter();
+    stairFilter.type = "lowpass";
+    stairFilter.frequency.setValueAtTime(900, ctx.currentTime);
+
+    stairDelay.connect(stairFilter);
+    stairFilter.connect(stairFeedback);
+    stairFeedback.connect(stairDelay);
+    stairFilter.connect(ctx.destination);
+    stairDelayRef.current = stairDelay;
+
+    // Synthesize footstep impulse buffers
+    const bufferCount = 6;
+    const duration = 0.17;
+    const length = Math.floor(ctx.sampleRate * duration);
+    const buffers: AudioBuffer[] = [];
+    for (let bufferIndex = 0; bufferIndex < bufferCount; bufferIndex += 1) {
+      const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+      const channel = buffer.getChannelData(0);
+      const variation = 0.88 + Math.random() * 0.24;
+      const bodyFreq = 95 + Math.random() * 30;
+      const phase = Math.random() * Math.PI * 2;
+      for (let i = 0; i < length; i += 1) {
+        const time = i / ctx.sampleRate;
+        const attack = Math.min(1, time / 0.012);
+        const bodyDecay = Math.exp(-time * 25);
+        const textureDecay = Math.exp(-time * 90);
+        const softBody = Math.sin(2 * Math.PI * bodyFreq * time + phase) * bodyDecay * 0.34;
+        const soleTexture = (Math.random() * 2 - 1) * textureDecay * 0.045;
+        channel[i] = (softBody + soleTexture) * attack * variation;
+      }
+      buffers.push(buffer);
+    }
+    stepBuffersRef.current = buffers;
+
+    // Periodic room settling creaks
     const scheduleSettling = () => {
       settlingTimerRef.current = window.setTimeout(() => {
         if (unlocked) {
@@ -6242,30 +8299,24 @@ function ArchiveEnvironmentalAudio({
     const unlock = () => {
       if (unlocked) return;
       unlocked = true;
-      if (ctx && ctx.state === "suspended") {
+      if (ctx.state === "suspended") {
         void ctx.resume();
       }
       void roomTone.play().catch(() => {});
-      void electricalHum.play().catch(() => {});
-      void rainOnGlass.play().catch(() => {});
       scheduleSettling();
     };
 
-    // Attempt immediate playback on mount
     void roomTone
       .play()
       .then(() => {
         unlocked = true;
-        void electricalHum.play().catch(() => {});
-        void rainOnGlass.play().catch(() => {});
         scheduleSettling();
       })
-      .catch(() => {
-        // Browser gesture fallback
-      });
+      .catch(() => {});
 
+    // Interaction sound synthesis
     const playSwitchClick = () => {
-      if (!ctx || ctx.state !== "running") return;
+      if (ctx.state !== "running") return;
       const t = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -6280,50 +8331,71 @@ function ArchiveEnvironmentalAudio({
       osc.stop(t + 0.025);
     };
 
-    const playDrawerSlide = () => {
-      const source = new Audio("/audio/ambience/wood-creak.mp3");
-      source.preload = "auto";
-      source.volume = 0.18;
-      source.playbackRate = 0.72;
-      source.addEventListener("ended", () => source.remove(), { once: true });
-      void source.play().catch(() => {});
-    };
-
-    const playSpeakerRelay = () => {
-      if (!ctx || ctx.state !== "running") return;
+    const playUVToggle = () => {
+      if (ctx.state !== "running") return;
       const t = ctx.currentTime;
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "square";
-      osc.frequency.setValueAtTime(820, t);
-      osc.frequency.exponentialRampToValueAtTime(180, t + 0.018);
-      gain.gain.setValueAtTime(0.12, t);
-      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+      osc.type = "sawtooth";
+      osc.frequency.setValueAtTime(360, t);
+      osc.frequency.setValueAtTime(720, t + 0.035);
+      gain.gain.setValueAtTime(0.08, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
       osc.connect(gain);
       gain.connect(ctx.destination);
       osc.start(t);
-      osc.stop(t + 0.02);
+      osc.stop(t + 0.085);
+    };
 
-      const bufferSize = Math.floor(ctx.sampleRate * 2.4);
-      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
-      const data = buffer.getChannelData(0);
-      for (let i = 0; i < bufferSize; i++) {
-        data[i] = (Math.random() * 2 - 1) * 0.04;
-      }
+    const playDrawerSlide = () => {
+      if (ctx.state !== "running") return;
+      const t = ctx.currentTime;
+      const bufLen = Math.floor(ctx.sampleRate * 0.28);
+      const buf = ctx.createBuffer(1, bufLen, ctx.sampleRate);
+      const dat = buf.getChannelData(0);
+      for (let i = 0; i < bufLen; i++) dat[i] = (Math.random() * 2 - 1) * 0.05;
       const noise = ctx.createBufferSource();
-      noise.buffer = buffer;
-      const filter = ctx.createBiquadFilter();
-      filter.type = "bandpass";
-      filter.frequency.value = 1200;
-      filter.Q.value = 2.5;
-      const noiseGain = ctx.createGain();
-      noiseGain.gain.setValueAtTime(0.08, t);
-      noiseGain.gain.setValueAtTime(0.08, t + 2.2);
-      noiseGain.gain.linearRampToValueAtTime(0.001, t + 2.4);
-      noise.connect(filter);
-      filter.connect(noiseGain);
-      noiseGain.connect(ctx.destination);
+      noise.buffer = buf;
+      const filt = ctx.createBiquadFilter();
+      filt.type = "bandpass";
+      filt.frequency.setValueAtTime(320, t);
+      filt.frequency.exponentialRampToValueAtTime(180, t + 0.26);
+      filt.Q.value = 1.8;
+      const gn = ctx.createGain();
+      gn.gain.setValueAtTime(0.001, t);
+      gn.gain.linearRampToValueAtTime(0.12, t + 0.04);
+      gn.gain.exponentialRampToValueAtTime(0.001, t + 0.28);
+      noise.connect(filt);
+      filt.connect(gn);
+      gn.connect(ctx.destination);
       noise.start(t);
+    };
+
+    const playSpeakerRelay = () => {
+      if (ctx.state !== "running") return;
+      const t = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      const gn = ctx.createGain();
+      osc.type = "square";
+      osc.frequency.setValueAtTime(820, t);
+      osc.frequency.exponentialRampToValueAtTime(180, t + 0.018);
+      gn.gain.setValueAtTime(0.12, t);
+      gn.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
+      osc.connect(gn);
+      gn.connect(ctx.destination);
+      osc.start(t);
+      osc.stop(t + 0.02);
+    };
+
+    let isDoorOpen = false;
+    const updateDoorAcoustics = (open: boolean) => {
+      isDoorOpen = open;
+      if (ctx.state !== "running") return;
+      const t = ctx.currentTime;
+      const targetFreq = open ? 16000 : 380;
+      acousticDoorFilter.frequency.cancelScheduledValues(t);
+      acousticDoorFilter.frequency.setValueAtTime(acousticDoorFilter.frequency.value, t);
+      acousticDoorFilter.frequency.exponentialRampToValueAtTime(targetFreq, t + 0.180);
     };
 
     const handleDoor = () => {
@@ -6334,188 +8406,228 @@ function ArchiveEnvironmentalAudio({
       source.playbackRate = 0.96 + Math.random() * 0.08;
       source.addEventListener("ended", () => source.remove(), { once: true });
       void source.play().catch(() => {});
+      updateDoorAcoustics(!isDoorOpen);
     };
 
     window.addEventListener("pointerdown", unlock, { passive: true, once: true });
     window.addEventListener("keydown", unlock, { once: true });
     window.addEventListener("archive:toggle-door", handleDoor);
+    window.addEventListener("archive:toggle-corridor-door", handleDoor);
+    window.addEventListener("archive:enter-corridor", () => updateDoorAcoustics(true));
+    window.addEventListener("archive:exit-corridor", () => updateDoorAcoustics(false));
     window.addEventListener("archive:toggle-lamp", playSwitchClick);
     window.addEventListener("archive:toggle-storage", playDrawerSlide);
     window.addEventListener("archive:activate-speaker", playSpeakerRelay);
+    window.addEventListener("repository:toggle-uv", playUVToggle);
+
+    // Save clock panner for scheduled ticks
+    (ctx as unknown as { __clockPanner?: PannerNode }).__clockPanner = clockPanner;
 
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       window.removeEventListener("archive:toggle-door", handleDoor);
+      window.removeEventListener("archive:enter-corridor", handleDoor);
+      window.removeEventListener("archive:exit-corridor", handleDoor);
       window.removeEventListener("archive:toggle-lamp", playSwitchClick);
       window.removeEventListener("archive:toggle-storage", playDrawerSlide);
       window.removeEventListener("archive:activate-speaker", playSpeakerRelay);
+      window.removeEventListener("repository:toggle-uv", playUVToggle);
       if (settlingTimerRef.current !== null) {
         window.clearTimeout(settlingTimerRef.current);
       }
-      [roomTone, electricalHum, rainOnGlass, woodCreak, doorCreak].forEach((audio) => {
-        audio.pause();
-        audio.currentTime = 0;
-      });
-      void ctx?.close();
-      humRef.current = null;
+      try {
+        winNoise.stop();
+      } catch {}
+      try {
+        roomTone.pause();
+        roomTone.currentTime = 0;
+        roomTone.removeAttribute("src");
+        roomTone.src = "";
+        roomTone.load();
+      } catch {}
+      try {
+        osc60.stop();
+        osc120.stop();
+      } catch {}
+      void ctx.close().catch(() => {});
+      audioCtxRef.current = null;
+      lampGainRef.current = null;
+      stepFilterRef.current = null;
+      stepGainRef.current = null;
+      stairDelayRef.current = null;
     };
   }, []);
 
+  // Update Banker's Lamp hum volume
   useEffect(() => {
-    if (humRef.current) {
-      humRef.current.volume = deskLampOn ? 0.28 : 0.24;
-    }
+    let lampIsOn = deskLampOn;
+    const updateHum = (on: boolean) => {
+      lampIsOn = on;
+      const ctx = audioCtxRef.current;
+      const lampGain = lampGainRef.current;
+      if (!ctx || !lampGain) return;
+      const target = lampIsOn ? 0.024 : 0.00001;
+      lampGain.gain.setTargetAtTime(target, ctx.currentTime, 0.12);
+    };
+
+    updateHum(deskLampOn);
+
+    const handleToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ on?: boolean }>;
+      const nextOn =
+        typeof custom.detail?.on === "boolean"
+          ? custom.detail.on
+          : !lampIsOn;
+      updateHum(nextOn);
+    };
+
+    window.addEventListener("archive:toggle-lamp", handleToggle);
+    return () => window.removeEventListener("archive:toggle-lamp", handleToggle);
   }, [deskLampOn]);
 
-  return null;
-}
+  // Frame update for listener orientation, clock tick scheduling & footsteps
+  useFrame(({ camera }) => {
+    const ctx = audioCtxRef.current;
+    if (!ctx || ctx.state !== "running") return;
 
-/**
- * First-person presence pass.
- *
- * The motion is intentionally restrained: the player should feel embodied,
- * not bounced around by an FPS camera. Footsteps are synthesized with Web
- * Audio so this pass does not require another external asset.
- */
-function ArchiveMovementFeedback({
-  speedRef,
-}: {
-  speedRef: { current: number };
-}) {
-  const lastStep = useRef(0);
-  const nextStepInterval = useRef(720);
-  const audioContext = useRef<AudioContext | null>(null);
+    // 1. Update 3D Audio Listener
+    const listener = ctx.listener;
+    if (listener.positionX) {
+      listener.positionX.setValueAtTime(camera.position.x, ctx.currentTime);
+      listener.positionY.setValueAtTime(camera.position.y, ctx.currentTime);
+      listener.positionZ.setValueAtTime(camera.position.z, ctx.currentTime);
+      camera.getWorldDirection(audioListenerDirScratch);
+      listener.forwardX.setValueAtTime(audioListenerDirScratch.x, ctx.currentTime);
+      listener.forwardY.setValueAtTime(audioListenerDirScratch.y, ctx.currentTime);
+      listener.forwardZ.setValueAtTime(audioListenerDirScratch.z, ctx.currentTime);
+      listener.upX.setValueAtTime(camera.up.x, ctx.currentTime);
+      listener.upY.setValueAtTime(camera.up.y, ctx.currentTime);
+      listener.upZ.setValueAtTime(camera.up.z, ctx.currentTime);
+    } else if ("setPosition" in listener) {
+      (listener as unknown as { setPosition: (x: number, y: number, z: number) => void }).setPosition(
+        camera.position.x, camera.position.y, camera.position.z
+      );
+      camera.getWorldDirection(audioListenerDirScratch);
+      (listener as unknown as { setOrientation: (x: number, y: number, z: number, xUp: number, yUp: number, zUp: number) => void }).setOrientation(
+        audioListenerDirScratch.x, audioListenerDirScratch.y, audioListenerDirScratch.z,
+        camera.up.x, camera.up.y, camera.up.z
+      );
+    }
 
-  useEffect(() => {
-    const unlock = () => {
-      if (!audioContext.current) {
-        const AudioCtor =
-          window.AudioContext ||
-          (
-            window as typeof window & {
-              webkitAudioContext?: typeof AudioContext;
-            }
-          ).webkitAudioContext;
+    // 2. Scheduled Antique Mantel Clock Escapement Ticks (Cadence: 1.0s)
+    const clockPanner = (ctx as unknown as { __clockPanner?: PannerNode }).__clockPanner;
+    if (clockPanner && ctx.currentTime >= nextClockTickRef.current) {
+      if (nextClockTickRef.current === 0) {
+        nextClockTickRef.current = ctx.currentTime + 0.2;
+      } else {
+        const t = nextClockTickRef.current;
+        const isTick = clockTickToggleRef.current;
+        clockTickToggleRef.current = !isTick;
+        nextClockTickRef.current = t + 0.5; // Tick-tock every 0.5s (1 Hz cycle)
 
-        if (AudioCtor) {
-          audioContext.current = new AudioCtor();
-        }
+        // Escapement strike transient (bandpass around 1800 Hz / 1550 Hz)
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const filter = ctx.createBiquadFilter();
+
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(isTick ? 1820 : 1540, t);
+        osc.frequency.exponentialRampToValueAtTime(isTick ? 420 : 340, t + 0.014);
+
+        filter.type = "bandpass";
+        filter.frequency.setValueAtTime(isTick ? 1750 : 1480, t);
+        filter.Q.value = 3.8;
+
+        const tickLevel = isTick ? 0.048 : 0.038;
+        gain.gain.setValueAtTime(tickLevel, t);
+        gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.016);
+
+        osc.connect(filter);
+        filter.connect(gain);
+        gain.connect(clockPanner);
+
+        osc.start(t);
+        osc.stop(t + 0.018);
       }
+    }
 
-      if (audioContext.current?.state === "suspended") {
-        void audioContext.current.resume();
-      }
-    };
-
-    window.addEventListener("pointerdown", unlock, {
-      passive: true,
-    });
-    window.addEventListener("keydown", unlock);
-
-    return () => {
-      window.removeEventListener("pointerdown", unlock);
-      window.removeEventListener("keydown", unlock);
-      void audioContext.current?.close();
-      audioContext.current = null;
-    };
-  }, []);
-
-  useFrame(() => {
+    // 3. Movement Footstep Impulses
     const speed = speedRef.current;
-
     if (speed < 0.08) return;
 
     const now = performance.now();
-    if (now - lastStep.current < nextStepInterval.current) {
-      return;
+    if (now - lastStepTime.current < nextStepInterval.current) return;
+
+    lastStepTime.current = now;
+    const cadenceBase = THREE.MathUtils.clamp(700 - speed * 55, 590, 700);
+    nextStepInterval.current = cadenceBase + (Math.random() * 190 - 95);
+
+    const buffers = stepBuffersRef.current;
+    const stepFilter = stepFilterRef.current;
+    const stepGain = stepGainRef.current;
+    if (buffers.length === 0 || !stepFilter || !stepGain) return;
+
+    const buffer = buffers[stepIndexRef.current % buffers.length];
+    stepIndexRef.current = (stepIndexRef.current + 1) % buffers.length;
+
+    // Surface-differentiated acoustic response
+    const camX = camera.position.x;
+    const camZ = camera.position.z;
+    const inCarrelRug = camX >= -1.6 && camX <= 1.6 && camZ >= -1.1 && camZ <= 1.4;
+    const inCorridorRunner = camX >= 4.4 && camX <= 20.4 && camZ >= 9.5 && camZ <= 10.9;
+    const onCarpet = inCarrelRug || inCorridorRunner;
+    const inStairwell = camX > 20.0 && camZ > 19.20;
+
+    let attackTime = 0.012;
+    let stepLevel = 0.18 + Math.random() * 0.07;
+
+    if (onCarpet) {
+      stepFilter.frequency.setValueAtTime(260 + Math.random() * 60, ctx.currentTime);
+      stepLevel *= 0.55;
+      attackTime = 0.024;
+    } else if (inStairwell) {
+      stepFilter.frequency.setValueAtTime(1100 + Math.random() * 250, ctx.currentTime);
+      stepLevel = 0.20 + Math.random() * 0.06;
+      attackTime = 0.006;
+    } else {
+      // Hardwood
+      stepFilter.frequency.setValueAtTime(650 + Math.random() * 200, ctx.currentTime);
+      attackTime = 0.012;
+
+      // ~12% chance of subtle high-passed (2200Hz) wood-creak chirp
+      if (Math.random() < 0.12) {
+        try {
+          const creakOsc = ctx.createOscillator();
+          const creakGain = ctx.createGain();
+          const creakFilter = ctx.createBiquadFilter();
+          creakOsc.type = "sawtooth";
+          creakOsc.frequency.setValueAtTime(2150 + Math.random() * 200, ctx.currentTime);
+          creakFilter.type = "highpass";
+          creakFilter.frequency.setValueAtTime(2200, ctx.currentTime);
+          creakGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+          creakGain.gain.exponentialRampToValueAtTime(0.018, ctx.currentTime + 0.008);
+          creakGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.09);
+          creakOsc.connect(creakFilter);
+          creakFilter.connect(creakGain);
+          creakGain.connect(ctx.destination);
+          creakOsc.start(ctx.currentTime);
+          creakOsc.stop(ctx.currentTime + 0.095);
+        } catch {}
+      }
     }
 
-    lastStep.current = now;
-
-    const cadenceBase = THREE.MathUtils.clamp(
-      700 - speed * 55,
-      590,
-      700,
-    );
-
-    nextStepInterval.current =
-      cadenceBase + (Math.random() * 190 - 95);
-
-    const ctx = audioContext.current;
-    if (!ctx || ctx.state !== "running") return;
-
-    /*
-     * Shoe-on-wood contact. The previous generator was filtered noise and
-     * sounded like a hard object striking the floor. This uses a rounded,
-     * low-frequency sole/body contact with only a trace of sole texture.
-     */
-    const duration = 0.17;
-    const length = Math.floor(ctx.sampleRate * duration);
-    const buffer = ctx.createBuffer(
-      1,
-      length,
-      ctx.sampleRate,
-    );
-    const channel = buffer.getChannelData(0);
-
-    const variation = 0.88 + Math.random() * 0.24;
-    const bodyFreq = 95 + Math.random() * 30;
-    const phase = Math.random() * Math.PI * 2;
-
-    for (let i = 0; i < length; i += 1) {
-      const time = i / ctx.sampleRate;
-      const attack = Math.min(1, time / 0.012);
-      const bodyDecay = Math.exp(-time * 25);
-      const textureDecay = Math.exp(-time * 90);
-
-      const softBody =
-        Math.sin(
-          2 * Math.PI * bodyFreq * time + phase,
-        ) *
-        bodyDecay *
-        0.34;
-
-      const soleTexture =
-        (Math.random() * 2 - 1) *
-        textureDecay *
-        0.045;
-
-      channel[i] =
-        (softBody + soleTexture) *
-        attack *
-        variation;
-    }
+    stepGain.gain.cancelScheduledValues(ctx.currentTime);
+    stepGain.gain.setValueAtTime(0.0001, ctx.currentTime);
+    stepGain.gain.exponentialRampToValueAtTime(stepLevel, ctx.currentTime + attackTime);
+    stepGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.16);
 
     const source = ctx.createBufferSource();
-    const filter = ctx.createBiquadFilter();
-    const gain = ctx.createGain();
-
-    filter.type = "lowpass";
-    filter.frequency.value =
-      650 + Math.random() * 250;
-    filter.Q.value = 0.3;
-
-    const stepLevel =
-      0.18 + Math.random() * 0.07;
-
-    gain.gain.setValueAtTime(
-      0.0001,
-      ctx.currentTime,
-    );
-    gain.gain.exponentialRampToValueAtTime(
-      stepLevel,
-      ctx.currentTime + 0.012,
-    );
-    gain.gain.exponentialRampToValueAtTime(
-      0.0001,
-      ctx.currentTime + 0.16,
-    );
-
     source.buffer = buffer;
-    source.connect(filter);
-    filter.connect(gain);
-    gain.connect(ctx.destination);
+    source.connect(stepFilter);
+    if (inStairwell && stairDelayRef.current) {
+      source.connect(stairDelayRef.current);
+    }
     source.start();
   });
 
@@ -6523,34 +8635,27 @@ function ArchiveMovementFeedback({
 }
 
 export default function ArchiveRoomBlockout() {
-  const [activeInteractable, setActiveInteractable] =
-    useState<string | null>(null);
-  // Canonical continuous environment: Repository is permanently mounted in the
-  // scene graph. Door interaction toggles physical visibility/lighting without
-  // unmounting or triggering asset loading hitch.
   const [doorOpen, setDoorOpen] = useState(false);
-
-  // Canonical Opening: Desk lamp starts OFF. Turning it on is an intentional physical action.
-  const [deskLampOn, setDeskLampOn] = useState(false);
-  // Canonical Opening: Field-case filing compartment drawer starts closed.
+  const deskLampOnRef = useRef(true);
   const [storageDrawerOpen, setStorageDrawerOpen] = useState(false);
-  // Archive speaker state and procedural subtitle
   const [speakerPlayed, setSpeakerPlayed] = useState(false);
   const [speakerSubtitle, setSpeakerSubtitle] = useState<string | null>(null);
 
-  // Epistemic case state: dossier retrieved from storage
+  // Archive & Corridor Connection
+  const [corridorDoorOpen, setCorridorDoorOpen] = useState(true);
+
   const caseProgress = useGameStore((s) => s.caseProgress);
-  // Canonical opening: The dossier starts physically inside drawer02, NOT on the desk.
-  // It only moves to the desk once the player has physically retrieved it from storage.
   const [dossierRetrieved, setDossierRetrieved] = useState(() => {
     return Boolean(caseProgress["case-01"]?.opened && caseProgress["case-01"]?.travelInitiated);
   });
 
+  const lampCookie = useMemo(() => getArchiveLampCookieTexture(), []);
+
   const triggerSpeakerMessage = useCallback(() => {
     window.dispatchEvent(new CustomEvent("archive:activate-speaker"));
-    setSpeakerSubtitle("THE ARCHIVE [7-B] · \"Investigator present.\"");
+    setSpeakerSubtitle('THE ARCHIVE [7-B] · "Investigator present."');
     window.setTimeout(() => {
-      setSpeakerSubtitle("THE ARCHIVE [7-B] · \"Case intake ready.\"");
+      setSpeakerSubtitle('THE ARCHIVE [7-B] · "Case intake ready."');
     }, 1800);
     window.setTimeout(() => {
       setSpeakerSubtitle(null);
@@ -6558,98 +8663,183 @@ export default function ArchiveRoomBlockout() {
     }, 4200);
   }, []);
 
-  // Canonical opening beat: after investigator turns on desk lamp and the carrel settles,
-  // the Archive speaker procedurally announces readiness.
   useEffect(() => {
-    if (deskLampOn && !speakerPlayed) {
-      const timer = window.setTimeout(() => {
-        triggerSpeakerMessage();
-      }, 3400);
-      return () => window.clearTimeout(timer);
-    }
-  }, [deskLampOn, speakerPlayed, triggerSpeakerMessage]);
+    let timer: number | null = null;
+    const handleLampToggle = (e: Event) => {
+      const custom = e as CustomEvent<{ on?: boolean }>;
+      const nextOn =
+        typeof custom.detail?.on === "boolean"
+          ? custom.detail.on
+          : !deskLampOnRef.current;
+      deskLampOnRef.current = nextOn;
+      if (nextOn && !speakerPlayed) {
+        if (timer) window.clearTimeout(timer);
+        timer = window.setTimeout(() => {
+          triggerSpeakerMessage();
+        }, 3400);
+      }
+    };
+    window.addEventListener("archive:toggle-lamp", handleLampToggle);
+    return () => {
+      window.removeEventListener("archive:toggle-lamp", handleLampToggle);
+      if (timer) window.clearTimeout(timer);
+    };
+  }, [speakerPlayed, triggerSpeakerMessage]);
 
   useEffect(() => {
-    const handleDoor = () => {
-      setDoorOpen((prev) => !prev);
-    };
-    const handleLamp = () => {
-      setDeskLampOn((prev) => !prev);
-    };
-    const handleStorage = () => {
-      setStorageDrawerOpen((prev) => !prev);
-    };
-    const handleSpeaker = () => {
-      triggerSpeakerMessage();
-    };
-    const handleRetrieve = () => {
-      setDossierRetrieved(true);
-    };
+    const handleDoor = () => setDoorOpen((prev) => !prev);
+    const handleCorridorDoor = () => setCorridorDoorOpen((prev) => !prev);
+    const handleStorage = () => setStorageDrawerOpen((prev) => !prev);
+    const handleSpeaker = () => triggerSpeakerMessage();
+    const handleRetrieve = () => setDossierRetrieved(true);
 
     window.addEventListener("archive:toggle-door", handleDoor);
-    window.addEventListener("archive:toggle-lamp", handleLamp);
+    window.addEventListener("archive:toggle-corridor-door", handleCorridorDoor);
     window.addEventListener("archive:toggle-storage", handleStorage);
     window.addEventListener("archive:trigger-speaker", handleSpeaker);
     window.addEventListener("archive:retrieve-folder", handleRetrieve);
 
     return () => {
       window.removeEventListener("archive:toggle-door", handleDoor);
-      window.removeEventListener("archive:toggle-lamp", handleLamp);
+      window.removeEventListener("archive:toggle-corridor-door", handleCorridorDoor);
       window.removeEventListener("archive:toggle-storage", handleStorage);
       window.removeEventListener("archive:trigger-speaker", handleSpeaker);
       window.removeEventListener("archive:retrieve-folder", handleRetrieve);
     };
   }, [triggerSpeakerMessage]);
 
-  const activateInteractable = useCallback(
-    (id: string) => {
-      if (id === "archive-door") {
-        window.dispatchEvent(
-          new CustomEvent("archive:toggle-door"),
+  const [seatedChairId, setSeatedChairId] = useState<string | null>(null);
+  const isSeated = Boolean(seatedChairId);
+
+  const activateInteractable = useCallback((id: string) => {
+    if (ARCHIVE_CHAIR_IDS.has(id)) {
+      setSeatedChairId((prev) => (prev === id ? null : id));
+      return;
+    }
+    if (id === "archive-door") {
+      window.dispatchEvent(new CustomEvent("archive:toggle-door"));
+    }
+    if (id === "repository-corridor-door") {
+      setCorridorDoorOpen((prev) => !prev);
+    }
+    if (id === "sublevel-archive-door") {
+      setSpeakerSubtitle("GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED · CLEARANCE LEVEL 2 REQUIRED");
+      window.setTimeout(() => {
+        setSpeakerSubtitle((prev) =>
+          prev === "GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED · CLEARANCE LEVEL 2 REQUIRED" ? null : prev
         );
-      }
-
-      if (id === "repository-uv-lamp") {
-        window.dispatchEvent(
-          new CustomEvent("repository:toggle-uv"),
+      }, 4000);
+      return;
+    }
+    if (id === "upper-archive-door") {
+      setSpeakerSubtitle("UPPER OBSERVATORY LEVEL 2 · LOCKED · OBSERVATORY KEY REQUIRED");
+      window.setTimeout(() => {
+        setSpeakerSubtitle((prev) =>
+          prev === "UPPER OBSERVATORY LEVEL 2 · LOCKED · OBSERVATORY KEY REQUIRED" ? null : prev
         );
-      }
+      }, 4000);
+      return;
+    }
+    if (id === "basement-vault-door") {
+      setSpeakerSubtitle("SUB-BASEMENT ARCHIVAL VAULT · SECURED · BIO-METRIC INTERLOCK ACTIVE");
+      window.setTimeout(() => {
+        setSpeakerSubtitle((prev) =>
+          prev === "SUB-BASEMENT ARCHIVAL VAULT · SECURED · BIO-METRIC INTERLOCK ACTIVE" ? null : prev
+        );
+      }, 4000);
+      return;
+    }
+    if (id === "repository-uv-lamp") {
+      window.dispatchEvent(new CustomEvent("repository:toggle-uv"));
+    }
+    if (id === "desk-lamp") {
+      window.dispatchEvent(new CustomEvent("archive:toggle-lamp"));
+    }
+    if (id === "field-case-storage") {
+      window.dispatchEvent(new CustomEvent("archive:toggle-storage"));
+    }
+    if (id === "archive-speaker") {
+      window.dispatchEvent(new CustomEvent("archive:trigger-speaker"));
+    }
+    if (id === "case-01-folder") {
+      setDossierRetrieved(true);
+      recordPhysicalInteraction("case-01-folder", "case-01");
+      window.dispatchEvent(
+        new CustomEvent("archive:inspection-start", { detail: { distance: 0.65 } })
+      );
+    }
+    if (id === "archive-map") {
+      recordPhysicalInteraction("archive-map", "case-01");
+      useGameStore.getState().setEvidenceState("E-06", "OBSERVED");
+      window.dispatchEvent(
+        new CustomEvent("archive:inspection-start", { detail: { distance: 0.65 } })
+      );
+    }
+    if (id === "archive-terminal") {
+      recordPhysicalInteraction("archive-terminal", "case-01");
+      useGameStore.getState().setEvidenceState("E-05", "OBSERVED");
+      window.dispatchEvent(
+        new CustomEvent("archive:inspection-start", { detail: { distance: 0.55 } })
+      );
+    }
+    if (id === "carrel-plaque") {
+      window.dispatchEvent(
+        new CustomEvent("archive:inspection-start", { detail: { distance: 0.55 } })
+      );
+    }
+  }, []);
 
-      if (id === "desk-lamp") {
-        window.dispatchEvent(new CustomEvent("archive:toggle-lamp"));
-      }
-
-      if (id === "field-case-storage") {
-        window.dispatchEvent(new CustomEvent("archive:toggle-storage"));
-      }
-
-      if (id === "archive-speaker") {
-        window.dispatchEvent(new CustomEvent("archive:trigger-speaker"));
-      }
-
-      if (id === "case-01-folder") {
-        setDossierRetrieved(true);
-        recordPhysicalInteraction("case-01-folder", "case-01");
-      }
-
-      if (id === "archive-map") {
-        recordPhysicalInteraction("archive-map", "case-01");
-      }
-    },
-    [],
-  );
-
+  useEffect(() => {
+    if (isSeated) {
+      window.dispatchEvent(
+        new CustomEvent("archive:inspection-start", { detail: { distance: 0.72 } })
+      );
+    } else {
+      window.dispatchEvent(new CustomEvent("archive:inspection-end"));
+    }
+  }, [isSeated]);
 
   const movementSpeedFeedbackRef = useRef(0);
-  
+
+  useEffect(() => {
+    (window as unknown as { __archiveRoom?: unknown }).__archiveRoom = {
+      isSeated,
+      seatedChairId,
+      setSeatedChairId,
+      setIsSeated: (val: boolean) => setSeatedChairId(val ? "archive-chair-7b" : null),
+      doorOpen,
+      setDoorOpen,
+      corridorDoorOpen,
+      setCorridorDoorOpen,
+      get deskLampOn() {
+        return deskLampOnRef.current;
+      },
+      setDeskLamp: (on: boolean) => {
+        window.dispatchEvent(
+          new CustomEvent("archive:toggle-lamp", { detail: { on } }),
+        );
+      },
+      transitionToZone: (targetZone: "repository" | "corridor") => {
+        const controls = (window as unknown as {
+          __archiveCameraControls?: {
+            teleport: (x: number, y: number, z: number, yaw?: number, pitch?: number) => void;
+          };
+        }).__archiveCameraControls;
+        if (targetZone === "corridor") {
+          controls?.teleport(5.8, PLAYER_EYE_HEIGHT, 10.2, -Math.PI / 2, 0);
+        } else {
+          controls?.teleport(3.6, PLAYER_EYE_HEIGHT, 10.2, Math.PI / 2, 0);
+        }
+      },
+      startInspection: (distance = 0.72) =>
+        window.dispatchEvent(new CustomEvent("archive:inspection-start", { detail: { distance } })),
+      endInspection: () =>
+        window.dispatchEvent(new CustomEvent("archive:inspection-end")),
+    };
+  }, [isSeated, seatedChairId, doorOpen, corridorDoorOpen]);
 
   return (
-    <div
-      className={
-        styles.archiveRoomBlockout
-      }
-      aria-hidden="true"
-    >
+    <div className={styles.archiveRoomBlockout} aria-hidden="true">
       <div
         aria-hidden="true"
         style={{
@@ -6687,49 +8877,13 @@ export default function ArchiveRoomBlockout() {
         />
       </div>
 
-      {(activeInteractable === "archive-door" ||
-        activeInteractable === "repository-uv-lamp" ||
-        activeInteractable === "desk-lamp" ||
-        activeInteractable === "field-case-storage" ||
-        activeInteractable === "case-01-folder" ||
-        activeInteractable === "archive-speaker" ||
-        activeInteractable === "archive-map") && (
-        <div
-          aria-hidden="true"
-          style={{
-            position: "absolute",
-            left: "50%",
-            top: "calc(50% + 22px)",
-            transform: "translateX(-50%)",
-            zIndex: 25,
-            padding: "5px 8px",
-            border: "1px solid rgba(220, 205, 170, 0.20)",
-            background: "rgba(12, 10, 8, 0.58)",
-            color: "rgba(235, 225, 205, 0.88)",
-            fontSize: 10,
-            letterSpacing: "0.12em",
-            textTransform: "uppercase",
-            pointerEvents: "none",
-            userSelect: "none",
-          }}
-        >
-          {activeInteractable === "desk-lamp"
-            ? (deskLampOn ? "SWITCH OFF DESK LAMP [CLICK]" : "TURN ON DESK LAMP [CLICK]")
-            : activeInteractable === "field-case-storage"
-            ? (storageDrawerOpen ? "CLOSE STORAGE COMPARTMENT [CLICK]" : "FIELD-CASE STORAGE [CLICK]")
-            : activeInteractable === "case-01-folder"
-            ? (dossierRetrieved ? "EXAMINE CASE 01 DOSSIER [CLICK]" : "RETRIEVE DOSSIER: CASE 01 [CLICK]")
-            : activeInteractable === "archive-speaker"
-            ? "ARCHIVE SPEAKER [CLICK]"
-            : activeInteractable === "archive-map"
-            ? "CONSULT ARCHIVE WALL MAP [CLICK]"
-            : activeInteractable === "archive-door"
-            ? (doorOpen ? "CLOSE REPOSITORY DOOR [CLICK]" : "OPEN REPOSITORY DOOR [CLICK]")
-            : activeInteractable === "repository-uv-lamp"
-            ? "TOGGLE UV EXAMINATION LAMP [CLICK]"
-            : "Click to interact"}
-        </div>
-      )}
+      <ArchiveHUDPrompt
+        storageDrawerOpen={storageDrawerOpen}
+        dossierRetrieved={dossierRetrieved}
+        doorOpen={doorOpen}
+        corridorDoorOpen={corridorDoorOpen}
+        isSeated={isSeated}
+      />
 
       {speakerSubtitle && (
         <div
@@ -6773,29 +8927,23 @@ export default function ArchiveRoomBlockout() {
           userSelect: "none",
         }}
       >
-        WASD to move · Shift to crouch · Click to look · Right-click to release · Esc also releases
+        {isSeated
+          ? "WASD or Click to stand up · Click interactables at desk"
+          : "WASD to move · Shift to crouch · Click to look · Right-click to release · Esc also releases"}
       </div>
-<Canvas
-        shadows
-        className={
-          styles.archiveRoomCanvas
-        }
+
+      <Canvas
+        shadows={{ enabled: true, type: THREE.PCFShadowMap }}
+        className={styles.archiveRoomCanvas}
         gl={{
           alpha: true,
           antialias: true,
-          powerPreference:
-            "high-performance",
-          toneMapping:
-            THREE.ACESFilmicToneMapping,
+          powerPreference: "high-performance",
+          toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.18,
         }}
         onCreated={({ gl }) => {
-          gl.setClearColor(
-            new THREE.Color(
-              "#000000",
-            ),
-            1,
-          );
+          gl.setClearColor(new THREE.Color("#000000"), 1);
           gl.shadowMap.enabled = true;
           gl.shadowMap.type = THREE.PCFShadowMap;
           gl.shadowMap.autoUpdate = true;
@@ -6803,64 +8951,92 @@ export default function ArchiveRoomBlockout() {
         dpr={[1, 1.5]}
         frameloop="always"
       >
-        <ArchiveEnvironmentalAudio deskLampOn={deskLampOn} />
-        <ArchiveMovementFeedback speedRef={movementSpeedFeedbackRef} />
+        <ArchiveCanvasDisposer />
+        <ArchiveAudioSystem speedRef={movementSpeedFeedbackRef} />
         <ArchiveCamera
           speedRef={movementSpeedFeedbackRef}
-          onInteractableChange={setActiveInteractable}
           onInteract={activateInteractable}
+          isSeated={isSeated}
+          seatedChairId={seatedChairId}
+          onStand={() => setSeatedChairId(null)}
+          doorOpen={doorOpen}
+          corridorDoorOpen={corridorDoorOpen}
         />
+        <FirstPersonHands enabled={!isSeated} />
         <fog
           attach="fog"
-          args={[
-            "#080a0d",
-            7.5,
-            15,
-          ]}
+          args={["#090b0e", 7.0, 22.0]}
         />
 
-        <RoomArchitecture
-          deskLampOn={deskLampOn}
-          storageDrawerOpen={storageDrawerOpen}
-          caseRetrieved={dossierRetrieved}
-        />
+        <Suspense fallback={null}>
+          {/* Spatial Zone A: Carrel 7-B and Repository */}
+          <group name="archive-repository-zone">
+            <RoomArchitecture
+              storageDrawerOpen={storageDrawerOpen}
+              caseRetrieved={dossierRetrieved}
+              doorOpen={doorOpen}
+              corridorDoorOpen={corridorDoorOpen}
+            />
 
-      {/* PERSISTENT ARCHIVE MATERIALS ROOM BEYOND THE DOOR:
-          Permanently mounted in the same scene graph and Canvas.
-          While the door is closed, visible={doorOpen} ensures Three.js
-          skips draw calls for this group with 0 rendering cost.
-          When the physical door opens, geometry is already in VRAM
-          and immediately visible without any scene mount or frame hitch. */}
-      <group name="repository-room" visible={doorOpen}>
-        <ArchiveRepositoryEnvelope />
-        <RepositoryNewBookshelves />
-        <RepositoryCircularShelfContents />
-        <RepositoryExaminationTable />
-        <RepositoryExaminationGloves />
-        <RepositoryExaminationCamera />
-        <RepositoryExaminationElectronicScale />
-        <RepositoryExaminationCaliper />
-        <RepositoryExaminationLamp />
-        <RepositoryReelStation />
-        <RepositoryCeilingLamp />
-        <RepositoryUVStation />
-        <RepositoryUVWallLamp />
-        <RepositorySideDoors />
+            <group name="repository-room">
+              <ArchiveRepositoryEnvelope />
+              <RepositoryNewBookshelves />
+              <RepositoryCircularShelfContents />
+              <RepositoryExaminationDeskStation />
+              <RepositoryReelStation isSeated={isSeated} seatedChairId={seatedChairId} />
+              <RepositoryCeilingLamp />
+              <RepositoryUVStation />
+              <RepositoryUVWallLamp />
+              <RepositorySideDoors corridorDoorOpen={corridorDoorOpen} />
+            </group>
 
-        {/* Repository practical light, lifted to provide brighter ambient readability. */}
-        <pointLight
-          position={[
-            0,
-            3.05,
-            REPOSITORY_CENTER_Z,
-          ]}
-          intensity={40}
-          distance={9.0}
-          decay={2}
-          color="#ffe3a3"
-        />
-      </group>
-</Canvas>
+            {/* Broad repository fill: the source sits directly below the raised
+                ceiling-lamp model, aligned on the same X/Z so the light comes
+                from the fixture rather than making a bright patch off to one side.
+                Keep it non-shadow-casting to avoid giant omnidirectional shadow
+                artifacts; the aimed spotlight below handles directional shadows. */}
+            <pointLight
+              position={REPOSITORY_CEILING_LIGHT_POSITION}
+              intensity={4.8}
+              distance={6.8}
+              decay={2}
+              color="#ffe5ab"
+              castShadow={false}
+            />
+
+            {/* Separate directional practical creates readable shelf and station shadows with gobo cookie & cached shadow map */}
+            <ArchivalCeilingSpotLight
+              position={REPOSITORY_CEILING_LIGHT_POSITION}
+              targetPosition={[0, 0.15, REPOSITORY_CENTER_Z]}
+              intensity={5.8}
+              distance={9.0}
+              angle={Math.PI / 3.5}
+              penumbra={0.90}
+              color="#edc892"
+              corridorDoorOpen={corridorDoorOpen}
+              cookieTexture={undefined}
+              castShadow={true}
+            />
+          </group>
+
+          {/* Spatial Zone B: Connected Institutional Corridor Network (Asynchronously streamed so Carrel 7-B loads instantly) */}
+          <Suspense fallback={null}>
+            <group
+              name="archive-corridor-network-root"
+              position={[REPOSITORY_WIDTH / 2 - 0.06, 0, REPOSITORY_CENTER_Z + 0.2]}
+            >
+              <ArchiveCorridorNetwork />
+            </group>
+          </Suspense>
+
+          {/* Local environment reflection probe for Carrel 7-B and Repository (static single bake) */}
+          <ArchiveEnvironmentProbe triggerKey={undefined} />
+
+          {/* Unified Archive Post-Processing: N8AO contact grounding, restrained bloom, ACESFilmic tonemapping */}
+          <ArchivePostProcessing />
+
+        </Suspense>
+      </Canvas>
     </div>
   );
 }

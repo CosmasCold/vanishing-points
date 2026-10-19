@@ -52,33 +52,25 @@ function isTrayAsset(assetPath: string) {
 function prepareColorTexture(
   texture: THREE.Texture,
 ) {
-  texture.colorSpace =
-    THREE.SRGBColorSpace;
-
-  texture.anisotropy = 8;
-  texture.wrapS =
-    THREE.RepeatWrapping;
-  texture.wrapT =
-    THREE.RepeatWrapping;
-  texture.needsUpdate = true;
-
-  return texture;
+  const clone = texture.clone();
+  clone.colorSpace = THREE.SRGBColorSpace;
+  clone.anisotropy = 8;
+  clone.wrapS = THREE.RepeatWrapping;
+  clone.wrapT = THREE.RepeatWrapping;
+  clone.needsUpdate = true;
+  return clone;
 }
 
 function prepareDataTexture(
   texture: THREE.Texture,
 ) {
-  texture.colorSpace =
-    THREE.NoColorSpace;
-
-  texture.anisotropy = 8;
-  texture.wrapS =
-    THREE.RepeatWrapping;
-  texture.wrapT =
-    THREE.RepeatWrapping;
-  texture.needsUpdate = true;
-
-  return texture;
+  const clone = texture.clone();
+  clone.colorSpace = THREE.NoColorSpace;
+  clone.anisotropy = 8;
+  clone.wrapS = THREE.RepeatWrapping;
+  clone.wrapT = THREE.RepeatWrapping;
+  clone.needsUpdate = true;
+  return clone;
 }
 
 export default function ArchiveObject({
@@ -153,31 +145,21 @@ export default function ArchiveObject({
     }
 
     /*
-     * IMPORTANT MEMORY RULE:
-     *
-     * Do not clone the camera scene or its materials. The camera is
-     * displayed exactly as authored, so sharing the Drei-cached scene
-     * and materials is safe and avoids a second material graph.
-     *
-     * The tray is the exception because its authored material is being
-     * replaced with the explicitly supplied tray maps. We mutate that
-     * single tray instance in place and dispose the replaced materials
-     * after detaching them.
+     * The Drei GLTF scene is cache-owned. Clone the hierarchy so visibility,
+     * shadow flags, raycast overrides, transforms, and tray material swaps
+     * never mutate the cached source scene. Geometry and ordinary materials
+     * remain shared unless the tray explicitly needs replacement materials.
      */
-    const object = sourceScene;
+    const object = sourceScene.clone(true);
 
     const trayDiffuse =
-      trayDiffuseTexture
-        ? prepareColorTexture(
-            trayDiffuseTexture,
-          )
+      trayAsset && trayDiffuseTexture
+        ? prepareColorTexture(trayDiffuseTexture)
         : null;
 
     const trayNormal =
-      trayNormalTexture
-        ? prepareDataTexture(
-            trayNormalTexture,
-          )
+      trayAsset && trayNormalTexture
+        ? prepareDataTexture(trayNormalTexture)
         : null;
 
     object.traverse((child) => {
@@ -210,11 +192,6 @@ export default function ArchiveObject({
       child.receiveShadow = true;
 
       if (trayAsset && trayDiffuse && trayNormal) {
-        const sourceMaterials =
-          Array.isArray(child.material)
-            ? child.material
-            : [child.material];
-
         const trayMaterial =
           new THREE.MeshStandardMaterial({
             map: trayDiffuse,
@@ -226,16 +203,11 @@ export default function ArchiveObject({
           });
 
         trayMaterial.normalScale.set(1, 1);
+        trayMaterial.userData.archiveObjectTrayOwned = true;
 
-        /*
-         * The tray's GLTF materials are no longer referenced after
-         * this replacement. Dispose their material resources so the
-         * renderer does not retain the old material/texture bindings.
-         */
-        for (const material of sourceMaterials) {
-          material.dispose();
-        }
-
+        // The cloned hierarchy no longer references the source materials.
+        // Leave those cache-owned materials untouched and own only the new
+        // tray material plus its private texture clones.
         child.material = trayMaterial;
       }
 
@@ -249,6 +221,36 @@ export default function ArchiveObject({
     trayNormalTexture,
     trayAsset,
   ]);
+
+  useEffect(() => {
+    return () => {
+      if (!object) return;
+
+      const ownedMaterials = new Set<THREE.Material>();
+      const ownedTextures = new Set<THREE.Texture>();
+
+      if (trayAsset) {
+        object.traverse((child) => {
+          if (!(child instanceof THREE.Mesh)) return;
+          const materials = Array.isArray(child.material)
+            ? child.material
+            : [child.material];
+          materials.forEach((material) => {
+            if (material?.userData?.archiveObjectTrayOwned) {
+              ownedMaterials.add(material);
+              if (material instanceof THREE.MeshStandardMaterial) {
+                if (material.map) ownedTextures.add(material.map);
+                if (material.normalMap) ownedTextures.add(material.normalMap);
+              }
+            }
+          });
+        });
+      }
+
+      ownedMaterials.forEach((material) => material.dispose());
+      ownedTextures.forEach((texture) => texture.dispose());
+    };
+  }, [object, trayAsset]);
 
   // One simple proxy volume handles all pointer interaction. This avoids
   // raycasting against every triangle/mesh in the authored GLTF hierarchy.
@@ -563,6 +565,7 @@ export default function ArchiveObject({
       {object && (
         <primitive
           object={object}
+          dispose={null}
         />
       )}
 
@@ -600,3 +603,4 @@ useGLTF.preload(
 useGLTF.preload(
   "/objects/scene.gltf",
 );
+

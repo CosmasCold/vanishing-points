@@ -1,8 +1,10 @@
+
 "use client";
 
-import { useGLTF } from "@react-three/drei";
+import { useGLTF, useTexture } from "@react-three/drei";
 import { useMemo } from "react";
 import * as THREE from "three";
+import { applyStElmoMossShader, type StElmoMossMaps } from "./StElmoLocationTerrain";
 
 const KEEPER_HOUSE_PATH = "/objects/case01/OldHouse.glb";
 const KEEPER_HOUSE_POSITION: [number, number, number] = [0, 0, -1];
@@ -14,8 +16,74 @@ const HOUSE_Y_OFFSET = FOUNDATION_LIFT + 9.906;
 
 useGLTF.preload(KEEPER_HOUSE_PATH);
 
+function applyHouseFoundationMudShader(material: THREE.Material) {
+  if (!(material instanceof THREE.MeshStandardMaterial)) return;
+  const previousCompile = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    if (previousCompile) previousCompile(shader, renderer);
+
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <common>",
+      `#include <common>
+varying vec3 vHouseWorldPos;`,
+    );
+
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+vHouseWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      `#include <common>
+varying vec3 vHouseWorldPos;`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+float heightAboveTerrain = vHouseWorldPos.y - 9.93;
+if (heightAboveTerrain < 0.45 && heightAboveTerrain > -0.5) {
+  float groundFactor = 1.0 - smoothstep(0.02, 0.45, heightAboveTerrain);
+  vec3 dampGroundColor = vec3(0.0392, 0.0314, 0.0235); // #0a0806
+  diffuseColor.rgb = mix(diffuseColor.rgb, dampGroundColor, groundFactor * 0.88);
+}`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
+float heightAboveTerrainR = vHouseWorldPos.y - 9.93;
+if (heightAboveTerrainR < 0.45 && heightAboveTerrainR > -0.5) {
+  float groundFactor = 1.0 - smoothstep(0.02, 0.45, heightAboveTerrainR);
+  roughnessFactor = mix(roughnessFactor, 0.92, groundFactor * 0.88);
+}`,
+    );
+  };
+  material.customProgramCacheKey = () => "st-elmo-house-foundation-mud-v1";
+  material.needsUpdate = true;
+}
+
 export default function KeeperHouse() {
   const { scene } = useGLTF(KEEPER_HOUSE_PATH);
+  const [mossColor, mossNormal, mossRoughness, mossHeight, mossAO] = useTexture([
+    "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Color_1K.png",
+    "/objects/case01/moss_01a/Moss01A_1K/Moss01A _NM_1K.png",
+    "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Roughness_1K.png",
+    "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Height_1K.png",
+    "/objects/case01/moss_01a/Moss01A_1K/Moss01A _AO_1K.png",
+  ]);
+  const mossMaps = useMemo<StElmoMossMaps>(() => {
+    mossColor.colorSpace = THREE.SRGBColorSpace;
+    for (const texture of [mossColor, mossNormal, mossRoughness, mossHeight, mossAO]) {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 4;
+      texture.needsUpdate = true;
+    }
+    return { color: mossColor, normal: mossNormal, roughness: mossRoughness, height: mossHeight, ao: mossAO };
+  }, [mossColor, mossNormal, mossRoughness, mossHeight, mossAO]);
 
   const preparedScene = useMemo(() => {
     const clone = scene.clone(true);
@@ -61,15 +129,73 @@ export default function KeeperHouse() {
       }
 
       const materials = Array.isArray(node.material) ? node.material : [node.material];
-      materials.forEach((material) => {
-        if (!material) return;
-        material.side = THREE.DoubleSide;
-        material.needsUpdate = true;
+      const clonedMaterials = materials.map((material) => {
+        if (!material) return material;
+        const mat = material.clone();
+        mat.side = THREE.DoubleSide;
+        const materialName = (mat.name || "").toLowerCase();
+        const isExcluded = /glass|glazing|windowpane|metal|iron|brass|hinge|handle|hardware/.test(materialName);
+
+        // Material tint alone is multiplied by the GLB's albedo map, so it often
+        // barely changes the visible siding. Apply the coastal fade in the shader
+        // AFTER map + moss color have been composed, leaving maps and geometry intact.
+        if (mat instanceof THREE.MeshStandardMaterial && !isExcluded) {
+          const n = materialName;
+          const isTrim = /trim|frame|window|fascia|gutter|column|support|railing|baluster|white|porch/.test(n);
+          const isWoodSiding = /siding|wood|plank|wall|exterior|paint|board/.test(n);
+          const fadeTint = isTrim ? new THREE.Color("#55564f") : new THREE.Color("#8f9585");
+          const fadeStrength = isTrim ? 0.82 : (isWoodSiding ? 0.66 : 0.48);
+          mat.color.lerp(fadeTint, isTrim ? 0.72 : 0.28);
+          mat.roughness = Math.min(0.82, Math.max(mat.roughness, 0.68));
+          mat.metalness = Math.min(mat.metalness, 0.08);
+
+          if (meshBounds.min.y <= 1.2) applyHouseFoundationMudShader(mat);
+          applyStElmoMossShader(mat, mossMaps, { coverage: isTrim ? 0.42 : 0.68, scale: 0.075, vertical: 1.0 });
+
+          const previousCompile = mat.onBeforeCompile;
+          mat.onBeforeCompile = (shader, renderer) => {
+            if (previousCompile) previousCompile(shader, renderer);
+            shader.vertexShader = shader.vertexShader.replace(
+              "#include <common>",
+              `#include <common>\nvarying vec3 vKeeperHouseDampWorldPos;`,
+            );
+            shader.vertexShader = shader.vertexShader.replace(
+              "#include <begin_vertex>",
+              `#include <begin_vertex>\nvKeeperHouseDampWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+            );
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <common>",
+              `#include <common>\nvarying vec3 vKeeperHouseDampWorldPos;`,
+            );
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "#include <roughnessmap_fragment>",
+              `#include <roughnessmap_fragment>
+` +
+              `float keeperFadeLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));\n` +
+              `vec3 keeperFadeGray = vec3(keeperFadeLuma) * ${isTrim ? "0.78" : "0.82"};\n` +
+              `vec3 keeperFadeTint = ${isTrim ? "vec3(0.25, 0.25, 0.22)" : "vec3(0.31, 0.37, 0.28)"};\n` +
+              `vec3 keeperFadedSurface = mix(diffuseColor.rgb, keeperFadeGray * 0.38 + keeperFadeTint * 0.62, ${fadeStrength.toFixed(2)});\n` +
+              `float keeperMossPreserve = stElmoMossMask;\n` +
+              `diffuseColor.rgb = mix(keeperFadedSurface * 0.84, diffuseColor.rgb, clamp(keeperMossPreserve * 0.92, 0.0, 0.92));\n` +
+              `float keeperDampNoise = sin(vKeeperHouseDampWorldPos.x * 2.7 + sin(vKeeperHouseDampWorldPos.z * 1.9)) * cos(vKeeperHouseDampWorldPos.y * 3.4);\n` +
+              `float keeperDampMask = smoothstep(-0.35, 0.78, keeperDampNoise) * (0.30 + 0.70 * smoothstep(0.0, 3.0, vKeeperHouseDampWorldPos.y));\n` +
+              `diffuseColor.rgb *= mix(1.0, 0.68, keeperDampMask * 0.42);\n` +
+              `roughnessFactor = mix(roughnessFactor, 0.24, keeperDampMask * 0.76);`,
+            );
+          };
+          const priorCacheKey = mat.customProgramCacheKey.bind(mat);
+          mat.customProgramCacheKey = () => `${priorCacheKey()}|keeper-coastal-damp-moss-v2-${isTrim ? "trim" : "siding"}-${fadeStrength}`;
+        } else if (meshBounds.min.y <= 1.2) {
+          applyHouseFoundationMudShader(mat);
+        }
+        mat.needsUpdate = true;
+        return mat;
       });
+      node.material = Array.isArray(node.material) ? clonedMaterials : clonedMaterials[0];
     });
 
     return clone;
-  }, [scene]);
+  }, [scene, mossMaps]);
 
   return (
     <primitive

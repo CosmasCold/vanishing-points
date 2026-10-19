@@ -1,4 +1,3 @@
-
 "use client";
 
 import * as THREE from "three";
@@ -21,8 +20,8 @@ import {
 const PINE_LITTER_PATH = "/objects/case01/long-needle_pine_litter_ld_lod2.glb";
 const BARK_DEBRIS_PATH = "/objects/case01/bark_debris_01_1k.gltf";
 
-useGLTF.preload(PINE_LITTER_PATH);
-useGLTF.preload(BARK_DEBRIS_PATH);
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
 
 // Helper for deterministic pseudo-random numbers
 function createPRNG(initialSeed: number) {
@@ -490,6 +489,34 @@ export default function StElmoForestLitter() {
     return result;
   }, [barkDebrisGLTF, barkPlacements]);
 
+  // These InstancedMesh objects cross an explicit dispose={null} primitive boundary.
+  // Their ownership is split:
+  //   - pine litter: component-owned cloned geometry + cloned material
+  //   - bark debris: shared GLTF geometry + component-owned cloned material
+  // Never dispose the cached GLTF geometries or their source materials/textures.
+  useEffect(() => {
+    return () => {
+      const pineGeometries = new Set<THREE.BufferGeometry>();
+      const pineMaterials = new Set<THREE.Material>();
+
+      for (const mesh of pineLitterMeshes) {
+        pineGeometries.add(mesh.geometry);
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => pineMaterials.add(material));
+      }
+
+      pineGeometries.forEach((geometry) => geometry.dispose());
+      pineMaterials.forEach((material) => material.dispose());
+
+      const barkMaterials = new Set<THREE.Material>();
+      for (const mesh of barkDebrisMeshes) {
+        const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        materials.forEach((material) => barkMaterials.add(material));
+      }
+      barkMaterials.forEach((material) => material.dispose());
+    };
+  }, [pineLitterMeshes, barkDebrisMeshes]);
+
   // Grounding & instance count validation logger
   useEffect(() => {
     console.log(
@@ -517,4 +544,3 @@ export default function StElmoForestLitter() {
     </group>
   );
 }
-

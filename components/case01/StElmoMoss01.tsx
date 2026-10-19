@@ -111,4 +111,4 @@ export default function StElmoMoss01() {
   );
 }
 
-useGLTF.preload(MOSS_PATH);
+// [OPTIMIZATION: On-demand load] 

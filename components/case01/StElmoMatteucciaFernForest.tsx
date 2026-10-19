@@ -3,7 +3,7 @@
 import { useTexture } from "@react-three/drei";
 import { useLoader } from "@react-three/fiber";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { evalTrailAt, stElmoTerrainHeight } from "./StElmoLocationTerrain";
 
@@ -84,7 +84,9 @@ function prepareFernGeometry(scene: THREE.Group): THREE.BufferGeometry {
   root.traverse((child) => {
     const mesh = child as THREE.Mesh;
     if (!mesh.isMesh || geo) return;
-    geo = mesh.geometry;
+    // OBJLoader geometry is loader-owned. Clone it before using it as a
+    // component-owned instancing prototype.
+    geo = mesh.geometry.clone();
   });
 
   return geo!;
@@ -94,29 +96,65 @@ export default function StElmoMatteucciaFernForest() {
   const fern1 = useLoader(OBJLoader, FERN_PATHS[0]);
   const fern2 = useLoader(OBJLoader, FERN_PATHS[1]);
   const fern3 = useLoader(OBJLoader, FERN_PATHS[2]);
-  const [diffuse, normal, opacity] = useTexture(
-    [DIFFUSE_PATH, NORMAL_PATH, OPACITY_PATH],
-    ([diff, norm, opac]) => {
-      diff.colorSpace = THREE.SRGBColorSpace;
-      diff.wrapS = diff.wrapT = THREE.RepeatWrapping;
-      norm.wrapS = norm.wrapT = THREE.RepeatWrapping;
-      opac.wrapS = opac.wrapT = THREE.RepeatWrapping;
-      diff.anisotropy = norm.anisotropy = opac.anisotropy = 4;
-    },
-  );
+  const [diffuseSource, normalSource, opacitySource] = useTexture([
+    DIFFUSE_PATH,
+    NORMAL_PATH,
+    OPACITY_PATH,
+  ]);
+
+  // useTexture returns cached textures. Clone them before changing sampler
+  // state or handing them to the component-owned material.
+  const ownedTextures = useMemo(() => {
+    const diffuse = diffuseSource.clone();
+    const normal = normalSource.clone();
+    const opacity = opacitySource.clone();
+
+    diffuse.colorSpace = THREE.SRGBColorSpace;
+    diffuse.wrapS = diffuse.wrapT = THREE.RepeatWrapping;
+    normal.colorSpace = THREE.NoColorSpace;
+    normal.wrapS = normal.wrapT = THREE.RepeatWrapping;
+    opacity.colorSpace = THREE.NoColorSpace;
+    opacity.wrapS = opacity.wrapT = THREE.RepeatWrapping;
+    diffuse.anisotropy = normal.anisotropy = opacity.anisotropy = 4;
+
+    diffuse.needsUpdate = true;
+    normal.needsUpdate = true;
+    opacity.needsUpdate = true;
+
+    return { diffuse, normal, opacity };
+  }, [diffuseSource, normalSource, opacitySource]);
+
+  const { diffuse, normal, opacity } = ownedTextures;
+
+  useEffect(() => {
+    return () => {
+      diffuse.dispose();
+      normal.dispose();
+      opacity.dispose();
+    };
+  }, [diffuse, normal, opacity]);
 
 
   const sharedMaterial = useMemo(() => {
-    return new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshPhysicalMaterial({
       map: diffuse,
       normalMap: normal,
       alphaMap: opacity,
-      transparent: true,
-      alphaTest: 0.5,
+      transparent: false,
+      alphaTest: 0.35,
+      depthWrite: true,
+      depthTest: true,
       side: THREE.DoubleSide,
-      roughness: 0.85,
-      metalness: 0.0,
+      roughness: 0.18,
+      metalness: 0.04,
+      clearcoat: 0.58,
+      clearcoatRoughness: 0.20,
+      ior: 1.333,
+      reflectivity: 0.85,
     });
+    mat.userData.isFoliage = true;
+    mat.userData.stElmoUnderstoryFoliage = true;
+    return mat;
   }, [diffuse, normal, opacity]);
 
 
@@ -128,6 +166,16 @@ export default function StElmoMatteucciaFernForest() {
     ],
     [fern1, fern2, fern3],
   );
+
+  // The fern geometries are cloned from the OBJ loader and therefore belong to
+  // this component. The InstancedMesh primitives use dispose={null}, so release
+  // these prototypes explicitly instead of touching the loader cache.
+  useEffect(() => {
+    return () => {
+      const ownedGeometries = new Set<THREE.BufferGeometry>(geometries);
+      ownedGeometries.forEach((geometry) => geometry.dispose());
+    };
+  }, [geometries]);
 
   const placements = useMemo(() => {
     const random = seededRandom(0x57A31F);
@@ -203,6 +251,14 @@ export default function StElmoMatteucciaFernForest() {
     return meshes;
   }, [geometries, sharedMaterial, placements]);
 
+  useEffect(() => {
+    return () => {
+      // The material is created by this component, while the three textures
+      // come from drei's shared useTexture cache and remain cache-owned.
+      sharedMaterial.dispose();
+    };
+  }, [sharedMaterial]);
+
   return (
     <group name="st-elmo-matteuccia-struthiopteris-forest">
       {instancedMeshes.map((mesh, index) => (
@@ -213,3 +269,4 @@ export default function StElmoMatteucciaFernForest() {
 }
 
 useLoader.preload?.(OBJLoader, FERN_PATHS[0]);
+

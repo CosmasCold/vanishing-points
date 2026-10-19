@@ -11,6 +11,25 @@ relevant
 
 CURRENT ASSETS
 
+First-Person Hands Rig
+Creator: David Fischer
+Source: Project-supplied asset
+License: Creative Commons Attribution 4.0 (CC BY 4.0)
+Attribution required: YES
+Project path: public/models/first_person_hands_rigged.glb
+Attribution: First-person hands rig by David Fischer, licensed under CC BY 4.0.
+
+FPS Arms Rig (validated replacement candidate)
+Asset: fps arms (rigged only)
+Creator: para
+Source: OpenGameArt
+Source URL: https://opengameart.org/content/fps-arms-rigged-only
+License: CC0, as declared on the original OpenGameArt submission
+Attribution required: No, under CC0
+Project path: public/models/fps_arms_rigged_para_cc0.glb
+Provenance: The underlying mesh and texture are credited by the author to the MakeHuman team.
+Attribution note: fps arms (rigged only) by para, CC0. Underlying mesh and texture credited to the MakeHuman team.
+
 1.  Victorian Style Table/Desk Creator: FordVFX Source: Sketchfab Source
     URL:
     https://sketchfab.com/3d-models/victorian-style-tabledesk-c364d9c007c44ad6ada3f90706bcdc77
@@ -327,4 +346,3 @@ https://www.cgtrader.com/designers/scanforge?utm_source=credit&utm_source=credit
 "Realistic HD Norway spruce (22/43)" (https://skfb.ly/oUSyM) by PlantCatalog is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
 
 "Maple Tree, rigged + FREE" (https://skfb.ly/pp9In) by EFX is licensed under Creative Commons Attribution (http://creativecommons.org/licenses/by/4.0/).
-

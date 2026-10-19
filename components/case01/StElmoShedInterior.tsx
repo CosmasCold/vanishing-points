@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import { InvestigatorFlashlight } from "./StElmoEnvironment";
@@ -11,11 +11,11 @@ const BOX_GLB_PATH = "/objects/repository/wooden_box.glb";
 const GEAR_GLB_PATH = "/objects/case01/gear/cc0_gear.glb";
 const TABLE_GLB_PATH = "/objects/repository/vintage_wooden_table_with_lower_shelf.glb";
 
-useGLTF.preload(SHED_GLB_PATH);
-useGLTF.preload(CART_GLB_PATH);
-useGLTF.preload(BOX_GLB_PATH);
-useGLTF.preload(GEAR_GLB_PATH);
-useGLTF.preload(TABLE_GLB_PATH);
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
 
 // ============================================================================
 // MATERIAL PALETTE (Authentic Pacific Northwest Coastal Utility Outbuilding)
@@ -132,6 +132,7 @@ function ShedExteriorShell() {
   const shedGltf = useGLTF(SHED_GLB_PATH);
 
   const model = useMemo(() => {
+    const ownedMaterials = new Set<THREE.Material>();
     const root = shedGltf.scene.clone(true);
     root.updateMatrixWorld(true);
 
@@ -166,25 +167,37 @@ function ShedExteriorShell() {
       child.castShadow = true;
       child.receiveShadow = true;
 
-      const materials = Array.isArray(child.material)
+      const sourceMaterials = Array.isArray(child.material)
         ? child.material
         : [child.material];
-
-      materials.forEach((mat) => {
-        mat.side = THREE.DoubleSide;
-        mat.needsUpdate = true;
+      const clonedMaterials = sourceMaterials.map((sourceMaterial) => {
+        const material = sourceMaterial.clone();
+        ownedMaterials.add(material);
+        material.side = THREE.DoubleSide;
+        material.needsUpdate = true;
+        return material;
       });
+
+      child.material = Array.isArray(child.material)
+        ? clonedMaterials
+        : clonedMaterials[0];
     });
 
-    return root;
+    return { root, ownedMaterials: [...ownedMaterials] };
   }, [shedGltf]);
+
+  useEffect(() => {
+    return () => {
+      model.ownedMaterials.forEach((material) => material.dispose());
+    };
+  }, [model]);
 
   return (
     <group
       name="shed-exterior-shell-backing"
       position={[30, 0.6438, -31]}
     >
-      <primitive object={model} />
+      <primitive object={model.root} dispose={null} />
     </group>
   );
 }
@@ -1047,7 +1060,7 @@ function WorkshopStation() {
       </group>
 
       {/* 4. Secondary Work Desk & Lantern in West Room */}
-      <primitive object={workTable} />
+      <primitive object={workTable} dispose={null} />
 
       {/* Atmospheric Workbench Hurricane Lantern emitting warm golden light */}
       <group position={[27.60, 2.95, -33.00]}>
@@ -1152,6 +1165,7 @@ function GeneratorBay() {
   // Spare Lighthouse Lamp Mechanism Gears
   const gears = useMemo(() => {
     const group = new THREE.Group();
+    const ownedMaterials = new Set<THREE.Material>();
     // Gear resting on storage shelf
     const g1 = gearGltf.scene.clone(true);
     g1.position.set(32.40, 2.15, -33.40);
@@ -1169,18 +1183,31 @@ function GeneratorBay() {
       if (c instanceof THREE.Mesh) {
         c.castShadow = true;
         c.receiveShadow = true;
-        if (c.material) {
-          const mats = Array.isArray(c.material) ? c.material : [c.material];
-          mats.forEach(m => {
-            m.color = new THREE.Color(PALETTE.metalBrass);
-            m.metalness = 0.85;
-            m.roughness = 0.35;
-          });
-        }
+        const sourceMaterials = Array.isArray(c.material)
+          ? c.material
+          : [c.material];
+        const clonedMaterials = sourceMaterials.map((sourceMaterial) => {
+          const material = sourceMaterial.clone();
+          ownedMaterials.add(material);
+          material.color = new THREE.Color(PALETTE.metalBrass);
+          material.metalness = 0.85;
+          material.roughness = 0.35;
+          material.needsUpdate = true;
+          return material;
+        });
+        c.material = Array.isArray(c.material)
+          ? clonedMaterials
+          : clonedMaterials[0];
       }
     });
-    return group;
+    return { group, ownedMaterials: [...ownedMaterials] };
   }, [gearGltf]);
+
+  useEffect(() => {
+    return () => {
+      gears.ownedMaterials.forEach((material) => material.dispose());
+    };
+  }, [gears]);
 
   return (
     <group name="shed-generator-bay">
@@ -1302,12 +1329,12 @@ function GeneratorBay() {
         ))}
 
         {/* Spare Lighthouse Gears on Shelf */}
-        <primitive object={gears} />
+        <primitive object={gears.group} dispose={null} />
       </group>
 
       {/* 4. Maintenance Cart & Stacked Wooden Storage Crates */}
-      <primitive object={cart} />
-      <primitive object={crates} />
+      <primitive object={cart} dispose={null} />
+      <primitive object={crates} dispose={null} />
 
       {/* Ceiling Industrial Utility Cage Light above Generator Bay */}
       <group position={[32.00, 4.40, -31.30]}>
@@ -1409,3 +1436,4 @@ export default function StElmoShedInterior() {
     </group>
   );
 }
+

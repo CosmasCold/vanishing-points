@@ -1,7 +1,7 @@
 
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 /**
  * ST ELMO COASTAL BOULDER JETTY v8
@@ -43,6 +43,53 @@ type RockPrototype = {
   material: THREE.Material | THREE.Material[];
 };
 
+function applyRockGroundContactMudShader(material: THREE.MeshStandardMaterial) {
+  const previousCompile = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    if (previousCompile) previousCompile(shader, renderer);
+
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <common>",
+      `#include <common>
+varying float vRockLocalY;`,
+    );
+
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <begin_vertex>",
+      `#include <begin_vertex>
+vRockLocalY = position.y;`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      `#include <common>
+varying float vRockLocalY;`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <map_fragment>",
+      `#include <map_fragment>
+if (vRockLocalY < 0.44) {
+  vec3 dampGroundColor = vec3(0.048, 0.038, 0.028); // #0c0a07 damp coastal peat
+  float groundFactor = 1.0 - smoothstep(0.04, 0.44, vRockLocalY);
+  diffuseColor.rgb = mix(diffuseColor.rgb, dampGroundColor, groundFactor * 0.90);
+}`,
+    );
+
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <roughnessmap_fragment>",
+      `#include <roughnessmap_fragment>
+if (vRockLocalY < 0.44) {
+  float groundFactor = 1.0 - smoothstep(0.04, 0.44, vRockLocalY);
+  roughnessFactor = mix(roughnessFactor, 0.94, groundFactor * 0.90);
+}`,
+    );
+  };
+
+  material.customProgramCacheKey = () => "st-elmo-boulder-base-mud-v2";
+  material.needsUpdate = true;
+}
+
 function prepareMaterial(raw: THREE.Material | THREE.Material[]): THREE.Material | THREE.Material[] {
   const mats = Array.isArray(raw) ? raw : [raw];
 
@@ -64,6 +111,7 @@ function prepareMaterial(raw: THREE.Material | THREE.Material[]): THREE.Material
       standard.depthWrite = basic.depthWrite;
       standard.depthTest = basic.depthTest;
       standard.premultipliedAlpha = basic.premultipliedAlpha;
+      applyRockGroundContactMudShader(standard);
       return standard;
     }
 
@@ -72,6 +120,10 @@ function prepareMaterial(raw: THREE.Material | THREE.Material[]): THREE.Material
       const standard = clone as THREE.MeshStandardMaterial;
       standard.roughness = 0.92;
       standard.metalness = 0.04;
+      standard.roughnessMap = null;
+      standard.metalnessMap = null;
+      standard.aoMap = null;
+      applyRockGroundContactMudShader(standard);
     }
     return clone;
   });
@@ -465,29 +517,20 @@ function makePlacements(): RockPlacement[] {
   return rocks;
 }
 
-const CHUNK_SIZE = 40;
-
-function getChunkKey(x: number, z: number): string {
-  const cx = Math.floor(x / CHUNK_SIZE);
-  const cz = Math.floor(z / CHUNK_SIZE);
-  return `${cx},${cz}`;
-}
-
-function buildChunkedInstancedMeshes(
+function buildInstancedMesh(
   prototype: RockPrototype,
   placements: RockPlacement[],
-  namePrefix: string,
-): THREE.InstancedMesh[] {
-  const chunkMap = new Map<string, RockPlacement[]>();
-  for (const p of placements) {
-    const key = getChunkKey(p.x, p.z);
-    let list = chunkMap.get(key);
-    if (!list) {
-      list = [];
-      chunkMap.set(key, list);
-    }
-    list.push(p);
-  }
+  name: string,
+): THREE.InstancedMesh {
+  const inst = new THREE.InstancedMesh(
+    prototype.geometry,
+    prototype.material,
+    placements.length,
+  );
+  inst.name = name;
+  inst.castShadow = false;
+  inst.receiveShadow = true;
+  inst.frustumCulled = true;
 
   const matrix = new THREE.Matrix4();
   const position = new THREE.Vector3();
@@ -495,37 +538,20 @@ function buildChunkedInstancedMeshes(
   const scale = new THREE.Vector3();
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
-  const chunkMeshes: THREE.InstancedMesh[] = [];
+  placements.forEach((p, i) => {
+    position.set(p.x, p.y, p.z);
+    euler.set(p.pitch, p.yaw, p.roll, "YXZ");
+    quaternion.setFromEuler(euler);
+    scale.setScalar(p.size);
 
-  for (const [chunkKey, chunkPlacements] of chunkMap.entries()) {
-    if (!chunkPlacements.length) continue;
-    const inst = new THREE.InstancedMesh(
-      prototype.geometry,
-      prototype.material,
-      chunkPlacements.length,
-    );
-    inst.name = `${namePrefix}-${chunkKey}`;
-    inst.castShadow = true;
-    inst.receiveShadow = true;
-    inst.frustumCulled = true;
+    matrix.compose(position, quaternion, scale);
+    inst.setMatrixAt(i, matrix);
+  });
 
-    chunkPlacements.forEach((p, i) => {
-      position.set(p.x, p.y, p.z);
-      euler.set(p.pitch, p.yaw, p.roll, "YXZ");
-      quaternion.setFromEuler(euler);
-      scale.setScalar(p.size);
-
-      matrix.compose(position, quaternion, scale);
-      inst.setMatrixAt(i, matrix);
-    });
-
-    inst.instanceMatrix.needsUpdate = true;
-    inst.computeBoundingBox();
-    inst.computeBoundingSphere();
-    chunkMeshes.push(inst);
-  }
-
-  return chunkMeshes;
+  inst.instanceMatrix.needsUpdate = true;
+  inst.computeBoundingBox();
+  inst.computeBoundingSphere();
+  return inst;
 }
 
 export default function StElmoCoastalBoulderJetty() {
@@ -546,7 +572,7 @@ export default function StElmoCoastalBoulderJetty() {
     if (boulder.length) {
       boulderPrototypes.forEach((prototype, index) => {
         result.push(
-          ...buildChunkedInstancedMeshes(
+          buildInstancedMesh(
             prototype,
             boulder,
             `st-elmo-coastal-boulder-jetty-v4-${index}`,
@@ -558,7 +584,7 @@ export default function StElmoCoastalBoulderJetty() {
     if (secondary.length) {
       secondaryPrototypes.forEach((prototype, index) => {
         result.push(
-          ...buildChunkedInstancedMeshes(
+          buildInstancedMesh(
             prototype,
             secondary,
             `st-elmo-coastal-secondary-jetty-v4-${index}`,
@@ -570,6 +596,24 @@ export default function StElmoCoastalBoulderJetty() {
     return result;
   }, [boulderScene, secondaryScene]);
 
+  useEffect(() => {
+    return () => {
+      // These cloned prototype resources are component-owned. Cached GLTF
+      // resources and their shared texture maps remain cache-owned.
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+
+      for (const mesh of meshes) {
+        geometries.add(mesh.geometry);
+        const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+        meshMaterials.forEach((material) => materials.add(material));
+      }
+
+      geometries.forEach((geometry) => geometry.dispose());
+      materials.forEach((material) => material.dispose());
+    };
+  }, [meshes]);
+
   return (
     <group name="st-elmo-coastal-boulder-jetty-v3-more-bigger">
       {meshes.map((mesh) => (
@@ -579,5 +623,7 @@ export default function StElmoCoastalBoulderJetty() {
   );
 }
 
-useGLTF.preload(BOULDER_PATH);
-useGLTF.preload(SECONDARY_PATH);
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
+
+

@@ -2,7 +2,12 @@
 
 import { useMemo } from "react";
 import * as THREE from "three";
-import { InvestigatorFlashlight } from "./StElmoEnvironment";
+import {
+  applyFloorWaterloggingShader,
+  applyWallOrganicDecayShader,
+  KeeperAcoustics,
+  CELLAR_CEILING_LEAKS,
+} from "./KeeperWaterlogging";
 
 interface CellarBoxProps {
   position: [number, number, number];
@@ -58,15 +63,26 @@ function CellarBox({
     return data;
   }, [isFloor, isCollider, stairStep, halfX, halfY, halfZ, userDataExtra]);
 
+  const material = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      color,
+      roughness,
+      metalness,
+      side: THREE.FrontSide,
+    });
+    if (isFloor) {
+      applyFloorWaterloggingShader(mat, { floorElevation: -1.80, isCellar: true, isConcrete: true });
+    } else if (isCollider) {
+      applyWallOrganicDecayShader(mat, { floorElevation: -1.80, isStone: true });
+    } else {
+      applyWallOrganicDecayShader(mat, { floorElevation: -1.80, isWoodTimber: true });
+    }
+    return mat;
+  }, [color, roughness, metalness, isFloor, isCollider]);
+
   return (
-    <mesh position={position} rotation={rotation} userData={userData} visible={visible}>
+    <mesh position={position} rotation={rotation} userData={userData} visible={visible} material={material}>
       <boxGeometry args={size} />
-      <meshStandardMaterial
-        color={color}
-        roughness={roughness}
-        metalness={metalness}
-        side={THREE.FrontSide}
-      />
     </mesh>
   );
 }
@@ -110,6 +126,9 @@ export default function KeeperHouseCellar() {
 
   return (
     <group name="st-elmo-keeper-house-cellar">
+      {/* Environmental Acoustics, Waterlogged Foley & Visual Ceiling Drip Leaks */}
+      <KeeperAcoustics leaks={CELLAR_CEILING_LEAKS} floorElevation={Y_FLOOR} />
+
       {/* ========================================================
           1. CELLAR AMBIENT & POINT LIGHTING
           ======================================================== */}
@@ -118,7 +137,16 @@ export default function KeeperHouseCellar() {
 
       {/* Primary Kerosene Hanging Lantern in Center */}
       <group position={[-0.50, Y_CEILING - 0.55, -3.60]}>
-        <pointLight color="#ff9d42" intensity={3.5} distance={11} decay={2} castShadow />
+        <pointLight
+          color="#ff9d42"
+          intensity={3.5}
+          distance={11}
+          decay={2}
+          castShadow={true}
+          shadow-mapSize-width={1024}
+          shadow-mapSize-height={1024}
+          shadow-bias={-0.0001}
+        />
         {/* Brass Lantern Body */}
         <CellarBox position={[0, 0, 0]} size={[0.18, 0.32, 0.18]} color="#7c633a" metalness={0.7} roughness={0.35} isCollider={false} />
         {/* Hanging wire */}
@@ -127,17 +155,14 @@ export default function KeeperHouseCellar() {
 
       {/* Entrance Chute Lantern */}
       <group position={[-1.084, 0.50, -5.80]}>
-        <pointLight color="#ffaa55" intensity={2.6} distance={8} decay={2} />
+        <pointLight color="#ffaa55" intensity={2.6} distance={8} decay={2} castShadow={false} />
         <CellarBox position={[0, 0, 0]} size={[0.14, 0.26, 0.14]} color="#6b5532" metalness={0.6} roughness={0.4} isCollider={false} />
       </group>
 
       {/* Workshop Bay Wall Sconce */}
       <group position={[2.80, Y_FLOOR + 1.65, -5.50]}>
-        <pointLight color="#ff8e32" intensity={2.2} distance={7} decay={2} />
+        <pointLight color="#ff8e32" intensity={2.2} distance={7} decay={2} castShadow={false} />
       </group>
-
-      {/* Investigator Flashlight */}
-      <InvestigatorFlashlight />
 
       {/* ========================================================
           2. MAIN CELLAR FLOOR (Continuous Flagstone Slab)

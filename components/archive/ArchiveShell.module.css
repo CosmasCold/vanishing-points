@@ -11,7 +11,7 @@
 }
 
 /* ============================================================
-   ARCHIVE ROOM ATMOSPHERE
+   ARCHIVE ROOM ATMOSPHERE & PARTICLES
    ============================================================ */
 
 .atmosphere {
@@ -110,6 +110,8 @@
   animation-duration: 28s;
   transform: scale(0.55);
 }
+
+
 
 /* ============================================================
    INTERACTIVE OBJECT LAYER

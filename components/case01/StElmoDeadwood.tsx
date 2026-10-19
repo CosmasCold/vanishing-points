@@ -11,6 +11,8 @@ import {
   applyStElmoMossShader,
   type StElmoMossMaps,
 } from "./StElmoLocationTerrain";
+import { sharedStaticDepthMaterial } from "./StElmoExteriorWeathering";
+import { initAssetLoadingManager } from "@/lib/case01/assetUrlResolver";
 
 const DRY_BRANCHES_PATH = "/objects/case01/dry_branches_medium_01_1k.gltf";
 const TREE_STUMP_PATH = "/objects/case01/tree_stump_02_1k.gltf";
@@ -21,18 +23,10 @@ const STUMP_DIFFUSE_PATH = "/objects/case01/tree_stump_02_diff_1k.jpg";
 const STUMP_NORMAL_PATH = "/objects/case01/tree_stump_02_nor_gl_1k.jpg";
 const STUMP_ARM_PATH = "/objects/case01/tree_stump_02_arm_1k.jpg";
 
-THREE.DefaultLoadingManager.setURLModifier((url: string) => {
-  if (url.includes("/objects/case01/textures/dry_branches_medium_01_")) {
-    return url.replace("/objects/case01/textures/dry_branches_medium_01_", "/objects/case01/dry_branches_medium_01_");
-  }
-  if (url.includes("/objects/case01/textures/tree_stump_02_")) {
-    return url.replace("/objects/case01/textures/tree_stump_02_", "/objects/case01/tree_stump_02_");
-  }
-  return url;
-});
+initAssetLoadingManager();
 
-useGLTF.preload(DRY_BRANCHES_PATH);
-useGLTF.preload(TREE_STUMP_PATH);
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
 
 // Deterministic PRNG
 function createPRNG(initialSeed: number) {
@@ -340,64 +334,54 @@ export default function StElmoDeadwood({
   const stumpGLTF = useGLTF(TREE_STUMP_PATH);
 
   const [
-    branchDiffuse,
-    branchNormal,
-    branchArm,
-    stumpDiffuse,
-    stumpNormal,
-    stumpArm,
-  ] = useTexture(
-    [
-      BRANCH_DIFFUSE_PATH,
-      BRANCH_NORMAL_PATH,
-      BRANCH_ARM_PATH,
-      STUMP_DIFFUSE_PATH,
-      STUMP_NORMAL_PATH,
-      STUMP_ARM_PATH,
-    ],
-    ([bd, bn, ba, sd, sn, sa]) => {
-      bd.colorSpace = THREE.SRGBColorSpace;
-      sd.colorSpace = THREE.SRGBColorSpace;
-      for (const tex of [bd, bn, ba, sd, sn, sa]) {
-        tex.wrapS = THREE.RepeatWrapping;
-        tex.wrapT = THREE.RepeatWrapping;
-      }
-    },
-  );
+    branchDiffuseSource,
+    branchNormalSource,
+    stumpDiffuseSource,
+    stumpNormalSource,
+  ] = useTexture([
+    BRANCH_DIFFUSE_PATH,
+    BRANCH_NORMAL_PATH,
+    STUMP_DIFFUSE_PATH,
+    STUMP_NORMAL_PATH,
+  ]);
 
+  // useTexture returns cached textures. Clone them before configuring or
+  // assigning them to component-owned materials so this component never
+  // mutates the Drei texture cache.
+  const ownedTextures = useMemo(() => {
+    const branchDiffuse = branchDiffuseSource.clone();
+    const branchNormal = branchNormalSource.clone();
+    const stumpDiffuse = stumpDiffuseSource.clone();
+    const stumpNormal = stumpNormalSource.clone();
 
-  // Inspect the raw GLTF meshes and materials directly from the loader before any instancing
+    branchDiffuse.colorSpace = THREE.SRGBColorSpace;
+    stumpDiffuse.colorSpace = THREE.SRGBColorSpace;
+    branchNormal.colorSpace = THREE.NoColorSpace;
+    stumpNormal.colorSpace = THREE.NoColorSpace;
+
+    for (const tex of [branchDiffuse, branchNormal, stumpDiffuse, stumpNormal]) {
+      tex.wrapS = THREE.RepeatWrapping;
+      tex.wrapT = THREE.RepeatWrapping;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+    }
+
+    return { branchDiffuse, branchNormal, stumpDiffuse, stumpNormal };
+  }, [branchDiffuseSource, branchNormalSource, stumpDiffuseSource, stumpNormalSource]);
+
+  const { branchDiffuse, branchNormal, stumpDiffuse, stumpNormal } = ownedTextures;
+
   useEffect(() => {
-    branchGLTF.scene.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (mesh.isMesh) {
-        const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
-        console.log(
-          "[RAW BRANCH GLTF MESH]",
-          mesh.name,
-          mesh.material,
-          mat?.map,
-          mat?.normalMap,
-          mat?.roughnessMap,
-        );
-      }
-    });
+    return () => {
+      branchDiffuse.dispose();
+      branchNormal.dispose();
+      stumpDiffuse.dispose();
+      stumpNormal.dispose();
+    };
+  }, [branchDiffuse, branchNormal, stumpDiffuse, stumpNormal]);
 
-    stumpGLTF.scene.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      if (mesh.isMesh) {
-        const mat = (Array.isArray(mesh.material) ? mesh.material[0] : mesh.material) as THREE.MeshStandardMaterial;
-        console.log(
-          "[RAW STUMP GLTF MESH]",
-          mesh.name,
-          mesh.material,
-          mat?.map,
-          mat?.normalMap,
-          mat?.roughnessMap,
-        );
-      }
-    });
-  }, [branchGLTF, stumpGLTF]);
 
   const trunkPlacements = useMemo(() => makeDeadwoodTrunkPlacements(), []);
   const stumpPlacements = useMemo(() => makeTreeStumpPlacements(), []);
@@ -437,26 +421,25 @@ export default function StElmoDeadwood({
     const sca = new THREE.Vector3();
     const euler = new THREE.Euler();
 
+    // Share a single PBR material instance across all 3 dry branch variants
+    const rawMat = meshes[0]?.material;
+    const branchMat = ((Array.isArray(rawMat) ? rawMat[0] : rawMat) as THREE.MeshStandardMaterial).clone();
+    branchMat.map = branchDiffuse;
+    branchMat.normalMap = branchNormal;
+    branchMat.roughnessMap = null;
+    branchMat.metalnessMap = null;
+    branchMat.aoMap = null;
+    branchMat.color.setRGB(1, 1, 1);
+    branchMat.roughness = 0.88;
+    branchMat.metalness = 0.02;
+
     for (let v = 0; v < 3; v++) {
       const items = branchPlacements.filter((b) => b.variant === v);
-      const rawMat = meshes[v].material;
-      const branchMat = ((Array.isArray(rawMat) ? rawMat[0] : rawMat) as THREE.MeshStandardMaterial).clone();
-      // Do not rely on the GLTF's relative `textures/` paths. The production
-      // assets are flattened into public/objects/case01, so bind the PBR maps
-      // explicitly. This restores the bark/albedo that can disappear when the
-      // GLTF is loaded through a URL-modified manager.
-      branchMat.map = branchDiffuse;
-      branchMat.normalMap = branchNormal;
-      branchMat.roughnessMap = branchArm;
-      branchMat.metalnessMap = branchArm;
-      branchMat.aoMap = branchArm;
-      branchMat.color.setRGB(1, 1, 1);
-      branchMat.roughness = Math.max(0.82, branchMat.roughness || 0.9);
-      branchMat.metalness = 0;
       const inst = new THREE.InstancedMesh(geometries[v], branchMat, items.length);
       inst.name = `st-elmo-dry-branch-var-${v}`;
       inst.castShadow = true;
       inst.receiveShadow = true;
+      inst.customDepthMaterial = sharedStaticDepthMaterial;
 
       items.forEach((p, idx) => {
         // Variable burial into needle litter / hummocks
@@ -475,7 +458,7 @@ export default function StElmoDeadwood({
     }
 
     return result;
-  }, [branchGLTF, branchPlacements, branchDiffuse, branchNormal, branchArm]);
+  }, [branchGLTF, branchPlacements, branchDiffuse, branchNormal]);
 
   // 2. TREE STUMP INSTANCED MESHES
   //
@@ -548,12 +531,12 @@ export default function StElmoDeadwood({
       // scanned bark rather than falling back to the GLTF material color.
       mat.map = stumpDiffuse;
       mat.normalMap = stumpNormal;
-      mat.roughnessMap = stumpArm;
-      mat.metalnessMap = stumpArm;
-      mat.aoMap = stumpArm;
+      mat.roughnessMap = null;
+      mat.metalnessMap = null;
+      mat.aoMap = null;
       mat.color.setRGB(cfg.colorMult, cfg.colorMult, cfg.colorMult);
-      mat.roughness = Math.max(cfg.roughness, rawStumpMat.roughness);
-      mat.metalness = 0;
+      mat.roughness = cfg.roughness;
+      mat.metalness = 0.02;
 
       if (mossMaps) {
         applyStElmoMossShader(mat, mossMaps, {
@@ -592,6 +575,7 @@ export default function StElmoDeadwood({
       inst.name = `st-elmo-tree-stump-tier-${tierIndex}`;
       inst.castShadow = true;
       inst.receiveShadow = true;
+      inst.customDepthMaterial = sharedStaticDepthMaterial;
 
       items.forEach((placement, index) => {
         const s = placement.scale;
@@ -664,7 +648,6 @@ export default function StElmoDeadwood({
     mossMaps,
     stumpDiffuse,
     stumpNormal,
-    stumpArm,
   ]);
 
   // Organic stump-ground transition. Merged into 1-2 meshes for optimal performance.
@@ -748,6 +731,32 @@ export default function StElmoDeadwood({
     return result;
   }, [forestFloorMaterial, stumpPlacements]);
 
+  // All resources created by this component are explicitly owned here.
+  // Shared GLTF resources and the shared depth material are never disposed.
+  useEffect(() => {
+    return () => {
+      branchMeshes.forEach((mesh) => mesh.geometry.dispose());
+      const branchMaterial = branchMeshes[0]?.material;
+      if (branchMaterial instanceof THREE.Material) branchMaterial.dispose();
+
+      stumpMeshes.forEach((mesh) => {
+        const material = mesh.material;
+        if (material instanceof THREE.Material) {
+          material.dispose();
+        } else if (Array.isArray(material)) {
+          material.forEach((mat) => mat?.dispose());
+        }
+      });
+      if (stumpMeshes.length > 0) stumpMeshes[0].geometry.dispose();
+
+      stumpBlend.forEach((mesh) => {
+        mesh.geometry.dispose();
+        const material = mesh.material;
+        if (material instanceof THREE.Material) material.dispose();
+      });
+    };
+  }, [branchMeshes, stumpMeshes, stumpBlend]);
+
   // Validation logger
   useEffect(() => {
     console.log(
@@ -778,4 +787,6 @@ export default function StElmoDeadwood({
     </group>
   );
 }
+
+
 

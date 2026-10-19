@@ -1,36 +1,184 @@
-"use client";
-
-import { memo, useEffect, useState, useCallback, useRef } from "react";
-import { Canvas, useThree } from "@react-three/fiber";
+import "@/lib/case01/assetUrlResolver";
+import { useEffect, useState, useCallback, useRef, Suspense } from "react";
+import * as THREE from "three";
+import { Canvas, useThree, useFrame } from "@react-three/fiber";
 import { useGameStore } from "@/stores/gameStore";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
+import ErrorBoundary from "@/components/shell/ErrorBoundary";
 import StElmoCamera from "./StElmoCamera";
-import StElmoEnvironment from "./StElmoEnvironment";
-import KeeperHouseInterior from "./KeeperHouseInterior";
-import LighthouseInterior from "./LighthouseInterior";
-import StElmoShedInterior from "./StElmoShedInterior";
-import KeeperHouseCellar from "./KeeperHouseCellar";
 import StElmoInspectionModal, { StElmoTargetId } from "./StElmoInspectionModal";
+import SubsceneManager from "./SubsceneManager";
+import FirstPersonHands from "@/components/shared/FirstPersonHands";
+import { deepDisposeScene } from "@/lib/sceneDisposer";
 
-const MemoStElmoEnvironment = memo(StElmoEnvironment);
-const MemoKeeperHouseInterior = memo(KeeperHouseInterior);
-const MemoLighthouseInterior = memo(LighthouseInterior);
-const MemoShedInterior = memo(StElmoShedInterior);
-const MemoKeeperHouseCellar = memo(KeeperHouseCellar);
+export const ST_ELMO_GLB_PATHS = [
+  "/objects/case01/pinetree/pine_tree.glb",
+  "/objects/case01/tree_douglas_fir.glb",
+  "/objects/case01/tree_norway_spruce.glb",
+  "/objects/case01/foliage_bush.glb",
+  "/objects/case01/foliage_fern.glb",
+  "/objects/case01/lump_grass.glb",
+  "/objects/case01/maple_tree_variants.glb",
+  "/objects/case01/victorian_street_lamp.glb",
+  "/objects/case01/worn_shed_pbr_game-ready.glb",
+  "/objects/case01/OldHouse.glb",
+  "/objects/case01/st-elmo-lighthouse.glb",
+];
+
+type TextureUniform = { value?: unknown };
+type TextureBearingMaterial = THREE.Material & Partial<Record<string, THREE.Texture | null>> & {
+  uniforms?: Record<string, TextureUniform>;
+};
+type TextureWithDataFlag = THREE.Texture & { isDataTexture?: boolean };
+type TextureImageInfo = {
+  src?: string;
+  currentSrc?: string;
+  width?: number;
+  height?: number;
+};
+type PerformanceWithMemory = Performance & { memory?: { usedJSHeapSize?: number } };
 
 function SceneBridge() {
   const { scene, camera, gl } = useThree();
+  const lastDiagRef = useRef(0);
+
   useEffect(() => {
     (window as unknown as { __stElmoScene: unknown }).__stElmoScene = scene;
     (window as unknown as { __stElmoCamera: unknown }).__stElmoCamera = camera;
     (window as unknown as { __stElmoGl: unknown }).__stElmoGl = gl;
+    (window as unknown as { __stElmoTHREE: unknown }).__stElmoTHREE = THREE;
+
+    const auditActiveTextures = () => {
+      const textureMap = new Map<string, { count: number; objects: string[]; dims: string }>();
+
+      const checkTexture = (tex: unknown, ownerName: string) => {
+        const texture = tex instanceof THREE.Texture ? (tex as TextureWithDataFlag) : null;
+        if (!texture) return;
+        const image = texture.image as TextureImageInfo | undefined;
+        const src = image?.src || image?.currentSrc || texture.name || `texture_id_${texture.id}`;
+        const dims = image
+          ? `${image.width || "?"}x${image.height || "?"}`
+          : texture.isDataTexture
+          ? "unknown (Data)"
+          : "unknown";
+        const entry = textureMap.get(src) || { count: 0, objects: [], dims };
+        entry.count++;
+        if (entry.objects.length < 4 && !entry.objects.includes(ownerName)) {
+          entry.objects.push(ownerName);
+        }
+        textureMap.set(src, entry);
+      };
+
+      if (scene.environment) checkTexture(scene.environment, "scene.environment");
+      if (scene.background) checkTexture(scene.background, "scene.background");
+
+      scene.traverse((obj) => {
+        if (obj instanceof THREE.Light && "map" in obj) {
+          const lightMap = obj.map;
+          if (lightMap instanceof THREE.Texture) {
+            checkTexture(lightMap, `${obj.name || obj.type}.map`);
+          }
+        }
+        if (obj instanceof THREE.Mesh) {
+          const mats = Array.isArray(obj.material) ? obj.material : [obj.material];
+          mats.forEach((mat) => {
+            if (!mat) return;
+            const owner = obj.name || obj.type;
+            const keys = [
+              "map",
+              "normalMap",
+              "roughnessMap",
+              "metalnessMap",
+              "aoMap",
+              "bumpMap",
+              "displacementMap",
+              "emissiveMap",
+              "alphaMap",
+              "lightMap",
+              "clearcoatMap",
+              "clearcoatRoughnessMap",
+              "clearcoatNormalMap",
+              "transmissionMap",
+              "thicknessMap",
+              "specularIntensityMap",
+              "specularColorMap",
+            ];
+            const material = mat as TextureBearingMaterial;
+            keys.forEach((k) => {
+              const value = material[k];
+              if (value instanceof THREE.Texture) checkTexture(value, `${owner}.${k}`);
+            });
+            if (material.uniforms) {
+              Object.entries(material.uniforms).forEach(([uName, uVal]) => {
+                if (uVal.value instanceof THREE.Texture) {
+                  checkTexture(uVal.value, `${owner}.uniforms.${uName}`);
+                }
+              });
+            }
+          });
+        }
+      });
+
+      const list = Array.from(textureMap.entries()).map(([src, info]) => ({
+        src,
+        dims: info.dims,
+        count: info.count,
+        usedBy: info.objects.join(", "),
+      }));
+      return { totalUnique: textureMap.size, textures: list };
+    };
+
+    (window as unknown as { __stElmoAuditTextures: unknown }).__stElmoAuditTextures = auditActiveTextures;
+
+    // Initial mount diagnostic
+    console.log("[GPU DIAGNOSTIC: MOUNT]", {
+      geometries: gl.info.memory.geometries,
+      textures: gl.info.memory.textures,
+      calls: gl.info.render.calls,
+      triangles: gl.info.render.triangles,
+    });
+
+    const releaseRenderer = () => {
+      if (useGameStore.getState().session.phase === "case") return;
+      try {
+        gl.renderLists?.dispose?.();
+      } catch {}
+    };
+
+    window.addEventListener("vp:release-webgl-context", releaseRenderer);
 
     return () => {
+      window.removeEventListener("vp:release-webgl-context", releaseRenderer);
       delete (window as unknown as { __stElmoScene?: unknown }).__stElmoScene;
       delete (window as unknown as { __stElmoCamera?: unknown }).__stElmoCamera;
       delete (window as unknown as { __stElmoGl?: unknown }).__stElmoGl;
+      delete (window as unknown as { __stElmoTHREE?: unknown }).__stElmoTHREE;
+      delete (window as unknown as { __stElmoAuditTextures?: unknown }).__stElmoAuditTextures;
+
+      if (useGameStore.getState().session.phase !== "case") {
+        try {
+          deepDisposeScene(scene, gl, ST_ELMO_GLB_PATHS);
+        } catch (err) {
+          console.warn("[StElmo Disposal] Non-fatal error during scene cleanup:", err);
+        }
+      }
     };
   }, [scene, camera, gl]);
+
+  useFrame((state) => {
+    const elapsed = state.clock.getElapsedTime();
+    if (elapsed - lastDiagRef.current > 3.0) {
+      lastDiagRef.current = elapsed;
+      const mem = gl.info.memory;
+      const rend = gl.info.render;
+      const heap = (performance as PerformanceWithMemory).memory?.usedJSHeapSize;
+      const heapStr = heap ? ` | Heap: ${(heap / (1024 * 1024)).toFixed(1)}MB` : "";
+      console.log(
+        `[GPU DIAGNOSTIC] Geometries: ${mem.geometries}, Textures: ${mem.textures} | Render Calls: ${rend.calls}, Tris: ${rend.triangles}${heapStr}`
+      );
+    }
+  });
+
   return null;
 }
 
@@ -84,17 +232,66 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
     yaw: number;
     pitch?: number;
   } | null>(null);
+  const [activePrompt, setActivePrompt] = useState<string | null>(null);
 
   const setPhase = useGameStore((s) => s.setPhase);
   const clearCase = useGameStore((s) => s.clearCase);
+  const completeCase = useGameStore((s) => s.completeCase);
+
+  // Coastal ambient soundscape with smooth indoor/outdoor volume attenuation
+  const ambientAudioRef = useRef<HTMLAudioElement | null>(null);
+  useEffect(() => {
+    let audio = ambientAudioRef.current;
+    if (!audio) {
+      audio = new Audio("/audio/boot-ambience.wav");
+      audio.loop = true;
+      audio.volume = 0;
+      ambientAudioRef.current = audio;
+      audio.play().catch(() => {});
+    }
+
+    const targetVolume = subScene === "exterior" ? 0.35 : 0.08;
+    const interval = window.setInterval(() => {
+      if (!audio) return;
+      const current = audio.volume;
+      const diff = targetVolume - current;
+      if (Math.abs(diff) < 0.01) {
+        audio.volume = targetVolume;
+        clearInterval(interval);
+      } else {
+        audio.volume = Math.max(0, Math.min(1, current + Math.sign(diff) * 0.03));
+      }
+    }, 40);
+
+    return () => {
+      clearInterval(interval);
+    };
+  }, [subScene]);
+
+  useEffect(() => {
+    return () => {
+      if (ambientAudioRef.current) {
+        ambientAudioRef.current.pause();
+        ambientAudioRef.current.src = "";
+        ambientAudioRef.current = null;
+      }
+    };
+  }, []);
 
   useEffect(() => {
     onReady?.();
+    console.log("[ALLOCATION DIAGNOSTIC]", {
+      canvasesInDOM: document.querySelectorAll("canvas").length,
+      audioElements: document.querySelectorAll("audio").length,
+      totalImagesInDOM: document.querySelectorAll("img").length,
+      videoElements: document.querySelectorAll("video").length,
+    });
   }, [onReady]);
 
   const handleInteract = useCallback((id: string) => {
     if (id === "st-elmo-exit") {
       recordPhysicalInteraction("st-elmo-exit", "case-01");
+      completeCase("case-01");
       setPhase("archive");
       clearCase();
       return;
@@ -434,12 +631,14 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
         default: return null;
       }
     })();
+    setActivePrompt(tooltip ?? null);
     hud.textContent = tooltip ?? "";
     hud.style.opacity = tooltip ? "1" : "0";
   }, []);
 
   useEffect(() => {
     (window as unknown as { __stElmoSetSubScene?: unknown }).__stElmoSetSubScene = setSubScene;
+    (window as unknown as { __stElmoSubScene?: unknown }).__stElmoSubScene = subScene;
     (window as unknown as { __stElmoInteract?: unknown }).__stElmoInteract = handleInteract;
     const onExit = () => handleInteract("st-elmo-exit");
     const onTestInteract = (e: Event) => {
@@ -450,113 +649,134 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
     window.addEventListener("st-elmo:test-interact", onTestInteract);
     return () => {
       delete (window as unknown as { __stElmoSetSubScene?: unknown }).__stElmoSetSubScene;
+      delete (window as unknown as { __stElmoSubScene?: unknown }).__stElmoSubScene;
       delete (window as unknown as { __stElmoInteract?: unknown }).__stElmoInteract;
       window.removeEventListener("st-elmo:trigger-exit", onExit);
       window.removeEventListener("st-elmo:test-interact", onTestInteract);
     };
-  }, [handleInteract]);
+  }, [handleInteract, subScene]);
 
   return (
-    <div style={{ position: "relative", width: "100vw", height: "100vh", backgroundColor: "#3a4855", overflow: "hidden", userSelect: "none" }}>
-      <Canvas shadows dpr={[1, 1.5]} gl={{ antialias: true, powerPreference: "high-performance" }}>
-        <SceneBridge />
-        <StElmoCamera
-          onInteractableChange={handleInteractableChange}
-          onInteract={handleInteract}
-          inputBlocked={inspectionTarget !== null || isTransitioning}
-          spawnPoint={pendingSpawn}
-          onSpawnApplied={() => setPendingSpawn(null)}
-          isInterior={subScene !== "exterior"}
+    <ErrorBoundary fallbackTitle="Case 01 · St. Elmo Lighthouse">
+      <div style={{ position: "relative", width: "100vw", height: "100vh", backgroundColor: "#05080c", overflow: "hidden", userSelect: "none" }}>
+        <Canvas
+          shadows={{ enabled: true, type: THREE.PCFShadowMap }}
+          dpr={[1, 1.5]}
+          gl={{ antialias: true, powerPreference: "high-performance", alpha: false, toneMapping: THREE.ACESFilmicToneMapping }}
+          onCreated={({ gl }) => {
+            gl.toneMapping = THREE.ACESFilmicToneMapping;
+            gl.toneMappingExposure = 0.85;
+            gl.shadowMap.enabled = true;
+            gl.shadowMap.type = THREE.PCFShadowMap;
+          }}
+        >
+          <SceneBridge />
+          <Suspense fallback={null}>
+            <StElmoCamera
+              onInteractableChange={handleInteractableChange}
+              onInteract={handleInteract}
+              inputBlocked={inspectionTarget !== null || isTransitioning}
+              spawnPoint={pendingSpawn}
+              onSpawnApplied={() => setPendingSpawn(null)}
+              isInterior={subScene !== "exterior"}
+              activeSubScene={subScene}
+            />
+            <FirstPersonHands />
+            <SubsceneManager subScene={subScene} />
+          </Suspense>
+        </Canvas>
+
+        <div
+          ref={interactionHudRef}
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            left: "50%",
+            top: "50%",
+            transform: "translate(-50%, 18px)",
+            color: "#d8c7a2",
+            fontFamily: "Arial, sans-serif",
+            fontSize: "11px",
+            letterSpacing: "0.08em",
+            textTransform: "uppercase",
+            whiteSpace: "nowrap",
+            pointerEvents: "none",
+            zIndex: 20,
+            opacity: 0,
+            transition: "opacity 0.12s ease",
+            textShadow: "0 1px 3px rgba(0,0,0,0.9)",
+          }}
         />
-        {subScene === "exterior" ? (
-          <MemoStElmoEnvironment />
-        ) : subScene === "keeper-house-interior" ? (
-          <MemoKeeperHouseInterior />
-        ) : subScene === "keeper-house-cellar" ? (
-          <MemoKeeperHouseCellar />
-        ) : subScene === "lighthouse-interior" ? (
-          <MemoLighthouseInterior />
-        ) : (
-          <MemoShedInterior />
-        )}
-      </Canvas>
 
-      <div
-        ref={interactionHudRef}
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          left: "50%",
-          top: "50%",
-          transform: "translate(-50%, 18px)",
-          color: "#d8c7a2",
-          fontFamily: "Arial, sans-serif",
-          fontSize: "11px",
-          letterSpacing: "0.08em",
-          textTransform: "uppercase",
-          whiteSpace: "nowrap",
-          pointerEvents: "none",
-          zIndex: 20,
-          opacity: 0,
-          transition: "opacity 0.12s ease",
-          textShadow: "0 1px 3px rgba(0,0,0,0.9)",
-        }}
-      />
-
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: "50%",
-          left: "50%",
-          width: "4px",
-          height: "4px",
-          transform: "translate(-50%, -50%)",
-          borderRadius: "50%",
-          backgroundColor: "rgba(235, 226, 210, 0.4)",
-          pointerEvents: "none",
-          zIndex: 20,
-        }}
-      />
-
-      {/* Screen transition fade overlay */}
-      <div
-        aria-hidden="true"
-        style={{
-          position: "absolute",
-          top: 0,
-          left: 0,
-          width: "100%",
-          height: "100%",
-          backgroundColor: "#080b0f",
-          opacity: transitionOpacity,
-          pointerEvents: isTransitioning ? "all" : "none",
-          transition: "opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
-          zIndex: 45,
-        }}
-      />
-
-      <header style={{ position: "absolute", top: "24px", left: "28px", pointerEvents: "none", zIndex: 10, color: "rgba(216, 199, 162, 0.65)", fontFamily: "Arial, sans-serif", fontSize: "9px", letterSpacing: "0.2em", textTransform: "uppercase", lineHeight: "1.6" }}>
-        <div>ST. ELMO LIGHTHOUSE · 44.2264° N, 124.1126° W</div>
-        <div style={{ color: "rgba(216, 199, 162, 0.4)" }}>
-          {subScene === "exterior"
-            ? "CASE 01 · 14 MARCH 1942 · STATION GROUNDS"
-            : subScene === "keeper-house-interior"
-            ? "CASE 01 · 14 MARCH 1942 · KEEPER'S QUARTERS"
-            : subScene === "keeper-house-cellar"
-            ? "CASE 01 · 14 MARCH 1942 · KEEPER'S CELLAR"
-            : subScene === "lighthouse-interior"
-            ? "CASE 01 · 14 MARCH 1942 · LIGHTHOUSE TOWER"
-            : "CASE 01 · 14 MARCH 1942 · MAINTENANCE SHED"}
+        <div
+          role="status"
+          aria-live="polite"
+          className="sr-only"
+          style={{
+            position: "absolute",
+            width: "1px",
+            height: "1px",
+            padding: 0,
+            margin: "-1px",
+            overflow: "hidden",
+            clip: "rect(0, 0, 0, 0)",
+            whiteSpace: "nowrap",
+            border: 0,
+          }}
+        >
+          {activePrompt ?? ""}
         </div>
-      </header>
 
-      <StElmoInspectionModal targetId={inspectionTarget} onClose={() => setInspectionTarget(null)} />
-    </div>
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: "50%",
+            left: "50%",
+            width: "4px",
+            height: "4px",
+            transform: "translate(-50%, -50%)",
+            borderRadius: "50%",
+            backgroundColor: "rgba(235, 226, 210, 0.4)",
+            pointerEvents: "none",
+            zIndex: 20,
+          }}
+        />
+
+        {/* Screen transition fade overlay */}
+        <div
+          aria-hidden="true"
+          style={{
+            position: "absolute",
+            top: 0,
+            left: 0,
+            width: "100%",
+            height: "100%",
+            backgroundColor: "#080b0f",
+            opacity: transitionOpacity,
+            pointerEvents: isTransitioning ? "all" : "none",
+            transition: "opacity 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
+            zIndex: 45,
+          }}
+        />
+
+        <header style={{ position: "absolute", top: "24px", left: "28px", pointerEvents: "none", zIndex: 10, color: "rgba(216, 199, 162, 0.65)", fontFamily: "Arial, sans-serif", fontSize: "9px", letterSpacing: "0.2em", textTransform: "uppercase", lineHeight: "1.6" }}>
+          <div>ST. ELMO LIGHTHOUSE · 44.2264° N, 124.1126° W</div>
+          <div style={{ color: "rgba(216, 199, 162, 0.4)" }}>
+            {subScene === "exterior"
+              ? "CASE 01 · 14 MARCH 1942 · STATION GROUNDS"
+              : subScene === "keeper-house-interior"
+              ? "CASE 01 · 14 MARCH 1942 · KEEPER'S QUARTERS"
+              : subScene === "keeper-house-cellar"
+              ? "CASE 01 · 14 MARCH 1942 · KEEPER'S CELLAR"
+              : subScene === "lighthouse-interior"
+              ? "CASE 01 · 14 MARCH 1942 · LIGHTHOUSE TOWER"
+              : "CASE 01 · 14 MARCH 1942 · MAINTENANCE SHED"}
+          </div>
+        </header>
+
+        <StElmoInspectionModal targetId={inspectionTarget} onClose={() => setInspectionTarget(null)} />
+      </div>
+    </ErrorBoundary>
   );
 }
-
-
-
-
-

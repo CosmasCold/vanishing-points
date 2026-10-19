@@ -2,11 +2,18 @@
 
 import { useCallback, useEffect } from "react";
 
+import dynamic from "next/dynamic";
 import BootSequence from "@/components/boot/BootSequence";
-import ArchiveShell from "@/components/archive/ArchiveShell";
-import StElmoShell from "@/components/case01/StElmoShell";
 import SceneTransition from "@/components/shell/SceneTransition";
 import { useGameStore } from "@/stores/gameStore";
+
+const ArchiveShell = dynamic(() => import("@/components/archive/ArchiveShell"), {
+  ssr: false,
+});
+
+const StElmoShell = dynamic(() => import("@/components/case01/StElmoShell"), {
+  ssr: false,
+});
 
 export default function GameShell() {
   const phase = useGameStore((state) => state.session.phase);

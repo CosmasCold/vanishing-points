@@ -76,4 +76,4 @@ export default function LighthouseTowerMaterial() {
   );
 }
 
-useGLTF.preload("/models/st-elmo-lighthouse.glb");
+// [OPTIMIZATION: On-demand load] 

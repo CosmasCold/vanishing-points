@@ -423,11 +423,13 @@ export default function Case01ArchiveInitiation() {
           position: relative;
           min-height: 480px;
           padding: 48px 54px 52px;
-          color: #302a20;
+          color: #272017;
+          text-shadow: 0 0.3px 0.6px rgba(78, 48, 22, 0.16);
           background:
             radial-gradient(circle at 17% 13%, rgba(130, 102, 59, .09), transparent 25%),
             radial-gradient(circle at 82% 74%, rgba(120, 92, 52, .06), transparent 28%),
-            #d9ccb1;
+            linear-gradient(135deg, rgba(234, 224, 203, 0.95), rgba(214, 200, 172, 0.98)),
+            #d4c6a9;
           box-shadow: 0 20px 48px rgba(0,0,0,.38), inset 0 0 0 1px rgba(80,60,33,.14);
           transform: rotate(-0.18deg);
         }
@@ -441,11 +443,24 @@ export default function Case01ArchiveInitiation() {
         }
 
         .paperKicker { color: rgba(67, 53, 34, .56); }
-        .archivePaper h1, .verificationSheet h1 { margin: 12px 0 5px; font: 500 clamp(27px, 3.1vw, 42px)/1.05 Georgia, serif; letter-spacing: .015em; }
+        .archivePaper h1, .verificationSheet h1 { margin: 12px 0 5px; font: 500 clamp(27px, 3.1vw, 42px)/1.05 Georgia, serif; letter-spacing: .015em; color: #1e1912; }
         .paperDate { font: 600 10px/1.5 Arial, sans-serif; letter-spacing: .19em; color: rgba(67,53,34,.62); }
         .paperRule { height: 1px; margin: 23px 0 27px; background: rgba(67,53,34,.22); }
         .archivePaper p { max-width: 690px; margin: 0 0 18px; font: 16px/1.75 Georgia, serif; }
-        .paperStamp { position: absolute; right: 38px; bottom: 35px; padding: 7px 11px; border: 1px solid rgba(111,50,39,.34); color: rgba(111,50,39,.48); font: 700 9px Arial, sans-serif; letter-spacing: .16em; transform: rotate(-6deg); }
+        .paperStamp {
+          position: absolute;
+          right: 38px;
+          bottom: 35px;
+          padding: 6px 12px;
+          border: 1.5px dashed rgba(138, 42, 32, 0.52);
+          color: rgba(138, 42, 32, 0.58);
+          font: 700 9px/1 Arial, sans-serif;
+          letter-spacing: 0.18em;
+          transform: rotate(-5.5deg);
+          box-shadow: inset 0 0 0 1px rgba(138, 42, 32, 0.14);
+          text-shadow: 0.4px 0.2px 0 rgba(138, 42, 32, 0.28);
+          user-select: none;
+        }
 
         .archiveRecordPanel {
           align-self: stretch;

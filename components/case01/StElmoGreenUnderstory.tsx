@@ -16,8 +16,8 @@ import {
 const WEED_PLANT_PATH = "/objects/case01/weed_plant_02_1k.gltf";
 const GRASS_MEDIUM_PATH = "/objects/case01/grass_medium_02_1k.gltf";
 
-useGLTF.preload(WEED_PLANT_PATH);
-useGLTF.preload(GRASS_MEDIUM_PATH);
+// [OPTIMIZATION: On-demand load] 
+// [OPTIMIZATION: On-demand load] 
 
 // Deterministic pseudo-random generator
 function createPRNG(initialSeed: number) {
@@ -589,6 +589,27 @@ export default function StElmoGreenUnderstory() {
     return result;
   }, [grassGLTF, grassPlacements]);
 
+  // Component-owned prototype geometries/materials are rendered through
+  // dispose={null}, so release them explicitly on unmount. The source GLTF
+  // geometries/materials remain cache-owned and are never disposed here.
+  useEffect(() => {
+    return () => {
+      const geometries = new Set<THREE.BufferGeometry>();
+      const materials = new Set<THREE.Material>();
+
+      for (const mesh of [...weedMeshes, ...grassMeshes]) {
+        geometries.add(mesh.geometry);
+        const meshMaterials = Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material];
+        meshMaterials.forEach((material) => materials.add(material));
+      }
+
+      geometries.forEach((geometry) => geometry.dispose());
+      materials.forEach((material) => material.dispose());
+    };
+  }, [weedMeshes, grassMeshes]);
+
   // Population logger
   useEffect(() => {
     console.log(
@@ -616,3 +637,4 @@ export default function StElmoGreenUnderstory() {
     </group>
   );
 }
+

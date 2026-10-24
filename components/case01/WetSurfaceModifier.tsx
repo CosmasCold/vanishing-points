@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useEffect } from "react";
@@ -28,6 +27,46 @@ export interface WetSurfaceModifierOptions {
   rippleSpeed?: number;
   /** Target root object/mesh to modify (defaults to entire scene) */
   target?: THREE.Object3D | null;
+}
+
+/**
+ * The canonical vegetation manager owns height-aware wind materials on its
+ * generated InstancedMesh objects. The global wet-surface pass must not clone
+ * and reassign those materials, because doing so can discard or override their
+ * dedicated vertex-wind shader. Keep this guard intentionally limited to the
+ * manager's generated vegetation so architecture still receives wet shading.
+ */
+function isManagedVegetationInstance(object: THREE.Object3D): boolean {
+  if (!(object instanceof THREE.InstancedMesh)) return false;
+
+  const name = (object.name || "").toLowerCase();
+  if (
+    name.startsWith("st-elmo-veg-") ||
+    name.startsWith("st-elmo-bush-chunk-") ||
+    name.startsWith("st-elmo-fern-chunk-") ||
+    name.startsWith("st-elmo-authored-grass-") ||
+    object.userData.stElmoUnderstoryChunk === true ||
+    object.userData.stElmoTreeBaseGrassChunk === true ||
+    object.userData.stElmoAuthoredGLBGrass === true
+  ) {
+    return true;
+  }
+
+  // The main tree meshes inherit their marker from a containing chunk group.
+  let ancestor = object.parent;
+  while (ancestor) {
+    if (
+      ancestor.userData.stElmoVegetationChunk === true ||
+      ancestor.userData.stElmoTreeBaseGrassChunk === true ||
+      ancestor.userData.stElmoAuthoredGLBGrass === true ||
+      ancestor.userData.stElmoUnderstoryChunk === true
+    ) {
+      return true;
+    }
+    ancestor = ancestor.parent;
+  }
+
+  return false;
 }
 
 export const sharedWetUniforms = {
@@ -291,6 +330,56 @@ export default function WetSurfaceModifier({
 
     const ownedMaterialBySource = new Map<THREE.Material, THREE.Material>();
     const ownedMeshes = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
+    const authoredDampMaterials = new Map<THREE.Material, {
+      roughness: number;
+      clearcoat?: number;
+      clearcoatRoughness?: number;
+    }>();
+
+    // Moss-bearing materials are deliberately excluded from the global shader
+    // rewrite so the authored moss stays intact. Give those materials a small,
+    // native-PBR wet sheen instead: alter only surface response, never their
+    // shader, albedo, textures, or material assignment.
+    const applyProtectedMaterialDampness = (material: THREE.Material) => {
+      if (
+        !(material instanceof THREE.MeshStandardMaterial) ||
+        material.userData.stElmoDampMaterialApplied
+      ) {
+        return;
+      }
+
+      const name = (material.name || "").toLowerCase();
+      // Pure moss and foliage remain more porous than wet timber, stone, or soil.
+      const isMossOverlay = name.includes("moss");
+      const isFoliage = Boolean(
+        material.userData.isFoliage ||
+        material.userData.stElmoUnderstoryFoliage ||
+        /leaf|needle|fern|frond|foliage|bush/.test(name)
+      );
+      const targetRoughness = isMossOverlay ? 0.72 : isFoliage ? 0.58 : 0.48;
+      const state: {
+        roughness: number;
+        clearcoat?: number;
+        clearcoatRoughness?: number;
+      } = { roughness: material.roughness };
+
+      if (material instanceof THREE.MeshPhysicalMaterial) {
+        state.clearcoat = material.clearcoat;
+        state.clearcoatRoughness = material.clearcoatRoughness;
+        const coatTarget = isMossOverlay ? 0.08 : isFoliage ? 0.14 : 0.22;
+        const coatRoughnessTarget = isMossOverlay ? 0.62 : isFoliage ? 0.50 : 0.42;
+        material.clearcoat = Math.max(material.clearcoat, coatTarget);
+        material.clearcoatRoughness = Math.min(
+          Math.max(material.clearcoatRoughness, coatRoughnessTarget),
+          0.68,
+        );
+      }
+
+      authoredDampMaterials.set(material, state);
+      material.roughness = Math.min(material.roughness, targetRoughness);
+      material.userData.stElmoDampMaterialApplied = true;
+      material.needsUpdate = true;
+    };
 
     const getOwnedMaterial = (source: THREE.Material): THREE.Material => {
       const existing = ownedMaterialBySource.get(source);
@@ -305,6 +394,11 @@ export default function WetSurfaceModifier({
     const applyWetness = () => {
       root.traverse((obj) => {
         if (!(obj instanceof THREE.Mesh)) return;
+
+        // Do not replace the vegetation manager's wind-enabled instanced
+        // materials. Other objects, including all architecture, use the normal
+        // wet PBR path below.
+        if (isManagedVegetationInstance(obj)) return;
 
         const name = (obj.name || "").toLowerCase();
         if (
@@ -323,14 +417,29 @@ export default function WetSurfaceModifier({
           return;
         }
 
+        const sourceMaterials = Array.isArray(obj.material)
+          ? obj.material
+          : [obj.material];
+
+        // Some objects (notably the custom puddle water and Keeper's House)
+        // already compose wetness/weathering in their own shader. Do not apply
+        // or replace those materials during this pass or its delayed rescans.
+        if (
+          sourceMaterials.length > 0 &&
+          sourceMaterials.some((mat) => Boolean(mat?.userData?.stElmoSkipGlobalWetPass))
+        ) {
+          sourceMaterials.forEach((mat) => {
+            if (mat?.userData?.stElmoSkipGlobalWetPass) {
+              applyProtectedMaterialDampness(mat);
+            }
+          });
+          return;
+        }
+
         // This mesh was already converted to modifier-owned materials during
         // an earlier pass. Leave it alone so delayed scans do not clone the
         // already-owned material again.
         if (ownedMeshes.has(obj)) return;
-
-        const sourceMaterials = Array.isArray(obj.material)
-          ? obj.material
-          : [obj.material];
         const ownedMaterials = sourceMaterials.map(getOwnedMaterial);
         const ownedMaterial = Array.isArray(obj.material)
           ? ownedMaterials
@@ -370,6 +479,21 @@ export default function WetSurfaceModifier({
       ownedMaterialBySource.forEach((material) => {
         material.dispose();
       });
+
+      authoredDampMaterials.forEach((state, material) => {
+        if (material instanceof THREE.MeshStandardMaterial) {
+          material.roughness = state.roughness;
+          if (material instanceof THREE.MeshPhysicalMaterial) {
+            if (state.clearcoat !== undefined) material.clearcoat = state.clearcoat;
+            if (state.clearcoatRoughness !== undefined) {
+              material.clearcoatRoughness = state.clearcoatRoughness;
+            }
+          }
+          delete material.userData.stElmoDampMaterialApplied;
+          material.needsUpdate = true;
+        }
+      });
+      authoredDampMaterials.clear();
     };
   }, [scene, target, absorptionFactor, maxRoughness, minMetalness, rippleStrength, rippleSpeed]);
 

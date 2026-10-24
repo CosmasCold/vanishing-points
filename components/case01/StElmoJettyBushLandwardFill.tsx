@@ -158,7 +158,7 @@ export default function StElmoJettyBushLandwardFill() {
       inst.name = "st-elmo-jetty-bush-landward-fill";
       inst.castShadow = false;
       inst.receiveShadow = false;
-      inst.frustumCulled = false;
+      inst.frustumCulled = true;
       inst.userData.stElmoJettyBushRecovery = true;
       inst.userData.stElmoJettyBushLandward = true;
       inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);

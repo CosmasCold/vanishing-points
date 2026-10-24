@@ -14,7 +14,7 @@ import type {
 } from "@/types/investigation";
 import { case01Evidence, case01Hypotheses } from "@/data/case01Evidence";
 
-interface GameStore {
+export interface GameStore {
   session: GameSession;
   caseProgress: Record<string, CaseProgress>;
   evidence: Record<string, Evidence>;

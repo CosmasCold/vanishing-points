@@ -135,7 +135,7 @@ export default function StElmoJettyBushRecovery() {
       inst.name = "st-elmo-jetty-bush-recovery";
       inst.castShadow = false;
       inst.receiveShadow = false;
-      inst.frustumCulled = false;
+      inst.frustumCulled = true;
       inst.userData.stElmoJettyBushRecovery = true;
       inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
 

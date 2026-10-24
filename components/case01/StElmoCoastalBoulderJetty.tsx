@@ -1,7 +1,7 @@
-
 import * as THREE from "three";
-import { useGLTF } from "@react-three/drei";
+import { useGLTF, useTexture } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
+import { applyStElmoMossShader, type StElmoMossMaps } from "./StElmoLocationTerrain";
 
 /**
  * ST ELMO COASTAL BOULDER JETTY v8
@@ -90,7 +90,7 @@ if (vRockLocalY < 0.44) {
   material.needsUpdate = true;
 }
 
-function prepareMaterial(raw: THREE.Material | THREE.Material[]): THREE.Material | THREE.Material[] {
+function prepareMaterial(raw: THREE.Material | THREE.Material[], mossMaps: StElmoMossMaps): THREE.Material | THREE.Material[] {
   const mats = Array.isArray(raw) ? raw : [raw];
 
   const prepared = mats.map((mat) => {
@@ -112,6 +112,7 @@ function prepareMaterial(raw: THREE.Material | THREE.Material[]): THREE.Material
       standard.depthTest = basic.depthTest;
       standard.premultipliedAlpha = basic.premultipliedAlpha;
       applyRockGroundContactMudShader(standard);
+      applyStElmoMossShader(standard, mossMaps, { coverage: 0.46, scale: 0.16, vertical: 0.82 });
       return standard;
     }
 
@@ -124,6 +125,7 @@ function prepareMaterial(raw: THREE.Material | THREE.Material[]): THREE.Material
       standard.metalnessMap = null;
       standard.aoMap = null;
       applyRockGroundContactMudShader(standard);
+      applyStElmoMossShader(standard, mossMaps, { coverage: 0.46, scale: 0.16, vertical: 0.82 });
     }
     return clone;
   });
@@ -131,7 +133,7 @@ function prepareMaterial(raw: THREE.Material | THREE.Material[]): THREE.Material
   return prepared.length === 1 ? prepared[0] : prepared;
 }
 
-function extractPrototypes(source: THREE.Group): RockPrototype[] {
+function extractPrototypes(source: THREE.Group, mossMaps: StElmoMossMaps): RockPrototype[] {
   source.updateMatrixWorld(true);
 
   const meshes: THREE.Mesh[] = [];
@@ -162,7 +164,7 @@ function extractPrototypes(source: THREE.Group): RockPrototype[] {
 
     return {
       geometry,
-      material: prepareMaterial(mesh.material),
+      material: prepareMaterial(mesh.material, mossMaps),
     };
   });
 }
@@ -514,6 +516,18 @@ function makePlacements(): RockPlacement[] {
     });
   }
 
+  // Shorten the boulder jetty's seaward length by 50% while keeping its shoreline connection anchored.
+  // The jetty extends seaward in the +Z direction from the coastal lip line out into the water.
+  for (let i = 0; i < rocks.length; i++) {
+    const p = rocks[i];
+    const lip = coastalLipZ(p.x);
+    if (p.z > lip) {
+      const extension = p.z - lip;
+      p.z = lip + extension * 0.5;
+      p.y = p.y * 0.5;
+    }
+  }
+
   return rocks;
 }
 
@@ -554,9 +568,71 @@ function buildInstancedMesh(
   return inst;
 }
 
+const BOULDER_CHUNK_SIZE = 40;
+const CHUNK_MIN_X = -140;
+const CHUNK_MAX_X = 140;
+
+function buildChunkedInstancedMeshes(
+  prototype: RockPrototype,
+  placements: RockPlacement[],
+  baseName: string,
+): THREE.InstancedMesh[] {
+  const meshes: THREE.InstancedMesh[] = [];
+  const numChunks = Math.ceil((CHUNK_MAX_X - CHUNK_MIN_X) / BOULDER_CHUNK_SIZE);
+
+  for (let c = 0; c < numChunks; c++) {
+    const xMin = CHUNK_MIN_X + c * BOULDER_CHUNK_SIZE;
+    const xMax = xMin + BOULDER_CHUNK_SIZE;
+    const chunkPlacements = placements.filter((p) => p.x >= xMin && p.x < xMax);
+    if (chunkPlacements.length > 0) {
+      meshes.push(
+        buildInstancedMesh(
+          prototype,
+          chunkPlacements,
+          `${baseName}-chunk-${c}`,
+        ),
+      );
+    }
+  }
+  return meshes;
+}
+
 export default function StElmoCoastalBoulderJetty() {
   const boulderScene = useGLTF(BOULDER_PATH).scene as THREE.Group;
   const secondaryScene = useGLTF(SECONDARY_PATH).scene as THREE.Group;
+  const mossTextures = useTexture({
+    color: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Color_1K.png",
+    normal: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _NM_1K.png",
+    roughness: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Roughness_1K.png",
+    height: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Height_1K.png",
+    ao: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _AO_1K.png",
+  });
+  const mossMaps = useMemo<StElmoMossMaps>(() => {
+    const maps: StElmoMossMaps = {
+      color: mossTextures.color.clone(),
+      normal: mossTextures.normal.clone(),
+      roughness: mossTextures.roughness.clone(),
+      height: mossTextures.height.clone(),
+      ao: mossTextures.ao.clone(),
+    };
+    maps.color.colorSpace = THREE.SRGBColorSpace;
+    for (const texture of [maps.color, maps.normal, maps.roughness, maps.height, maps.ao]) {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 4;
+      texture.needsUpdate = true;
+    }
+    for (const texture of [maps.normal, maps.roughness, maps.height, maps.ao]) {
+      texture.colorSpace = THREE.NoColorSpace;
+    }
+    return maps;
+  }, [mossTextures]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(mossMaps).forEach((texture) => texture.dispose());
+    };
+  }, [mossMaps]);
 
   const meshes = useMemo(() => {
     const placements = makePlacements();
@@ -564,15 +640,15 @@ export default function StElmoCoastalBoulderJetty() {
     const boulder = placements.filter((p) => p.kind === "boulder");
     const secondary = placements.filter((p) => p.kind === "secondary");
 
-    const boulderPrototypes = extractPrototypes(boulderScene);
-    const secondaryPrototypes = extractPrototypes(secondaryScene);
+    const boulderPrototypes = extractPrototypes(boulderScene, mossMaps);
+    const secondaryPrototypes = extractPrototypes(secondaryScene, mossMaps);
 
     const result: THREE.InstancedMesh[] = [];
 
     if (boulder.length) {
       boulderPrototypes.forEach((prototype, index) => {
         result.push(
-          buildInstancedMesh(
+          ...buildChunkedInstancedMeshes(
             prototype,
             boulder,
             `st-elmo-coastal-boulder-jetty-v4-${index}`,
@@ -584,7 +660,7 @@ export default function StElmoCoastalBoulderJetty() {
     if (secondary.length) {
       secondaryPrototypes.forEach((prototype, index) => {
         result.push(
-          buildInstancedMesh(
+          ...buildChunkedInstancedMeshes(
             prototype,
             secondary,
             `st-elmo-coastal-secondary-jetty-v4-${index}`,
@@ -594,7 +670,7 @@ export default function StElmoCoastalBoulderJetty() {
     }
 
     return result;
-  }, [boulderScene, secondaryScene]);
+  }, [boulderScene, secondaryScene, mossMaps]);
 
   useEffect(() => {
     return () => {
@@ -625,5 +701,8 @@ export default function StElmoCoastalBoulderJetty() {
 
 // [OPTIMIZATION: On-demand load] 
 // [OPTIMIZATION: On-demand load] 
+
+
+
 
 

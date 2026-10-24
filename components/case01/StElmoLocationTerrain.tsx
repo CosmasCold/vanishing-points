@@ -1,6 +1,3 @@
-
-
-
 "use client";
 
 
@@ -2185,10 +2182,12 @@ float stElmoMossFbm(vec2 p) {
 }`,
     );
 
+    // Inject moss at color_fragment, after map_fragment and any earlier
+    // weathering shader that replaces map_fragment. This keeps moss composable
+    // with lighthouse base-mud and boulder ground-contact shaders.
     shader.fragmentShader = shader.fragmentShader.replace(
-      '#include <map_fragment>',
-      `#include <map_fragment>
-vec3 stElmoMossNorm = normalize(vStElmoMossWorldNormal);
+      '#include <color_fragment>',
+      `vec3 stElmoMossNorm = normalize(vStElmoMossWorldNormal);
 vec3 stElmoMossBlend = abs(stElmoMossNorm);
 stElmoMossBlend = pow(stElmoMossBlend, vec3(3.0));
 stElmoMossBlend /= max(0.0001, stElmoMossBlend.x + stElmoMossBlend.y + stElmoMossBlend.z);
@@ -2212,7 +2211,7 @@ float stElmoMossHeightMask = smoothstep(0.18, 0.65, stElmoMossH);
 float stElmoMossUp = clamp(dot(stElmoMossNorm, vec3(0.0, 1.0, 0.0)), 0.0, 1.0);
 float stElmoMossSurface = mix(uStElmoMossVertical, 1.15, smoothstep(0.0, 0.75, stElmoMossUp));
 float stElmoMossMask = clamp(stElmoMossColony * stElmoMossHeightMask * stElmoMossSurface, 0.0, 1.0);
-diffuseColor.rgb = mix(diffuseColor.rgb, stElmoMossTex, stElmoMossMask * 0.88);`,
+diffuseColor.rgb = mix(diffuseColor.rgb, stElmoMossTex, stElmoMossMask * 0.88);\n#include <color_fragment>`,
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -2240,7 +2239,7 @@ if (stElmoMossMask > 0.01) {
     );
   };
   const previousCacheKey = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${previousCacheKey()}|st-elmo-moss-triplanar-v3-${coverage}-${scale}-${vertical}`;
+  material.customProgramCacheKey = () => `${previousCacheKey()}|st-elmo-moss-triplanar-v4-post-color-map-${coverage}-${scale}-${vertical}`;
   material.needsUpdate = true;
   return material;
 }
@@ -4947,3 +4946,6 @@ export default function StElmoLocationTerrain() {
     </group>
   );
 }
+
+
+

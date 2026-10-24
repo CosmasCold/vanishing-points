@@ -413,16 +413,16 @@ export default function StElmoPuddles() {
   // Photorealistic Liquid Water Material with Dynamic Rain Ripples and Flashlight Specular Shine
   const waterMaterial = useMemo(() => {
     const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x050403),  // Deep peaty rainwater base
-      roughness: 0.02,                   // Mirror-smooth liquid surface
+      color: new THREE.Color(0x20272b),  // Dark cool peat water; terrain remains visible through alpha
+      roughness: 0.10,                   // Smooth standing water with restrained highlights
       metalness: 0.0,
       clearcoat: 1.0,
-      clearcoatRoughness: 0.012,
+      clearcoatRoughness: 0.06,
       ior: 1.333,                        // Physical IOR of liquid water
       reflectivity: 1.0,
-      envMapIntensity: 36.0,             // Calibrated for nocturnal overcast HDRI (36.0 * 0.028 ≈ 1.01)
+      envMapIntensity: 1.5,              // Keep reflections restrained across different scene environments
       transparent: true,
-      premultipliedAlpha: true,          // Additive specular highlight without muting terrain
+      premultipliedAlpha: false,         // Shader outputs straight alpha for NormalBlending
       depthWrite: false,                 // Eliminates all depth conflicts with underlying terrain
       polygonOffset: true,
       polygonOffsetFactor: -4,
@@ -431,7 +431,7 @@ export default function StElmoPuddles() {
     mat.userData.isPuddle = true;
     mat.userData.stElmoPuddleWater = true;
 
-    mat.customProgramCacheKey = () => "st-elmo-puddles-v23-reflective-water-calibrated";
+    mat.customProgramCacheKey = () => "st-elmo-puddles-v24-straight-alpha-water";
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = puddleUniformsRef.current.uTime;
@@ -508,12 +508,7 @@ export default function StElmoPuddles() {
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-         diffuseColor.rgb = vec3(0.015, 0.012, 0.009);`
-      );
-
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <premultiplied_alpha_fragment>",
-        "",
+         diffuseColor.rgb = vec3(0.055, 0.062, 0.066);`
       );
 
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -540,8 +535,10 @@ export default function StElmoPuddles() {
          // up to 0.94 at grazing angles (reflecting sky/trees like a natural mirror)
          float waterAlpha = vPuddleAlpha * mix(0.40, 0.94, fresnel);
 
-         vec3 finalColor = (outgoingLight + nocturnalSkyReflect + flashHighlight) * vPuddleAlpha;
-         gl_FragColor = vec4(finalColor, waterAlpha);`,
+         // Straight-alpha output: do not multiply RGB by alpha here.
+         // NormalBlending applies waterAlpha once, allowing the underlying ground to show through.
+         vec3 finalColor = outgoingLight + nocturnalSkyReflect + flashHighlight;
+         gl_FragColor = vec4(finalColor, clamp(waterAlpha, 0.0, 0.94));`,
       );
     };
 

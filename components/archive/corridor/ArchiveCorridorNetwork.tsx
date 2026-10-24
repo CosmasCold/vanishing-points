@@ -177,10 +177,9 @@ useFrame((_, delta) => {
   const blend = 1 - Math.exp(-1.4 * delta);
   leaf.rotation.y = THREE.MathUtils.lerp(leaf.rotation.y, target, blend);
 });
-// Generate small, deterministic surface maps in memory so the plaques have
-// actual mottling, rubbed edges, fine scratches, and uneven oxidation without
-// adding external assets or changing any architectural geometry.
-const plaqueWearMaps = useMemo(() => {
+let cachedPlaqueWearMaps: { brass: THREE.DataTexture; enamel: THREE.DataTexture } | null = null;
+function getPlaqueWearMaps() {
+  if (cachedPlaqueWearMaps) return cachedPlaqueWearMaps;
   const makeWearMap = (kind: "brass" | "enamel") => {
     const width = 256;
     const height = 64;
@@ -202,7 +201,6 @@ const plaqueWearMaps = useMemo(() => {
         const edgeWear = 1 - Math.max(0, 1 - edge) * (kind === "brass" ? 0.20 : 0.12);
         const mottling = 0.78 + random() * 0.20;
         let value = mottling * edgeWear;
-        // Long, hairline scratches and small isolated nicks.
         for (const scratch of scratches) {
           const dx = x - scratch.x;
           if (Math.abs(y - scratch.y) <= 1 && dx >= 0 && dx < scratch.length) {
@@ -228,29 +226,69 @@ const plaqueWearMaps = useMemo(() => {
     texture.needsUpdate = true;
     return texture;
   };
-  return { brass: makeWearMap("brass"), enamel: makeWearMap("enamel") };
-}, []);
-const brassPlaqueMaterial = useMemo(
-  () => new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#494333"),
-    map: plaqueWearMaps.brass,
-    roughness: 0.32,
-    metalness: 0.55,
-  }),
-  [plaqueWearMaps]
-);
-const plaqueFaceMaterial = useMemo(
-  () => new THREE.MeshStandardMaterial({
-    color: new THREE.Color("#29271f"),
-    map: plaqueWearMaps.enamel,
-    roughness: 0.46,
-    metalness: 0.12,
-  }),
-  [plaqueWearMaps]
-);
-// Render the lettering into a transparent texture so the ink itself can show
-// age: faded pigment, tiny losses, and hairline abrasions rather than pristine 3D type.
-const plaqueLetteringTexture = useMemo(() => {
+  cachedPlaqueWearMaps = { brass: makeWearMap("brass"), enamel: makeWearMap("enamel") };
+  return cachedPlaqueWearMaps;
+}
+
+let cachedPlaqueMaterials: { brass: THREE.MeshStandardMaterial; face: THREE.MeshStandardMaterial } | null = null;
+function getPlaqueMaterials() {
+  if (cachedPlaqueMaterials) return cachedPlaqueMaterials;
+  const maps = getPlaqueWearMaps();
+  cachedPlaqueMaterials = {
+    brass: new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#494333"),
+      map: maps.brass,
+      roughness: 0.32,
+      metalness: 0.55,
+    }),
+    face: new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#29271f"),
+      map: maps.enamel,
+      roughness: 0.46,
+      metalness: 0.12,
+    }),
+  };
+  return cachedPlaqueMaterials;
+}
+
+let cachedPlaqueGeometries: { frame: THREE.BufferGeometry; face: THREE.BufferGeometry } | null = null;
+function getPlaqueGeometries() {
+  if (cachedPlaqueGeometries) return cachedPlaqueGeometries;
+  const roundedPlate = (width: number, height: number, radius: number, depth: number) => {
+    const shape = new THREE.Shape();
+    const x = -width / 2;
+    const y = -height / 2;
+    shape.moveTo(x + radius, y);
+    shape.lineTo(x + width - radius, y);
+    shape.quadraticCurveTo(x + width, y, x + width, y + radius);
+    shape.lineTo(x + width, y + height - radius);
+    shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    shape.lineTo(x + radius, y + height);
+    shape.quadraticCurveTo(x, y + height, x, y + height - radius);
+    shape.lineTo(x, y + radius);
+    shape.quadraticCurveTo(x, y, x + radius, y);
+    const geometry = new THREE.ExtrudeGeometry(shape, {
+      depth,
+      bevelEnabled: true,
+      bevelSegments: 2,
+      steps: 1,
+      bevelSize: 0.0015,
+      bevelThickness: 0.0015,
+      curveSegments: 4,
+    });
+    geometry.translate(0, 0, -depth / 2);
+    return geometry;
+  };
+  cachedPlaqueGeometries = {
+    frame: roundedPlate(0.58, 0.12, 0.018, 0.012),
+    face: roundedPlate(0.548, 0.088, 0.013, 0.003),
+  };
+  return cachedPlaqueGeometries;
+}
+
+const PLAQUE_LETTERING_CACHE = new Map<string, THREE.CanvasTexture>();
+function getPlaqueLetteringTexture(label: string) {
+  if (PLAQUE_LETTERING_CACHE.has(label)) return PLAQUE_LETTERING_CACHE.get(label)!;
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = 256;
@@ -266,14 +304,10 @@ const plaqueLetteringTexture = useMemo(() => {
   ctx.shadowBlur = 1.2;
   ctx.fillText(text, canvas.width / 2, canvas.height / 2, 930);
   ctx.shadowBlur = 0;
-  // Remove small flecks and short scratches from the pigment. A stable seed keeps
-  // the worn lettering consistent between renders and avoids animated noise.
   const seed = Array.from(text).reduce((sum, char) => sum + char.charCodeAt(0), 731);
   const textWidth = Math.min(930, ctx.measureText(text).width);
   const left = (canvas.width - textWidth) / 2 - 8;
   const wearCount = Math.max(24, text.length * 5);
-  // Generate each sample directly from its index. This stays deterministic
-  // without mutating a captured variable during React render.
   const wearNoise = Array.from({ length: wearCount * 9 }, (_, index) => {
     const value = (seed + Math.imul(index + 1, 1664525) + 1013904223) >>> 0;
     return value / 4294967296;
@@ -301,39 +335,18 @@ const plaqueLetteringTexture = useMemo(() => {
   texture.wrapS = texture.wrapT = THREE.ClampToEdgeWrapping;
   texture.anisotropy = 4;
   texture.needsUpdate = true;
+  PLAQUE_LETTERING_CACHE.set(label, texture);
   return texture;
-}, [label]);
-const plaqueGeometries = useMemo(() => {
-  const roundedPlate = (width: number, height: number, radius: number, depth: number) => {
-    const shape = new THREE.Shape();
-    const x = -width / 2;
-    const y = -height / 2;
-    shape.moveTo(x + radius, y);
-    shape.lineTo(x + width - radius, y);
-    shape.quadraticCurveTo(x + width, y, x + width, y + radius);
-    shape.lineTo(x + width, y + height - radius);
-    shape.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
-    shape.lineTo(x + radius, y + height);
-    shape.quadraticCurveTo(x, y + height, x, y + height - radius);
-    shape.lineTo(x, y + radius);
-    shape.quadraticCurveTo(x, y, x + radius, y);
-    const geometry = new THREE.ExtrudeGeometry(shape, {
-      depth,
-      bevelEnabled: true,
-      bevelSegments: 2,
-      steps: 1,
-      bevelSize: 0.0015,
-      bevelThickness: 0.0015,
-      curveSegments: 4,
-    });
-    geometry.translate(0, 0, -depth / 2);
-    return geometry;
-  };
-  return {
-    frame: roundedPlate(0.58, 0.12, 0.018, 0.012),
-    face: roundedPlate(0.548, 0.088, 0.013, 0.003),
-  };
-}, []);
+}
+
+// Generate small, deterministic surface maps in memory so the plaques have
+// actual mottling, rubbed edges, fine scratches, and uneven oxidation without
+// adding external assets or changing any architectural geometry.
+const materials = useMemo(() => getPlaqueMaterials(), []);
+const plaqueGeometries = useMemo(() => getPlaqueGeometries(), []);
+const plaqueLetteringTexture = useMemo(() => (label ? getPlaqueLetteringTexture(label) : null), [label]);
+const brassPlaqueMaterial = materials.brass;
+const plaqueFaceMaterial = materials.face;
 return (
   <group
     position={position}
@@ -2238,3 +2251,6 @@ and timber door jamb lining inside the opening.
 }
 useGLTF.preload("/objects/repository/ceiling_lamp_flower_style.glb");
 useGLTF.preload("/objects/archive/door_wooden_old_-9mb.glb");
+
+
+

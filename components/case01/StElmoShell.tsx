@@ -1,3 +1,5 @@
+"use client";
+
 import "@/lib/case01/assetUrlResolver";
 import { useEffect, useState, useCallback, useRef, Suspense } from "react";
 import * as THREE from "three";
@@ -7,10 +9,15 @@ import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteracti
 import ErrorBoundary from "@/components/shell/ErrorBoundary";
 import StElmoCamera from "./StElmoCamera";
 import StElmoInspectionModal, { StElmoTargetId } from "./StElmoInspectionModal";
-import SubsceneManager from "./SubsceneManager";
-import FirstPersonHands from "@/components/shared/FirstPersonHands";
+import SubsceneManager, { preloadSubscene } from "./SubsceneManager";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
-
+import { applyShadowOptimization } from "@/hooks/useShadowOptimization";
+import StElmoPerfOverlay from "./StElmoPerfOverlay";
+import StElmoLightReporter from "./StElmoLightReporter";
+import { PerfProvider, StElmoPerfCollector, getPerfSnapshot } from "./StElmoPerfCollector";
+import { StElmoShadowToggle } from "./StElmoShadowToggle";
+import { StElmoVegetationToggle } from "./StElmoVegetationToggle";
+import { StElmoPostProcessToggle } from "./StElmoPostProcessToggle";
 export const ST_ELMO_GLB_PATHS = [
   "/objects/case01/pinetree/pine_tree.glb",
   "/objects/case01/tree_douglas_fir.glb",
@@ -41,8 +48,10 @@ type PerformanceWithMemory = Performance & { memory?: { usedJSHeapSize?: number 
 function SceneBridge() {
   const { scene, camera, gl } = useThree();
   const lastDiagRef = useRef(0);
+  const activeSceneRef = useRef<THREE.Scene | null>(null);
 
   useEffect(() => {
+    activeSceneRef.current = scene;
     (window as unknown as { __stElmoScene: unknown }).__stElmoScene = scene;
     (window as unknown as { __stElmoCamera: unknown }).__stElmoCamera = camera;
     (window as unknown as { __stElmoGl: unknown }).__stElmoGl = gl;
@@ -155,13 +164,21 @@ function SceneBridge() {
       delete (window as unknown as { __stElmoTHREE?: unknown }).__stElmoTHREE;
       delete (window as unknown as { __stElmoAuditTextures?: unknown }).__stElmoAuditTextures;
 
-      if (useGameStore.getState().session.phase !== "case") {
+      if (activeSceneRef.current === scene) activeSceneRef.current = null;
+
+      // Next.js development Strict Mode runs an effect cleanup/setup replay on
+      // the same mounted scene. A zero-delay teardown lets that setup restore
+      // activeSceneRef before we dispose anything. A genuine unmount still
+      // disposes the outgoing scene and its GLTF resources.
+      window.setTimeout(() => {
+        if (activeSceneRef.current === scene) return;
+        if (useGameStore.getState().session.phase === "case") return;
         try {
           deepDisposeScene(scene, gl, ST_ELMO_GLB_PATHS);
         } catch (err) {
           console.warn("[StElmo Disposal] Non-fatal error during scene cleanup:", err);
         }
-      }
+      }, 0);
     };
   }, [scene, camera, gl]);
 
@@ -170,11 +187,11 @@ function SceneBridge() {
     if (elapsed - lastDiagRef.current > 3.0) {
       lastDiagRef.current = elapsed;
       const mem = gl.info.memory;
-      const rend = gl.info.render;
+      const perf = getPerfSnapshot();
       const heap = (performance as PerformanceWithMemory).memory?.usedJSHeapSize;
       const heapStr = heap ? ` | Heap: ${(heap / (1024 * 1024)).toFixed(1)}MB` : "";
       console.log(
-        `[GPU DIAGNOSTIC] Geometries: ${mem.geometries}, Textures: ${mem.textures} | Render Calls: ${rend.calls}, Tris: ${rend.triangles}${heapStr}`
+        `[GPU DIAGNOSTIC] Geometries: ${mem.geometries}, Textures: ${mem.textures} | Render Calls: ${perf.drawCalls}, Tris: ${perf.triangles}${heapStr}`
       );
     }
   });
@@ -601,26 +618,36 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
     if (id === "vance-recording" || id === "st-elmo-lamp-mechanism" || id === "case-01-field-observation") {
       setInspectionTarget(id as StElmoTargetId);
     }
-  }, [setPhase, clearCase, isTransitioning]);
+  }, [setPhase, clearCase, completeCase, isTransitioning]);
 
   const handleInteractableChange = useCallback((id: string | null) => {
     const hud = interactionHudRef.current;
     if (!hud) return;
     const tooltip = (() => {
       switch (id) {
-        case "keeper-house-front-door": return "[E] Enter Keeper's House";
-        case "keeper-house-rear-door": return "[E] Enter Keeper's House";
+        case "keeper-house-front-door":
+        case "keeper-house-rear-door":
+          void preloadSubscene("keeper-house-interior");
+          return "[E] Enter Keeper's House";
         case "keeper-house-kitchen-door": return "[E] Open / Close Kitchen Door";
         case "keeper-house-refrigerator": return "[E] Open / Close Refrigerator";
         case "keeper-house-exit-door": return "[E] Exit to St. Elmo";
         case "keeper-house-rear-exit-door": return "[E] Exit to St. Elmo";
-        case "keeper-house-cellar-door": return "[E] Enter Cellar";
+        case "keeper-house-cellar-door":
+          void preloadSubscene("keeper-house-cellar");
+          return "[E] Enter Cellar";
         case "cellar-exit-door": return "[E] Exit to St. Elmo";
-        case "lighthouse-exterior-door": return "[E] Enter Lighthouse";
+        case "lighthouse-exterior-door":
+          void preloadSubscene("lighthouse-interior");
+          return "[E] Enter Lighthouse";
         case "lighthouse-exit-door": return "[E] Exit to St. Elmo";
-        case "lighthouse-balcony-door": return "[E] Enter Lighthouse (Balcony)";
+        case "lighthouse-balcony-door":
+          void preloadSubscene("lighthouse-interior");
+          return "[E] Enter Lighthouse (Balcony)";
         case "lighthouse-balcony-exit-door": return "[E] Exit to Lighthouse Balcony";
-        case "st-elmo-shed-door": return "[E] Enter Maintenance Shed";
+        case "st-elmo-shed-door":
+          void preloadSubscene("shed-interior");
+          return "[E] Enter Maintenance Shed";
         case "shed-exit-door": return "[E] Exit to St. Elmo";
         case "attic-ladder-ascend": return "[E] Climb to Attic";
         case "attic-ladder-descend": return "[E] Descend to 2nd Floor";
@@ -658,6 +685,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
 
   return (
     <ErrorBoundary fallbackTitle="Case 01 · St. Elmo Lighthouse">
+      <PerfProvider>
       <div style={{ position: "relative", width: "100vw", height: "100vh", backgroundColor: "#05080c", overflow: "hidden", userSelect: "none" }}>
         <Canvas
           shadows={{ enabled: true, type: THREE.PCFShadowMap }}
@@ -666,8 +694,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
           onCreated={({ gl }) => {
             gl.toneMapping = THREE.ACESFilmicToneMapping;
             gl.toneMappingExposure = 0.85;
-            gl.shadowMap.enabled = true;
-            gl.shadowMap.type = THREE.PCFShadowMap;
+            applyShadowOptimization(gl);
           }}
         >
           <SceneBridge />
@@ -681,11 +708,16 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
               isInterior={subScene !== "exterior"}
               activeSubScene={subScene}
             />
-            <FirstPersonHands />
             <SubsceneManager subScene={subScene} />
           </Suspense>
+            <StElmoShadowToggle />
+            <StElmoVegetationToggle />
+            <StElmoPostProcessToggle />
+            <StElmoPerfCollector />
+            <StElmoLightReporter />
+          
         </Canvas>
-
+          <StElmoPerfOverlay />
         <div
           ref={interactionHudRef}
           aria-hidden="true"
@@ -777,6 +809,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
 
         <StElmoInspectionModal targetId={inspectionTarget} onClose={() => setInspectionTarget(null)} />
       </div>
+      </PerfProvider>
     </ErrorBoundary>
   );
 }

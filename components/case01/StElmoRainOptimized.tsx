@@ -8,16 +8,16 @@ import { useFrame, useThree } from "@react-three/fiber";
  * Lightweight, subtle coastal rain for St. Elmo.
  *
  * Performance choices:
- * - 1,200 GPU-instanced ribbons (rather than thousands of transparent quads)
+ * - 4,800 GPU-instanced ribbons in a compact, player-centered volume
  * - no per-drop time-varying trigonometry
  * - minimal vertex/fragment shader work
  * - no CPU-side particle updates or per-frame allocations
  */
 
-const RAIN_PARTICLE_COUNT = 1200;
-const BOX_SIZE = new THREE.Vector3(32.0, 18.0, 32.0);
+const RAIN_PARTICLE_COUNT = 4800;
+const BOX_SIZE = new THREE.Vector3(28.0, 16.0, 28.0);
 const WIND_TILT = new THREE.Vector3(-0.75, -19.5, 0.5);
-const BASE_WIDTH = 0.0038;
+const BASE_WIDTH = 0.0048;
 
 function createPRNG(seed: number) {
   let s = seed >>> 0;
@@ -93,10 +93,10 @@ export default function StElmoRainOptimized() {
           uCameraDir: { value: new THREE.Vector3(0, 0, -1) },
           uBoxSize: { value: BOX_SIZE },
           uWindTilt: { value: WIND_TILT },
-          uStreakLength: { value: 0.23 },
+          uStreakLength: { value: 0.30 },
           uRainColor: { value: new THREE.Color("#aebbc5") },
           uGlintColor: { value: new THREE.Color("#dce5eb") },
-          uBaseAlpha: { value: 0.075 },
+          uBaseAlpha: { value: 0.11 },
         },
         vertexShader: `
           attribute vec3 aOffset;
@@ -121,9 +121,12 @@ export default function StElmoRainOptimized() {
             vec3 p = aOffset + velocity * uTime;
 
             // Wrap each drop into a camera-centered volume without CPU particle updates.
-            vec3 rel = p - uCameraPos;
+            // Bias the local rain volume slightly upward so more drops occupy the
+            // visible air above ground instead of being wasted below the terrain.
+            vec3 rainCenter = uCameraPos + vec3(0.0, uBoxSize.y * 0.18, 0.0);
+            vec3 rel = p - rainCenter;
             vec3 wrappedRel = mod(rel + 0.5 * uBoxSize, uBoxSize) - 0.5 * uBoxSize;
-            vec3 dropCenter = wrappedRel + uCameraPos;
+            vec3 dropCenter = wrappedRel + rainCenter;
 
             vec3 tangent = normalize(velocity);
             vec3 toCam = normalize(uCameraPos - dropCenter);
@@ -156,7 +159,7 @@ export default function StElmoRainOptimized() {
             float across = 1.0 - smoothstep(0.18, 0.5, abs(vUv.x - 0.5));
             float nearFade = smoothstep(0.35, 1.0, vDistToCam);
             float alpha = uBaseAlpha * along * across * nearFade * (0.78 + 0.30 * vLightFactor);
-            if (alpha < 0.008) discard;
+            if (alpha < 0.004) discard;
 
             vec3 color = mix(uRainColor, uGlintColor, vLightFactor * 0.22);
             gl_FragColor = vec4(color, alpha);
@@ -171,20 +174,26 @@ export default function StElmoRainOptimized() {
   useEffect(() => {
     materialRef.current = material;
     return () => {
-      geometry.dispose();
-      material.dispose();
+      if (materialRef.current === material) materialRef.current = null;
+      // Strict Mode replays effect cleanup/setup without replacing useMemo values.
+      // Dispose only if this material was not reclaimed by the next setup.
+      window.setTimeout(() => {
+        if (materialRef.current === material) return;
+        geometry.dispose();
+        material.dispose();
+      }, 0);
     };
   }, [geometry, material]);
 
-  useFrame(({ clock }) => {
-    const mat = materialRef.current;
-    if (!mat) return;
-
-    mat.uniforms.uTime.value = clock.elapsedTime;
+  useFrame((state) => {
+    // Update the actual material directly. A cleanup/setup replay can briefly
+    // clear materialRef during development, but must never freeze the rain clock.
+    // Use the same clock accessor as the vegetation wind system.
+    material.uniforms.uTime.value = state.clock.getElapsedTime();
     camera.getWorldPosition(cameraPositionRef.current);
     camera.getWorldDirection(cameraDirectionRef.current);
-    mat.uniforms.uCameraPos.value.copy(cameraPositionRef.current);
-    mat.uniforms.uCameraDir.value.copy(cameraDirectionRef.current);
+    material.uniforms.uCameraPos.value.copy(cameraPositionRef.current);
+    material.uniforms.uCameraDir.value.copy(cameraDirectionRef.current);
   });
 
   return (

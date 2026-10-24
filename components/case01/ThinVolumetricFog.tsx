@@ -1,3 +1,4 @@
+
 "use client";
 
 import { useEffect, useMemo } from "react";
@@ -122,7 +123,7 @@ class ThinVolumetricFogRuntime {
       toneMapped: false,
       uniforms: {
         uTime: { value: 0 },
-        uFogColor: { value: new THREE.Color("#657887") },
+        uFogColor: { value: new THREE.Color("#8294A0") },
         uFlashlightPos: { value: new THREE.Vector3() },
         uFlashlightDir: { value: new THREE.Vector3(0, 0, -1) },
         uFlashlightAngleCos: { value: Math.cos(THREE.MathUtils.degToRad(17)) },
@@ -166,14 +167,19 @@ class ThinVolumetricFogRuntime {
           vWrapFade = edgeX * edgeZ;
 
           vec3 worldCenter = cameraPosition + local;
-          vWorldPos = worldCenter;
           vDistance = length(local);
 
-          // Camera-facing billboard. The quad is expanded around its center in
-          // view space, so the authored scale is applied exactly once.
-          vec4 mvCenter = viewMatrix * vec4(worldCenter, 1.0);
-          mvCenter.xy += position.xy * aScale;
-          gl_Position = projectionMatrix * mvCenter;
+          // Expand the billboard along camera-right/up axes in world space.
+          // Pass the actual vertex position so flashlight scattering varies
+          // smoothly across the quad instead of using one center for every fragment.
+          vec3 cameraRight = normalize(vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]));
+          vec3 cameraUp = normalize(vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]));
+          vec3 worldVertex = worldCenter
+            + cameraRight * (position.x * aScale)
+            + cameraUp * (position.y * aScale);
+          vWorldPos = worldVertex;
+          vec4 mvPosition = viewMatrix * vec4(worldVertex, 1.0);
+          gl_Position = projectionMatrix * mvPosition;
         }
       `,
       fragmentShader: `
@@ -240,9 +246,9 @@ class ThinVolumetricFogRuntime {
             -uTime * 0.02 + vSeed * 0.13
           );
           float plumeStructure = fbm(plumeUv);
-          float vaporDensity = smoothstep(0.2, 0.8, plumeStructure);
+          float vaporDensity = smoothstep(0.18, 0.76, plumeStructure);
 
-          float finalAlpha = feather * vaporDensity * 0.025 * continuousFade;
+          float finalAlpha = feather * vaporDensity * 0.055 * continuousFade;
           if (finalAlpha <= 0.0005) discard;
 
           vec3 toMist = vWorldPos - uFlashlightPos;
@@ -275,7 +281,8 @@ class ThinVolumetricFogRuntime {
 
     this.mesh = new THREE.InstancedMesh(this.geometry, this.material, FOG_COUNT);
     this.mesh.frustumCulled = false;
-    this.mesh.renderOrder = -10;
+    // Default transparent render order: opaque terrain and architecture write depth first.
+    this.mesh.renderOrder = 0;
     this.mesh.instanceMatrix.setUsage(THREE.StaticDrawUsage);
 
     const identity = new THREE.Matrix4();

@@ -160,6 +160,17 @@ function resolveGameplayColliders(
     const cz = tempColliderCenter.z;
     const cy = tempColliderCenter.y;
 
+    const halfX = collider.userData.stElmoHalfX;
+    const halfZ = collider.userData.stElmoHalfZ;
+    const rad = collider.userData.stElmoRadius;
+    const reachX = (typeof halfX === "number" ? halfX : (typeof rad === "number" ? rad : 2.0)) + PLAYER_RADIUS;
+    const reachZ = (typeof halfZ === "number" ? halfZ : (typeof rad === "number" ? rad : 2.0)) + PLAYER_RADIUS;
+
+    const dx = px - cx;
+    if (dx > reachX || dx < -reachX) continue;
+    const dz = pz - cz;
+    if (dz > reachZ || dz < -reachZ) continue;
+
     const halfY = collider.userData.stElmoHalfY;
     const resolvedHalfY = typeof halfY === "number" ? halfY : 0.1;
     const shape = collider.userData.stElmoColliderShape;

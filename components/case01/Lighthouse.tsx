@@ -1,11 +1,12 @@
 
+
 import "@/lib/case01/assetUrlResolver";
 import { useFBX, useTexture } from "@react-three/drei";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { stElmoTerrainHeight } from "./StElmoTerrainMath";
 import { applyStElmoMossShader, type StElmoMossMaps } from "./StElmoLocationTerrain";
+import IvyGrowth, { type IvyPatch } from "./IvyGrowth";
 
 const LIGHTHOUSE_PATH = "/objects/case01/lighthouse_FBX.fbx";
 
@@ -19,6 +20,19 @@ const LIGHTHOUSE_POSITION = {
 };
 
 const LIGHTHOUSE_ROTATION_Y = Math.PI;
+
+const LIGHTHOUSE_IVY: IvyPatch[] = [
+  // Dense lower growth frames the entrance and lower window bays.
+  { position: [-1.55, 1.65, 2.35], rotation: [0, 0, -0.08], scale: [1.25, 2.3, 0.18] },
+  { position: [1.45, 1.85, 2.35], rotation: [0, 0, 0.06], scale: [1.2, 2.5, 0.18] },
+  { position: [-2.05, 3.8, 1.85], rotation: [0, 0, 0.08], scale: [1.0, 1.8, 0.16] },
+  { position: [2.0, 4.6, 1.85], rotation: [0, 0, -0.05], scale: [1.0, 1.7, 0.16] },
+  // Thin vertical runners and smaller colonies higher on the tower.
+  { position: [-2.2, 6.3, 1.45], rotation: [0, 0, 0.04], scale: [0.55, 3.2, 0.12] },
+  { position: [2.1, 8.8, 1.45], rotation: [0, 0, -0.06], scale: [0.65, 2.8, 0.12] },
+  { position: [-1.75, 12.0, 1.15], rotation: [0, 0, 0.07], scale: [0.65, 2.0, 0.12] },
+  { position: [1.65, 15.0, 1.05], rotation: [0, 0, -0.04], scale: [0.6, 1.8, 0.12] },
+];
 
 // The procedural interior is aligned to the actual model door.
 const DOOR_ANGLE = Math.PI / 2;
@@ -445,77 +459,11 @@ if (distAboveGroundRoughness < 0.95 && distAboveGroundRoughness > -0.6) {
       }
     }
 
-    // Conforming Bedrock Foundation Collar / Skirt around Lighthouse Base (Radius: 3.50m to 4.25m)
-    // Conforms directly to the local terrain height stElmoTerrainHeight(worldX, worldZ)
-    // eliminating any hard polygon clipping or ground penetration seams.
-    const skirtSegments = 64;
-    const skirtInnerR = 3.48;
-    const skirtOuterR = 4.25;
-    const skirtPositions: number[] = [];
-    const skirtUvs: number[] = [];
-    const skirtNormals: number[] = [];
-    const skirtIndices: number[] = [];
+    // Foundation blending is handled by the lighthouse base material's existing
+    // ground-darkening / roughness shader above. Do not add a raised, opaque
+    // skirt here: it reads as a hard grey band under the flashlight and creates
+    // a second artificial edge around the terrain intersection.
 
-    for (let i = 0; i <= skirtSegments; i++) {
-      const angle = (i / skirtSegments) * Math.PI * 2;
-      const cosA = Math.cos(angle);
-      const sinA = Math.sin(angle);
-
-      const lxIn = cosA * skirtInnerR;
-      const lzIn = sinA * skirtInnerR;
-      const lxOut = cosA * skirtOuterR;
-      const lzOut = sinA * skirtOuterR;
-
-      // Group rotation is Math.PI, so worldX = pos.x - lx, worldZ = pos.z - lz
-      const wxIn = LIGHTHOUSE_POSITION.x - lxIn;
-      const wzIn = LIGHTHOUSE_POSITION.z - lzIn;
-      const wxOut = LIGHTHOUSE_POSITION.x - lxOut;
-      const wzOut = LIGHTHOUSE_POSITION.z - lzOut;
-
-      const gyIn = stElmoTerrainHeight(wxIn, wzIn);
-      const gyOut = stElmoTerrainHeight(wxOut, wzOut);
-
-      // Inner vertex slightly elevated to hug the base of the white masonry
-      skirtPositions.push(lxIn, Math.max(gyIn + 0.12, 0.54), lzIn);
-      skirtUvs.push(i / skirtSegments, 0);
-      skirtNormals.push(cosA * 0.35, 0.94, sinA * 0.35);
-
-      // Outer vertex conforms to terrain surface
-      skirtPositions.push(lxOut, gyOut + 0.008, lzOut);
-      skirtUvs.push(i / skirtSegments, 1);
-      skirtNormals.push(cosA * 0.20, 0.98, sinA * 0.20);
-    }
-
-    for (let i = 0; i < skirtSegments; i++) {
-      const v0 = i * 2;
-      const v1 = v0 + 1;
-      const v2 = (i + 1) * 2;
-      const v3 = v2 + 1;
-      skirtIndices.push(v0, v2, v1);
-      skirtIndices.push(v1, v2, v3);
-    }
-
-    const skirtGeo = new THREE.BufferGeometry();
-    skirtGeo.setAttribute("position", new THREE.Float32BufferAttribute(skirtPositions, 3));
-    skirtGeo.setAttribute("uv", new THREE.Float32BufferAttribute(skirtUvs, 2));
-    skirtGeo.setAttribute("normal", new THREE.Float32BufferAttribute(skirtNormals, 3));
-    skirtGeo.setIndex(skirtIndices);
-    skirtGeo.computeVertexNormals();
-
-    const skirtMat = new THREE.MeshStandardMaterial({
-      name: "lighthouse-foundation-skirt",
-      color: new THREE.Color(0x28231e), // Dark weathered coastal bedrock/granite
-      roughness: 0.94,
-      metalness: 0.02,
-      polygonOffset: true,
-      polygonOffsetFactor: -1,
-      polygonOffsetUnits: -1,
-    });
-
-    const skirtMesh = new THREE.Mesh(skirtGeo, skirtMat);
-    skirtMesh.name = "lighthouse-foundation-skirt-mesh";
-    skirtMesh.receiveShadow = true;
-    consolidatedGroup.add(skirtMesh);
 
     console.log(
       `[StElmo Lighthouse] source height: ${sourceHeight.toFixed(
@@ -564,9 +512,9 @@ if (distAboveGroundRoughness < 0.95 && distAboveGroundRoughness > -0.6) {
       ]}
     >
       <primitive object={preparedScene} dispose={null} />
+      <IvyGrowth patches={LIGHTHOUSE_IVY} />
     </group>
   );
 }
 
 // [OPTIMIZATION: On-demand load]
-

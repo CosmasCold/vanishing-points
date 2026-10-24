@@ -36,6 +36,13 @@ yarn-error.log*
 # vercel
 .vercel
 
+# migration export
+/migration-export/
+*.glb
+*.gltf
+*.bin
+project-snapshot.txt
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts

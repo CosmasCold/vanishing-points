@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import {
   applyFloorWaterloggingShader,
@@ -79,6 +79,12 @@ function CellarBox({
     }
     return mat;
   }, [color, roughness, metalness, isFloor, isCollider]);
+
+  useEffect(() => {
+    return () => {
+      material.dispose();
+    };
+  }, [material]);
 
   return (
     <mesh position={position} rotation={rotation} userData={userData} visible={visible} material={material}>

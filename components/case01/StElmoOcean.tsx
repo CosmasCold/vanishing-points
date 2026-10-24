@@ -4,8 +4,9 @@ import { useMemo, useRef, useEffect } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 
-const OCEAN_POSITION: [number, number, number] = [0, -6.48, 110];
-const OCEAN_SIZE: [number, number] = [1200, 700];
+const OCEAN_POSITION: [number, number, number] = [0, -6.48, 225];
+// TEST PASS 6: lower animated ocean mesh density while preserving the Test 5 sea footprint.
+const OCEAN_SIZE: [number, number] = [660, 400];
 
 function generateOceanNormalTexture(): THREE.DataTexture {
   const width = 256;
@@ -50,7 +51,8 @@ export default function StElmoPacificGerstnerOcean() {
   const normalTexture = useMemo(() => generateOceanNormalTexture(), []);
 
   const geometry = useMemo(() => {
-    const geo = new THREE.PlaneGeometry(OCEAN_SIZE[0], OCEAN_SIZE[1], 256, 160);
+    // About 21.5k vertices instead of 41k: fewer animated wave vertices per frame.
+    const geo = new THREE.PlaneGeometry(OCEAN_SIZE[0], OCEAN_SIZE[1], 128, 72);
     geo.rotateX(-Math.PI / 2);
     return geo;
   }, []);

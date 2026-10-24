@@ -81,6 +81,10 @@ export default function StElmoExteriorPostProcessing({
 
     composer.setSize(size.width, size.height);
     composerRef.current = composer;
+    // Expose composer globally for development toggles
+    if (process.env.NODE_ENV !== "production") {
+      (window as any).__stElmoComposer = composer;
+    }
 
     if (typeof window !== "undefined") {
       window.__stElmoBloomMetrics = {

@@ -80,7 +80,7 @@ export const DEFAULT_FLASHLIGHT_CONFIG = {
 
   enabled: true,
 
-  color: 0xdce8f5,
+  color: 0xffffcc,
 
   intensity: 650,
 
@@ -355,6 +355,8 @@ export function FlashlightRig({
 
   const hasInitializedLagRef = useRef(false);
   const pullbackRef = useRef(0);
+  const obstacleCollidersRef = useRef<THREE.Object3D[]>([]);
+  const lastObstacleScanRef = useRef(0);
 
 
 
@@ -562,20 +564,57 @@ export function FlashlightRig({
 
 
 
-    // Obstacle pull-back check: when forward distance < 0.65m, smoothly pull back (-0.12m Z) and pitch upward (+8 deg)
+    // Obstacle pull-back check: raycast strictly against lightweight structural architectural colliders
+    const nowTime = state.clock.getElapsedTime();
+    if (nowTime - lastObstacleScanRef.current > 2.0 || obstacleCollidersRef.current.length === 0) {
+      lastObstacleScanRef.current = nowTime;
+      const targets: THREE.Object3D[] = [];
+      const collidersRoot = state.scene.getObjectByName("st-elmo-gameplay-colliders");
+      if (collidersRoot) {
+        collidersRoot.traverse((obj) => {
+          if (
+            obj instanceof THREE.Mesh &&
+            obj.userData?.stElmoCollider === true &&
+            !obj.userData?.stElmoTreeCollider &&
+            !obj.userData?.stElmoBoulderCollider
+          ) {
+            targets.push(obj);
+          }
+        });
+      }
+      const archNames = [
+        "st-elmo-keeper-house",
+        "st-elmo-keeper-house-exterior",
+        "st-elmo-keeper-house-interior",
+        "st-elmo-keeper-house-cellar",
+        "st-elmo-lighthouse",
+        "st-elmo-lighthouse-tower",
+        "st-elmo-lighthouse-interior",
+        "st-elmo-maintenance-shed",
+        "st-elmo-shed-interior",
+      ];
+      for (const name of archNames) {
+        const archObj = state.scene.getObjectByName(name);
+        if (archObj) targets.push(archObj);
+      }
+      obstacleCollidersRef.current = targets;
+    }
+
     cam.getWorldDirection(flashlightCamForward);
     flashlightObstacleRay.set(cam.position, flashlightCamForward);
     flashlightObstacleRay.far = 0.85;
-    const obstacleHits = flashlightObstacleRay.intersectObjects(state.scene.children, true);
+    const obstacleHits = obstacleCollidersRef.current.length > 0
+      ? flashlightObstacleRay.intersectObjects(obstacleCollidersRef.current, true)
+      : [];
     let forwardDist = 999.0;
     for (let i = 0; i < obstacleHits.length; i++) {
       const obj = obstacleHits[i].object;
       if (
         obj instanceof THREE.Mesh &&
-        obj.visible &&
         !obj.name.includes("beam") &&
         !obj.name.includes("Droplet") &&
-        !obj.name.includes("mist")
+        !obj.name.includes("mist") &&
+        !obj.name.includes("veg")
       ) {
         forwardDist = obstacleHits[i].distance;
         break;

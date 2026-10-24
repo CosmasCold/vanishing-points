@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
+import IvyGrowth, { type IvyPatch } from "./IvyGrowth";
 import { InvestigatorFlashlight } from "./StElmoEnvironment";
 
 const SHED_GLB_PATH = "/objects/case01/worn_shed_pbr_game-ready.glb";
@@ -40,6 +41,64 @@ const PALETTE = {
   drumGreen: "#283b30",     // Stenciled kerosene drum
   drumRust: "#543022",      // Weathered lubricating oil drum
 };
+
+// Ivy patches for the maintenance shed (covers windows and door)
+const SHED_IVY: IvyPatch[] = [
+  // West window coverage
+  { position: [25.68, 3.2, -31.964], rotation: [0, 0, 0], scale: [2.0, 2.4, 0.18] },
+  // South window coverage
+  { position: [31.995, 3.2, -28.77], rotation: [0, 0, 0], scale: [2.0, 2.4, 0.18] },
+  // Door jambs (left and right)
+  { position: [25.88, 3.2, -30.71], rotation: [0, 0, 0], scale: [0.8, 1.2, 0.1] },
+  { position: [27.42, 3.2, -30.71], rotation: [0, 0, 0], scale: [0.8, 1.2, 0.1] },
+];
+
+const SHEDEXTERNAL_IVY: IvyPatch[] = [
+  // West window: growth on the exterior face of the west wall (X = 25.65).
+  {
+    position: [25.48, 3.35, -31.964],
+    rotation: [0, -Math.PI / 2, 0],
+    scale: [1.8, 2.4, 0.18],
+  },
+
+  // West wall runners on either side of the window.
+  {
+    position: [25.48, 2.5, -33.25],
+    rotation: [0, -Math.PI / 2, -0.04],
+    scale: [0.65, 3.2, 0.14],
+  },
+  {
+    position: [25.48, 2.2, -30.85],
+    rotation: [0, -Math.PI / 2, 0.06],
+    scale: [0.7, 2.8, 0.14],
+  },
+
+  // South window: ivy on the exterior face of the south wall (Z = -28.74).
+  {
+    position: [31.995, 3.35, -28.54],
+    rotation: [0, 0, 0],
+    scale: [2.1, 2.4, 0.18],
+  },
+
+  // Doorway jambs on the exterior south-entry face (Z = -30.71).
+  {
+    position: [25.88, 2.75, -30.53],
+    rotation: [0, 0, -0.04],
+    scale: [0.65, 2.8, 0.14],
+  },
+  {
+    position: [27.42, 2.75, -30.53],
+    rotation: [0, 0, 0.05],
+    scale: [0.65, 2.8, 0.14],
+  },
+
+  // Additional low growth along the south-facing siding.
+  {
+    position: [29.15, 1.9, -28.54],
+    rotation: [0, 0, 0.04],
+    scale: [1.3, 1.8, 0.14],
+  },
+];
 
 // ============================================================================
 // ARCHITECTURAL PRIMITIVES WITH GAMEPLAY COLLIDERS & FLOORS
@@ -1420,6 +1479,7 @@ export default function StElmoShedInterior() {
 
       {/* 3. Shed Exterior Cloned GLB Shell Backing */}
       <ShedExteriorShell />
+      <IvyGrowth patches={SHEDEXTERNAL_IVY} />
 
       {/* 4. Handcrafted Architectural Timber Framing, Planks, Floors & Trusses */}
       <StructuralFraming />

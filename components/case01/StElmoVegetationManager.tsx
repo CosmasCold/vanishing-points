@@ -138,6 +138,8 @@ class VegetationVisibilityController {
       const ddz = chunkZ - cameraZ;
       const visibilitySq = mesh.userData.stElmoJettyBushChunk === true ? jettyBushSq : understorySq;
       mesh.visible = ddx * ddx + ddz * ddz <= visibilitySq;
+      // Ultra-dense understory instances (Bushes, Ferns) explicitly never cast shadows
+      mesh.castShadow = false;
     }
 
     for (const chunk of this.grassChunks) {
@@ -146,6 +148,12 @@ class VegetationVisibilityController {
       const ddx = chunkX - cameraX;
       const ddz = chunkZ - cameraZ;
       chunk.visible = ddx * ddx + ddz * ddz <= grassSq;
+      // Grass instances explicitly never cast shadows
+      for (const child of chunk.children) {
+        if (child instanceof THREE.Mesh) {
+          child.castShadow = false;
+        }
+      }
     }
   }
 }
@@ -654,7 +662,30 @@ function createNormalizedPrototype(scene: THREE.Object3D, mapleMode = false, mos
   const rawMeshes: THREE.Mesh[] = [];
   scene.traverse((child) => {
     const mesh = child as THREE.Mesh;
-    if (mesh.isMesh && mesh.geometry && mesh.material) rawMeshes.push(mesh);
+    if (!(mesh.isMesh && mesh.geometry && mesh.material)) return;
+
+    // Strict mesh filter: ignore any mesh whose name or parent includes LOD1/2/3/4, collider, proxy, hitbox
+    const meshName = (mesh.name || "").toLowerCase();
+    const parentName = (mesh.parent?.name || "").toLowerCase();
+    const isExcluded =
+      meshName.includes("lod1") ||
+      meshName.includes("lod2") ||
+      meshName.includes("lod3") ||
+      meshName.includes("lod4") ||
+      meshName.includes("collider") ||
+      meshName.includes("proxy") ||
+      meshName.includes("hitbox") ||
+      parentName.includes("lod1") ||
+      parentName.includes("lod2") ||
+      parentName.includes("lod3") ||
+      parentName.includes("lod4") ||
+      parentName.includes("collider") ||
+      parentName.includes("proxy") ||
+      parentName.includes("hitbox");
+
+    if (isExcluded) return;
+
+    rawMeshes.push(mesh);
   });
   if (!rawMeshes.length) return null;
 
@@ -1495,7 +1526,26 @@ export default function StElmoVegetationManager() {
 
     const grassChunks = buildTreeBaseGrassChunks(grass.scene, grassPlacements, root);
 
-    return { root, vegetationChunks, understoryMeshes: [...bushMeshes, ...fernMeshes], grassChunks: grassChunks ?? [] };
+    const runtimeData = {
+      root,
+      vegetationChunks,
+      understoryRoot,
+      understoryMeshes: [...bushMeshes, ...fernMeshes],
+      grassChunks: grassChunks ?? [],
+    };
+
+    if (process.env.NODE_ENV !== "production") {
+      (window as any).__stElmoVegetationRuntime = runtimeData;
+      (window as any).__stElmoToggleUnderstory = (disable: boolean) => {
+        understoryRoot.visible = !disable;
+        (grassChunks ?? []).forEach((c) => { c.visible = !disable; });
+      };
+      (window as any).__stElmoToggleTrees = (disable: boolean) => {
+        vegetationChunks.forEach((c) => { c.visible = !disable; });
+      };
+    }
+
+    return runtimeData;
   }, [
     bush.scene,
     fern.scene,
@@ -1533,6 +1583,7 @@ export default function StElmoVegetationManager() {
     // Update only the ref-held material list, not the memoized sceneData.
     const windTime = state.clock.getElapsedTime();
     updateInstancedTreeWind(windMaterials.current, windTime);
+    if ((window as any).__disableCullingUpdates === true) return;
     const dx = camera.position.x - lastCameraPosition.current.x;
     const dy = camera.position.y - lastCameraPosition.current.y;
     const dz = camera.position.z - lastCameraPosition.current.z;

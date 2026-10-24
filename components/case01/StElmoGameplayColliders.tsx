@@ -382,6 +382,17 @@ function buildStaticColliders() {
     );
   });
 
+  // PLAYABLE AREA BOUNDARY COLLIDERS (compact 60 m radius approximate)
+addBox(group, "st-elmo-boundary-north", [10, 6.0, 60], [120, 12, 4]);
+addBox(group, "st-elmo-boundary-south", [10, 6.0, -60], [120, 12, 4]);
+addBox(group, "st-elmo-boundary-east", [70, 6.0, 0], [4, 12, 120]);
+addBox(group, "st-elmo-boundary-west", [-50, 6.0, 0], [4, 12, 120]);
+addBox(group, "st-elmo-boundary-ne", [50, 6.0, 30], [30, 12, 30]);
+addBox(group, "st-elmo-boundary-nw", [-30, 6.0, 30], [30, 12, 30]);
+addBox(group, "st-elmo-boundary-se", [50, 6.0, -30], [30, 12, 30]);
+addBox(group, "st-elmo-boundary-sw", [-30, 6.0, -30], [30, 12, 30]);
+
+
   if (typeof window !== "undefined") {
     const debug = group.userData.stElmoGetColliderDebug as
       (() => Array<{ name: string; shape: string | undefined; x: number; z: number; halfX: number | undefined; halfZ: number | undefined }>) | undefined;
@@ -414,9 +425,26 @@ function buildStaticColliders() {
 function isTreeInstancedMesh(object: THREE.Object3D): object is THREE.InstancedMesh {
   if (!(object instanceof THREE.InstancedMesh)) return false;
 
-  // The vegetation system often gives the InstancedMesh an empty/generated
-  // name. Identify tree populations by the mesh itself OR any ancestor group.
+  // Grass can live inside a group whose name contains "tree" (for example,
+  // tree-base-grass chunks). Exclude explicitly tagged grass meshes and any
+  // grass-named ancestor BEFORE testing tree names, so grass never becomes a
+  // forest of invisible trunk colliders.
   let node: THREE.Object3D | null = object;
+  while (node) {
+    const name = node.name.toLowerCase();
+    if (
+      node.userData.stElmoTreeBaseGrass === true ||
+      node.userData.stElmoAuthoredGLBGrass === true ||
+      name.includes("grass")
+    ) {
+      return false;
+    }
+    node = node.parent;
+  }
+
+  // The vegetation system often gives the InstancedMesh an empty/generated
+  // name. Identify actual tree populations by the mesh itself OR any ancestor.
+  node = object;
   while (node) {
     const name = node.name.toLowerCase();
     if (
@@ -569,6 +597,7 @@ export default function StElmoGameplayColliders() {
   const treeGroupRef = useRef<THREE.Group>(null);
   const scanClock = useRef(0);
   const lastTreeSignature = useRef("");
+  const stableScanCount = useRef(0);
 
   useEffect(() => {
     const group = treeGroupRef.current;
@@ -601,7 +630,6 @@ export default function StElmoGameplayColliders() {
 
     scanClock.current -= delta;
     if (scanClock.current > 0) return;
-    scanClock.current = 0.75;
 
     const dynamicParts: string[] = [];
     let treeMeshCount = 0;
@@ -625,7 +653,16 @@ export default function StElmoGameplayColliders() {
 
     if (dynamicSignature !== lastTreeSignature.current) {
       const deduped = rebuildTreeColliders(scene, group);
+      // The camera caches collision meshes at startup and on this scene-updated
+      // event. Rebuilding thousands of dynamic tree/boulder colliders changes the
+      // collision set without changing the React scene tree, so explicitly notify
+      // the camera after the generated meshes have been attached.
+      if (typeof window !== "undefined") {
+        window.dispatchEvent(new Event("st-elmo:scene-updated"));
+      }
       lastTreeSignature.current = dynamicSignature;
+      stableScanCount.current = 0;
+      scanClock.current = 0.75;
       console.log("[ST ELMO COLLISION]", {
         treeMeshes: treeMeshCount,
         treeInstances: treeInstanceCount,
@@ -634,6 +671,10 @@ export default function StElmoGameplayColliders() {
         generatedDynamicColliders: group.children.length,
         ...deduped,
       });
+    } else {
+      stableScanCount.current += 1;
+      // Exponential backoff up to 10s once scene instances have stabilized
+      scanClock.current = Math.min(10.0, 0.75 * Math.pow(1.5, Math.min(stableScanCount.current, 8)));
     }
   });
 

@@ -1,5 +1,4 @@
-
-
+//
 "use client";
 
 import { Environment } from "@react-three/drei";
@@ -18,7 +17,7 @@ import KeeperHouse from "./KeeperHouse";
 
 import StElmoGameplayColliders from "./StElmoGameplayColliders";
 
-import StElmoLighthouseSweepingBeam from "./StElmoLighthouseBeam";
+// import StElmoLighthouseSweepingBeam from "./StElmoLighthouseBeam"; // REMOVED
 
 import WetSurfaceModifier from "./WetSurfaceModifier";
 
@@ -41,6 +40,8 @@ import StElmoRainOptimized from "./StElmoRainOptimized";
 import { StElmoExteriorWeatheringPass } from "./StElmoExteriorWeathering";
 import ThinVolumetricFog from "./ThinVolumetricFog";
 
+import StElmoEffectClock from "./StElmoEffectClock";
+
 declare global {
 
   interface Window {
@@ -54,13 +55,11 @@ declare global {
 }
 
 /**
-
  * ST. ELMO ENVIRONMENT
-
+ *
  * Night lighting pass using the user-supplied overcast pure-sky HDRI.
-
+ *
  * Architecture remains separate from the grounds/environment pass.
-
  */
 
 export const ST_ELMO_SITE = {
@@ -168,33 +167,22 @@ function ExitMarker() {
 }
 
 /**
-
  * INVESTIGATOR FLASHLIGHT
-
  *
-
  * Stronger, longer-reaching warm flashlight.
-
  *
-
  * Illumination:
-
+ *
  *   70m
-
  *
-
  * Dynamic shadow coverage:
-
- *   40m
-
  *
-
+ *   40m
+ *
  * The shadow distance is intentionally shorter than the illumination
-
+ *
  * distance so the flashlight can reach deep into the environment without
-
  * turning the entire forest into a massive dynamic shadow-map pass.
-
  */
 
 export const FLASHLIGHT_CONFIG = {
@@ -556,7 +544,9 @@ export default function StElmoEnvironment() {
     <group name="st-elmo-environment-night">
 
       {/* 1. Pure Pitch-Black Distance Exponential Fog & Layered Coastal Mist */}
+
       <fogExp2 attach="fog" args={[0x020508, 0.038]} />
+
       <ThinVolumetricFog />
 
       {/* 2. Night Ambient Fill (Directional Moonlight removed per instruction) */}
@@ -565,7 +555,7 @@ export default function StElmoEnvironment() {
 
       {/* 3. Sweeping Lighthouse Lantern Beam atop the 30m tower */}
 
-      <StElmoLighthouseSweepingBeam />
+      {/* <StElmoLighthouseSweepingBeam /> */}
 
       {/* 5. Dynamic Wet PBR Surface System (Roughness >= 0.22, Broad Clearcoat) */}
 
@@ -588,6 +578,7 @@ export default function StElmoEnvironment() {
       <StElmoRainOptimized />
 
       {/* Global exterior wetness, weathering, and wind pass. */}
+
       <StElmoExteriorWeatheringPass />
 
       {/* Temporarily disable EffectComposer / PostProcessStack to test raw 3D scene FPS */}
@@ -661,6 +652,10 @@ export default function StElmoEnvironment() {
       {/* 12. Periodic Exhaled Cold Breath (Condensation Plumes in front of camera) */}
 
       <ColdBreath />
+
+      {/* Shared animation clock for shader-driven wind and player-following rain. */}
+
+      <StElmoEffectClock />
 
     </group>
 

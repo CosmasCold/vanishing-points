@@ -1,7 +1,7 @@
-
 "use client";
 
 import React, { lazy, Suspense } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import StElmoEnvironment from "./StElmoEnvironment";
 
 const MemoStElmoEnvironment = React.memo(StElmoEnvironment);
@@ -19,20 +19,96 @@ const LazyLighthouseInterior = lazy(() => import("./LighthouseInterior"));
 const LazyShedInterior = lazy(() => import("./StElmoShedInterior"));
 const LazyKeeperHouseCellar = lazy(() => import("./KeeperHouseCellar"));
 
+// Deduped module loading cache to guarantee modules are imported at most once
+const loadedSubscenes = new Set<string>();
+const loadingPromises = new Map<string, Promise<unknown>>();
+
 /**
- * Resource-safe subscene boundary.
- *
- * This wrapper deliberately does not traverse or dispose descendants.
- * Drei/React Three Fiber owns declaratively-created geometry/material cleanup,
- * while shared GLTF resources must opt out at their own primitive boundary.
- * A parent-level deep disposer cannot distinguish those ownership models and
- * can invalidate cached resources still used elsewhere.
+ * Initiates the dynamic import of an interior subscene bundle on demand.
+ * Cached promises ensure concurrent or repeated requests never duplicate work.
  */
-function ResourceSafeSubscene({ children }: { children: React.ReactNode }) {
+export function preloadSubscene(sceneId: ActiveSubscene): Promise<unknown> | null {
+  if (sceneId === "exterior") return null;
+  if (loadedSubscenes.has(sceneId)) return null;
+  if (loadingPromises.has(sceneId)) return loadingPromises.get(sceneId)!;
+
+  let promise: Promise<unknown>;
+  switch (sceneId) {
+    case "keeper-house-interior":
+      promise = import("./KeeperHouseInterior");
+      break;
+    case "keeper-house-cellar":
+      promise = import("./KeeperHouseCellar");
+      break;
+    case "lighthouse-interior":
+      promise = import("./LighthouseInterior");
+      break;
+    case "shed-interior":
+      promise = import("./StElmoShedInterior");
+      break;
+    default:
+      return null;
+  }
+
+  loadingPromises.set(sceneId, promise);
+  promise
+    .then(() => {
+      loadedSubscenes.add(sceneId);
+      loadingPromises.delete(sceneId);
+    })
+    .catch((err) => {
+      console.warn(`[SubsceneManager] Failed to preload interior '${sceneId}':`, err);
+      loadingPromises.delete(sceneId);
+    });
+
+  return promise;
+}
+
+// Diagnostic/test inspection helpers attached to window
+if (typeof window !== "undefined") {
+  (window as unknown as { __stElmoPreloadSubscene?: typeof preloadSubscene }).__stElmoPreloadSubscene = preloadSubscene;
+  (window as unknown as { __stElmoLoadedSubscenes?: Set<string> }).__stElmoLoadedSubscenes = loadedSubscenes;
+}
+
+import * as THREE from "three";
+import { deepDisposeScene } from "@/lib/sceneDisposer";
+import { ST_ELMO_GLB_PATHS } from "./StElmoShell";
+
+/**
+ * Subscene container with WebGL resource disposal on unmount.
+ * When switching between exterior and interior subscenes, unmounting subscenes
+ * have their geometries, materials, textures, and GLTF caches fully disposed
+ * to prevent VRAM accumulation.
+ */
+function SubsceneContainer({
+  name,
+  children,
+  glbPaths,
+}: {
+  name: string;
+  children: React.ReactNode;
+  glbPaths?: string[];
+}) {
+  const groupRef = React.useRef<THREE.Group>(null);
+  const activeGroupRef = React.useRef<THREE.Group | null>(null);
+  const { gl } = useThree();
+
   React.useEffect(() => {
+    const group = groupRef.current;
+    activeGroupRef.current = group;
     window.dispatchEvent(new CustomEvent("st-elmo:scene-updated"));
-  }, []);
-  return <group name="st-elmo-subscene-boundary">{children}</group>;
+    return () => {
+      if (activeGroupRef.current === group) activeGroupRef.current = null;
+      // Strict Mode immediately runs setup again for the same group in dev.
+      // Defer disposal one task and cancel implicitly if that group is live again.
+      window.setTimeout(() => {
+        if (!group || activeGroupRef.current === group) return;
+        deepDisposeScene(group, gl, glbPaths);
+      }, 0);
+    };
+  }, [gl, glbPaths]);
+
+  return <group ref={groupRef} name={name}>{children}</group>;
 }
 
 interface SubsceneManagerProps {
@@ -40,28 +116,28 @@ interface SubsceneManagerProps {
 }
 
 /**
- * SubsceneManager manages the conditional mounting and lazy-loading of
+ * SubsceneManager manages the conditional mounting and deliberate lazy-loading of
  * the outdoor island grounds and the 4 indoor subscenes.
  *
  * Indoors are completely unmounted while the player explores the outdoor trail.
- * Resource cleanup is handled by React Three Fiber for declarative resources
- * and by individual owners for shared or manually-created resources.
+ * Interior bundles are only imported on-demand when targeted by player interaction or
+ * entered, eliminating the multi-bundle compile spike on exterior entry.
  */
 export default function SubsceneManager({ subScene }: SubsceneManagerProps) {
+  // If an active interior is requested directly, ensure its module is loading/loaded
   React.useEffect(() => {
-    // Preload interior subscene bundles during idle exterior gameplay
-    const timer = window.setTimeout(() => {
-      void import("./KeeperHouseInterior");
-      void import("./LighthouseInterior");
-      void import("./StElmoShedInterior");
-      void import("./KeeperHouseCellar");
-    }, 1500);
-    return () => window.clearTimeout(timer);
-  }, []);
+    if (subScene !== "exterior") {
+      void preloadSubscene(subScene);
+    }
+  }, [subScene]);
 
   // 1. Outdoors: render the outdoor environment pass
   if (subScene === "exterior") {
-    return <MemoStElmoEnvironment />;
+    return (
+      <SubsceneContainer name="st-elmo-exterior-boundary" glbPaths={ST_ELMO_GLB_PATHS}>
+        <MemoStElmoEnvironment />
+      </SubsceneContainer>
+    );
   }
 
   // 2. Active Interior Subscene: Mount solely the requested interior
@@ -69,38 +145,35 @@ export default function SubsceneManager({ subScene }: SubsceneManagerProps) {
     <>
       {subScene === "keeper-house-interior" && (
         <Suspense fallback={null}>
-          <ResourceSafeSubscene>
+          <SubsceneContainer name="st-elmo-keeper-house-boundary">
             <LazyKeeperHouseInterior />
-          </ResourceSafeSubscene>
+          </SubsceneContainer>
         </Suspense>
       )}
 
       {subScene === "keeper-house-cellar" && (
         <Suspense fallback={null}>
-          <ResourceSafeSubscene>
+          <SubsceneContainer name="st-elmo-keeper-house-cellar-boundary">
             <LazyKeeperHouseCellar />
-          </ResourceSafeSubscene>
+          </SubsceneContainer>
         </Suspense>
       )}
 
       {subScene === "lighthouse-interior" && (
         <Suspense fallback={null}>
-          <ResourceSafeSubscene>
+          <SubsceneContainer name="st-elmo-lighthouse-boundary">
             <LazyLighthouseInterior />
-          </ResourceSafeSubscene>
+          </SubsceneContainer>
         </Suspense>
       )}
 
       {subScene === "shed-interior" && (
         <Suspense fallback={null}>
-          <ResourceSafeSubscene>
+          <SubsceneContainer name="st-elmo-shed-boundary">
             <LazyShedInterior />
-          </ResourceSafeSubscene>
+          </SubsceneContainer>
         </Suspense>
       )}
     </>
   );
 }
-
-
-

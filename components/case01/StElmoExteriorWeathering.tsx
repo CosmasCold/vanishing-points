@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useEffect, useRef, useCallback } from "react";
@@ -21,6 +19,60 @@ import { useFrame, useThree } from "@react-three/fiber";
  */
 
 const WIND_LAYER_MARKER = "ST_ELMO_EXTERIOR_WIND_LAYER";
+
+/** Preserve GLB-authored window glass so its reflections and fog response remain intact. */
+function isAuthoredWindowGlassMaterial(material: THREE.Material): boolean {
+  const name = (material.name || "").toLowerCase().replace(/[\\s_-]/g, "");
+  return (
+    name.includes("glass") ||
+    name.includes("glazing") ||
+    name.includes("windowpane") ||
+    name === "pane"
+  );
+}
+
+/**
+ * The canonical vegetation manager owns its instanced vegetation materials and
+ * their height-aware wind shaders. The delayed global weathering pass must not
+ * clone/reassign these materials: doing so replaces the manager's shader path,
+ * changes its authored foliage colour, and can remove the visible sway.
+ *
+ * Identify only the manager-created instanced vegetation by explicit userData
+ * markers or its stable object-name prefixes. Architecture, terrain, rocks,
+ * standalone vegetation, and other weathered scene meshes remain in the pass.
+ */
+function isManagedVegetationInstance(object: THREE.Object3D): boolean {
+  if (!(object instanceof THREE.InstancedMesh)) return false;
+
+  const name = (object.name || "").toLowerCase();
+  if (
+    name.startsWith("st-elmo-veg-") ||
+    name.startsWith("st-elmo-bush-chunk-") ||
+    name.startsWith("st-elmo-fern-chunk-") ||
+    name.startsWith("st-elmo-authored-grass-") ||
+    object.userData.stElmoUnderstoryChunk === true ||
+    object.userData.stElmoTreeBaseGrassChunk === true ||
+    object.userData.stElmoAuthoredGLBGrass === true
+  ) {
+    return true;
+  }
+
+  // Main tree instances are tagged on their containing vegetation chunk group.
+  let ancestor = object.parent;
+  while (ancestor) {
+    if (
+      ancestor.userData.stElmoVegetationChunk === true ||
+      ancestor.userData.stElmoTreeBaseGrassChunk === true ||
+      ancestor.userData.stElmoAuthoredGLBGrass === true ||
+      ancestor.userData.stElmoUnderstoryChunk === true
+    ) {
+      return true;
+    }
+    ancestor = ancestor.parent;
+  }
+
+  return false;
+}
 
 /**
  * Shared uniform dictionary synchronized across all visual materials
@@ -261,15 +313,32 @@ export function applyWindAndShadowDepthToMesh(
 }
 
 export function StElmoExteriorWeatheringPass() {
-  const { scene } = useThree();
+  const { scene, gl } = useThree();
   const timeRef = useRef(0);
   const lastProcessedMeshCount = useRef(0);
+  const allocationAuditScan = useRef(0);
+  const previousAllocationAudit = useRef({ ownedMeshes: 0, ownedMaterials: 0, textureClones: 0 });
+  const sourceMaterialUsage = useRef(new Map<THREE.Material, { meshes: Set<THREE.Mesh>; names: Set<string>; types: Set<string> }>());
   const ownedWeatheringMaterials = useRef(new Map<THREE.Mesh, {
     original: THREE.Material | THREE.Material[];
     owned: THREE.Material | THREE.Material[];
   }>());
+  // Share one pass-owned texture clone per source texture. Without this cache,
+  // cloning every weathered material also clones its maps per mesh, producing
+  // duplicate GPU texture uploads for identical image data.
+  const ownedWeatheringTextures = useRef(new Map<THREE.Texture, THREE.Texture>());
 
-  const cloneWeatheringMaterial = (source: THREE.Material): THREE.Material => {
+  const getOwnedWeatheringTexture = useCallback((source: THREE.Texture): THREE.Texture => {
+    const existing = ownedWeatheringTextures.current.get(source);
+    if (existing) return existing;
+
+    const clone = source.clone();
+    clone.needsUpdate = true;
+    ownedWeatheringTextures.current.set(source, clone);
+    return clone;
+  }, []);
+
+  const cloneWeatheringMaterial = useCallback((source: THREE.Material): THREE.Material => {
     const clone = source.clone();
 
     // Material.clone() intentionally shares texture objects. This pass changes
@@ -288,14 +357,13 @@ export function StElmoExteriorWeatheringPass() {
       for (const slot of textureSlots) {
         const texture = clone[slot];
         if (texture) {
-          clone[slot] = texture.clone();
-          clone[slot].needsUpdate = true;
+          clone[slot] = getOwnedWeatheringTexture(texture);
         }
       }
     }
 
     return clone;
-  };
+  }, [getOwnedWeatheringTexture]);
 
   const applyDownpourCondensation = useCallback(() => {
     let meshCount = 0;
@@ -303,6 +371,11 @@ export function StElmoExteriorWeatheringPass() {
     scene.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return;
       meshCount++;
+
+      // Keep the vegetation manager's own wind-enabled instanced materials intact.
+      // This is intentionally narrower than a generic foliage exclusion: the
+      // house, lighthouse, shed, and their moss/weathering shaders still run below.
+      if (isManagedVegetationInstance(node)) return;
 
       // 1. Strict interior and UI exclusions
       if (
@@ -335,11 +408,71 @@ export function StElmoExteriorWeatheringPass() {
         ? node.material
         : [node.material];
 
-      // The scene can contain useGLTF-cached materials. Weathering mutates many
-      // material fields, so work exclusively on component-owned clones.
+      // Procedural puddles and the Keeper's House own layered custom shaders.
+      // Skip them before cloning/reassigning material so delayed scans cannot
+      // replace their authored appearance half a second after first render.
+      if (
+        originalMaterials.length > 0 &&
+        originalMaterials.some((mat) => Boolean(mat?.userData?.stElmoSkipGlobalWeathering))
+      ) {
+        return;
+      }
+
+      // DIAGNOSTIC ONLY: count how many meshes reuse each original material identity.
+      // This does not change scene state or create any resources.
+      const existingOwnershipForAudit = ownedWeatheringMaterials.current.get(node);
+      const auditSourceMaterials = existingOwnershipForAudit
+        ? (Array.isArray(existingOwnershipForAudit.original)
+            ? existingOwnershipForAudit.original
+            : [existingOwnershipForAudit.original])
+        : originalMaterials;
+      for (const sourceMaterial of auditSourceMaterials) {
+        let usage = sourceMaterialUsage.current.get(sourceMaterial);
+        if (!usage) {
+          usage = { meshes: new Set<THREE.Mesh>(), names: new Set<string>(), types: new Set<string>() };
+          sourceMaterialUsage.current.set(sourceMaterial, usage);
+        }
+        usage.meshes.add(node);
+        usage.names.add(sourceMaterial.name || "(unnamed)");
+        usage.types.add(sourceMaterial.type);
+      }
+
+      // The scene can contain useGLTF-cached materials. Clone only materials
+      // this pass can actually weather. Previously every eligible mesh received
+      // a clone of every material, including thousands of MeshBasicMaterials
+      // that are immediately skipped below. Keep non-weatherable slots intact.
       let ownedRecord = ownedWeatheringMaterials.current.get(node);
       if (!ownedRecord) {
-        const ownedMaterials = originalMaterials.map(cloneWeatheringMaterial);
+        const ownedMaterials = originalMaterials.map((mat) => {
+          if (isAuthoredWindowGlassMaterial(mat)) {
+            // Preserve the GLB-authored glass and its reflective properties.
+            // Standard/physical materials receive scene fog by default.
+            return mat;
+          }
+
+          if (
+            !(mat instanceof THREE.MeshStandardMaterial) &&
+            !(mat instanceof THREE.MeshPhysicalMaterial)
+          ) return mat;
+
+          const matName = (mat.name || "").toLowerCase();
+          if (
+            mat.userData.stElmoGlobalDownpourApplied ||
+            mat.userData.isParlorWallpaper ||
+            matName.includes("beam") ||
+            matName.includes("cone") ||
+            matName.includes("flashlight") ||
+            matName.includes("ocean") ||
+            matName.includes("sky")
+          ) return mat;
+
+          return cloneWeatheringMaterial(mat);
+        });
+
+        // No eligible material means this mesh needs no ownership record.
+        const hasOwnedClone = ownedMaterials.some((mat, index) => mat !== originalMaterials[index]);
+        if (!hasOwnedClone) return;
+
         const ownedMaterialValue = Array.isArray(node.material)
           ? ownedMaterials
           : ownedMaterials[0];
@@ -357,6 +490,11 @@ export function StElmoExteriorWeatheringPass() {
 
       for (const mat of materials) {
         if (!mat) continue;
+        if (isAuthoredWindowGlassMaterial(mat)) {
+          // Leave authored glass properties untouched; standard/physical materials
+          // already receive scene fog unless a custom shader explicitly bypasses it.
+          continue;
+        }
         if (mat.userData.stElmoGlobalDownpourApplied) continue;
         if (mat.userData.isParlorWallpaper) continue;
 
@@ -532,7 +670,9 @@ export function StElmoExteriorWeatheringPass() {
             mat.ior = 1.333;
             mat.reflectivity = 0.48;
           }
-          if (mat.color) mat.color.multiplyScalar(0.48); // Water saturates and darkens wood & masonry
+          // Keeper's House already has its own coastal fade, damp breakup, and moss shader.
+          // Avoid applying a second near-black albedo multiplier over those layers.
+          if (mat.color) mat.color.multiplyScalar(isHouseHierarchy ? 0.78 : 0.62);
         } else if (isGround) {
           // Ground and forest floor: rain-soaked wet mud, soil & grass with broad specular water gleam
           mat.roughness = 0.26;
@@ -663,7 +803,84 @@ export function StElmoExteriorWeatheringPass() {
     });
 
     lastProcessedMeshCount.current = meshCount;
-  }, [scene]);
+
+    // DIAGNOSTIC ONLY: count allocations owned by this pass. No scene/material
+    // properties are changed by this report, and no extra resources are created.
+    const ownedMaterialTypeCounts: Record<string, number> = {};
+    let ownedMaterialCount = 0;
+    ownedWeatheringMaterials.current.forEach(({ owned }) => {
+      const materials = Array.isArray(owned) ? owned : [owned];
+      for (const material of materials) {
+        if (!material) continue;
+        ownedMaterialCount++;
+        ownedMaterialTypeCounts[material.type] = (ownedMaterialTypeCounts[material.type] || 0) + 1;
+      }
+    });
+
+    let estimatedTextureCloneMB = 0;
+    ownedWeatheringTextures.current.forEach((texture) => {
+      const image = (texture.image || texture.source?.data) as {
+        width?: number;
+        height?: number;
+        naturalWidth?: number;
+        naturalHeight?: number;
+        videoWidth?: number;
+        videoHeight?: number;
+        0?: { width?: number; height?: number };
+      } | null;
+      const width = image?.width || image?.naturalWidth || image?.videoWidth || image?.[0]?.width || 0;
+      const height = image?.height || image?.naturalHeight || image?.videoHeight || image?.[0]?.height || 0;
+      // RGBA8 plus a complete mip chain; this is an estimate, not a VRAM reading.
+      estimatedTextureCloneMB += (width * height * 4 * 4 / 3) / (1024 * 1024);
+    });
+
+    const scan = ++allocationAuditScan.current;
+    const currentCounts = {
+      ownedMeshes: ownedWeatheringMaterials.current.size,
+      ownedMaterials: ownedMaterialCount,
+      textureClones: ownedWeatheringTextures.current.size,
+    };
+    const previous = previousAllocationAudit.current;
+    const perfMemory = (performance as Performance & {
+      memory?: { usedJSHeapSize?: number; totalJSHeapSize?: number };
+    }).memory;
+
+    let uniqueOriginalMaterialsUsed = 0;
+    let originalMaterialMeshReferences = 0;
+    let sourceMaterialsSharedByMultipleMeshes = 0;
+    let meshReferencesBeyondFirstUse = 0;
+    sourceMaterialUsage.current.forEach((usage) => {
+      uniqueOriginalMaterialsUsed++;
+      originalMaterialMeshReferences += usage.meshes.size;
+      if (usage.meshes.size > 1) {
+        sourceMaterialsSharedByMultipleMeshes++;
+        meshReferencesBeyondFirstUse += usage.meshes.size - 1;
+      }
+    });
+
+    console.info("ST ELMO WEATHERING ALLOCATION AUDIT", {
+      scan,
+      sceneMeshCount: meshCount,
+      weatheringOwnedMeshes: currentCounts.ownedMeshes,
+      weatheringOwnedMaterials: currentCounts.ownedMaterials,
+      uniqueOriginalMaterialsUsed,
+      originalMaterialMeshReferences,
+      sourceMaterialsSharedByMultipleMeshes,
+      meshReferencesBeyondFirstUse,
+      weatheringMaterialTypeCounts: ownedMaterialTypeCounts,
+      uniqueSourceTexturesCached: currentCounts.textureClones,
+      ownedTextureClones: currentCounts.textureClones,
+      ownedTextureCloneEstimateMB: +estimatedTextureCloneMB.toFixed(2),
+      newOwnedMeshesSincePreviousScan: currentCounts.ownedMeshes - previous.ownedMeshes,
+      newOwnedMaterialsSincePreviousScan: currentCounts.ownedMaterials - previous.ownedMaterials,
+      newTextureClonesSincePreviousScan: currentCounts.textureClones - previous.textureClones,
+      rendererTextureCount: gl.info.memory.textures,
+      rendererGeometryCount: gl.info.memory.geometries,
+      usedJSHeapMB: perfMemory?.usedJSHeapSize == null ? null : +(perfMemory.usedJSHeapSize / 1048576).toFixed(1),
+      totalJSHeapMB: perfMemory?.totalJSHeapSize == null ? null : +(perfMemory.totalJSHeapSize / 1048576).toFixed(1),
+    });
+    previousAllocationAudit.current = currentCounts;
+  }, [scene, gl, cloneWeatheringMaterial]);
 
   useEffect(() => {
     applyDownpourCondensation();
@@ -673,6 +890,7 @@ export function StElmoExteriorWeatheringPass() {
     const t2 = setTimeout(applyDownpourCondensation, 3500);
     const t3 = setTimeout(applyDownpourCondensation, 5500);
     const ownedMaterialsMap = ownedWeatheringMaterials.current;
+    const ownedTexturesMap = ownedWeatheringTextures.current;
     return () => {
       clearTimeout(t0);
       clearTimeout(t1);
@@ -687,27 +905,16 @@ export function StElmoExteriorWeatheringPass() {
         }
 
         const ownedMaterials = Array.isArray(owned) ? owned : [owned];
-        const ownedTextures = new Set<THREE.Texture>();
-        for (const material of ownedMaterials) {
-          if (
-            material instanceof THREE.MeshStandardMaterial ||
-            material instanceof THREE.MeshPhysicalMaterial
-          ) {
-            const textures = [
-              material.map,
-              material.normalMap,
-              material.roughnessMap,
-              material.metalnessMap,
-            ];
-            textures.forEach((texture) => {
-              if (texture) ownedTextures.add(texture);
-            });
-          }
-          material.dispose();
-        }
-        ownedTextures.forEach((texture) => texture.dispose());
+        const originalMaterials = Array.isArray(original) ? original : [original];
+        ownedMaterials.forEach((material, index) => {
+          if (material !== originalMaterials[index]) material.dispose();
+        });
       });
 
+      // Each source texture clone is shared by all weathered materials that
+      // used that source map, so release each clone exactly once.
+      ownedTexturesMap.forEach((texture) => texture.dispose());
+      ownedTexturesMap.clear();
       ownedMaterialsMap.clear();
     };
   }, [applyDownpourCondensation]);

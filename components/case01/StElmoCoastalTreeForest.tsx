@@ -2,9 +2,9 @@
 
 import { useMemo, useEffect } from "react";
 import * as THREE from "three";
-import { useGLTF } from "@react-three/drei";
+import { useGLTF, useTexture } from "@react-three/drei";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { stElmoTerrainHeight, evalTrailAt } from "./StElmoLocationTerrain";
+import { stElmoTerrainHeight, evalTrailAt, applyStElmoMossShader, type StElmoMossMaps } from "./StElmoLocationTerrain";
 import {
   applyExteriorWindToMaterial,
   applyWindAndShadowDepthToMesh,
@@ -14,6 +14,14 @@ import {
 
 const COASTAL_TREE_GLB = "/objects/case01/tree_douglas_fir.glb";
 const SPRUCE_TREE_GLB = "/objects/case01/tree_norway_spruce.glb";
+
+const MOSS_TEXTURE_PATHS = {
+  color: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Color_1K.png",
+  normal: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _NM_1K.png",
+  roughness: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Roughness_1K.png",
+  height: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _Height_1K.png",
+  ao: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _AO_1K.png",
+};
 
 function seededPRNG(seed: number) {
   let s = seed >>> 0;
@@ -62,6 +70,33 @@ function getCoastalCanopyColor(seed: number, s2: number): THREE.Color {
 export default function StElmoCoastalTreeForest() {
   const firGLTF = useGLTF(COASTAL_TREE_GLB);
   const spruceGLTF = useGLTF(SPRUCE_TREE_GLB);
+  const mossTextures = useTexture(MOSS_TEXTURE_PATHS);
+  const mossMaps = useMemo<StElmoMossMaps>(() => {
+    const maps: StElmoMossMaps = {
+      color: mossTextures.color.clone(),
+      normal: mossTextures.normal.clone(),
+      roughness: mossTextures.roughness.clone(),
+      height: mossTextures.height.clone(),
+      ao: mossTextures.ao.clone(),
+    };
+    maps.color.colorSpace = THREE.SRGBColorSpace;
+    for (const texture of [maps.color, maps.normal, maps.roughness, maps.height, maps.ao]) {
+      texture.wrapS = THREE.RepeatWrapping;
+      texture.wrapT = THREE.RepeatWrapping;
+      texture.anisotropy = 4;
+      texture.needsUpdate = true;
+    }
+    for (const texture of [maps.normal, maps.roughness, maps.height, maps.ao]) {
+      texture.colorSpace = THREE.NoColorSpace;
+    }
+    return maps;
+  }, [mossTextures]);
+
+  useEffect(() => {
+    return () => {
+      Object.values(mossMaps).forEach((texture) => texture.dispose());
+    };
+  }, [mossMaps]);
 
   // 1. Extract Douglas Fir geometries & setup native PBR materials
   const { firTrunkGeometry, firTrunkMaterial, firCanopyGeometry, firCanopyMaterial, ownedTextures: firOwnedTextures } = useMemo<{
@@ -199,6 +234,7 @@ export default function StElmoCoastalTreeForest() {
     tMat.userData.stElmoWindApplied = true;
     tMat.userData.isTrunk = true;
     tMat.userData.stElmoCoastalTrunk = true;
+    applyStElmoMossShader(tMat, mossMaps, { coverage: 0.48, scale: 0.18, vertical: 0.82 });
 
     // CRISP PACIFIC NORTHWEST EVERGREEN NEEDLE CANOPY
     const cMat = new THREE.MeshStandardMaterial({
@@ -224,7 +260,7 @@ export default function StElmoCoastalTreeForest() {
       firCanopyMaterial: cMat,
       ownedTextures,
     };
-  }, [firGLTF]);
+  }, [firGLTF, mossMaps]);
 
   // 2. Extract Norway Spruce geometries & setup native PBR materials
   const { spruceTrunkGeometry, spruceTrunkMaterial, spruceCanopyGeometry, spruceCanopyMaterial, ownedTextures: spruceOwnedTextures } = useMemo<{
@@ -361,6 +397,7 @@ export default function StElmoCoastalTreeForest() {
     sTrunkMat.userData.stElmoWindApplied = true;
     sTrunkMat.userData.isTrunk = true;
     sTrunkMat.userData.stElmoCoastalTrunk = true;
+    applyStElmoMossShader(sTrunkMat, mossMaps, { coverage: 0.48, scale: 0.18, vertical: 0.82 });
 
     const sCanopyMat = new THREE.MeshStandardMaterial({
       map: spruceNeedleMap,
@@ -385,7 +422,7 @@ export default function StElmoCoastalTreeForest() {
       spruceCanopyMaterial: sCanopyMat,
       ownedTextures,
     };
-  }, [spruceGLTF]);
+  }, [spruceGLTF, mossMaps]);
 
   // Generate placements across the scene: ~65% Douglas Fir, ~35% Norway Spruce
   const { firMatrices, firCanopyColors, spruceMatrices, spruceCanopyColors } = useMemo(() => {
@@ -658,4 +695,7 @@ export default function StElmoCoastalTreeForest() {
     </group>
   );
 }
+
+
+
 

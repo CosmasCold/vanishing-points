@@ -1,0 +1,254 @@
+{
+  "grooms": {
+    "Hair_S_Messy_LOD0.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\grooms\\Hair_S_Messy_LOD0.glb",
+      "exists": true,
+      "size": 2799260
+    },
+    "Hair_S_Messy_LOD1.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\grooms\\Hair_S_Messy_LOD1.glb",
+      "exists": true,
+      "size": 1597240
+    },
+    "Eyebrows_M_Dense_LOD0.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\grooms\\Eyebrows_M_Dense_LOD0.glb",
+      "exists": true,
+      "size": 283668
+    },
+    "Beard_S_Curly_LOD0.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\grooms\\Beard_S_Curly_LOD0.glb",
+      "exists": true,
+      "size": 1168256
+    },
+    "Mustache_S_Horseshoe_LOD0.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\grooms\\Mustache_S_Horseshoe_LOD0.glb",
+      "exists": true,
+      "size": 565884
+    }
+  },
+  "textures": {
+    "hair_attr.png": {
+      "ok": true,
+      "exists": true,
+      "size": 20321174
+    },
+    "hair_color_id.png": {
+      "ok": true,
+      "exists": true,
+      "size": 434433
+    },
+    "eyebrows_attr.png": {
+      "ok": true,
+      "exists": true,
+      "size": 2524499
+    },
+    "beard_attr.png": {
+      "ok": true,
+      "exists": true,
+      "size": 3790078
+    },
+    "mustache_attr.png": {
+      "ok": true,
+      "exists": true,
+      "size": 4015436
+    },
+    "skin_lut.png": {
+      "ok": true,
+      "exists": true,
+      "size": 3629
+    },
+    "freckles_001.png": {
+      "ok": true,
+      "exists": true,
+      "size": 5318041
+    },
+    "eye_iris_001.png": {
+      "ok": true,
+      "exists": true,
+      "size": 1506147
+    },
+    "eye_iris_picker.png": {
+      "ok": true,
+      "exists": true,
+      "size": 90965
+    },
+    "eye_sclera.png": {
+      "ok": true,
+      "exists": true,
+      "size": 4306411
+    }
+  },
+  "materials": {
+    "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Material/MI_Fabric_valvet_01": {
+      "scalars": {
+        "Tiling": 2.0,
+        "Depth": 0.019999999552965164,
+        "Max": 4.0,
+        "Min": 2.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vectors": {},
+      "textures": {
+        "Ambient Occlusion": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_ambientocclusion.Fabric_valvet_01_ambientocclusion",
+        "Base Color": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_basecolor.Fabric_valvet_01_basecolor",
+        "Hight": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_height.Fabric_valvet_01_height",
+        "Metallic": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_carpet_01_metallic.Fabric_carpet_01_metallic",
+        "Normal": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_normal.Fabric_valvet_01_normal",
+        "Roughness": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_roughness.Fabric_valvet_01_roughness"
+      }
+    },
+    "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/M_btm_jeans_nrm": {
+      "scalars": {
+        "ClothRoughnessMapMultValue": 1.2999999523162842,
+        "Diffuse_mult": 2.200000047683716,
+        "Diffuse_mult_stitch": 5.0,
+        "Diffuse_power": 1.0499999523162842,
+        "memoryfold_n_flatten": 0.699999988079071,
+        "normal gain": 0.7599999904632568,
+        "roughness": 0.8999999761581421,
+        "spec_basic_intensity": 0.30000001192092896,
+        "spec_occ_a": 0.0,
+        "spec_occ_b": 0.0,
+        "spec_occ_influence": 0.0,
+        "tileable_weave_n_flatten": -2.0,
+        "detail_UV_tiling": 7.0,
+        "detail_diffuse_strength": 2.0,
+        "detailRoughnessHi": 2.0,
+        "detailRoughnessLow": 0.8999999761581421,
+        "fuzz_n_scale_uv": 10.0,
+        "lines_d": 2.0,
+        "lines_n_scale_uv": 10.0,
+        "roughness_variation": 1.0,
+        "roughness_variation_influence": 0.15000000596046448,
+        "tileable_weave_rotate_uv": 5.0,
+        "tileable_weave_scale_uv": 500.0,
+        "useRoughnessMap": 0.800000011920929,
+        "weave_white_d": 0.25,
+        "fuzz_n_flattnes": -7.0,
+        "leather normal gain": 0.5,
+        "LeatherRoughnessMapMultValue": 0.8500000238418579,
+        "metal roughness": 0.30000001192092896,
+        "MetalMultValue": 0.0,
+        "MetalRoughnessMapMultValue": 1.2999999523162842,
+        "RefractionDepthBias": 0.0
+      },
+      "vectors": {
+        "diffuse_color_1": [
+          0.015995999798178673,
+          0.015995999798178673,
+          0.015995999798178673,
+          1.0
+        ],
+        "diffuse_color_2": [
+          0.010329999960958958,
+          0.03954600170254707,
+          0.0930590033531189,
+          1.0
+        ]
+      },
+      "textures": {
+        "detail_diffuse": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_tile_overlay_D.btm_jeans_nrm_tile_overlay_D",
+        "tileable_fuzz_n": "/Game/Fab/MetaHuman/Jeans/Materials/Textures/Clothing/Macros/macro_pilling_N.macro_pilling_N",
+        "tileable_weave_2": "/Game/Fab/MetaHuman/Jeans/Materials/Textures/Clothing/Micros/micro_jeans_tile_N.micro_jeans_tile_N",
+        "AO": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_AO.btm_jeans_nrm_AO",
+        "Diffuse": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_D.btm_jeans_nrm_D",
+        "Mask": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_Mask.btm_jeans_nrm_Mask",
+        "Normals": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_N.btm_jeans_nrm_N"
+      }
+    },
+    "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/M_shs_chelseaboots": {
+      "scalars": {
+        "detailColor_txMult": 0.8999999761581421,
+        "detailColor_txOverlay": 0.0,
+        "DetailTex_U_distort": 0.800000011920929,
+        "DetailTex_UVTtiling": 5.0,
+        "DetailTex_VariationStrength": 0.8999999761581421,
+        "MacroTex_UvTiling": 0.75,
+        "MacroTexStrength": 0.20000000298023224,
+        "WearMaskStrength": 5.0,
+        "RoughnessMap_MultValue": 0.8999999761581421,
+        "DetailTex_NormalStrength": 0.8500000238418579,
+        "SpecLow": 0.25,
+        "specHigh": 0.5,
+        "B_detailColor_txMult": -0.5,
+        "B_detailColor_txOverlay": 0.0,
+        "B_DetailTex_VariationStrength": 0.30000001192092896,
+        "B_MacroTex_UvTiling": 32.378604888916016,
+        "B_MacroTexStrength": 0.2619050145149231,
+        "B_WearMaskStrength": 0.5,
+        "B_VariationBlendOverlayAmount": 2.0,
+        "B_VariationExpLow": 2.0,
+        "B_VariationExpHigh": 0.5,
+        "B_RoughnessMap_MultValue": 1.0,
+        "B_DetailTex_NormalStrength": 0.699999988079071,
+        "B_SpecLow": 0.0,
+        "B_specHigh": 0.5,
+        "c_metalness value": 0.0,
+        "C_roughness value": 0.30000001192092896,
+        "C_AOMultAmount": 1.0,
+        "C_MaskOverlayAmount": 1.0,
+        "C_specular value": 0.20000000298023224,
+        "wrinkle_normal_strength": 0.20000000298023224,
+        "wrinkle_UV_tiling": 5.0,
+        "normal_strength": 1.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vectors": {
+        "diffuse_color_1": [
+          0.03688900172710419,
+          0.03688900172710419,
+          0.03688900172710419,
+          1.0
+        ],
+        "diffuse_color_2": [
+          0.03954600170254707,
+          0.2874409854412079,
+          1.0,
+          1.0
+        ],
+        "B_diffuse_color_1": [
+          0.046875,
+          0.04460100084543228,
+          0.04248100146651268,
+          1.0
+        ],
+        "C_color": [
+          0.14583300054073334,
+          0.10404899716377258,
+          0.06759899854660034,
+          0.0
+        ]
+      },
+      "textures": {
+        "AO": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/m_med_nrw_shs_chelseaboots_AO.m_med_nrw_shs_chelseaboots_AO",
+        "CustomStitch": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/m_med_nrw_shs_chelseaboots_customstitches.m_med_nrw_shs_chelseaboots_customstitches",
+        "Masks": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/m_med_nrw_shs_chelseaboots_Mask.m_med_nrw_shs_chelseaboots_Mask",
+        "normalmap": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/m_med_nrw_shs_chelseaboots_N.m_med_nrw_shs_chelseaboots_N",
+        "DetailTex_Color": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Textures/Clothing/Micros/micro_leather2_height.micro_leather2_height",
+        "MacroTex_Variation": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Textures/Clothing/Micros/micro_leather2_height.micro_leather2_height",
+        "detailTex_normal": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Textures/Clothing/Micros/micro_leather2_N.micro_leather2_N",
+        "B_MacroTex_Variation": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Textures/Clothing/Macros/macro_heather_04.macro_heather_04",
+        "B_detailTex_normal": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Textures/Clothing/Macros/macro_heather_04_normal.macro_heather_04_normal"
+      }
+    },
+    "/Game/Fab/MetaHuman/Custom_Gloves/Materials/MI_Custom_Gloves": {
+      "scalars": {
+        "RefractionDepthBias": 0.0
+      },
+      "vectors": {},
+      "textures": {}
+    }
+  },
+  "char_groom_settings": {
+    "Hair": "'MetaHumanInstance' object has no attribute 'get_overridden_parameters'",
+    "Eyebrows": "'MetaHumanInstance' object has no attribute 'get_overridden_parameters'",
+    "Eyelashes": "'MetaHumanInstance' object has no attribute 'get_overridden_parameters'",
+    "Beard": "'MetaHumanInstance' object has no attribute 'get_overridden_parameters'",
+    "Mustache": "'MetaHumanInstance' object has no attribute 'get_overridden_parameters'"
+  }
+}

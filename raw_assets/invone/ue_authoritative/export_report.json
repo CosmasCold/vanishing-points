@@ -1,0 +1,107 @@
+{
+  "meshes": {
+    "InvOne_Head.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\meshes\\InvOne_Head.glb",
+      "exists": true,
+      "size": 752887364,
+      "cached": true
+    },
+    "InvOne_Body.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\meshes\\InvOne_Body.glb",
+      "exists": true,
+      "size": 3153244
+    },
+    "Crew_Neck_TShirt.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\meshes\\Crew_Neck_TShirt.glb",
+      "exists": true,
+      "size": 465324
+    },
+    "Jeans.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\meshes\\Jeans.glb",
+      "exists": true,
+      "size": 79936
+    },
+    "Chelseaboots.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\meshes\\Chelseaboots.glb",
+      "exists": true,
+      "size": 61020
+    },
+    "Custom_Gloves_Skel.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\meshes\\Custom_Gloves_Skel.glb",
+      "exists": true,
+      "size": 4502140
+    },
+    "Custom_Gloves_Mesh.glb": {
+      "ok": true,
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue_authoritative\\meshes\\Custom_Gloves_Mesh.glb",
+      "exists": true,
+      "size": 41244
+    }
+  },
+  "textures": {
+    "boots_ao.png": {
+      "exists": true,
+      "size": 4133676
+    },
+    "boots_mask.png": {
+      "exists": true,
+      "size": 1747779
+    },
+    "boots_normal.png": {
+      "exists": true,
+      "size": 5619814
+    },
+    "gloves_basecolor.png": {
+      "exists": true,
+      "size": 6437410
+    },
+    "gloves_normal.png": {
+      "exists": true,
+      "size": 37942450
+    },
+    "gloves_orm.png": {
+      "exists": true,
+      "size": 10127143
+    },
+    "jeans_ao.png": {
+      "exists": true,
+      "size": 4540242
+    },
+    "jeans_basecolor.png": {
+      "exists": true,
+      "size": 15281437
+    },
+    "jeans_normal.png": {
+      "exists": true,
+      "size": 17680435
+    },
+    "jeans_roughness.png": {
+      "exists": true,
+      "size": 2348508
+    },
+    "tshirt_ao.png": {
+      "exists": true,
+      "size": 15924217
+    },
+    "tshirt_basecolor.png": {
+      "exists": true,
+      "size": 27885583
+    },
+    "tshirt_normal.png": {
+      "exists": true,
+      "size": 58118593
+    },
+    "tshirt_roughness.png": {
+      "exists": true,
+      "size": 1410669
+    }
+  },
+  "grooms": [],
+  "metahuman_textures": []
+}

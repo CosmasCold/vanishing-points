@@ -1,0 +1,252 @@
+{
+  "date": "2026-11-18T03:58:01.664Z",
+  "url": "http://localhost:3005/?fieldDiagnostics=1",
+  "views": {
+    "01-night-arrival-pier": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 151,
+      "triangles": 1288311,
+      "geometries": 56,
+      "textures": 53,
+      "programs": 84,
+      "position": [
+        109.99684878347158,
+        5.950735415350396,
+        58
+      ],
+      "fov": 55
+    },
+    "02-night-west-battleship": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 163,
+      "triangles": 1166429,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 88,
+      "position": [
+        -339.99841210626454,
+        17.949583920534927,
+        35
+      ],
+      "fov": 55
+    },
+    "03-night-overhead-island": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 163,
+      "triangles": 1166429,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 88,
+      "position": [
+        260.02798352846673,
+        160.91522376515363,
+        260.02828729049253
+      ],
+      "fov": 55
+    },
+    "04-night-b30-1f-unit": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 101,
+      "triangles": 1286563,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 90,
+      "position": [
+        -8.998992245019796,
+        5.945301270675356,
+        118.20394668832829
+      ],
+      "fov": 55
+    },
+    "05-night-b30-2f-lightwell-gallery": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 129,
+      "triangles": 1288979,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 90,
+      "position": [
+        -3.996053922391785,
+        9.107849269828598,
+        123.78724340385844
+      ],
+      "fov": 55
+    },
+    "06-night-b30-stairwell": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 151,
+      "triangles": 1287959,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 90,
+      "position": [
+        1.8105764089442973,
+        6.045989866575664,
+        120.2
+      ],
+      "fov": 55
+    },
+    "07-night-b65-courtyard-night": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 106,
+      "triangles": 1289759,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 91,
+      "position": [
+        -35.98270351139471,
+        5.96036919557379,
+        -153
+      ],
+      "fov": 55
+    },
+    "08-night-b65-3f-skybridge": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 94,
+      "triangles": 1052647,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 91,
+      "position": [
+        6.201587893735462,
+        12.249583920534926,
+        -159.5
+      ],
+      "fov": 55
+    },
+    "09-night-school70-classroom": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 94,
+      "triangles": 1052647,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 91,
+      "position": [
+        25.20243951290663,
+        5.94593664848168,
+        -160.1978569421064
+      ],
+      "fov": 55
+    },
+    "10-night-canyon-skybridge-b18-b17": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 101,
+      "triangles": 1287743,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 91,
+      "position": [
+        -31.599008013962454,
+        12.242010328223433,
+        -61.49177316727318
+      ],
+      "fov": 55
+    },
+    "11-night-winder-catwalk": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 102,
+      "triangles": 1042037,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 92,
+      "position": [
+        13.50502192275194,
+        9.139244692818357,
+        150.3893767098795
+      ],
+      "fov": 55
+    },
+    "12-night-jigokudan-west-stair": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 93,
+      "triangles": 1285499,
+      "geometries": 65,
+      "textures": 53,
+      "programs": 92,
+      "position": [
+        -21.981095477113367,
+        19.933378018561594,
+        -8
+      ],
+      "fov": 55
+    }
+  },
+  "benchmarks": {
+    "exteriorNight": {
+      "label": "Exterior Night (B65 Courtyard)",
+      "medianMs": 6.099999964237213,
+      "p95Ms": 6.599999964237213,
+      "maxMs": 9.200000047683716,
+      "stats": {
+        "structuralRoots": 1,
+        "sourceFootprints": 51,
+        "calls": 101,
+        "triangles": 1053451,
+        "geometries": 65,
+        "textures": 53,
+        "programs": 92,
+        "position": [
+          -22.9983259835353,
+          5.951853883583582,
+          -153.0043845806334
+        ],
+        "fov": 55
+      }
+    },
+    "interiorB30": {
+      "label": "Interior B30 2F Gallery",
+      "medianMs": 6.099999964237213,
+      "p95Ms": 6.600000023841858,
+      "maxMs": 7,
+      "stats": {
+        "structuralRoots": 1,
+        "sourceFootprints": 51,
+        "calls": 96,
+        "triangles": 1286323,
+        "geometries": 65,
+        "textures": 53,
+        "programs": 92,
+        "position": [
+          -4.004629854824225,
+          9.101853883583583,
+          121.19923079421052
+        ],
+        "fov": 55
+      }
+    },
+    "interiorSchool": {
+      "label": "Interior School 70 1F Classroom",
+      "medianMs": 6.099999964237213,
+      "p95Ms": 6.599999964237213,
+      "maxMs": 6.899999976158142,
+      "stats": {
+        "structuralRoots": 1,
+        "sourceFootprints": 51,
+        "calls": 100,
+        "triangles": 1288979,
+        "geometries": 65,
+        "textures": 53,
+        "programs": 92,
+        "position": [
+          25.495744208369565,
+          5.951853883583582,
+          -161.99802089187534
+        ],
+        "fov": 55
+      }
+    }
+  },
+  "console": "## Console messages\nShowing 1-3 of 3 (Page 1 of 1).\nmsgid=1 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=2 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=3 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)"
+}

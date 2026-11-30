@@ -1,0 +1,98 @@
+{
+  "label": "after-final",
+  "date": "2026-11-19T18:18:32.186Z",
+  "url": "http://localhost:3000/?fieldDiagnostics=1&daylightInspect=1",
+  "poses": [
+    {
+      "name": "detail-01-beacon-deck",
+      "calls": 134,
+      "triangles": 1450653,
+      "position": [
+        2.5933261011338877,
+        36.94538841025993,
+        79.4038141660887
+      ]
+    },
+    {
+      "name": "detail-02-beacon-from-sea",
+      "calls": 144,
+      "triangles": 1463861,
+      "position": [
+        54.97186566452272,
+        13.966533700234887,
+        70.00626786354968
+      ]
+    },
+    {
+      "name": "detail-03-industrial-thickener",
+      "calls": 215,
+      "triangles": 1429509,
+      "position": [
+        52.00488356420181,
+        7.353990338221051,
+        30.005936294274544
+      ]
+    },
+    {
+      "name": "detail-04-conveyor-pipe-rack",
+      "calls": 195,
+      "triangles": 1428773,
+      "position": [
+        66.00938966158317,
+        7.3632128270835615,
+        30.020027588989855
+      ]
+    },
+    {
+      "name": "detail-05-breakwater-rubble",
+      "calls": 110,
+      "triangles": 1278015,
+      "position": [
+        -29.984708256010393,
+        11.936365721017498,
+        149.99999688548144
+      ]
+    },
+    {
+      "name": "detail-06-wide-overview",
+      "calls": 213,
+      "triangles": 1374353,
+      "position": [
+        240.01883818959544,
+        60.9333780185616,
+        20.00158227631521
+      ]
+    },
+    {
+      "name": "detail-07-beacon-profile",
+      "calls": 157,
+      "triangles": 1537981,
+      "position": [
+        2.4818172427289102,
+        37.317622143963106,
+        87.48957001228237
+      ]
+    },
+    {
+      "name": "detail-08-coastal-silo",
+      "calls": 184,
+      "triangles": 1402479,
+      "position": [
+        86.00978561298683,
+        7.356937275066905,
+        113.99309055282149
+      ]
+    },
+    {
+      "name": "detail-09-pressure-receivers",
+      "calls": 209,
+      "triangles": 1602813,
+      "position": [
+        59.99841210629747,
+        7.349583920534926,
+        -18.499999676588597
+      ]
+    }
+  ],
+  "flashlight": false
+}

@@ -1,0 +1,128 @@
+{
+  "label": "faces-night-final",
+  "date": "2026-11-19T19:21:00.597Z",
+  "url": "http://localhost:3000/?fieldDiagnostics=1",
+  "poses": [
+    {
+      "name": "detail-01-beacon-deck",
+      "calls": 139,
+      "triangles": 1659033,
+      "position": [
+        2.5933261011338877,
+        36.94538841025993,
+        79.4038141660887
+      ]
+    },
+    {
+      "name": "detail-02-beacon-from-sea",
+      "calls": 148,
+      "triangles": 1666097,
+      "position": [
+        54.97186566452272,
+        13.966533700234887,
+        70.00626786354968
+      ]
+    },
+    {
+      "name": "detail-03-industrial-thickener",
+      "calls": 219,
+      "triangles": 1631745,
+      "position": [
+        52.00488356420181,
+        7.353990338221051,
+        30.005936294274544
+      ]
+    },
+    {
+      "name": "detail-04-conveyor-pipe-rack",
+      "calls": 199,
+      "triangles": 1631009,
+      "position": [
+        66.00938966158317,
+        7.3632128270835615,
+        30.020027588989855
+      ]
+    },
+    {
+      "name": "detail-05-breakwater-rubble",
+      "calls": 114,
+      "triangles": 1404083,
+      "position": [
+        -29.984708256010393,
+        11.936365721017498,
+        149.99999688548144
+      ]
+    },
+    {
+      "name": "detail-06-wide-overview",
+      "calls": 217,
+      "triangles": 1538653,
+      "position": [
+        240.01883818959544,
+        60.9333780185616,
+        20.00158227631521
+      ]
+    },
+    {
+      "name": "detail-07-beacon-profile",
+      "calls": 161,
+      "triangles": 1740217,
+      "position": [
+        2.4818172427289102,
+        37.317622143963106,
+        87.48957001228237
+      ]
+    },
+    {
+      "name": "detail-08-coastal-silo",
+      "calls": 188,
+      "triangles": 1604779,
+      "position": [
+        86.00978561298683,
+        7.356937275066905,
+        113.99309055282149
+      ]
+    },
+    {
+      "name": "detail-09-pressure-receivers",
+      "calls": 210,
+      "triangles": 1798653,
+      "position": [
+        59.99841210629747,
+        7.349583920534926,
+        -18.499999676588597
+      ]
+    },
+    {
+      "name": "rock-01-escarpment",
+      "calls": 168,
+      "triangles": 1772085,
+      "position": [
+        43.979030429189,
+        7.3625581315297275,
+        19.96187767720185
+      ]
+    },
+    {
+      "name": "rock-02-east-stairs",
+      "calls": 194,
+      "triangles": 1778193,
+      "position": [
+        21.895371152918656,
+        14.107849269828598,
+        37.98747498310155
+      ]
+    },
+    {
+      "name": "rock-03-south-crag",
+      "calls": 177,
+      "triangles": 1704273,
+      "position": [
+        44.973320514565046,
+        7.3659127424085575,
+        94.99373076105194
+      ]
+    }
+  ],
+  "flashlight": false
+}

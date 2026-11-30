@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-18T01:49:33.433Z",
+  "url": "http://localhost:3000/?fieldDiagnostics=1",
+  "views": {
+    "A-west-silhouette": {
+      "calls": 229,
+      "triangles": 566653,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        -340.0020185406966,
+        17.946875157547172,
+        35
+      ],
+      "fov": 55
+    },
+    "B-northeast": {
+      "calls": 229,
+      "triangles": 566653,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        240.00786834664117,
+        75.9378190902732,
+        -335.0109844612091
+      ],
+      "fov": 55
+    },
+    "C-south-apron": {
+      "calls": 229,
+      "triangles": 566653,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        210.00900662676912,
+        80.9356288051108,
+        320.01345164786125
+      ],
+      "fov": 55
+    },
+    "D-overhead": {
+      "calls": 229,
+      "triangles": 566653,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        300.0245425543614,
+        190.9187197789817,
+        320.0261866631199
+      ],
+      "fov": 55
+    },
+    "E-courtyard65": {
+      "calls": 90,
+      "triangles": 470545,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        -11.982072937957,
+        5.960757231292122,
+        -147
+      ],
+      "fov": 55
+    },
+    "F-block30": {
+      "calls": 54,
+      "triangles": 167165,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        -32.01128131527405,
+        5.956467974183298,
+        132
+      ],
+      "fov": 55
+    },
+    "G-arrival": {
+      "calls": 116,
+      "triangles": 373243,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 51,
+      "position": [
+        53.998806794872934,
+        5.949290966419128,
+        137
+      ],
+      "fov": 55
+    }
+  },
+  "performance": {
+    "medianMs": 6.099999964237213,
+    "p95Ms": 7.5,
+    "maxMs": 8.399999976158142,
+    "stats": {
+      "calls": 217,
+      "triangles": 752285,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 51,
+      "position": [
+        2.9980137432752656,
+        5.958725486075003,
+        -144.98540582802798
+      ],
+      "fov": 55
+    }
+  },
+  "console": null
+}

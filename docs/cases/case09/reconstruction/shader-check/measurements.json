@@ -1,0 +1,116 @@
+{
+  "date": "2026-11-18T01:51:36.195Z",
+  "url": "http://localhost:3000/?fieldDiagnostics=1",
+  "views": {
+    "A-west-silhouette": {
+      "calls": 229,
+      "triangles": 566653,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        -340.0020185406966,
+        17.946875157547172,
+        35
+      ],
+      "fov": 55
+    },
+    "B-northeast": {
+      "calls": 229,
+      "triangles": 566653,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        240.00786834664117,
+        75.9378190902732,
+        -335.0109844612091
+      ],
+      "fov": 55
+    },
+    "C-south-apron": {
+      "calls": 229,
+      "triangles": 566653,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        210.00900662676912,
+        80.9356288051108,
+        320.01345164786125
+      ],
+      "fov": 55
+    },
+    "D-overhead": {
+      "calls": 229,
+      "triangles": 566653,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        300.0245425543614,
+        190.9187197789817,
+        320.0261866631199
+      ],
+      "fov": 55
+    },
+    "E-courtyard65": {
+      "calls": 90,
+      "triangles": 470545,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        -11.982072937957,
+        5.960757231292122,
+        -147
+      ],
+      "fov": 55
+    },
+    "F-block30": {
+      "calls": 54,
+      "triangles": 167165,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 50,
+      "position": [
+        -32.01128131527405,
+        5.956467974183298,
+        132
+      ],
+      "fov": 55
+    },
+    "G-arrival": {
+      "calls": 116,
+      "triangles": 373243,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 51,
+      "position": [
+        53.998806794872934,
+        5.949290966419128,
+        137
+      ],
+      "fov": 55
+    }
+  },
+  "performance": {
+    "medianMs": 6,
+    "p95Ms": 7.299999952316284,
+    "maxMs": 14.200000047683716,
+    "stats": {
+      "calls": 217,
+      "triangles": 752285,
+      "geometries": 82,
+      "textures": 53,
+      "programs": 51,
+      "position": [
+        2.998013966214507,
+        5.958725486075003,
+        -144.98540573387984
+      ],
+      "fov": 55
+    }
+  },
+  "console": "## Console messages\nShowing 1-9 of 9 (Page 1 of 1).\nmsgid=3 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=4 [error] THREE.WebGLProgram: Shader Error 0 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1608: 'patch' : Illegal use of reserved word\nERROR: 0:1608: 'patch' : syntax error\n\n  1603:  vec3 hn=abs(normalize(cross(dFdx(hWorld),dFdy(hWorld))));vec2 uvh=hn.y>max(hn.x,hn.z)?hWorld.xz:(hn.x>hn.z?hWorld.zy:hWorld.xy);diffuseColor*=texture2D(map,uvh*.22);\n  1604:  #endif\n  1605: #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n  1606: \tdiffuseColor *= vColor;\n  1607: #endif\n> 1608:  float rain=pow(.5+.5*sin(hWorld.x*5.3+sin(hWorld.z*3.1)*2.),5.);float damp=exp(-max(hWorld.y-4.,0.)*.35);float patch=sin(hWorld.x*1.4+sin(hWorld.y*.8))*sin(hWorld.z*1.6+hWorld.y*.9);diffuseColor.rgb*=.97-rain*.15-damp*.12-smoothstep(.72,.95,patch)*.2;\n  1609: #ifdef USE_ALPHAMAP\n  1610: \tdiffuseColor.a *= texture2D( alphaMap, vAlphaMapUv ).g;\n  1611: #endif\n  1612: #ifdef USE_ALPHATEST\n  1613: \t#ifdef ALPHA_TO_COVERAGE\n  1614: \tdiffuseColor.a = smoothstep( alphaTest, alphaTest + fwidth( diffuseColor.a ), diffuseColor.a ); (1 args)\nmsgid=5 [warn] WebGL: INVALID_OPERATION: useProgram: program not valid (0 args)\nmsgid=6 [error] THREE.WebGLProgram: Shader Error 1282 - VALIDATE_STATUS false\n\nMaterial Name: \nMaterial Type: MeshStandardMaterial\n\nProgram Info Log: Fragment shader is not compiled.\n\nFRAGMENT\n\nERROR: 0:1607: 'patch' : Illegal use of reserved word\nERROR: 0:1607: 'patch' : syntax error\n\n  1602:  vec3 hn=abs(normalize(cross(dFdx(hWorld),dFdy(hWorld))));vec2 uvh=hn.y>max(hn.x,hn.z)?hWorld.xz:(hn.x>hn.z?hWorld.zy:hWorld.xy);diffuseColor*=texture2D(map,uvh*.22);\n  1603:  #endif\n  1604: #if defined( USE_COLOR ) || defined( USE_COLOR_ALPHA )\n  1605: \tdiffuseColor *= vColor;\n  1606: #endif\n> 1607:  float rain=pow(.5+.5*sin(hWorld.x*5.3+sin(hWorld.z*3.1)*2.),5.);float damp=exp(-max(hWorld.y-4.,0.)*.35);float patch=sin(hWorld.x*1.4+sin(hWorld.y*.8))*sin(hWorld.z*1.6+hWorld.y*.9);diffuseColor.rgb*=.97-rain*.15-damp*.12-smoothstep(.72,.95,patch)*.2;\n  1608: #ifdef USE_ALPHAMAP\n  1609: \tdiffuseColor.a *= texture2D( alphaMap, vAlphaMapUv ).g;\n  1610: #endif\n  1611: #ifdef USE_ALPHATEST\n  1612: \t#ifdef ALPHA_TO_COVERAGE\n  1613: \tdiffuseColor.a = smoothstep( alphaTest, alphaTest + fwidth( diffuseColor.a ), diffuseColor.a ); (1 args)\nmsgid=7 [warn] WebGL: INVALID_OPERATION: useProgram: program not valid (0 args) [18 times]\nmsgid=25 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=26 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)\nmsgid=27 [warn] WebGL: INVALID_OPERATION: useProgram: program not valid (0 args) [237 times]\nmsgid=264 [warn] WebGL: too many errors, no more errors will be reported to the console for this context. (0 args)"
+}

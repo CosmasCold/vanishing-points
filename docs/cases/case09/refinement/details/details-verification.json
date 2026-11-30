@@ -1,0 +1,231 @@
+{
+  "date": "2026-11-18T02:48:26.446Z",
+  "url": "http://localhost:3005/?fieldDiagnostics=1",
+  "views": {
+    "01-dolphin-pier-arrival": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 143,
+      "triangles": 1279479,
+      "geometries": 56,
+      "textures": 53,
+      "programs": 82,
+      "position": [
+        109.99841209804873,
+        5.949583926633032,
+        58
+      ],
+      "fov": 55
+    },
+    "02-block30-exterior-and-winder": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 90,
+      "triangles": 1277503,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 85,
+      "position": [
+        31.999674771301127,
+        14.94878693625446,
+        173.9995982469014
+      ],
+      "fov": 55
+    },
+    "03-block30-passage-and-lightwell": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 79,
+      "triangles": 1134499,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 85,
+      "position": [
+        5.189423591055703,
+        5.955989866575664,
+        127.2
+      ],
+      "fov": 55
+    },
+    "04-block30-lightwell-upward": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 89,
+      "triangles": 1277027,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 85,
+      "position": [
+        -4.212109614460383,
+        5.968372386165241,
+        127.16682556394397
+      ],
+      "fov": 55
+    },
+    "05-block65-courtyard-wide": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 81,
+      "triangles": 1275935,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 85,
+      "position": [
+        -37.98270351139471,
+        5.96036919557379,
+        -153
+      ],
+      "fov": 55
+    },
+    "06-block65-kindergarten-roof": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 79,
+      "triangles": 1275887,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 85,
+      "position": [
+        -28.041189699180883,
+        49.91395806934057,
+        -152
+      ],
+      "fov": 55
+    },
+    "07-school70-gym71-hospital69": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 78,
+      "triangles": 1084593,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 85,
+      "position": [
+        78.01461401717094,
+        27.934969719568617,
+        -123.99133984167648
+      ],
+      "fov": 55
+    },
+    "08-west-canyon-blocks16-20": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 104,
+      "triangles": 1276751,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 86,
+      "position": [
+        -67.99923452692195,
+        19.948976003953167,
+        -60.00008505256423
+      ],
+      "fov": 55
+    },
+    "09-mapped-stairs-climb": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 82,
+      "triangles": 1276123,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 86,
+      "position": [
+        38.0033609094364,
+        16.944862543950215,
+        52.0032008661299
+      ],
+      "fov": 55
+    },
+    "10-industrial-thickener-conveyor": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 86,
+      "triangles": 1277767,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 86,
+      "position": [
+        92.04101285800368,
+        23.91403582763706,
+        36.00273419053358
+      ],
+      "fov": 55
+    },
+    "11-shrine-and-beacon": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 81,
+      "triangles": 1275935,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 86,
+      "position": [
+        6.003253761919028,
+        32.69442998447539,
+        -70.99557180330547
+      ],
+      "fov": 55
+    },
+    "12-lighthouse-beacon": {
+      "structuralRoots": 1,
+      "sourceFootprints": 51,
+      "calls": 89,
+      "triangles": 1277027,
+      "geometries": 61,
+      "textures": 53,
+      "programs": 86,
+      "position": [
+        13.00526641931661,
+        33.94433625908548,
+        86.00075234561666
+      ],
+      "fov": 55
+    }
+  },
+  "flashlightCheck": {},
+  "performance": {
+    "flashlightOff": {
+      "medianMs": 6.099999964237213,
+      "p95Ms": 6.800000011920929,
+      "maxMs": 7.599999964237213,
+      "stats": {
+        "structuralRoots": 1,
+        "sourceFootprints": 51,
+        "calls": 76,
+        "triangles": 1034827,
+        "geometries": 61,
+        "textures": 53,
+        "programs": 86,
+        "position": [
+          -22.99475592416685,
+          5.958725486075003,
+          -153.0137441473195
+        ],
+        "fov": 55
+      }
+    },
+    "flashlightOn": {
+      "medianMs": 6.099999964237213,
+      "p95Ms": 6.600000023841858,
+      "maxMs": 7.300000011920929,
+      "stats": {
+        "structuralRoots": 1,
+        "sourceFootprints": 51,
+        "calls": 76,
+        "triangles": 1034827,
+        "geometries": 61,
+        "textures": 53,
+        "programs": 86,
+        "position": [
+          -22.994756704182727,
+          5.958725486075003,
+          -153.01374459733645
+        ],
+        "fov": 55
+      }
+    }
+  },
+  "console": "## Console messages\nShowing 1-3 of 3 (Page 1 of 1).\nmsgid=1 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=2 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=3 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)",
+  "loadMs": 9417
+}

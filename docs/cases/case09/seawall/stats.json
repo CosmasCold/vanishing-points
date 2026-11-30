@@ -1,0 +1,33 @@
+{
+  "dayStats": {
+    "structuralRoots": 1,
+    "sourceFootprints": 54,
+    "calls": 391,
+    "triangles": 2076045,
+    "geometries": 746,
+    "textures": 142,
+    "programs": 116,
+    "position": [
+      109.99880679487293,
+      5.949290966419128,
+      58
+    ],
+    "fov": 55
+  },
+  "nightStats": {
+    "structuralRoots": 1,
+    "sourceFootprints": 54,
+    "calls": 392,
+    "triangles": 2077413,
+    "geometries": 738,
+    "textures": 142,
+    "programs": 118,
+    "position": [
+      109.99841210626454,
+      5.949583920534925,
+      58
+    ],
+    "fov": 55
+  },
+  "timestamp": "2026-11-22T16:28:27.812Z"
+}

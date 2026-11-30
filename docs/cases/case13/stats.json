@@ -1,0 +1,151 @@
+{
+  "perfStats": {
+    "drawCalls": 1,
+    "triangles": 1,
+    "programs": 45,
+    "geometries": 111,
+    "textures": 51,
+    "medianFrameTimeMs": 2.1,
+    "p95FrameTimeMs": 4.6,
+    "estimatedFps": 476
+  },
+  "traversalCheck": [
+    {
+      "point": "Coastal Arrival Pier",
+      "targetPos": [
+        -6,
+        2.45,
+        138
+      ],
+      "feetY": 0.8,
+      "expectedFloorY": 0.8,
+      "matchesExpected": true
+    },
+    {
+      "point": "Pier Approach & Return Lamp",
+      "targetPos": [
+        -12,
+        1.65,
+        122
+      ],
+      "feetY": 0,
+      "expectedFloorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "Morskoy Sklad Warehouse Interior",
+      "targetPos": [
+        -22,
+        2.45,
+        133
+      ],
+      "feetY": 0.8,
+      "expectedFloorY": 0.8,
+      "matchesExpected": true
+    },
+    {
+      "point": "Central Boulevard Axis",
+      "targetPos": [
+        0,
+        2.05,
+        90
+      ],
+      "feetY": 0.25,
+      "expectedFloorY": 0.25,
+      "matchesExpected": true
+    },
+    {
+      "point": "Central Monument Square",
+      "targetPos": [
+        0,
+        2.05,
+        52
+      ],
+      "feetY": 0.44,
+      "expectedFloorY": 0.45,
+      "matchesExpected": true
+    },
+    {
+      "point": "Gorispolkom Council Chamber",
+      "targetPos": [
+        -32,
+        2.65,
+        54
+      ],
+      "feetY": 1,
+      "expectedFloorY": 1,
+      "matchesExpected": true
+    },
+    {
+      "point": "Residential Block 4 Apt 102",
+      "targetPos": [
+        -55.5,
+        3.35,
+        87.5
+      ],
+      "feetY": 1.7,
+      "expectedFloorY": 1.7,
+      "matchesExpected": true
+    },
+    {
+      "point": "Cultural Palace Grand Foyer",
+      "targetPos": [
+        0,
+        3.15,
+        8
+      ],
+      "feetY": 1.5,
+      "expectedFloorY": 1.5,
+      "matchesExpected": true
+    },
+    {
+      "point": "Grand Auditorium Stage",
+      "targetPos": [
+        0,
+        3.25,
+        -24
+      ],
+      "feetY": 1.6,
+      "expectedFloorY": 1.6,
+      "matchesExpected": true
+    },
+    {
+      "point": "Sports Complex Pool Concourse",
+      "targetPos": [
+        55,
+        2.45,
+        18
+      ],
+      "feetY": 0.8,
+      "expectedFloorY": 0.8,
+      "matchesExpected": true
+    },
+    {
+      "point": "Mine Administration Lamp Room",
+      "targetPos": [
+        -13,
+        4.15,
+        -57
+      ],
+      "feetY": 2.5,
+      "expectedFloorY": 2.5,
+      "matchesExpected": true
+    },
+    {
+      "point": "Subterranean Archival Vault",
+      "targetPos": [
+        0,
+        -6.35,
+        -128
+      ],
+      "feetY": -8,
+      "expectedFloorY": -8,
+      "matchesExpected": true
+    }
+  ],
+  "egressTest": {
+    "archivePhase": true,
+    "reenteredSuccessfully": true
+  },
+  "timestamp": "2026-11-22T22:13:12.599Z"
+}

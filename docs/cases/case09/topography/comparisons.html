@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hashima — topographic correction comparisons</title>
+<style>
+  :root{color-scheme:dark;font:16px/1.5 system-ui;background:#11191d;color:#dbe1de}
+  body{max-width:1600px;margin:auto;padding:28px}h1{font-size:32px}h2{font-size:22px;margin-top:36px}
+  a{color:#c7d9bb}p{max-width:1000px}.note{border-left:3px solid #d0ab70;padding:12px 18px;background:#20282b}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:18px}
+  figure{margin:0;background:#1b2428;border:1px solid #344148;border-radius:6px;overflow:hidden}
+  img{display:block;width:100%;height:auto;max-height:600px;object-fit:contain;background:#0c1113}
+  figcaption{padding:12px 16px;color:#bfcac5;font-size:14px}button{font:inherit;padding:8px 18px;background:#344249;color:#fff;border:1px solid #64736b;border-radius:4px;cursor:pointer}
+  button[aria-pressed=true]{background:#637359}nav{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:20px 0}
+  @media(max-width:600px){body{padding:14px}.grid{grid-template-columns:1fr}}
+</style>
+<h1>Hashima: rocky core, construction levels and circulation</h1>
+<p>Evidence-constrained correction · 18 November 2026 · target approximately 2013.</p>
+<p class="note">Implemented correction, not final historical sign-off. Cliff joints, detailed wall extents, plant placement and stair rises remain interpretive. The complaint screenshot is unavailable: the east-apron view below is an assumed pose, not an exact match.</p>
+<nav><a href="correction-report.md">Research, changes and remaining uncertainties</a><a href="../reconstruction/traversal/verification.json">Runtime checks</a><a href="corrected-daylight/stats.json">Daylight measurements</a><a href="corrected-night/stats.json">Night measurements</a></nav>
+<h2>Previous wall treatment → corrected rocky core</h2>
+<div class="grid">
+  <figure><img src="daylight/02-east-side-elevation-rock-core.png" alt="Previous continuous three-tier cliff-wall treatment"><figcaption>Previous pass: repeated three-tier retaining walls and regular rock blocks. This was not supported along the entire ridge.</figcaption></figure>
+  <figure><img src="corrected-daylight/02-east-side-elevation-rock-core.png" alt="Corrected broad elevation and cliff profile"><figcaption>Same inspection angle: differentiated ridge, fractured exposed face and localized masonry. Fine topography is still photo-interpreted.</figcaption></figure>
+</div>
+<h2>Period-close reference comparison</h2>
+<div class="grid">
+  <figure><a href="https://nobuneko.com/blog/archives/2012/12/gunkanjima_concierge.html"><img src="https://nobuneko.com/blog/archives/files/2012-12-29-1527-10-159.JPG" alt="December 2012 photograph of the shrine above natural rock, and Building 65"></a><figcaption>Primary photographer: nobuneko.com, December 2012. Reference only; not a game texture. Natural rock/green pockets to the left, small raised pale shrine above, housing to the right.</figcaption></figure>
+  <figure><img src="corrected-daylight/10-shrine-and65-reference-angle.png" alt="Qualitative sea-side reconstruction comparison"><figcaption>Comparable sea-side relationship. Camera and crop are estimated, not calibrated. The comparison still exposes differences in vegetation, fine rock shape and photographic damage detail.</figcaption></figure>
+</div>
+<h2>Inspection views</h2>
+<nav><button data-mode="daylight" aria-pressed="true">Neutral daylight</button><button data-mode="night" aria-pressed="false">Normal night</button><span>Click an image to inspect at full resolution.</span></nav>
+<div class="grid" id="views"></div>
+<script>
+const views=[
+ ['01-top-down-island','Orthographic plan: geographically mapped footprints and the central core. Local long-axis up, not geographic north.'],
+ ['09-east-orthographic-elevation','Orthographic eastern elevation: broad ridge/building relationships, without perspective scaling.'],
+ ['03-assumed-east-apron-viewpoint','Assumed complaint pose. Exact screenshot matching is pending the missing attachment.'],
+ ['04-buildings-to-terrain-relationship','Upper construction cuts and adjacent building levels. Floor datums remain estimates.'],
+ ['05-retaining-walls-and-stairs','Mapped eastern stair and rock cut. Intermediate rises/width are photo estimates.'],
+ ['06-northern-rock-and-shrine','Northern rocky core; the earlier 12m shelf is not supported by GSI elevations.'],
+ ['07-southern-cut-and-building25','Building 25 is lower than the main ridge rather than sharing its former 26m platform.'],
+ ['08-west-descent','Established west descent retained; historical member dimensions are not survey-verified.'],
+ ['11-east-lower-masonry','Localized lower retaining masonry. Exact limits and height remain photographic interpretation.'],
+ ['12-south-retaining-cut','Southern retaining cut below Building 25.'],
+ ['13-northern-switchback','Mapped northern switchback beside Building 56. Collision proxies were refined instead of moving either footprint.'],
+];
+function show(mode){
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+ const grid=document.getElementById('views');grid.replaceChildren();
+ for(const [file,caption] of views){
+   const figure=document.createElement('figure'),link=document.createElement('a'),img=document.createElement('img'),text=document.createElement('figcaption');
+   link.href=`corrected-${mode}/${file}.png`;img.src=link.href;img.alt=caption;img.loading='lazy';text.textContent=caption;
+   link.append(img);figure.append(link,text);grid.append(figure);
+ }
+}
+document.querySelectorAll('[data-mode]').forEach(b=>b.addEventListener('click',()=>show(b.dataset.mode)));
+show('daylight');
+</script>
+</html>

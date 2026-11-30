@@ -1,0 +1,6514 @@
+{
+  "date": "2026-11-18T19:56:20.700Z",
+  "sourceRecords": 51,
+  "newPlans": 45,
+  "stairFlights": 200,
+  "newColliderSegments": 13919,
+  "entries": [
+    {
+      "building": "30",
+      "status": "legacy expanded; room inventory incomplete",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred legacy reconstruction"
+      },
+      "nominalFloors": 7,
+      "modeledFloors": 7,
+      "modeledRooms": 56,
+      "roomCountScope": "minimum explicit partition-defined spaces; unenumerated irregular areas remain",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "accessibleRooms": 56,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            0.2,
+            121.2
+          ],
+          "seedDistance": 0.07382411530116402,
+          "walkableCells": 7848,
+          "reachableCells": 7848,
+          "reachedRooms": [
+            "legacy-30-0-0",
+            "legacy-30-0-1",
+            "legacy-30-0-2",
+            "legacy-30-0-3",
+            "legacy-30-0-4",
+            "legacy-30-0-5",
+            "legacy-30-0-6",
+            "legacy-30-0-7"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            0.2,
+            121.2
+          ],
+          "seedDistance": 0.07382411530116402,
+          "walkableCells": 7311,
+          "reachableCells": 7311,
+          "reachedRooms": [
+            "legacy-30-1-0",
+            "legacy-30-1-1",
+            "legacy-30-1-2",
+            "legacy-30-1-3",
+            "legacy-30-1-4",
+            "legacy-30-1-5",
+            "legacy-30-1-6",
+            "legacy-30-1-7"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            0.2,
+            121.2
+          ],
+          "seedDistance": 0.07382411530116402,
+          "walkableCells": 7301,
+          "reachableCells": 7301,
+          "reachedRooms": [
+            "legacy-30-2-0",
+            "legacy-30-2-1",
+            "legacy-30-2-2",
+            "legacy-30-2-3",
+            "legacy-30-2-4",
+            "legacy-30-2-5",
+            "legacy-30-2-6",
+            "legacy-30-2-7"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            0.2,
+            121.2
+          ],
+          "seedDistance": 0.07382411530116402,
+          "walkableCells": 7307,
+          "reachableCells": 7307,
+          "reachedRooms": [
+            "legacy-30-3-0",
+            "legacy-30-3-1",
+            "legacy-30-3-2",
+            "legacy-30-3-3",
+            "legacy-30-3-4",
+            "legacy-30-3-5",
+            "legacy-30-3-6",
+            "legacy-30-3-7"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            0.2,
+            121.2
+          ],
+          "seedDistance": 0.07382411530116402,
+          "walkableCells": 7307,
+          "reachableCells": 7307,
+          "reachedRooms": [
+            "legacy-30-4-0",
+            "legacy-30-4-1",
+            "legacy-30-4-2",
+            "legacy-30-4-3",
+            "legacy-30-4-4",
+            "legacy-30-4-5",
+            "legacy-30-4-6",
+            "legacy-30-4-7"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            0.2,
+            121.2
+          ],
+          "seedDistance": 0.07382411530116402,
+          "walkableCells": 7307,
+          "reachableCells": 7307,
+          "reachedRooms": [
+            "legacy-30-5-0",
+            "legacy-30-5-1",
+            "legacy-30-5-2",
+            "legacy-30-5-3",
+            "legacy-30-5-4",
+            "legacy-30-5-5",
+            "legacy-30-5-6",
+            "legacy-30-5-7"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            0.2,
+            121.2
+          ],
+          "seedDistance": 0.07382411530116402,
+          "walkableCells": 7299,
+          "reachableCells": 7299,
+          "reachedRooms": [
+            "legacy-30-6-0",
+            "legacy-30-6-1",
+            "legacy-30-6-2",
+            "legacy-30-6-3",
+            "legacy-30-6-4",
+            "legacy-30-6-5",
+            "legacy-30-6-6",
+            "legacy-30-6-7"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 12,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Complete legacy room-by-room counts and wing reachability remain unverified; do not treat full stair access as complete interiors."
+      ],
+      "wallSegments": 234
+    },
+    {
+      "building": "31",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 7,
+      "modeledFloors": 7,
+      "modeledRooms": 81,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "accessibleRooms": 81,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -46.80499999999999,
+            79.64500000000001
+          ],
+          "seedDistance": 0.1720465053408439,
+          "walkableCells": 6833,
+          "reachableCells": 6775,
+          "reachedRooms": [
+            "31-0--1-4",
+            "31-0--1-5",
+            "31-0--1-6",
+            "31-0-1-0",
+            "31-0-1-1",
+            "31-0-1-2",
+            "31-0-1-3",
+            "31-0-1-4",
+            "31-0-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -27.005061222204976,
+            110.89000318258492
+          ],
+          "seedDistance": 0.1383306018650639,
+          "walkableCells": 6529,
+          "reachableCells": 6529,
+          "reachedRooms": [
+            "31-1--1-7",
+            "31-1--1-8",
+            "31-1--1-10",
+            "31-1-1-0",
+            "31-1-1-1",
+            "31-1-1-2",
+            "31-1-1-3",
+            "31-1-1-4",
+            "31-1-1-5",
+            "31-1-1-6",
+            "31-1-1-7",
+            "31-1-1-8"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -27.005061222204976,
+            110.89000318258492
+          ],
+          "seedDistance": 0.1383306018650639,
+          "walkableCells": 6529,
+          "reachableCells": 6529,
+          "reachedRooms": [
+            "31-2--1-7",
+            "31-2--1-8",
+            "31-2--1-10",
+            "31-2-1-0",
+            "31-2-1-1",
+            "31-2-1-2",
+            "31-2-1-3",
+            "31-2-1-4",
+            "31-2-1-5",
+            "31-2-1-6",
+            "31-2-1-7",
+            "31-2-1-8"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -27.005061222204976,
+            110.89000318258492
+          ],
+          "seedDistance": 0.1383306018650639,
+          "walkableCells": 6529,
+          "reachableCells": 6529,
+          "reachedRooms": [
+            "31-3--1-7",
+            "31-3--1-8",
+            "31-3--1-10",
+            "31-3-1-0",
+            "31-3-1-1",
+            "31-3-1-2",
+            "31-3-1-3",
+            "31-3-1-4",
+            "31-3-1-5",
+            "31-3-1-6",
+            "31-3-1-7",
+            "31-3-1-8"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -27.005061222204976,
+            110.89000318258492
+          ],
+          "seedDistance": 0.1383306018650639,
+          "walkableCells": 6529,
+          "reachableCells": 6529,
+          "reachedRooms": [
+            "31-4--1-7",
+            "31-4--1-8",
+            "31-4--1-10",
+            "31-4-1-0",
+            "31-4-1-1",
+            "31-4-1-2",
+            "31-4-1-3",
+            "31-4-1-4",
+            "31-4-1-5",
+            "31-4-1-6",
+            "31-4-1-7",
+            "31-4-1-8"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -27.005061222204976,
+            110.89000318258492
+          ],
+          "seedDistance": 0.1383306018650639,
+          "walkableCells": 6529,
+          "reachableCells": 6529,
+          "reachedRooms": [
+            "31-5--1-7",
+            "31-5--1-8",
+            "31-5--1-10",
+            "31-5-1-0",
+            "31-5-1-1",
+            "31-5-1-2",
+            "31-5-1-3",
+            "31-5-1-4",
+            "31-5-1-5",
+            "31-5-1-6",
+            "31-5-1-7",
+            "31-5-1-8"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -27.005061222204976,
+            110.89000318258492
+          ],
+          "seedDistance": 0.1383306018650639,
+          "walkableCells": 6522,
+          "reachableCells": 6522,
+          "reachedRooms": [
+            "31-6--1-7",
+            "31-6--1-8",
+            "31-6--1-10",
+            "31-6-1-0",
+            "31-6-1-1",
+            "31-6-1-2",
+            "31-6-1-3",
+            "31-6-1-4",
+            "31-6-1-5",
+            "31-6-1-6",
+            "31-6-1-7",
+            "31-6-1-8"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 12,
+      "stairTests": [
+        {
+          "id": "31-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4
+          }
+        },
+        {
+          "id": "31-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.15
+          }
+        },
+        {
+          "id": "31-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.3
+          }
+        },
+        {
+          "id": "31-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.45
+          }
+        },
+        {
+          "id": "31-stair-4-a",
+          "up": {
+            "ok": true,
+            "y": 19.75
+          },
+          "down": {
+            "ok": true,
+            "y": 16.6
+          }
+        },
+        {
+          "id": "31-stair-5-a",
+          "up": {
+            "ok": true,
+            "y": 22.9
+          },
+          "down": {
+            "ok": true,
+            "y": 19.75
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Source conflict: survey models 7 floors; published inventory lists 6. No exterior correction made.",
+        "Mixed use is documented; its assignment to the lowest modeled level is a provisional interpretation, not a verified basement/ground datum."
+      ],
+      "wallSegments": 1423
+    },
+    {
+      "building": "25",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 5,
+      "modeledFloors": 5,
+      "modeledRooms": 15,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessibleRooms": 15,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -11.350000000000001,
+            94.39499999999998
+          ],
+          "seedDistance": 0.0522015325445638,
+          "walkableCells": 2657,
+          "reachableCells": 2657,
+          "reachedRooms": [
+            "25-0--1-0",
+            "25-0--1-1",
+            "25-0-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -15.488937320393818,
+            102.75026590179863
+          ],
+          "seedDistance": 0.11082580166520978,
+          "walkableCells": 2281,
+          "reachableCells": 2281,
+          "reachedRooms": [
+            "25-1--1-0",
+            "25-1--1-1",
+            "25-1-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -15.488937320393818,
+            102.75026590179863
+          ],
+          "seedDistance": 0.11082580166520978,
+          "walkableCells": 2281,
+          "reachableCells": 2281,
+          "reachedRooms": [
+            "25-2--1-0",
+            "25-2--1-1",
+            "25-2-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -15.488937320393818,
+            102.75026590179863
+          ],
+          "seedDistance": 0.11082580166520978,
+          "walkableCells": 2281,
+          "reachableCells": 2281,
+          "reachedRooms": [
+            "25-3--1-0",
+            "25-3--1-1",
+            "25-3-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -15.488937320393818,
+            102.75026590179863
+          ],
+          "seedDistance": 0.11082580166520978,
+          "walkableCells": 2274,
+          "reachableCells": 2274,
+          "reachedRooms": [
+            "25-4--1-0",
+            "25-4--1-1",
+            "25-4-1-0"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 8,
+      "stairTests": [
+        {
+          "id": "25-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 13.950000000000001
+          },
+          "down": {
+            "ok": true,
+            "y": 10.800000000000006
+          }
+        },
+        {
+          "id": "25-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 17.1
+          },
+          "down": {
+            "ok": true,
+            "y": 13.950000000000006
+          }
+        },
+        {
+          "id": "25-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 20.25
+          },
+          "down": {
+            "ok": true,
+            "y": 17.100000000000005
+          }
+        },
+        {
+          "id": "25-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 23.4
+          },
+          "down": {
+            "ok": true,
+            "y": 20.250000000000004
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Mixed use is documented; its assignment to the lowest modeled level is a provisional interpretation, not a verified basement/ground datum."
+      ],
+      "wallSegments": 249
+    },
+    {
+      "building": "3",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 4,
+      "modeledFloors": 4,
+      "modeledRooms": 36,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "accessibleRooms": 36,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            6.930007756742109,
+            4.241192766556919
+          ],
+          "seedDistance": 0.24163916559406967,
+          "walkableCells": 5039,
+          "reachableCells": 5039,
+          "reachedRooms": [
+            "3-0--1-0",
+            "3-0--1-1",
+            "3-0--1-2",
+            "3-0--1-3",
+            "3-0-1-0",
+            "3-0-1-1",
+            "3-0-1-2",
+            "3-0-1-3",
+            "3-0-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            10.091012166362114,
+            -2.003393499885302
+          ],
+          "seedDistance": 0.01882083035240697,
+          "walkableCells": 4762,
+          "reachableCells": 4762,
+          "reachedRooms": [
+            "3-1--1-0",
+            "3-1--1-1",
+            "3-1--1-2",
+            "3-1--1-3",
+            "3-1-1-0",
+            "3-1-1-1",
+            "3-1-1-2",
+            "3-1-1-3",
+            "3-1-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            10.091012166362114,
+            -2.003393499885302
+          ],
+          "seedDistance": 0.01882083035240697,
+          "walkableCells": 4762,
+          "reachableCells": 4762,
+          "reachedRooms": [
+            "3-2--1-0",
+            "3-2--1-1",
+            "3-2--1-2",
+            "3-2--1-3",
+            "3-2-1-0",
+            "3-2-1-1",
+            "3-2-1-2",
+            "3-2-1-3",
+            "3-2-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            10.091012166362114,
+            -2.003393499885302
+          ],
+          "seedDistance": 0.01882083035240697,
+          "walkableCells": 4752,
+          "reachableCells": 4752,
+          "reachedRooms": [
+            "3-3--1-0",
+            "3-3--1-1",
+            "3-3--1-2",
+            "3-3--1-3",
+            "3-3-1-0",
+            "3-3-1-1",
+            "3-3-1-2",
+            "3-3-1-3",
+            "3-3-1-4"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 6,
+      "stairTests": [
+        {
+          "id": "3-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 30.75
+          },
+          "down": {
+            "ok": true,
+            "y": 27.6
+          }
+        },
+        {
+          "id": "3-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 33.9
+          },
+          "down": {
+            "ok": true,
+            "y": 30.75
+          }
+        },
+        {
+          "id": "3-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 37.05
+          },
+          "down": {
+            "ok": true,
+            "y": 33.9
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed."
+      ],
+      "wallSegments": 766
+    },
+    {
+      "building": "14",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 5,
+      "modeledFloors": 5,
+      "modeledRooms": 30,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessibleRooms": 30,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -15.92,
+            -19.15
+          ],
+          "seedDistance": 0.20554804791094478,
+          "walkableCells": 3163,
+          "reachableCells": 3154,
+          "reachedRooms": [
+            "14-0--1-0",
+            "14-0--1-1",
+            "14-0--1-2",
+            "14-0-1-0",
+            "14-0-1-1",
+            "14-0-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -16.60041396054101,
+            -27.05847262742978
+          ],
+          "seedDistance": 0.13779114337067477,
+          "walkableCells": 2880,
+          "reachableCells": 2871,
+          "reachedRooms": [
+            "14-1--1-0",
+            "14-1--1-1",
+            "14-1--1-2",
+            "14-1-1-0",
+            "14-1-1-1",
+            "14-1-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -16.60041396054101,
+            -27.05847262742978
+          ],
+          "seedDistance": 0.13779114337067477,
+          "walkableCells": 2880,
+          "reachableCells": 2871,
+          "reachedRooms": [
+            "14-2--1-0",
+            "14-2--1-1",
+            "14-2--1-2",
+            "14-2-1-0",
+            "14-2-1-1",
+            "14-2-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -16.60041396054101,
+            -27.05847262742978
+          ],
+          "seedDistance": 0.13779114337067477,
+          "walkableCells": 2880,
+          "reachableCells": 2871,
+          "reachedRooms": [
+            "14-3--1-0",
+            "14-3--1-1",
+            "14-3--1-2",
+            "14-3-1-0",
+            "14-3-1-1",
+            "14-3-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -16.60041396054101,
+            -27.05847262742978
+          ],
+          "seedDistance": 0.13779114337067477,
+          "walkableCells": 2873,
+          "reachableCells": 2864,
+          "reachedRooms": [
+            "14-4--1-0",
+            "14-4--1-1",
+            "14-4--1-2",
+            "14-4-1-0",
+            "14-4-1-1",
+            "14-4-1-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 8,
+      "stairTests": [
+        {
+          "id": "14-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 22.349999999999998
+          },
+          "down": {
+            "ok": true,
+            "y": 19.2
+          }
+        },
+        {
+          "id": "14-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 25.5
+          },
+          "down": {
+            "ok": true,
+            "y": 22.349999999999998
+          }
+        },
+        {
+          "id": "14-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 28.65
+          },
+          "down": {
+            "ok": true,
+            "y": 25.5
+          }
+        },
+        {
+          "id": "14-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 31.799999999999997
+          },
+          "down": {
+            "ok": true,
+            "y": 28.65
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed."
+      ],
+      "wallSegments": 609
+    },
+    {
+      "building": "13",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 4,
+      "modeledFloors": 4,
+      "modeledRooms": 13,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "accessibleRooms": 13,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -3.7499999999999982,
+            10.3
+          ],
+          "seedDistance": 0.12589678312014332,
+          "walkableCells": 3267,
+          "reachableCells": 3267,
+          "reachedRooms": [
+            "13-0--1-0",
+            "13-0--1-1",
+            "13-0-1-1",
+            "13-0-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -7.701913152935234,
+            10.289292546117537
+          ],
+          "seedDistance": 0.08109566128688753,
+          "walkableCells": 3017,
+          "reachableCells": 3017,
+          "reachedRooms": [
+            "13-1--1-0",
+            "13-1--1-1",
+            "13-1-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -7.701913152935234,
+            10.289292546117537
+          ],
+          "seedDistance": 0.08109566128688753,
+          "walkableCells": 3017,
+          "reachableCells": 3017,
+          "reachedRooms": [
+            "13-2--1-0",
+            "13-2--1-1",
+            "13-2-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -7.701913152935234,
+            10.289292546117537
+          ],
+          "seedDistance": 0.08109566128688753,
+          "walkableCells": 3011,
+          "reachableCells": 3011,
+          "reachedRooms": [
+            "13-3--1-0",
+            "13-3--1-1",
+            "13-3-1-1"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 6,
+      "stairTests": [
+        {
+          "id": "13-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 19.65
+          },
+          "down": {
+            "ok": true,
+            "y": 16.500000000000004
+          }
+        },
+        {
+          "id": "13-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 22.8
+          },
+          "down": {
+            "ok": true,
+            "y": 19.650000000000002
+          }
+        },
+        {
+          "id": "13-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 25.95
+          },
+          "down": {
+            "ok": true,
+            "y": 22.800000000000004
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed."
+      ],
+      "wallSegments": 120
+    },
+    {
+      "building": "2",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 3,
+      "modeledFloors": 3,
+      "modeledRooms": 15,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2
+      ],
+      "accessibleRooms": 15,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -2.545,
+            -47.76
+          ],
+          "seedDistance": 0.22141589825484453,
+          "walkableCells": 2885,
+          "reachableCells": 2885,
+          "reachedRooms": [
+            "2-0--1-0",
+            "2-0--1-1",
+            "2-0-1-0",
+            "2-0-1-1",
+            "2-0-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            4.7317577635210935,
+            -41.73081941773908
+          ],
+          "seedDistance": 0.14598825730661075,
+          "walkableCells": 2619,
+          "reachableCells": 2619,
+          "reachedRooms": [
+            "2-1--1-0",
+            "2-1--1-1",
+            "2-1-1-0",
+            "2-1-1-1",
+            "2-1-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            4.7317577635210935,
+            -41.73081941773908
+          ],
+          "seedDistance": 0.14598825730661075,
+          "walkableCells": 2613,
+          "reachableCells": 2613,
+          "reachedRooms": [
+            "2-2--1-0",
+            "2-2--1-1",
+            "2-2-1-0",
+            "2-2-1-1",
+            "2-2-1-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 4,
+      "stairTests": [
+        {
+          "id": "2-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 28.25
+          },
+          "down": {
+            "ok": true,
+            "y": 25.1
+          }
+        },
+        {
+          "id": "2-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 31.400000000000002
+          },
+          "down": {
+            "ok": true,
+            "y": 28.25
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed."
+      ],
+      "wallSegments": 282
+    },
+    {
+      "building": "1",
+      "status": "specialized/excluded",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 0,
+      "modeledRooms": 0,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [],
+      "accessibleRooms": 0,
+      "roomRoutes": [],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Shrine excluded: existing landmark owns this structure."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "8",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 3,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -4.364999999999998,
+            34.415000000000006
+          ],
+          "seedDistance": 0.16031219541881533,
+          "walkableCells": 2116,
+          "reachableCells": 2116,
+          "reachedRooms": [
+            "8-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "12",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 3,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -27.875,
+            27.155
+          ],
+          "seedDistance": 0.17464249196573212,
+          "walkableCells": 1011,
+          "reachableCells": 1011,
+          "reachedRooms": [
+            "12-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "16",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 9,
+      "modeledRooms": 45,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "accessibleRooms": 45,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -47.485,
+            -86.795
+          ],
+          "seedDistance": 0.07810249675906647,
+          "walkableCells": 4290,
+          "reachableCells": 4290,
+          "reachedRooms": [
+            "16-0--1-0",
+            "16-0--1-1",
+            "16-0--1-2",
+            "16-0--1-3",
+            "16-0--1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -54.18979718558497,
+            -78.43674542764961
+          ],
+          "seedDistance": 0.04849244005260434,
+          "walkableCells": 4011,
+          "reachableCells": 4008,
+          "reachedRooms": [
+            "16-1--1-0",
+            "16-1--1-1",
+            "16-1--1-2",
+            "16-1--1-3",
+            "16-1--1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -54.18979718558497,
+            -78.43674542764961
+          ],
+          "seedDistance": 0.04849244005260434,
+          "walkableCells": 4011,
+          "reachableCells": 4008,
+          "reachedRooms": [
+            "16-2--1-0",
+            "16-2--1-1",
+            "16-2--1-2",
+            "16-2--1-3",
+            "16-2--1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -54.18979718558497,
+            -78.43674542764961
+          ],
+          "seedDistance": 0.04849244005260434,
+          "walkableCells": 4011,
+          "reachableCells": 4008,
+          "reachedRooms": [
+            "16-3--1-0",
+            "16-3--1-1",
+            "16-3--1-2",
+            "16-3--1-3",
+            "16-3--1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -54.18979718558497,
+            -78.43674542764961
+          ],
+          "seedDistance": 0.04849244005260434,
+          "walkableCells": 4011,
+          "reachableCells": 4008,
+          "reachedRooms": [
+            "16-4--1-0",
+            "16-4--1-1",
+            "16-4--1-2",
+            "16-4--1-3",
+            "16-4--1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -54.18979718558497,
+            -78.43674542764961
+          ],
+          "seedDistance": 0.04849244005260434,
+          "walkableCells": 4011,
+          "reachableCells": 4008,
+          "reachedRooms": [
+            "16-5--1-0",
+            "16-5--1-1",
+            "16-5--1-2",
+            "16-5--1-3",
+            "16-5--1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -54.18979718558497,
+            -78.43674542764961
+          ],
+          "seedDistance": 0.04849244005260434,
+          "walkableCells": 4011,
+          "reachableCells": 4008,
+          "reachedRooms": [
+            "16-6--1-0",
+            "16-6--1-1",
+            "16-6--1-2",
+            "16-6--1-3",
+            "16-6--1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 7,
+          "anchor": [
+            -54.18979718558497,
+            -78.43674542764961
+          ],
+          "seedDistance": 0.04849244005260434,
+          "walkableCells": 4011,
+          "reachableCells": 4008,
+          "reachedRooms": [
+            "16-7--1-0",
+            "16-7--1-1",
+            "16-7--1-2",
+            "16-7--1-3",
+            "16-7--1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 8,
+          "anchor": [
+            -54.18979718558497,
+            -78.43674542764961
+          ],
+          "seedDistance": 0.04849244005260434,
+          "walkableCells": 4004,
+          "reachableCells": 4001,
+          "reachedRooms": [
+            "16-8--1-0",
+            "16-8--1-1",
+            "16-8--1-2",
+            "16-8--1-3",
+            "16-8--1-4"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 16,
+      "stairTests": [
+        {
+          "id": "16-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000017
+          }
+        },
+        {
+          "id": "16-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000017
+          }
+        },
+        {
+          "id": "16-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.300000000000018
+          }
+        },
+        {
+          "id": "16-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.450000000000017
+          }
+        },
+        {
+          "id": "16-stair-4-a",
+          "up": {
+            "ok": true,
+            "y": 19.75
+          },
+          "down": {
+            "ok": true,
+            "y": 16.60000000000002
+          }
+        },
+        {
+          "id": "16-stair-5-a",
+          "up": {
+            "ok": true,
+            "y": 22.9
+          },
+          "down": {
+            "ok": true,
+            "y": 19.750000000000018
+          }
+        },
+        {
+          "id": "16-stair-6-a",
+          "up": {
+            "ok": true,
+            "y": 26.05
+          },
+          "down": {
+            "ok": true,
+            "y": 22.900000000000016
+          }
+        },
+        {
+          "id": "16-stair-7-a",
+          "up": {
+            "ok": true,
+            "y": 29.2
+          },
+          "down": {
+            "ok": true,
+            "y": 26.05000000000002
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Day-wage complex: longitudinal circulation placed toward the seaward edge. Corridor dimensions and inter-building links remain inferred/unresolved."
+      ],
+      "wallSegments": 941
+    },
+    {
+      "building": "17",
+      "status": "legacy expanded; room inventory incomplete",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred legacy reconstruction"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 9,
+      "modeledRooms": 81,
+      "roomCountScope": "supplemental wings excluding existing canyon rooms",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "accessibleRooms": 81,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 4167,
+          "reachableCells": 4167,
+          "reachedRooms": [
+            "17-0--1-0",
+            "17-0--1-1",
+            "17-0--1-3",
+            "17-0--1-4",
+            "17-0--1-5",
+            "17-0-1-0",
+            "17-0-1-3",
+            "17-0-1-4",
+            "17-0-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 3852,
+          "reachableCells": 3852,
+          "reachedRooms": [
+            "17-1--1-0",
+            "17-1--1-1",
+            "17-1--1-3",
+            "17-1--1-4",
+            "17-1--1-5",
+            "17-1-1-0",
+            "17-1-1-3",
+            "17-1-1-4",
+            "17-1-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 3843,
+          "reachableCells": 3843,
+          "reachedRooms": [
+            "17-2--1-0",
+            "17-2--1-1",
+            "17-2--1-3",
+            "17-2--1-4",
+            "17-2--1-5",
+            "17-2-1-0",
+            "17-2-1-3",
+            "17-2-1-4",
+            "17-2-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 3852,
+          "reachableCells": 3852,
+          "reachedRooms": [
+            "17-3--1-0",
+            "17-3--1-1",
+            "17-3--1-3",
+            "17-3--1-4",
+            "17-3--1-5",
+            "17-3-1-0",
+            "17-3-1-3",
+            "17-3-1-4",
+            "17-3-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 3852,
+          "reachableCells": 3852,
+          "reachedRooms": [
+            "17-4--1-0",
+            "17-4--1-1",
+            "17-4--1-3",
+            "17-4--1-4",
+            "17-4--1-5",
+            "17-4-1-0",
+            "17-4-1-3",
+            "17-4-1-4",
+            "17-4-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 3852,
+          "reachableCells": 3852,
+          "reachedRooms": [
+            "17-5--1-0",
+            "17-5--1-1",
+            "17-5--1-3",
+            "17-5--1-4",
+            "17-5--1-5",
+            "17-5-1-0",
+            "17-5-1-3",
+            "17-5-1-4",
+            "17-5-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 3852,
+          "reachableCells": 3852,
+          "reachedRooms": [
+            "17-6--1-0",
+            "17-6--1-1",
+            "17-6--1-3",
+            "17-6--1-4",
+            "17-6--1-5",
+            "17-6-1-0",
+            "17-6-1-3",
+            "17-6-1-4",
+            "17-6-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 7,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 3852,
+          "reachableCells": 3852,
+          "reachedRooms": [
+            "17-7--1-0",
+            "17-7--1-1",
+            "17-7--1-3",
+            "17-7--1-4",
+            "17-7--1-5",
+            "17-7-1-0",
+            "17-7-1-3",
+            "17-7-1-4",
+            "17-7-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 8,
+          "anchor": [
+            -32.4,
+            -71.8
+          ],
+          "seedDistance": 0.11423659658795642,
+          "walkableCells": 3845,
+          "reachableCells": 3845,
+          "reachedRooms": [
+            "17-8--1-0",
+            "17-8--1-1",
+            "17-8--1-3",
+            "17-8--1-4",
+            "17-8--1-5",
+            "17-8-1-0",
+            "17-8-1-3",
+            "17-8-1-4",
+            "17-8-1-5"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 16,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Entrance gap: no suitable facade segment identified.",
+        "Supplementary wings only; existing canyon room/stair/bridge geometry retained. Plans remain typological inference."
+      ],
+      "wallSegments": 51
+    },
+    {
+      "building": "18",
+      "status": "legacy expanded; room inventory incomplete",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred legacy reconstruction"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 9,
+      "modeledRooms": 81,
+      "roomCountScope": "supplemental wings excluding existing canyon rooms",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "accessibleRooms": 77,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 4130,
+          "reachableCells": 4130,
+          "reachedRooms": [
+            "18-0--1-0",
+            "18-0--1-1",
+            "18-0--1-3",
+            "18-0--1-4",
+            "18-0-1-0",
+            "18-0-1-1",
+            "18-0-1-2",
+            "18-0-1-3",
+            "18-0-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 3784,
+          "reachableCells": 3784,
+          "reachedRooms": [
+            "18-1--1-0",
+            "18-1--1-1",
+            "18-1--1-3",
+            "18-1--1-4",
+            "18-1-1-0",
+            "18-1-1-1",
+            "18-1-1-2",
+            "18-1-1-3",
+            "18-1-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 3728,
+          "reachableCells": 2283,
+          "reachedRooms": [
+            "18-2--1-3",
+            "18-2--1-4",
+            "18-2-1-2",
+            "18-2-1-3",
+            "18-2-1-4"
+          ],
+          "unreachedRooms": [
+            "18-2--1-0",
+            "18-2--1-1",
+            "18-2-1-0",
+            "18-2-1-1"
+          ]
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 3784,
+          "reachableCells": 3784,
+          "reachedRooms": [
+            "18-3--1-0",
+            "18-3--1-1",
+            "18-3--1-3",
+            "18-3--1-4",
+            "18-3-1-0",
+            "18-3-1-1",
+            "18-3-1-2",
+            "18-3-1-3",
+            "18-3-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 3784,
+          "reachableCells": 3784,
+          "reachedRooms": [
+            "18-4--1-0",
+            "18-4--1-1",
+            "18-4--1-3",
+            "18-4--1-4",
+            "18-4-1-0",
+            "18-4-1-1",
+            "18-4-1-2",
+            "18-4-1-3",
+            "18-4-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 3784,
+          "reachableCells": 3784,
+          "reachedRooms": [
+            "18-5--1-0",
+            "18-5--1-1",
+            "18-5--1-3",
+            "18-5--1-4",
+            "18-5-1-0",
+            "18-5-1-1",
+            "18-5-1-2",
+            "18-5-1-3",
+            "18-5-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 3784,
+          "reachableCells": 3784,
+          "reachedRooms": [
+            "18-6--1-0",
+            "18-6--1-1",
+            "18-6--1-3",
+            "18-6--1-4",
+            "18-6-1-0",
+            "18-6-1-1",
+            "18-6-1-2",
+            "18-6-1-3",
+            "18-6-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 7,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 3784,
+          "reachableCells": 3784,
+          "reachedRooms": [
+            "18-7--1-0",
+            "18-7--1-1",
+            "18-7--1-3",
+            "18-7--1-4",
+            "18-7-1-0",
+            "18-7-1-1",
+            "18-7-1-2",
+            "18-7-1-3",
+            "18-7-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 8,
+          "anchor": [
+            -32.4,
+            -53.5
+          ],
+          "seedDistance": 0.1430034964607473,
+          "walkableCells": 3777,
+          "reachableCells": 3777,
+          "reachedRooms": [
+            "18-8--1-0",
+            "18-8--1-1",
+            "18-8--1-3",
+            "18-8--1-4",
+            "18-8-1-0",
+            "18-8-1-1",
+            "18-8-1-2",
+            "18-8-1-3",
+            "18-8-1-4"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 16,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Entrance gap: no suitable facade segment identified.",
+        "Supplementary wings only; existing canyon room/stair/bridge geometry retained. Plans remain typological inference."
+      ],
+      "wallSegments": 51
+    },
+    {
+      "building": "19",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 9,
+      "modeledRooms": 54,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "accessibleRooms": 54,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -19.805,
+            -39.04
+          ],
+          "seedDistance": 0.2105350327142739,
+          "walkableCells": 4632,
+          "reachableCells": 4632,
+          "reachedRooms": [
+            "19-0-1-0",
+            "19-0-1-1",
+            "19-0-1-2",
+            "19-0-1-3",
+            "19-0-1-4",
+            "19-0-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -13.017959044217939,
+            -48.58050068537808
+          ],
+          "seedDistance": 0.055579510794177875,
+          "walkableCells": 4373,
+          "reachableCells": 4373,
+          "reachedRooms": [
+            "19-1-1-0",
+            "19-1-1-1",
+            "19-1-1-2",
+            "19-1-1-3",
+            "19-1-1-4",
+            "19-1-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -13.017959044217939,
+            -48.58050068537808
+          ],
+          "seedDistance": 0.055579510794177875,
+          "walkableCells": 4373,
+          "reachableCells": 4373,
+          "reachedRooms": [
+            "19-2-1-0",
+            "19-2-1-1",
+            "19-2-1-2",
+            "19-2-1-3",
+            "19-2-1-4",
+            "19-2-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -13.017959044217939,
+            -48.58050068537808
+          ],
+          "seedDistance": 0.055579510794177875,
+          "walkableCells": 4373,
+          "reachableCells": 4373,
+          "reachedRooms": [
+            "19-3-1-0",
+            "19-3-1-1",
+            "19-3-1-2",
+            "19-3-1-3",
+            "19-3-1-4",
+            "19-3-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -13.017959044217939,
+            -48.58050068537808
+          ],
+          "seedDistance": 0.055579510794177875,
+          "walkableCells": 4373,
+          "reachableCells": 4373,
+          "reachedRooms": [
+            "19-4-1-0",
+            "19-4-1-1",
+            "19-4-1-2",
+            "19-4-1-3",
+            "19-4-1-4",
+            "19-4-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -13.017959044217939,
+            -48.58050068537808
+          ],
+          "seedDistance": 0.055579510794177875,
+          "walkableCells": 4373,
+          "reachableCells": 4373,
+          "reachedRooms": [
+            "19-5-1-0",
+            "19-5-1-1",
+            "19-5-1-2",
+            "19-5-1-3",
+            "19-5-1-4",
+            "19-5-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -13.017959044217939,
+            -48.58050068537808
+          ],
+          "seedDistance": 0.055579510794177875,
+          "walkableCells": 4373,
+          "reachableCells": 4373,
+          "reachedRooms": [
+            "19-6-1-0",
+            "19-6-1-1",
+            "19-6-1-2",
+            "19-6-1-3",
+            "19-6-1-4",
+            "19-6-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 7,
+          "anchor": [
+            -13.017959044217939,
+            -48.58050068537808
+          ],
+          "seedDistance": 0.055579510794177875,
+          "walkableCells": 4373,
+          "reachableCells": 4373,
+          "reachedRooms": [
+            "19-7-1-0",
+            "19-7-1-1",
+            "19-7-1-2",
+            "19-7-1-3",
+            "19-7-1-4",
+            "19-7-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 8,
+          "anchor": [
+            -13.017959044217939,
+            -48.58050068537808
+          ],
+          "seedDistance": 0.055579510794177875,
+          "walkableCells": 4365,
+          "reachableCells": 4365,
+          "reachedRooms": [
+            "19-8-1-0",
+            "19-8-1-1",
+            "19-8-1-2",
+            "19-8-1-3",
+            "19-8-1-4",
+            "19-8-1-5"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 16,
+      "stairTests": [
+        {
+          "id": "19-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000002
+          }
+        },
+        {
+          "id": "19-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000002
+          }
+        },
+        {
+          "id": "19-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.300000000000002
+          }
+        },
+        {
+          "id": "19-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.450000000000001
+          }
+        },
+        {
+          "id": "19-stair-4-a",
+          "up": {
+            "ok": true,
+            "y": 19.75
+          },
+          "down": {
+            "ok": true,
+            "y": 16.6
+          }
+        },
+        {
+          "id": "19-stair-5-a",
+          "up": {
+            "ok": true,
+            "y": 22.9
+          },
+          "down": {
+            "ok": true,
+            "y": 19.75
+          }
+        },
+        {
+          "id": "19-stair-6-a",
+          "up": {
+            "ok": true,
+            "y": 26.05
+          },
+          "down": {
+            "ok": true,
+            "y": 22.9
+          }
+        },
+        {
+          "id": "19-stair-7-a",
+          "up": {
+            "ok": true,
+            "y": 29.2
+          },
+          "down": {
+            "ok": true,
+            "y": 26.05
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Day-wage complex: longitudinal circulation placed toward the seaward edge. Corridor dimensions and inter-building links remain inferred/unresolved."
+      ],
+      "wallSegments": 1130
+    },
+    {
+      "building": "20",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 9,
+      "modeledRooms": 27,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8
+      ],
+      "accessibleRooms": 27,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -28.6,
+            -16.950000000000003
+          ],
+          "seedDistance": 0.18506755523321558,
+          "walkableCells": 2864,
+          "reachableCells": 2864,
+          "reachedRooms": [
+            "20-0--1-0",
+            "20-0--1-1",
+            "20-0--1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -34.8780776453838,
+            -21.003779871061038
+          ],
+          "seedDistance": 0.14054715166204365,
+          "walkableCells": 2601,
+          "reachableCells": 2601,
+          "reachedRooms": [
+            "20-1--1-0",
+            "20-1--1-1",
+            "20-1--1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -34.8780776453838,
+            -21.003779871061038
+          ],
+          "seedDistance": 0.14054715166204365,
+          "walkableCells": 2601,
+          "reachableCells": 2601,
+          "reachedRooms": [
+            "20-2--1-0",
+            "20-2--1-1",
+            "20-2--1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -34.8780776453838,
+            -21.003779871061038
+          ],
+          "seedDistance": 0.14054715166204365,
+          "walkableCells": 2601,
+          "reachableCells": 2601,
+          "reachedRooms": [
+            "20-3--1-0",
+            "20-3--1-1",
+            "20-3--1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -34.8780776453838,
+            -21.003779871061038
+          ],
+          "seedDistance": 0.14054715166204365,
+          "walkableCells": 2601,
+          "reachableCells": 2601,
+          "reachedRooms": [
+            "20-4--1-0",
+            "20-4--1-1",
+            "20-4--1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -34.8780776453838,
+            -21.003779871061038
+          ],
+          "seedDistance": 0.14054715166204365,
+          "walkableCells": 2601,
+          "reachableCells": 2601,
+          "reachedRooms": [
+            "20-5--1-0",
+            "20-5--1-1",
+            "20-5--1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -34.8780776453838,
+            -21.003779871061038
+          ],
+          "seedDistance": 0.14054715166204365,
+          "walkableCells": 2601,
+          "reachableCells": 2601,
+          "reachedRooms": [
+            "20-6--1-0",
+            "20-6--1-1",
+            "20-6--1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 7,
+          "anchor": [
+            -34.8780776453838,
+            -21.003779871061038
+          ],
+          "seedDistance": 0.14054715166204365,
+          "walkableCells": 2601,
+          "reachableCells": 2601,
+          "reachedRooms": [
+            "20-7--1-0",
+            "20-7--1-1",
+            "20-7--1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 8,
+          "anchor": [
+            -34.8780776453838,
+            -21.003779871061038
+          ],
+          "seedDistance": 0.14054715166204365,
+          "walkableCells": 2593,
+          "reachableCells": 2593,
+          "reachedRooms": [
+            "20-8--1-0",
+            "20-8--1-1",
+            "20-8--1-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 16,
+      "stairTests": [
+        {
+          "id": "20-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.0000000000000115
+          }
+        },
+        {
+          "id": "20-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000012
+          }
+        },
+        {
+          "id": "20-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.300000000000013
+          }
+        },
+        {
+          "id": "20-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.450000000000012
+          }
+        },
+        {
+          "id": "20-stair-4-a",
+          "up": {
+            "ok": true,
+            "y": 19.75
+          },
+          "down": {
+            "ok": true,
+            "y": 16.600000000000012
+          }
+        },
+        {
+          "id": "20-stair-5-a",
+          "up": {
+            "ok": true,
+            "y": 22.9
+          },
+          "down": {
+            "ok": true,
+            "y": 19.75000000000001
+          }
+        },
+        {
+          "id": "20-stair-6-a",
+          "up": {
+            "ok": true,
+            "y": 26.05
+          },
+          "down": {
+            "ok": true,
+            "y": 22.90000000000001
+          }
+        },
+        {
+          "id": "20-stair-7-a",
+          "up": {
+            "ok": true,
+            "y": 29.2
+          },
+          "down": {
+            "ok": true,
+            "y": 26.05000000000001
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Source conflict: survey models 9 floors; published survey-derived inventory lists 7. Geometry and count retained pending verification.",
+        "Day-wage complex: longitudinal circulation placed toward the seaward edge. Corridor dimensions and inter-building links remain inferred/unresolved."
+      ],
+      "wallSegments": 455
+    },
+    {
+      "building": "stair-head-A",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -52.765,
+            -70.33
+          ],
+          "seedDistance": 0.2214158982548432,
+          "walkableCells": 225,
+          "reachableCells": 225,
+          "reachedRooms": [
+            "stair-head-A-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Mapped stair connector: ground circulation only; independent nine-floor tower and links to legacy blocks are not asserted."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "stair-head-B",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -46.58,
+            -57.38499999999999
+          ],
+          "seedDistance": 0.07158910531637522,
+          "walkableCells": 286,
+          "reachableCells": 286,
+          "reachedRooms": [
+            "stair-head-B-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Mapped stair connector: ground circulation only; independent nine-floor tower and links to legacy blocks are not asserted."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "stair-head-C",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -39.915,
+            -43.394999999999996
+          ],
+          "seedDistance": 0.17720045146669636,
+          "walkableCells": 244,
+          "reachableCells": 244,
+          "reachedRooms": [
+            "stair-head-C-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Mapped stair connector: ground circulation only; independent nine-floor tower and links to legacy blocks are not asserted."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "stair-head-D",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -37.489999999999995,
+            -27.840000000000003
+          ],
+          "seedDistance": 0.057008771254954904,
+          "walkableCells": 266,
+          "reachableCells": 266,
+          "reachedRooms": [
+            "stair-head-D-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Mapped stair connector: ground circulation only; independent nine-floor tower and links to legacy blocks are not asserted."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "21",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 6,
+      "modeledFloors": 6,
+      "modeledRooms": 24,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "accessibleRooms": 24,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -31.735,
+            4.815000000000001
+          ],
+          "seedDistance": 0.21000000000000085,
+          "walkableCells": 2587,
+          "reachableCells": 2587,
+          "reachedRooms": [
+            "21-0--1-0",
+            "21-0--1-1",
+            "21-0--1-2",
+            "21-0-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -34.55461945409489,
+            -0.47798671385861463
+          ],
+          "seedDistance": 0.05220315727273441,
+          "walkableCells": 2333,
+          "reachableCells": 2333,
+          "reachedRooms": [
+            "21-1--1-0",
+            "21-1--1-1",
+            "21-1--1-2",
+            "21-1-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -34.55461945409489,
+            -0.47798671385861463
+          ],
+          "seedDistance": 0.05220315727273441,
+          "walkableCells": 2333,
+          "reachableCells": 2333,
+          "reachedRooms": [
+            "21-2--1-0",
+            "21-2--1-1",
+            "21-2--1-2",
+            "21-2-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -34.55461945409489,
+            -0.47798671385861463
+          ],
+          "seedDistance": 0.05220315727273441,
+          "walkableCells": 2333,
+          "reachableCells": 2333,
+          "reachedRooms": [
+            "21-3--1-0",
+            "21-3--1-1",
+            "21-3--1-2",
+            "21-3-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -34.55461945409489,
+            -0.47798671385861463
+          ],
+          "seedDistance": 0.05220315727273441,
+          "walkableCells": 2333,
+          "reachableCells": 2333,
+          "reachedRooms": [
+            "21-4--1-0",
+            "21-4--1-1",
+            "21-4--1-2",
+            "21-4-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -34.55461945409489,
+            -0.47798671385861463
+          ],
+          "seedDistance": 0.05220315727273441,
+          "walkableCells": 2328,
+          "reachableCells": 2328,
+          "reachedRooms": [
+            "21-5--1-0",
+            "21-5--1-1",
+            "21-5--1-2",
+            "21-5-1-0"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 10,
+      "stairTests": [
+        {
+          "id": "21-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.0000000000000275
+          }
+        },
+        {
+          "id": "21-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000028
+          }
+        },
+        {
+          "id": "21-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.30000000000003
+          }
+        },
+        {
+          "id": "21-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.450000000000028
+          }
+        },
+        {
+          "id": "21-stair-4-a",
+          "up": {
+            "ok": true,
+            "y": 19.75
+          },
+          "down": {
+            "ok": true,
+            "y": 16.60000000000003
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Source conflict: survey models 6 floors; published inventory lists 5."
+      ],
+      "wallSegments": 339
+    },
+    {
+      "building": "22",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 7,
+      "modeledFloors": 7,
+      "modeledRooms": 14,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "accessibleRooms": 14,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -35.19499999999999,
+            21.835
+          ],
+          "seedDistance": 0.12727922061357835,
+          "walkableCells": 2125,
+          "reachableCells": 2125,
+          "reachedRooms": [
+            "22-0--1-0",
+            "22-0--1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -35.935216407088646,
+            16.692045108441743
+          ],
+          "seedDistance": 0.09611915785189945,
+          "walkableCells": 1802,
+          "reachableCells": 1802,
+          "reachedRooms": [
+            "22-1--1-0",
+            "22-1--1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -35.935216407088646,
+            16.692045108441743
+          ],
+          "seedDistance": 0.09611915785189945,
+          "walkableCells": 1802,
+          "reachableCells": 1802,
+          "reachedRooms": [
+            "22-2--1-0",
+            "22-2--1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -35.935216407088646,
+            16.692045108441743
+          ],
+          "seedDistance": 0.09611915785189945,
+          "walkableCells": 1802,
+          "reachableCells": 1802,
+          "reachedRooms": [
+            "22-3--1-0",
+            "22-3--1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -35.935216407088646,
+            16.692045108441743
+          ],
+          "seedDistance": 0.09611915785189945,
+          "walkableCells": 1802,
+          "reachableCells": 1802,
+          "reachedRooms": [
+            "22-4--1-0",
+            "22-4--1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -35.935216407088646,
+            16.692045108441743
+          ],
+          "seedDistance": 0.09611915785189945,
+          "walkableCells": 1802,
+          "reachableCells": 1802,
+          "reachedRooms": [
+            "22-5--1-0",
+            "22-5--1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -35.935216407088646,
+            16.692045108441743
+          ],
+          "seedDistance": 0.09611915785189945,
+          "walkableCells": 1797,
+          "reachableCells": 1797,
+          "reachedRooms": [
+            "22-6--1-0",
+            "22-6--1-1"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 12,
+      "stairTests": [
+        {
+          "id": "22-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4
+          }
+        },
+        {
+          "id": "22-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.15
+          }
+        },
+        {
+          "id": "22-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.3
+          }
+        },
+        {
+          "id": "22-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.45
+          }
+        },
+        {
+          "id": "22-stair-4-a",
+          "up": {
+            "ok": true,
+            "y": 19.75
+          },
+          "down": {
+            "ok": true,
+            "y": 16.6
+          }
+        },
+        {
+          "id": "22-stair-5-a",
+          "up": {
+            "ok": true,
+            "y": 22.9
+          },
+          "down": {
+            "ok": true,
+            "y": 19.75
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Source conflict: survey models 7 floors; published inventory lists 5."
+      ],
+      "wallSegments": 206
+    },
+    {
+      "building": "39",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 4,
+      "modeledFloors": 4,
+      "modeledRooms": 11,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "accessibleRooms": 11,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -53.910000000000004,
+            12.570000000000002
+          ],
+          "seedDistance": 0.23632604596193052,
+          "walkableCells": 2196,
+          "reachableCells": 2196,
+          "reachedRooms": [
+            "39-0--1-0",
+            "39-0-1-0"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -55.71659992268224,
+            10.677380286132276
+          ],
+          "seedDistance": 0.09763540535791636,
+          "walkableCells": 1901,
+          "reachableCells": 1901,
+          "reachedRooms": [
+            "39-1--1-0",
+            "39-1-1-0",
+            "39-1-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -55.71659992268224,
+            10.677380286132276
+          ],
+          "seedDistance": 0.09763540535791636,
+          "walkableCells": 1901,
+          "reachableCells": 1901,
+          "reachedRooms": [
+            "39-2--1-0",
+            "39-2-1-0",
+            "39-2-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -55.71659992268224,
+            10.677380286132276
+          ],
+          "seedDistance": 0.09763540535791636,
+          "walkableCells": 1895,
+          "reachableCells": 1895,
+          "reachedRooms": [
+            "39-3--1-0",
+            "39-3-1-0",
+            "39-3-1-1"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 6,
+      "stairTests": [
+        {
+          "id": "39-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4
+          }
+        },
+        {
+          "id": "39-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.15
+          }
+        },
+        {
+          "id": "39-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.3
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Source conflict: survey models 4 floors; published inventory lists 3.",
+        "Mixed use is documented; its assignment to the lowest modeled level is a provisional interpretation, not a verified basement/ground datum."
+      ],
+      "wallSegments": 185
+    },
+    {
+      "building": "48",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 6,
+      "modeledFloors": 6,
+      "modeledRooms": 50,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "accessibleRooms": 50,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -48.62,
+            -20.205
+          ],
+          "seedDistance": 0.15692354826475594,
+          "walkableCells": 3084,
+          "reachableCells": 3084,
+          "reachedRooms": [
+            "48-0--1-0",
+            "48-0--1-1",
+            "48-0-1-0",
+            "48-0-1-1",
+            "48-0-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -49.666441338881114,
+            -12.252083530250184
+          ],
+          "seedDistance": 0.09940143294915534,
+          "walkableCells": 2754,
+          "reachableCells": 2754,
+          "reachedRooms": [
+            "48-1--1-0",
+            "48-1--1-1",
+            "48-1--1-2",
+            "48-1--1-3",
+            "48-1-1-0",
+            "48-1-1-1",
+            "48-1-1-2",
+            "48-1-1-3",
+            "48-1-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -49.666441338881114,
+            -12.252083530250184
+          ],
+          "seedDistance": 0.09940143294915534,
+          "walkableCells": 2754,
+          "reachableCells": 2754,
+          "reachedRooms": [
+            "48-2--1-0",
+            "48-2--1-1",
+            "48-2--1-2",
+            "48-2--1-3",
+            "48-2-1-0",
+            "48-2-1-1",
+            "48-2-1-2",
+            "48-2-1-3",
+            "48-2-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -49.666441338881114,
+            -12.252083530250184
+          ],
+          "seedDistance": 0.09940143294915534,
+          "walkableCells": 2754,
+          "reachableCells": 2754,
+          "reachedRooms": [
+            "48-3--1-0",
+            "48-3--1-1",
+            "48-3--1-2",
+            "48-3--1-3",
+            "48-3-1-0",
+            "48-3-1-1",
+            "48-3-1-2",
+            "48-3-1-3",
+            "48-3-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -49.666441338881114,
+            -12.252083530250184
+          ],
+          "seedDistance": 0.09940143294915534,
+          "walkableCells": 2754,
+          "reachableCells": 2754,
+          "reachedRooms": [
+            "48-4--1-0",
+            "48-4--1-1",
+            "48-4--1-2",
+            "48-4--1-3",
+            "48-4-1-0",
+            "48-4-1-1",
+            "48-4-1-2",
+            "48-4-1-3",
+            "48-4-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -49.666441338881114,
+            -12.252083530250184
+          ],
+          "seedDistance": 0.09940143294915534,
+          "walkableCells": 2746,
+          "reachableCells": 2746,
+          "reachedRooms": [
+            "48-5--1-0",
+            "48-5--1-1",
+            "48-5--1-2",
+            "48-5--1-3",
+            "48-5-1-0",
+            "48-5-1-1",
+            "48-5-1-2",
+            "48-5-1-3",
+            "48-5-1-4"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 10,
+      "stairTests": [
+        {
+          "id": "48-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000001
+          }
+        },
+        {
+          "id": "48-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000001
+          }
+        },
+        {
+          "id": "48-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.3
+          }
+        },
+        {
+          "id": "48-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.45
+          }
+        },
+        {
+          "id": "48-stair-4-a",
+          "up": {
+            "ok": true,
+            "y": 19.75
+          },
+          "down": {
+            "ok": true,
+            "y": 16.6
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Source conflict: survey models 6 floors; published inventory lists 5 plus basement; datum requires verification.",
+        "Mixed use is documented; its assignment to the lowest modeled level is a provisional interpretation, not a verified basement/ground datum."
+      ],
+      "wallSegments": 824
+    },
+    {
+      "building": "51",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 8,
+      "modeledFloors": 8,
+      "modeledRooms": 80,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "accessibleRooms": 80,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -64.93,
+            -54.435
+          ],
+          "seedDistance": 0.19137659209003863,
+          "walkableCells": 3045,
+          "reachableCells": 3045,
+          "reachedRooms": [
+            "51-0--1-0",
+            "51-0--1-1",
+            "51-0--1-2",
+            "51-0--1-3",
+            "51-0--1-4",
+            "51-0-1-0",
+            "51-0-1-1",
+            "51-0-1-2",
+            "51-0-1-3",
+            "51-0-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -65.05531853070718,
+            -58.979703605785424
+          ],
+          "seedDistance": 0.1295964595459768,
+          "walkableCells": 2733,
+          "reachableCells": 2731,
+          "reachedRooms": [
+            "51-1--1-0",
+            "51-1--1-1",
+            "51-1--1-2",
+            "51-1--1-3",
+            "51-1--1-4",
+            "51-1-1-0",
+            "51-1-1-1",
+            "51-1-1-2",
+            "51-1-1-3",
+            "51-1-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -65.05531853070718,
+            -58.979703605785424
+          ],
+          "seedDistance": 0.1295964595459768,
+          "walkableCells": 2733,
+          "reachableCells": 2731,
+          "reachedRooms": [
+            "51-2--1-0",
+            "51-2--1-1",
+            "51-2--1-2",
+            "51-2--1-3",
+            "51-2--1-4",
+            "51-2-1-0",
+            "51-2-1-1",
+            "51-2-1-2",
+            "51-2-1-3",
+            "51-2-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -65.05531853070718,
+            -58.979703605785424
+          ],
+          "seedDistance": 0.1295964595459768,
+          "walkableCells": 2733,
+          "reachableCells": 2731,
+          "reachedRooms": [
+            "51-3--1-0",
+            "51-3--1-1",
+            "51-3--1-2",
+            "51-3--1-3",
+            "51-3--1-4",
+            "51-3-1-0",
+            "51-3-1-1",
+            "51-3-1-2",
+            "51-3-1-3",
+            "51-3-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -65.05531853070718,
+            -58.979703605785424
+          ],
+          "seedDistance": 0.1295964595459768,
+          "walkableCells": 2733,
+          "reachableCells": 2731,
+          "reachedRooms": [
+            "51-4--1-0",
+            "51-4--1-1",
+            "51-4--1-2",
+            "51-4--1-3",
+            "51-4--1-4",
+            "51-4-1-0",
+            "51-4-1-1",
+            "51-4-1-2",
+            "51-4-1-3",
+            "51-4-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -65.05531853070718,
+            -58.979703605785424
+          ],
+          "seedDistance": 0.1295964595459768,
+          "walkableCells": 2733,
+          "reachableCells": 2731,
+          "reachedRooms": [
+            "51-5--1-0",
+            "51-5--1-1",
+            "51-5--1-2",
+            "51-5--1-3",
+            "51-5--1-4",
+            "51-5-1-0",
+            "51-5-1-1",
+            "51-5-1-2",
+            "51-5-1-3",
+            "51-5-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -65.05531853070718,
+            -58.979703605785424
+          ],
+          "seedDistance": 0.1295964595459768,
+          "walkableCells": 2733,
+          "reachableCells": 2731,
+          "reachedRooms": [
+            "51-6--1-0",
+            "51-6--1-1",
+            "51-6--1-2",
+            "51-6--1-3",
+            "51-6--1-4",
+            "51-6-1-0",
+            "51-6-1-1",
+            "51-6-1-2",
+            "51-6-1-3",
+            "51-6-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 7,
+          "anchor": [
+            -65.05531853070718,
+            -58.979703605785424
+          ],
+          "seedDistance": 0.1295964595459768,
+          "walkableCells": 2726,
+          "reachableCells": 2724,
+          "reachedRooms": [
+            "51-7--1-0",
+            "51-7--1-1",
+            "51-7--1-2",
+            "51-7--1-3",
+            "51-7--1-4",
+            "51-7-1-0",
+            "51-7-1-1",
+            "51-7-1-2",
+            "51-7-1-3",
+            "51-7-1-4"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 14,
+      "stairTests": [
+        {
+          "id": "51-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000024
+          }
+        },
+        {
+          "id": "51-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000024
+          }
+        },
+        {
+          "id": "51-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.300000000000026
+          }
+        },
+        {
+          "id": "51-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.450000000000024
+          }
+        },
+        {
+          "id": "51-stair-4-a",
+          "up": {
+            "ok": true,
+            "y": 19.75
+          },
+          "down": {
+            "ok": true,
+            "y": 16.600000000000026
+          }
+        },
+        {
+          "id": "51-stair-5-a",
+          "up": {
+            "ok": true,
+            "y": 22.9
+          },
+          "down": {
+            "ok": true,
+            "y": 19.750000000000025
+          }
+        },
+        {
+          "id": "51-stair-6-a",
+          "up": {
+            "ok": true,
+            "y": 26.05
+          },
+          "down": {
+            "ok": true,
+            "y": 22.900000000000023
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed."
+      ],
+      "wallSegments": 1236
+    },
+    {
+      "building": "56",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 3,
+      "modeledFloors": 3,
+      "modeledRooms": 18,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2
+      ],
+      "accessibleRooms": 18,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -23.405,
+            -101.14
+          ],
+          "seedDistance": 0.10307764064044152,
+          "walkableCells": 3406,
+          "reachableCells": 3406,
+          "reachedRooms": [
+            "56-0--1-0",
+            "56-0--1-1",
+            "56-0--1-2",
+            "56-0-1-0",
+            "56-0-1-1",
+            "56-0-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -20.64531935665262,
+            -97.74375894778383
+          ],
+          "seedDistance": 0.059539136876924935,
+          "walkableCells": 3117,
+          "reachableCells": 3116,
+          "reachedRooms": [
+            "56-1--1-0",
+            "56-1--1-1",
+            "56-1--1-2",
+            "56-1-1-0",
+            "56-1-1-1",
+            "56-1-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -20.64531935665262,
+            -97.74375894778383
+          ],
+          "seedDistance": 0.059539136876924935,
+          "walkableCells": 3110,
+          "reachableCells": 3109,
+          "reachedRooms": [
+            "56-2--1-0",
+            "56-2--1-1",
+            "56-2--1-2",
+            "56-2-1-0",
+            "56-2-1-1",
+            "56-2-1-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 4,
+      "stairTests": [
+        {
+          "id": "56-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4
+          }
+        },
+        {
+          "id": "56-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.15
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed."
+      ],
+      "wallSegments": 327
+    },
+    {
+      "building": "57",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 5,
+      "modeledFloors": 5,
+      "modeledRooms": 30,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessibleRooms": 30,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -32.145,
+            -105.905
+          ],
+          "seedDistance": 0.0721110255092812,
+          "walkableCells": 2549,
+          "reachableCells": 2549,
+          "reachedRooms": [
+            "57-0--1-0",
+            "57-0--1-1",
+            "57-0--1-2",
+            "57-0-1-0",
+            "57-0-1-1",
+            "57-0-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -34.546003320380755,
+            -104.06911445981318
+          ],
+          "seedDistance": 0.15218921735044635,
+          "walkableCells": 2283,
+          "reachableCells": 2283,
+          "reachedRooms": [
+            "57-1--1-0",
+            "57-1--1-1",
+            "57-1--1-2",
+            "57-1-1-0",
+            "57-1-1-1",
+            "57-1-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -34.546003320380755,
+            -104.06911445981318
+          ],
+          "seedDistance": 0.15218921735044635,
+          "walkableCells": 2283,
+          "reachableCells": 2283,
+          "reachedRooms": [
+            "57-2--1-0",
+            "57-2--1-1",
+            "57-2--1-2",
+            "57-2-1-0",
+            "57-2-1-1",
+            "57-2-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -34.546003320380755,
+            -104.06911445981318
+          ],
+          "seedDistance": 0.15218921735044635,
+          "walkableCells": 2283,
+          "reachableCells": 2283,
+          "reachedRooms": [
+            "57-3--1-0",
+            "57-3--1-1",
+            "57-3--1-2",
+            "57-3-1-0",
+            "57-3-1-1",
+            "57-3-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -34.546003320380755,
+            -104.06911445981318
+          ],
+          "seedDistance": 0.15218921735044635,
+          "walkableCells": 2278,
+          "reachableCells": 2278,
+          "reachedRooms": [
+            "57-4--1-0",
+            "57-4--1-1",
+            "57-4--1-2",
+            "57-4-1-0",
+            "57-4-1-1",
+            "57-4-1-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 8,
+      "stairTests": [
+        {
+          "id": "57-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000083
+          }
+        },
+        {
+          "id": "57-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000083
+          }
+        },
+        {
+          "id": "57-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.300000000000084
+          }
+        },
+        {
+          "id": "57-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.450000000000083
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Source conflict: survey models 5 floors; published inventory lists 4 plus ground/pilotis shops.",
+        "Mixed use is documented; its assignment to the lowest modeled level is a provisional interpretation, not a verified basement/ground datum."
+      ],
+      "wallSegments": 401
+    },
+    {
+      "building": "59",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 5,
+      "modeledFloors": 5,
+      "modeledRooms": 18,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessibleRooms": 18,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -55.28,
+            -95.685
+          ],
+          "seedDistance": 0.12298373876248463,
+          "walkableCells": 1797,
+          "reachableCells": 1797,
+          "reachedRooms": [
+            "59-0--1-0",
+            "59-0-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -58.96355659555893,
+            -97.3593402380954
+          ],
+          "seedDistance": 0.13743422688838788,
+          "walkableCells": 1476,
+          "reachableCells": 1475,
+          "reachedRooms": [
+            "59-1--1-0",
+            "59-1--1-1",
+            "59-1-1-1",
+            "59-1-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -58.96355659555893,
+            -97.3593402380954
+          ],
+          "seedDistance": 0.13743422688838788,
+          "walkableCells": 1476,
+          "reachableCells": 1475,
+          "reachedRooms": [
+            "59-2--1-0",
+            "59-2--1-1",
+            "59-2-1-1",
+            "59-2-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -58.96355659555893,
+            -97.3593402380954
+          ],
+          "seedDistance": 0.13743422688838788,
+          "walkableCells": 1476,
+          "reachableCells": 1475,
+          "reachedRooms": [
+            "59-3--1-0",
+            "59-3--1-1",
+            "59-3-1-1",
+            "59-3-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -58.96355659555893,
+            -97.3593402380954
+          ],
+          "seedDistance": 0.13743422688838788,
+          "walkableCells": 1471,
+          "reachableCells": 1470,
+          "reachedRooms": [
+            "59-4--1-0",
+            "59-4--1-1",
+            "59-4-1-1",
+            "59-4-1-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 8,
+      "stairTests": [
+        {
+          "id": "59-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000001
+          }
+        },
+        {
+          "id": "59-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000001
+          }
+        },
+        {
+          "id": "59-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.3
+          }
+        },
+        {
+          "id": "59-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.45
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Mixed use is documented; its assignment to the lowest modeled level is a provisional interpretation, not a verified basement/ground datum."
+      ],
+      "wallSegments": 216
+    },
+    {
+      "building": "60",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 5,
+      "modeledFloors": 5,
+      "modeledRooms": 18,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessibleRooms": 18,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -55.405,
+            -110.68
+          ],
+          "seedDistance": 0.1967866865415433,
+          "walkableCells": 2121,
+          "reachableCells": 2121,
+          "reachedRooms": [
+            "60-0--1-0",
+            "60-0-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -58.58422511154495,
+            -113.7585947748905
+          ],
+          "seedDistance": 0.09830347065251897,
+          "walkableCells": 1798,
+          "reachableCells": 1798,
+          "reachedRooms": [
+            "60-1--1-0",
+            "60-1--1-1",
+            "60-1-1-1",
+            "60-1-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -58.58422511154495,
+            -113.7585947748905
+          ],
+          "seedDistance": 0.09830347065251897,
+          "walkableCells": 1798,
+          "reachableCells": 1798,
+          "reachedRooms": [
+            "60-2--1-0",
+            "60-2--1-1",
+            "60-2-1-1",
+            "60-2-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -58.58422511154495,
+            -113.7585947748905
+          ],
+          "seedDistance": 0.09830347065251897,
+          "walkableCells": 1798,
+          "reachableCells": 1798,
+          "reachedRooms": [
+            "60-3--1-0",
+            "60-3--1-1",
+            "60-3-1-1",
+            "60-3-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -58.58422511154495,
+            -113.7585947748905
+          ],
+          "seedDistance": 0.09830347065251897,
+          "walkableCells": 1790,
+          "reachableCells": 1790,
+          "reachedRooms": [
+            "60-4--1-0",
+            "60-4--1-1",
+            "60-4-1-1",
+            "60-4-1-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 8,
+      "stairTests": [
+        {
+          "id": "60-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4
+          }
+        },
+        {
+          "id": "60-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.15
+          }
+        },
+        {
+          "id": "60-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.3
+          }
+        },
+        {
+          "id": "60-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.45
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Mixed use is documented; its assignment to the lowest modeled level is a provisional interpretation, not a verified basement/ground datum."
+      ],
+      "wallSegments": 234
+    },
+    {
+      "building": "61",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 5,
+      "modeledFloors": 5,
+      "modeledRooms": 18,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessibleRooms": 18,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -56.285,
+            -127.075
+          ],
+          "seedDistance": 0.03605551275463469,
+          "walkableCells": 2047,
+          "reachableCells": 2047,
+          "reachedRooms": [
+            "61-0--1-0",
+            "61-0-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -59.88044360428135,
+            -129.46569047162978
+          ],
+          "seedDistance": 0.13395565660541112,
+          "walkableCells": 1698,
+          "reachableCells": 1698,
+          "reachedRooms": [
+            "61-1--1-0",
+            "61-1--1-1",
+            "61-1-1-1",
+            "61-1-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -59.88044360428135,
+            -129.46569047162978
+          ],
+          "seedDistance": 0.13395565660541112,
+          "walkableCells": 1698,
+          "reachableCells": 1698,
+          "reachedRooms": [
+            "61-2--1-0",
+            "61-2--1-1",
+            "61-2-1-1",
+            "61-2-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -59.88044360428135,
+            -129.46569047162978
+          ],
+          "seedDistance": 0.13395565660541112,
+          "walkableCells": 1698,
+          "reachableCells": 1698,
+          "reachedRooms": [
+            "61-3--1-0",
+            "61-3--1-1",
+            "61-3-1-1",
+            "61-3-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -59.88044360428135,
+            -129.46569047162978
+          ],
+          "seedDistance": 0.13395565660541112,
+          "walkableCells": 1693,
+          "reachableCells": 1693,
+          "reachedRooms": [
+            "61-4--1-0",
+            "61-4--1-1",
+            "61-4-1-1",
+            "61-4-1-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 8,
+      "stairTests": [
+        {
+          "id": "61-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000003
+          }
+        },
+        {
+          "id": "61-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000003
+          }
+        },
+        {
+          "id": "61-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.300000000000002
+          }
+        },
+        {
+          "id": "61-stair-3-a",
+          "up": {
+            "ok": true,
+            "y": 16.6
+          },
+          "down": {
+            "ok": true,
+            "y": 13.450000000000001
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Mixed use is documented; its assignment to the lowest modeled level is a provisional interpretation, not a verified basement/ground datum."
+      ],
+      "wallSegments": 280
+    },
+    {
+      "building": "65",
+      "status": "legacy expanded; room inventory incomplete",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred legacy reconstruction"
+      },
+      "nominalFloors": 9,
+      "modeledFloors": 10,
+      "modeledRooms": 180,
+      "roomCountScope": "minimum explicit partition-defined spaces; unenumerated irregular areas remain",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9
+      ],
+      "accessibleRooms": 180,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 29183,
+          "reachableCells": 29183,
+          "reachedRooms": [
+            "legacy-65-0-0",
+            "legacy-65-0-1",
+            "legacy-65-0-2",
+            "legacy-65-0-3",
+            "legacy-65-0-4",
+            "legacy-65-0-5",
+            "legacy-65-0-6",
+            "legacy-65-0-7",
+            "legacy-65-0-8",
+            "legacy-65-0-9",
+            "legacy-65-0-10",
+            "legacy-65-0-11",
+            "legacy-65-0-12",
+            "legacy-65-0-13",
+            "legacy-65-0-14",
+            "legacy-65-0-15",
+            "legacy-65-0-16",
+            "legacy-65-0-17",
+            "legacy-65-0-18",
+            "legacy-65-0-19"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 27981,
+          "reachableCells": 27981,
+          "reachedRooms": [
+            "legacy-65-1-0",
+            "legacy-65-1-1",
+            "legacy-65-1-2",
+            "legacy-65-1-3",
+            "legacy-65-1-4",
+            "legacy-65-1-5",
+            "legacy-65-1-6",
+            "legacy-65-1-7",
+            "legacy-65-1-8",
+            "legacy-65-1-9",
+            "legacy-65-1-10",
+            "legacy-65-1-11",
+            "legacy-65-1-12",
+            "legacy-65-1-13",
+            "legacy-65-1-14",
+            "legacy-65-1-15",
+            "legacy-65-1-16",
+            "legacy-65-1-17",
+            "legacy-65-1-18",
+            "legacy-65-1-19"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 27934,
+          "reachableCells": 27934,
+          "reachedRooms": [
+            "legacy-65-2-0",
+            "legacy-65-2-1",
+            "legacy-65-2-2",
+            "legacy-65-2-3",
+            "legacy-65-2-4",
+            "legacy-65-2-5",
+            "legacy-65-2-6",
+            "legacy-65-2-7",
+            "legacy-65-2-8",
+            "legacy-65-2-9",
+            "legacy-65-2-10",
+            "legacy-65-2-11",
+            "legacy-65-2-12",
+            "legacy-65-2-13",
+            "legacy-65-2-14",
+            "legacy-65-2-15",
+            "legacy-65-2-16",
+            "legacy-65-2-17",
+            "legacy-65-2-18",
+            "legacy-65-2-19"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 28332,
+          "reachableCells": 28332,
+          "reachedRooms": [
+            "legacy-65-3-0",
+            "legacy-65-3-1",
+            "legacy-65-3-2",
+            "legacy-65-3-3",
+            "legacy-65-3-4",
+            "legacy-65-3-5",
+            "legacy-65-3-6",
+            "legacy-65-3-7",
+            "legacy-65-3-8",
+            "legacy-65-3-9",
+            "legacy-65-3-10",
+            "legacy-65-3-11",
+            "legacy-65-3-12",
+            "legacy-65-3-13",
+            "legacy-65-3-14",
+            "legacy-65-3-15",
+            "legacy-65-3-16",
+            "legacy-65-3-17",
+            "legacy-65-3-18",
+            "legacy-65-3-19"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 28332,
+          "reachableCells": 28332,
+          "reachedRooms": [
+            "legacy-65-4-0",
+            "legacy-65-4-1",
+            "legacy-65-4-2",
+            "legacy-65-4-3",
+            "legacy-65-4-4",
+            "legacy-65-4-5",
+            "legacy-65-4-6",
+            "legacy-65-4-7",
+            "legacy-65-4-8",
+            "legacy-65-4-9",
+            "legacy-65-4-10",
+            "legacy-65-4-11",
+            "legacy-65-4-12",
+            "legacy-65-4-13",
+            "legacy-65-4-14",
+            "legacy-65-4-15",
+            "legacy-65-4-16",
+            "legacy-65-4-17",
+            "legacy-65-4-18",
+            "legacy-65-4-19"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 28332,
+          "reachableCells": 28332,
+          "reachedRooms": [
+            "legacy-65-5-0",
+            "legacy-65-5-1",
+            "legacy-65-5-2",
+            "legacy-65-5-3",
+            "legacy-65-5-4",
+            "legacy-65-5-5",
+            "legacy-65-5-6",
+            "legacy-65-5-7",
+            "legacy-65-5-8",
+            "legacy-65-5-9",
+            "legacy-65-5-10",
+            "legacy-65-5-11",
+            "legacy-65-5-12",
+            "legacy-65-5-13",
+            "legacy-65-5-14",
+            "legacy-65-5-15",
+            "legacy-65-5-16",
+            "legacy-65-5-17",
+            "legacy-65-5-18",
+            "legacy-65-5-19"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 28332,
+          "reachableCells": 28332,
+          "reachedRooms": [
+            "legacy-65-6-0",
+            "legacy-65-6-1",
+            "legacy-65-6-2",
+            "legacy-65-6-3",
+            "legacy-65-6-4",
+            "legacy-65-6-5",
+            "legacy-65-6-6",
+            "legacy-65-6-7",
+            "legacy-65-6-8",
+            "legacy-65-6-9",
+            "legacy-65-6-10",
+            "legacy-65-6-11",
+            "legacy-65-6-12",
+            "legacy-65-6-13",
+            "legacy-65-6-14",
+            "legacy-65-6-15",
+            "legacy-65-6-16",
+            "legacy-65-6-17",
+            "legacy-65-6-18",
+            "legacy-65-6-19"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 7,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 28332,
+          "reachableCells": 28332,
+          "reachedRooms": [
+            "legacy-65-7-0",
+            "legacy-65-7-1",
+            "legacy-65-7-2",
+            "legacy-65-7-3",
+            "legacy-65-7-4",
+            "legacy-65-7-5",
+            "legacy-65-7-6",
+            "legacy-65-7-7",
+            "legacy-65-7-8",
+            "legacy-65-7-9",
+            "legacy-65-7-10",
+            "legacy-65-7-11",
+            "legacy-65-7-12",
+            "legacy-65-7-13",
+            "legacy-65-7-14",
+            "legacy-65-7-15",
+            "legacy-65-7-16",
+            "legacy-65-7-17",
+            "legacy-65-7-18",
+            "legacy-65-7-19"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 8,
+          "anchor": [
+            -1.3,
+            -135.2
+          ],
+          "seedDistance": 0.0380788655293155,
+          "walkableCells": 28323,
+          "reachableCells": 28323,
+          "reachedRooms": [
+            "legacy-65-8-0",
+            "legacy-65-8-1",
+            "legacy-65-8-2",
+            "legacy-65-8-3",
+            "legacy-65-8-4",
+            "legacy-65-8-5",
+            "legacy-65-8-6",
+            "legacy-65-8-7",
+            "legacy-65-8-8",
+            "legacy-65-8-9",
+            "legacy-65-8-10",
+            "legacy-65-8-11",
+            "legacy-65-8-12",
+            "legacy-65-8-13",
+            "legacy-65-8-14",
+            "legacy-65-8-15",
+            "legacy-65-8-16",
+            "legacy-65-8-17",
+            "legacy-65-8-18",
+            "legacy-65-8-19"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 34,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Complete legacy room-by-room counts and wing reachability remain unverified; do not treat full stair access as complete interiors."
+      ],
+      "wallSegments": 701
+    },
+    {
+      "building": "66",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 4,
+      "modeledFloors": 4,
+      "modeledRooms": 40,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "accessibleRooms": 40,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -58.375,
+            -168.27000000000004
+          ],
+          "seedDistance": 0.10307764064046909,
+          "walkableCells": 7085,
+          "reachableCells": 7085,
+          "reachedRooms": [
+            "66-0--1-0",
+            "66-0--1-1",
+            "66-0--1-2",
+            "66-0--1-3",
+            "66-0--1-4",
+            "66-0-1-0",
+            "66-0-1-1",
+            "66-0-1-2",
+            "66-0-1-3",
+            "66-0-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -51.75764922243524,
+            -160.19403283215755
+          ],
+          "seedDistance": 0.07965796563940611,
+          "walkableCells": 6834,
+          "reachableCells": 6834,
+          "reachedRooms": [
+            "66-1--1-0",
+            "66-1--1-1",
+            "66-1--1-2",
+            "66-1--1-3",
+            "66-1--1-4",
+            "66-1-1-0",
+            "66-1-1-1",
+            "66-1-1-2",
+            "66-1-1-3",
+            "66-1-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -51.75764922243524,
+            -160.19403283215755
+          ],
+          "seedDistance": 0.07965796563940611,
+          "walkableCells": 6834,
+          "reachableCells": 6834,
+          "reachedRooms": [
+            "66-2--1-0",
+            "66-2--1-1",
+            "66-2--1-2",
+            "66-2--1-3",
+            "66-2--1-4",
+            "66-2-1-0",
+            "66-2-1-1",
+            "66-2-1-2",
+            "66-2-1-3",
+            "66-2-1-4"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -51.75764922243524,
+            -160.19403283215755
+          ],
+          "seedDistance": 0.07965796563940611,
+          "walkableCells": 6828,
+          "reachableCells": 6828,
+          "reachedRooms": [
+            "66-3--1-0",
+            "66-3--1-1",
+            "66-3--1-2",
+            "66-3--1-3",
+            "66-3--1-4",
+            "66-3-1-0",
+            "66-3-1-1",
+            "66-3-1-2",
+            "66-3-1-3",
+            "66-3-1-4"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 6,
+      "stairTests": [
+        {
+          "id": "66-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000042
+          }
+        },
+        {
+          "id": "66-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.150000000000042
+          }
+        },
+        {
+          "id": "66-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.300000000000042
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed."
+      ],
+      "wallSegments": 385
+    },
+    {
+      "building": "67",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 4,
+      "modeledFloors": 4,
+      "modeledRooms": 24,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "accessibleRooms": 24,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -57.715,
+            -172.58500000000004
+          ],
+          "seedDistance": 0.17492855684534128,
+          "walkableCells": 5111,
+          "reachableCells": 5111,
+          "reachedRooms": [
+            "67-0--1-0",
+            "67-0--1-1",
+            "67-0--1-2",
+            "67-0--1-3",
+            "67-0-1-0",
+            "67-0-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -62.51154156990366,
+            -189.21376894970234
+          ],
+          "seedDistance": 0.11542778199665639,
+          "walkableCells": 4780,
+          "reachableCells": 4780,
+          "reachedRooms": [
+            "67-1--1-0",
+            "67-1--1-1",
+            "67-1--1-2",
+            "67-1--1-3",
+            "67-1-1-0",
+            "67-1-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -62.51154156990366,
+            -189.21376894970234
+          ],
+          "seedDistance": 0.11542778199665639,
+          "walkableCells": 4780,
+          "reachableCells": 4780,
+          "reachedRooms": [
+            "67-2--1-0",
+            "67-2--1-1",
+            "67-2--1-2",
+            "67-2--1-3",
+            "67-2-1-0",
+            "67-2-1-1"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -62.51154156990366,
+            -189.21376894970234
+          ],
+          "seedDistance": 0.11542778199665639,
+          "walkableCells": 4774,
+          "reachableCells": 4774,
+          "reachedRooms": [
+            "67-3--1-0",
+            "67-3--1-1",
+            "67-3--1-2",
+            "67-3--1-3",
+            "67-3-1-0",
+            "67-3-1-1"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 6,
+      "stairTests": [
+        {
+          "id": "67-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4
+          }
+        },
+        {
+          "id": "67-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.15
+          }
+        },
+        {
+          "id": "67-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.3
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Courtyard void retained exactly; corridor fragments around the void are inferred and cross-wing connectivity requires route review."
+      ],
+      "wallSegments": 366
+    },
+    {
+      "building": "68",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 2,
+      "modeledFloors": 2,
+      "modeledRooms": 12,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1
+      ],
+      "accessibleRooms": 12,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -55.67,
+            -209.47500000000002
+          ],
+          "seedDistance": 0.24191940806807705,
+          "walkableCells": 2871,
+          "reachableCells": 2871,
+          "reachedRooms": [
+            "68-0--1-0",
+            "68-0--1-1",
+            "68-0-1-0",
+            "68-0-1-1",
+            "68-0-1-2",
+            "68-0-1-3"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -51.45063376030225,
+            -206.58931445530598
+          ],
+          "seedDistance": 0.1416111146600335,
+          "walkableCells": 2598,
+          "reachableCells": 2598,
+          "reachedRooms": [
+            "68-1--1-0",
+            "68-1--1-1",
+            "68-1-1-0",
+            "68-1-1-1",
+            "68-1-1-2",
+            "68-1-1-3"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 2,
+      "stairTests": [
+        {
+          "id": "68-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.000000000000004
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed."
+      ],
+      "wallSegments": 162
+    },
+    {
+      "building": "69",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "documented-typology"
+      },
+      "nominalFloors": 4,
+      "modeledFloors": 4,
+      "modeledRooms": 28,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "accessibleRooms": 28,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -25.490000000000002,
+            -203.715
+          ],
+          "seedDistance": 0.23307724041613118,
+          "walkableCells": 7241,
+          "reachableCells": 7241,
+          "reachedRooms": [
+            "69-0--1-0",
+            "69-0--1-1",
+            "69-0-1-1",
+            "69-0-1-2",
+            "69-0-1-3",
+            "69-0-1-4",
+            "69-0-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            -30.326836206483314,
+            -196.243772841106
+          ],
+          "seedDistance": 0.17015007785668151,
+          "walkableCells": 6973,
+          "reachableCells": 6967,
+          "reachedRooms": [
+            "69-1--1-0",
+            "69-1--1-1",
+            "69-1-1-1",
+            "69-1-1-2",
+            "69-1-1-3",
+            "69-1-1-4",
+            "69-1-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            -30.326836206483314,
+            -196.243772841106
+          ],
+          "seedDistance": 0.17015007785668151,
+          "walkableCells": 6973,
+          "reachableCells": 6967,
+          "reachedRooms": [
+            "69-2--1-0",
+            "69-2--1-1",
+            "69-2-1-1",
+            "69-2-1-2",
+            "69-2-1-3",
+            "69-2-1-4",
+            "69-2-1-5"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            -30.326836206483314,
+            -196.243772841106
+          ],
+          "seedDistance": 0.17015007785668151,
+          "walkableCells": 6968,
+          "reachableCells": 6962,
+          "reachedRooms": [
+            "69-3--1-0",
+            "69-3--1-1",
+            "69-3-1-1",
+            "69-3-1-2",
+            "69-3-1-3",
+            "69-3-1-4",
+            "69-3-1-5"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 6,
+      "stairTests": [
+        {
+          "id": "69-stair-0-a",
+          "up": {
+            "ok": true,
+            "y": 7.15
+          },
+          "down": {
+            "ok": true,
+            "y": 4.00000000000005
+          }
+        },
+        {
+          "id": "69-stair-1-a",
+          "up": {
+            "ok": true,
+            "y": 10.3
+          },
+          "down": {
+            "ok": true,
+            "y": 7.15000000000005
+          }
+        },
+        {
+          "id": "69-stair-2-a",
+          "up": {
+            "ok": true,
+            "y": 13.45
+          },
+          "down": {
+            "ok": true,
+            "y": 10.30000000000005
+          }
+        }
+      ],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "stair substeps pass",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Hospital functions are documented, but department-to-floor assignments are unknown; clinical rooms are unassigned."
+      ],
+      "wallSegments": 684
+    },
+    {
+      "building": "school-70",
+      "status": "legacy expanded; room inventory incomplete",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred legacy reconstruction"
+      },
+      "nominalFloors": 7,
+      "modeledFloors": 7,
+      "modeledRooms": 21,
+      "roomCountScope": "minimum explicit partition-defined spaces; unenumerated irregular areas remain",
+      "accessibleFloorCandidates": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6
+      ],
+      "accessibleRooms": 20,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            18.6,
+            -157.8
+          ],
+          "seedDistance": 0.14916433890176928,
+          "walkableCells": 10697,
+          "reachableCells": 10697,
+          "reachedRooms": [
+            "legacy-school-70-0-0",
+            "legacy-school-70-0-1",
+            "legacy-school-70-0-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 1,
+          "anchor": [
+            18.6,
+            -157.8
+          ],
+          "seedDistance": 0.14916433890176928,
+          "walkableCells": 10241,
+          "reachableCells": 10241,
+          "reachedRooms": [
+            "legacy-school-70-1-0",
+            "legacy-school-70-1-1",
+            "legacy-school-70-1-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 2,
+          "anchor": [
+            18.6,
+            -157.8
+          ],
+          "seedDistance": 0.14916433890176928,
+          "walkableCells": 10207,
+          "reachableCells": 10207,
+          "reachedRooms": [
+            "legacy-school-70-2-0",
+            "legacy-school-70-2-1",
+            "legacy-school-70-2-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 3,
+          "anchor": [
+            18.6,
+            -157.8
+          ],
+          "seedDistance": 0.14916433890176928,
+          "walkableCells": 9980,
+          "reachableCells": 6836,
+          "reachedRooms": [
+            "legacy-school-70-3-0",
+            "legacy-school-70-3-1"
+          ],
+          "unreachedRooms": [
+            "legacy-school-70-3-2"
+          ]
+        },
+        {
+          "floor": 4,
+          "anchor": [
+            18.6,
+            -157.8
+          ],
+          "seedDistance": 0.14916433890176928,
+          "walkableCells": 10229,
+          "reachableCells": 10229,
+          "reachedRooms": [
+            "legacy-school-70-4-0",
+            "legacy-school-70-4-1",
+            "legacy-school-70-4-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 5,
+          "anchor": [
+            18.6,
+            -157.8
+          ],
+          "seedDistance": 0.14916433890176928,
+          "walkableCells": 10229,
+          "reachableCells": 10229,
+          "reachedRooms": [
+            "legacy-school-70-5-0",
+            "legacy-school-70-5-1",
+            "legacy-school-70-5-2"
+          ],
+          "unreachedRooms": []
+        },
+        {
+          "floor": 6,
+          "anchor": [
+            18.6,
+            -157.8
+          ],
+          "seedDistance": 0.14916433890176928,
+          "walkableCells": 10229,
+          "reachableCells": 10229,
+          "reachedRooms": [
+            "legacy-school-70-6-0",
+            "legacy-school-70-6-1",
+            "legacy-school-70-6-2"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 12,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Complete legacy room-by-room counts and wing reachability remain unverified; do not treat full stair access as complete interiors."
+      ],
+      "wallSegments": 163
+    },
+    {
+      "building": "gym-71",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 2,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            29.200000000000003,
+            -134.055
+          ],
+          "seedDistance": 0.182002747232003,
+          "walkableCells": 6526,
+          "reachableCells": 6526,
+          "reachedRooms": [
+            "gym-71-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "fitter",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 2,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            -16.585,
+            186.465
+          ],
+          "seedDistance": 0.1063014581273561,
+          "walkableCells": 2495,
+          "reachableCells": 2495,
+          "reachedRooms": [
+            "fitter-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "office",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 2,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            17.87,
+            129.595
+          ],
+          "seedDistance": 0.08902246907381874,
+          "walkableCells": 4782,
+          "reachableCells": 4782,
+          "reachedRooms": [
+            "office-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "management",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 2,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            32.555,
+            128.09500000000003
+          ],
+          "seedDistance": 0.20248456731314382,
+          "walkableCells": 13850,
+          "reachableCells": 13850,
+          "reachedRooms": [
+            "management-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "meeting",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            32.879999999999995,
+            159.47500000000002
+          ],
+          "seedDistance": 0.06264982043071601,
+          "walkableCells": 3316,
+          "reachableCells": 3316,
+          "reachedRooms": [
+            "meeting-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "winder",
+      "status": "legacy expanded; room inventory incomplete",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred legacy reconstruction"
+      },
+      "nominalFloors": 2,
+      "modeledFloors": 2,
+      "modeledRooms": 0,
+      "roomCountScope": "minimum explicit partition-defined spaces; unenumerated irregular areas remain",
+      "accessibleFloorCandidates": [
+        0,
+        1
+      ],
+      "accessibleRooms": 0,
+      "roomRoutes": [],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 1,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Complete legacy room-by-room counts and wing reachability remain unverified; do not treat full stair access as complete interiors."
+      ],
+      "wallSegments": 2
+    },
+    {
+      "building": "filter",
+      "status": "partial",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 2,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            47.120000000000005,
+            -10.460000000000003
+          ],
+          "seedDistance": 0.2150581316760691,
+          "walkableCells": 7644,
+          "reachableCells": 7644,
+          "reachedRooms": [
+            "filter-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "substation",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            21.294999999999998,
+            -101.72
+          ],
+          "seedDistance": 0.10404326023343187,
+          "walkableCells": 2426,
+          "reachableCells": 2426,
+          "reachedRooms": [
+            "substation-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "blower",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            74.36000000000001,
+            60.42
+          ],
+          "seedDistance": 0.08860022573335317,
+          "walkableCells": 880,
+          "reachableCells": 880,
+          "reachedRooms": [
+            "blower-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "flotation",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            37.365,
+            25.015
+          ],
+          "seedDistance": 0.17464249196573128,
+          "walkableCells": 1784,
+          "reachableCells": 1784,
+          "reachedRooms": [
+            "flotation-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "compressor",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            48.69,
+            -87.47999999999999
+          ],
+          "seedDistance": 0.23505318547086282,
+          "walkableCells": 2259,
+          "reachableCells": 2259,
+          "reachedRooms": [
+            "compressor-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "fourth-shaft",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            40.330000000000005,
+            -107.24
+          ],
+          "seedDistance": 0.20554804791093748,
+          "walkableCells": 2492,
+          "reachableCells": 2492,
+          "reachedRooms": [
+            "fourth-shaft-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "fan",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            34.19499999999999,
+            -83.735
+          ],
+          "seedDistance": 0.167630546142398,
+          "walkableCells": 3718,
+          "reachableCells": 3718,
+          "reachedRooms": [
+            "fan-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "east-store",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            62.720000000000006,
+            -123.07
+          ],
+          "seedDistance": 0.10124228365658139,
+          "walkableCells": 5432,
+          "reachableCells": 5432,
+          "reachedRooms": [
+            "east-store-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "north-store",
+      "status": "constructed; validation pending",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 1,
+      "modeledRooms": 1,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [
+        0
+      ],
+      "accessibleRooms": 1,
+      "roomRoutes": [
+        {
+          "floor": 0,
+          "anchor": [
+            70.33500000000001,
+            -144.16000000000003
+          ],
+          "seedDistance": 0.1811767093199116,
+          "walkableCells": 651,
+          "reachableCells": 651,
+          "reachedRooms": [
+            "north-store-0-retained"
+          ],
+          "unreachedRooms": []
+        }
+      ],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Ground-level ruin access only. No intact upper floors, roofs, reconstructed partitions or machinery are invented."
+      ],
+      "wallSegments": 0
+    },
+    {
+      "building": "water-reservoir",
+      "status": "specialized/excluded",
+      "exterior": "existing footprint-based exterior preserved; historical sign-off open",
+      "confidence": {
+        "layout": "inferred",
+        "dimensions": "footprint-derived",
+        "functions": "inferred"
+      },
+      "nominalFloors": 1,
+      "modeledFloors": 0,
+      "modeledRooms": 0,
+      "roomCountScope": "planned spaces excluding corridors",
+      "accessibleFloorCandidates": [],
+      "accessibleRooms": 0,
+      "roomRoutes": [],
+      "accessibleRoomMeaning": "0.4m collision-safe flood from entry on 1F or full stair landing upstairs; does not establish whole-island exterior access",
+      "roomProbeFailures": [],
+      "invalidRooms": [],
+      "stairs": 0,
+      "stairTests": [],
+      "entry": "inferred facade cutout; external route needs per-building verification",
+      "roof": "not claimed accessible",
+      "collision": "no new vertical route checked",
+      "performance": "shared materials; spatial collision index; per-building rendering; see runtime captures",
+      "remaining": [
+        "Room divisions, widths, doors, and stair locations are inferred inside the mapped footprint; no exact historical floor plan is claimed.",
+        "Reservoir excluded: service infrastructure; no public interior or access route is documented."
+      ],
+      "wallSegments": 0
+    }
+  ]
+}

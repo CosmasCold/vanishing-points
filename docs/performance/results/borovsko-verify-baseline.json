@@ -1,0 +1,10 @@
+{
+  "playableMs": 8410,
+  "inventory": {
+    "totalInstances": 60833,
+    "instancedMeshes": 1400,
+    "geometries": 624,
+    "textures": 225,
+    "programs": 60
+  }
+}

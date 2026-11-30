@@ -1,0 +1,48 @@
+{
+  "label": "water-fluid-1",
+  "date": "2026-11-18T19:35:27.967Z",
+  "url": "http://localhost:3000/?fieldDiagnostics=1",
+  "poses": [
+    {
+      "name": "water-01-pier-edge",
+      "calls": 123,
+      "triangles": 1411363,
+      "position": [
+        107.96216450017397,
+        5.91698148804141,
+        58
+      ]
+    },
+    {
+      "name": "water-02-east-seawall",
+      "calls": 196,
+      "triangles": 1528907,
+      "position": [
+        79.98507948789796,
+        5.936365721017499,
+        60.0033489942605
+      ]
+    },
+    {
+      "name": "water-03-pier-pilings",
+      "calls": 110,
+      "triangles": 1301587,
+      "position": [
+        111.97261770149898,
+        5.923811147713819,
+        63.987468284235256
+      ]
+    },
+    {
+      "name": "water-04-shore-aerial",
+      "calls": 101,
+      "triangles": 1292007,
+      "position": [
+        220.01962802544406,
+        45.92709570673037,
+        119.98246266422052
+      ]
+    }
+  ],
+  "flashlight": false
+}

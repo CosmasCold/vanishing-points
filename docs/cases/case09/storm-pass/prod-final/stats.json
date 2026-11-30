@@ -1,0 +1,38 @@
+{
+  "label": "prod-final",
+  "date": "2026-11-18T19:55:11.471Z",
+  "url": "http://localhost:3213/?fieldDiagnostics=1",
+  "poses": [
+    {
+      "name": "shore-01-aerial",
+      "calls": 102,
+      "triangles": 1256123,
+      "position": [
+        220.01962802544406,
+        45.92709570673037,
+        119.98246266422052
+      ]
+    },
+    {
+      "name": "shore-02-pier-coast",
+      "calls": 127,
+      "triangles": 1411925,
+      "position": [
+        116,
+        5.942010328223432,
+        58.008286423415065
+      ]
+    },
+    {
+      "name": "shore-03-summit-sea",
+      "calls": 175,
+      "triangles": 1419113,
+      "position": [
+        -0.004073317917956289,
+        38.74889667175447,
+        90
+      ]
+    }
+  ],
+  "flashlight": false
+}

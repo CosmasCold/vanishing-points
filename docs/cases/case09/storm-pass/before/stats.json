@@ -1,0 +1,57 @@
+{
+  "label": "before",
+  "date": "2026-11-18T19:28:59.696Z",
+  "url": "http://localhost:3000/?fieldDiagnostics=1",
+  "poses": [
+    {
+      "name": "01-ocean-horizon",
+      "calls": 113,
+      "triangles": 1303135,
+      "position": [
+        110.00000000000132,
+        5.948399999999017,
+        58
+      ]
+    },
+    {
+      "name": "02-seawall-coast",
+      "calls": 89,
+      "triangles": 1137659,
+      "position": [
+        -36,
+        5.94593664848168,
+        225.99675285966472
+      ]
+    },
+    {
+      "name": "03-high-ocean",
+      "calls": 176,
+      "triangles": 1443459,
+      "position": [
+        -0.015291744306778647,
+        23.817263100326997,
+        95
+      ]
+    },
+    {
+      "name": "04-buildings-silhouette",
+      "calls": 210,
+      "triangles": 1508503,
+      "position": [
+        109.99841210626454,
+        5.949583920534925,
+        58
+      ]
+    },
+    {
+      "name": "05-beacon-ocean",
+      "calls": 173,
+      "triangles": 1442691,
+      "position": [
+        1.9917135765849352,
+        25.088120812514966,
+        97
+      ]
+    }
+  ]
+}

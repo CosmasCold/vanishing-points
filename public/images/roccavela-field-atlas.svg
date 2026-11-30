@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Illustrated survey plate of Roccavela on a clay ridge">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1"><stop stop-color="#667d9d"/><stop offset=".72" stop-color="#dec5a7"/><stop offset="1" stop-color="#e6c9a0"/></linearGradient>
+    <linearGradient id="hill" x2="0" y2="1"><stop stop-color="#ad9880"/><stop offset="1" stop-color="#5d5149"/></linearGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#sky)"/>
+  <path d="M0 397 Q110 360 240 395T500 375T810 390T1200 362V675H0Z" fill="#9b9b93" opacity=".48"/>
+  <path d="M0 475 Q190 425 335 470 Q480 395 615 407 Q730 278 805 252 Q845 224 876 163 Q916 185 929 226 Q996 287 1030 396 Q1115 408 1200 364V675H0Z" fill="url(#hill)"/>
+  <path d="M0 592Q220 515 430 535Q620 455 730 426Q770 391 813 320M0 620Q235 543 400 555M1060 405Q1118 496 1200 490" fill="none" stroke="#dfc6a7" stroke-width="3" opacity=".55"/>
+  <path d="M147 617Q316 526 493 521T727 403Q787 326 846 243" fill="none" stroke="#594e43" stroke-width="15" opacity=".7"/>
+  <path d="M686 410L755 362L810 378L779 420ZM752 345L810 309L835 326L808 368ZM806 297L845 267L877 282L863 325Z" fill="#c5b39b" stroke="#6c6054" stroke-width="5"/>
+  <path d="M837 265V155L864 141V126H889V142L913 153V265Z" fill="#ad9e88" stroke="#574d43" stroke-width="7"/>
+  <path d="M848 155H904M849 182H904M849 211H904M849 241H904" stroke="#776b5b" stroke-width="4"/>
+  <path d="M865 246V212Q877 200 889 212V246Z" fill="#4b453e"/>
+  <g fill="#5d5248" opacity=".6"><path d="M110 674L310 561L170 674ZM330 675L485 546L432 675ZM959 675L1065 419L1127 675Z"/></g>
+  <rect x="38" y="34" width="386" height="94" fill="#191c1d" opacity=".68"/>
+  <text x="60" y="67" fill="#d9c6aa" font-family="Georgia,serif" font-size="17" letter-spacing="4">FIELD CASE 08</text>
+  <text x="60" y="106" fill="#f4e6ce" font-family="Georgia,serif" font-size="34">Roccavela</text>
+</svg>

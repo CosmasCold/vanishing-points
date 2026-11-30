@@ -1,0 +1,1132 @@
+{
+  "generatedAt": "2026-11-25T14:34:51.061Z",
+  "glbCount": 15,
+  "textureCount": 12,
+  "totalGlbDiskMB": 120.15,
+  "totalTextureDiskMB": 33.04,
+  "totalEstimatedTextureGpuMB": 255.36,
+  "glbs": [
+    {
+      "path": "/objects/case03/realistic_hd_norway_spruce_343.glb",
+      "type": "glb",
+      "fileBytes": 22495964,
+      "fileMB": 21.45,
+      "meshCount": 11,
+      "primitiveCount": 11,
+      "triangles": 143190,
+      "materialCount": 10,
+      "textureCount": 20,
+      "images": [
+        {
+          "name": "embedded-0",
+          "mimeType": "image/png",
+          "byteLength": 314288
+        },
+        {
+          "name": "embedded-1",
+          "mimeType": "image/png",
+          "byteLength": 344556
+        },
+        {
+          "name": "embedded-2",
+          "mimeType": "image/png",
+          "byteLength": 631074
+        },
+        {
+          "name": "embedded-3",
+          "mimeType": "image/png",
+          "byteLength": 72512
+        },
+        {
+          "name": "embedded-4",
+          "mimeType": "image/png",
+          "byteLength": 1767314
+        },
+        {
+          "name": "embedded-5",
+          "mimeType": "image/png",
+          "byteLength": 2040087
+        },
+        {
+          "name": "embedded-6",
+          "mimeType": "image/png",
+          "byteLength": 81895
+        },
+        {
+          "name": "embedded-7",
+          "mimeType": "image/png",
+          "byteLength": 80429
+        },
+        {
+          "name": "embedded-8",
+          "mimeType": "image/png",
+          "byteLength": 81852
+        },
+        {
+          "name": "embedded-9",
+          "mimeType": "image/png",
+          "byteLength": 66321
+        },
+        {
+          "name": "embedded-10",
+          "mimeType": "image/png",
+          "byteLength": 139546
+        },
+        {
+          "name": "embedded-11",
+          "mimeType": "image/png",
+          "byteLength": 159251
+        },
+        {
+          "name": "embedded-12",
+          "mimeType": "image/png",
+          "byteLength": 316152
+        },
+        {
+          "name": "embedded-13",
+          "mimeType": "image/png",
+          "byteLength": 507236
+        },
+        {
+          "name": "embedded-14",
+          "mimeType": "image/png",
+          "byteLength": 230974
+        },
+        {
+          "name": "embedded-15",
+          "mimeType": "image/png",
+          "byteLength": 295090
+        },
+        {
+          "name": "embedded-16",
+          "mimeType": "image/png",
+          "byteLength": 54794
+        },
+        {
+          "name": "embedded-17",
+          "mimeType": "image/png",
+          "byteLength": 19140
+        },
+        {
+          "name": "embedded-18",
+          "mimeType": "image/png",
+          "byteLength": 511733
+        },
+        {
+          "name": "embedded-19",
+          "mimeType": "image/png",
+          "byteLength": 479835
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/spruce_norway_medium.glb",
+      "type": "glb",
+      "fileBytes": 9564348,
+      "fileMB": 9.12,
+      "meshCount": 11,
+      "primitiveCount": 11,
+      "triangles": 14314,
+      "materialCount": 10,
+      "textureCount": 20,
+      "images": [
+        {
+          "name": "embedded-0",
+          "mimeType": "image/png",
+          "byteLength": 314288
+        },
+        {
+          "name": "embedded-1",
+          "mimeType": "image/png",
+          "byteLength": 344556
+        },
+        {
+          "name": "embedded-2",
+          "mimeType": "image/png",
+          "byteLength": 631074
+        },
+        {
+          "name": "embedded-3",
+          "mimeType": "image/png",
+          "byteLength": 72512
+        },
+        {
+          "name": "embedded-4",
+          "mimeType": "image/png",
+          "byteLength": 1767314
+        },
+        {
+          "name": "embedded-5",
+          "mimeType": "image/png",
+          "byteLength": 2040087
+        },
+        {
+          "name": "embedded-6",
+          "mimeType": "image/png",
+          "byteLength": 81895
+        },
+        {
+          "name": "embedded-7",
+          "mimeType": "image/png",
+          "byteLength": 80429
+        },
+        {
+          "name": "embedded-8",
+          "mimeType": "image/png",
+          "byteLength": 81852
+        },
+        {
+          "name": "embedded-9",
+          "mimeType": "image/png",
+          "byteLength": 66321
+        },
+        {
+          "name": "embedded-10",
+          "mimeType": "image/png",
+          "byteLength": 139546
+        },
+        {
+          "name": "embedded-11",
+          "mimeType": "image/png",
+          "byteLength": 159251
+        },
+        {
+          "name": "embedded-12",
+          "mimeType": "image/png",
+          "byteLength": 316152
+        },
+        {
+          "name": "embedded-13",
+          "mimeType": "image/png",
+          "byteLength": 507236
+        },
+        {
+          "name": "embedded-14",
+          "mimeType": "image/png",
+          "byteLength": 230974
+        },
+        {
+          "name": "embedded-15",
+          "mimeType": "image/png",
+          "byteLength": 295090
+        },
+        {
+          "name": "embedded-16",
+          "mimeType": "image/png",
+          "byteLength": 54794
+        },
+        {
+          "name": "embedded-17",
+          "mimeType": "image/png",
+          "byteLength": 19140
+        },
+        {
+          "name": "embedded-18",
+          "mimeType": "image/png",
+          "byteLength": 511733
+        },
+        {
+          "name": "embedded-19",
+          "mimeType": "image/png",
+          "byteLength": 479835
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/spruce_norway_far.glb",
+      "type": "glb",
+      "fileBytes": 8427452,
+      "fileMB": 8.04,
+      "meshCount": 11,
+      "primitiveCount": 11,
+      "triangles": 2209,
+      "materialCount": 10,
+      "textureCount": 20,
+      "images": [
+        {
+          "name": "embedded-0",
+          "mimeType": "image/png",
+          "byteLength": 314288
+        },
+        {
+          "name": "embedded-1",
+          "mimeType": "image/png",
+          "byteLength": 344556
+        },
+        {
+          "name": "embedded-2",
+          "mimeType": "image/png",
+          "byteLength": 631074
+        },
+        {
+          "name": "embedded-3",
+          "mimeType": "image/png",
+          "byteLength": 72512
+        },
+        {
+          "name": "embedded-4",
+          "mimeType": "image/png",
+          "byteLength": 1767314
+        },
+        {
+          "name": "embedded-5",
+          "mimeType": "image/png",
+          "byteLength": 2040087
+        },
+        {
+          "name": "embedded-6",
+          "mimeType": "image/png",
+          "byteLength": 81895
+        },
+        {
+          "name": "embedded-7",
+          "mimeType": "image/png",
+          "byteLength": 80429
+        },
+        {
+          "name": "embedded-8",
+          "mimeType": "image/png",
+          "byteLength": 81852
+        },
+        {
+          "name": "embedded-9",
+          "mimeType": "image/png",
+          "byteLength": 66321
+        },
+        {
+          "name": "embedded-10",
+          "mimeType": "image/png",
+          "byteLength": 139546
+        },
+        {
+          "name": "embedded-11",
+          "mimeType": "image/png",
+          "byteLength": 159251
+        },
+        {
+          "name": "embedded-12",
+          "mimeType": "image/png",
+          "byteLength": 316152
+        },
+        {
+          "name": "embedded-13",
+          "mimeType": "image/png",
+          "byteLength": 507236
+        },
+        {
+          "name": "embedded-14",
+          "mimeType": "image/png",
+          "byteLength": 230974
+        },
+        {
+          "name": "embedded-15",
+          "mimeType": "image/png",
+          "byteLength": 295090
+        },
+        {
+          "name": "embedded-16",
+          "mimeType": "image/png",
+          "byteLength": 54794
+        },
+        {
+          "name": "embedded-17",
+          "mimeType": "image/png",
+          "byteLength": 19140
+        },
+        {
+          "name": "embedded-18",
+          "mimeType": "image/png",
+          "byteLength": 511733
+        },
+        {
+          "name": "embedded-19",
+          "mimeType": "image/png",
+          "byteLength": 479835
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/realistic_hd_black_spruce_238.glb",
+      "type": "glb",
+      "fileBytes": 13734260,
+      "fileMB": 13.1,
+      "meshCount": 9,
+      "primitiveCount": 9,
+      "triangles": 79355,
+      "materialCount": 9,
+      "textureCount": 17,
+      "images": [
+        {
+          "name": "embedded-0",
+          "mimeType": "image/png",
+          "byteLength": 601024
+        },
+        {
+          "name": "embedded-1",
+          "mimeType": "image/png",
+          "byteLength": 689500
+        },
+        {
+          "name": "embedded-2",
+          "mimeType": "image/png",
+          "byteLength": 63152
+        },
+        {
+          "name": "embedded-3",
+          "mimeType": "image/png",
+          "byteLength": 72512
+        },
+        {
+          "name": "embedded-4",
+          "mimeType": "image/png",
+          "byteLength": 2219042
+        },
+        {
+          "name": "embedded-5",
+          "mimeType": "image/png",
+          "byteLength": 81987
+        },
+        {
+          "name": "embedded-6",
+          "mimeType": "image/png",
+          "byteLength": 77140
+        },
+        {
+          "name": "embedded-7",
+          "mimeType": "image/png",
+          "byteLength": 70306
+        },
+        {
+          "name": "embedded-8",
+          "mimeType": "image/png",
+          "byteLength": 63503
+        },
+        {
+          "name": "embedded-9",
+          "mimeType": "image/png",
+          "byteLength": 58755
+        },
+        {
+          "name": "embedded-10",
+          "mimeType": "image/png",
+          "byteLength": 56496
+        },
+        {
+          "name": "embedded-11",
+          "mimeType": "image/png",
+          "byteLength": 278496
+        },
+        {
+          "name": "embedded-12",
+          "mimeType": "image/png",
+          "byteLength": 302088
+        },
+        {
+          "name": "embedded-13",
+          "mimeType": "image/png",
+          "byteLength": 358034
+        },
+        {
+          "name": "embedded-14",
+          "mimeType": "image/png",
+          "byteLength": 361112
+        },
+        {
+          "name": "embedded-15",
+          "mimeType": "image/png",
+          "byteLength": 511733
+        },
+        {
+          "name": "embedded-16",
+          "mimeType": "image/png",
+          "byteLength": 479835
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/spruce_black_medium.glb",
+      "type": "glb",
+      "fileBytes": 7452320,
+      "fileMB": 7.11,
+      "meshCount": 9,
+      "primitiveCount": 9,
+      "triangles": 11857,
+      "materialCount": 9,
+      "textureCount": 17,
+      "images": [
+        {
+          "name": "embedded-0",
+          "mimeType": "image/png",
+          "byteLength": 601024
+        },
+        {
+          "name": "embedded-1",
+          "mimeType": "image/png",
+          "byteLength": 689500
+        },
+        {
+          "name": "embedded-2",
+          "mimeType": "image/png",
+          "byteLength": 63152
+        },
+        {
+          "name": "embedded-3",
+          "mimeType": "image/png",
+          "byteLength": 72512
+        },
+        {
+          "name": "embedded-4",
+          "mimeType": "image/png",
+          "byteLength": 2219042
+        },
+        {
+          "name": "embedded-5",
+          "mimeType": "image/png",
+          "byteLength": 81987
+        },
+        {
+          "name": "embedded-6",
+          "mimeType": "image/png",
+          "byteLength": 77140
+        },
+        {
+          "name": "embedded-7",
+          "mimeType": "image/png",
+          "byteLength": 70306
+        },
+        {
+          "name": "embedded-8",
+          "mimeType": "image/png",
+          "byteLength": 63503
+        },
+        {
+          "name": "embedded-9",
+          "mimeType": "image/png",
+          "byteLength": 58755
+        },
+        {
+          "name": "embedded-10",
+          "mimeType": "image/png",
+          "byteLength": 56496
+        },
+        {
+          "name": "embedded-11",
+          "mimeType": "image/png",
+          "byteLength": 278496
+        },
+        {
+          "name": "embedded-12",
+          "mimeType": "image/png",
+          "byteLength": 302088
+        },
+        {
+          "name": "embedded-13",
+          "mimeType": "image/png",
+          "byteLength": 358034
+        },
+        {
+          "name": "embedded-14",
+          "mimeType": "image/png",
+          "byteLength": 361112
+        },
+        {
+          "name": "embedded-15",
+          "mimeType": "image/png",
+          "byteLength": 511733
+        },
+        {
+          "name": "embedded-16",
+          "mimeType": "image/png",
+          "byteLength": 479835
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/spruce_black_far.glb",
+      "type": "glb",
+      "fileBytes": 6552944,
+      "fileMB": 6.25,
+      "meshCount": 9,
+      "primitiveCount": 9,
+      "triangles": 1986,
+      "materialCount": 9,
+      "textureCount": 17,
+      "images": [
+        {
+          "name": "embedded-0",
+          "mimeType": "image/png",
+          "byteLength": 601024
+        },
+        {
+          "name": "embedded-1",
+          "mimeType": "image/png",
+          "byteLength": 689500
+        },
+        {
+          "name": "embedded-2",
+          "mimeType": "image/png",
+          "byteLength": 63152
+        },
+        {
+          "name": "embedded-3",
+          "mimeType": "image/png",
+          "byteLength": 72512
+        },
+        {
+          "name": "embedded-4",
+          "mimeType": "image/png",
+          "byteLength": 2219042
+        },
+        {
+          "name": "embedded-5",
+          "mimeType": "image/png",
+          "byteLength": 81987
+        },
+        {
+          "name": "embedded-6",
+          "mimeType": "image/png",
+          "byteLength": 77140
+        },
+        {
+          "name": "embedded-7",
+          "mimeType": "image/png",
+          "byteLength": 70306
+        },
+        {
+          "name": "embedded-8",
+          "mimeType": "image/png",
+          "byteLength": 63503
+        },
+        {
+          "name": "embedded-9",
+          "mimeType": "image/png",
+          "byteLength": 58755
+        },
+        {
+          "name": "embedded-10",
+          "mimeType": "image/png",
+          "byteLength": 56496
+        },
+        {
+          "name": "embedded-11",
+          "mimeType": "image/png",
+          "byteLength": 278496
+        },
+        {
+          "name": "embedded-12",
+          "mimeType": "image/png",
+          "byteLength": 302088
+        },
+        {
+          "name": "embedded-13",
+          "mimeType": "image/png",
+          "byteLength": 358034
+        },
+        {
+          "name": "embedded-14",
+          "mimeType": "image/png",
+          "byteLength": 361112
+        },
+        {
+          "name": "embedded-15",
+          "mimeType": "image/png",
+          "byteLength": 511733
+        },
+        {
+          "name": "embedded-16",
+          "mimeType": "image/png",
+          "byteLength": 479835
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/tree_small_02_clean.glb",
+      "type": "glb",
+      "fileBytes": 15659048,
+      "fileMB": 14.93,
+      "meshCount": 3,
+      "primitiveCount": 3,
+      "triangles": 202448,
+      "materialCount": 3,
+      "textureCount": 9,
+      "images": [
+        {
+          "name": "tree_small_02_branch_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 581596
+        },
+        {
+          "name": "tree_small_02_branch_diff",
+          "mimeType": "image/jpeg",
+          "byteLength": 449977
+        },
+        {
+          "name": "tree_small_02_branch_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 375732
+        },
+        {
+          "name": "tree_small_02_leaves_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 681604
+        },
+        {
+          "name": "tree_small_02_leaves_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 633698
+        },
+        {
+          "name": "tree_small_02_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 1228646
+        },
+        {
+          "name": "tree_small_02_diff",
+          "mimeType": "image/jpeg",
+          "byteLength": 863246
+        },
+        {
+          "name": "tree_small_02_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 708242
+        },
+        {
+          "name": "tree_small_02_leaves_diff_png",
+          "mimeType": "image/png",
+          "byteLength": 893230
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/tree_small_02_medium.glb",
+      "type": "glb",
+      "fileBytes": 8507820,
+      "fileMB": 8.11,
+      "meshCount": 3,
+      "primitiveCount": 3,
+      "triangles": 47065,
+      "materialCount": 3,
+      "textureCount": 9,
+      "images": [
+        {
+          "name": "tree_small_02_branch_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 581596
+        },
+        {
+          "name": "tree_small_02_branch_diff",
+          "mimeType": "image/jpeg",
+          "byteLength": 449977
+        },
+        {
+          "name": "tree_small_02_branch_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 375732
+        },
+        {
+          "name": "tree_small_02_leaves_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 681604
+        },
+        {
+          "name": "tree_small_02_leaves_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 633698
+        },
+        {
+          "name": "tree_small_02_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 1228646
+        },
+        {
+          "name": "tree_small_02_diff",
+          "mimeType": "image/jpeg",
+          "byteLength": 863246
+        },
+        {
+          "name": "tree_small_02_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 708242
+        },
+        {
+          "name": "tree_small_02_leaves_diff_png",
+          "mimeType": "image/png",
+          "byteLength": 893230
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/tree_small_02_far.glb",
+      "type": "glb",
+      "fileBytes": 5014172,
+      "fileMB": 4.78,
+      "meshCount": 3,
+      "primitiveCount": 3,
+      "triangles": 6884,
+      "materialCount": 3,
+      "textureCount": 9,
+      "images": [
+        {
+          "name": "tree_small_02_branch_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 581596
+        },
+        {
+          "name": "tree_small_02_branch_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 375732
+        },
+        {
+          "name": "tree_small_02_leaves_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 681604
+        },
+        {
+          "name": "tree_small_02_leaves_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 633698
+        },
+        {
+          "name": "tree_small_02_nor_gl",
+          "mimeType": "image/jpeg",
+          "byteLength": 1228646
+        },
+        {
+          "name": "tree_small_02_rough",
+          "mimeType": "image/jpeg",
+          "byteLength": 708242
+        },
+        {
+          "name": "tree_small_02_leaves_diff_png",
+          "mimeType": "image/png",
+          "byteLength": 303100
+        },
+        {
+          "name": "branch_diff_512",
+          "mimeType": "image/jpeg",
+          "byteLength": 48714
+        },
+        {
+          "name": "trunk_diff_512",
+          "mimeType": "image/jpeg",
+          "byteLength": 71327
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/bush-01.glb",
+      "type": "glb",
+      "fileBytes": 2485228,
+      "fileMB": 2.37,
+      "meshCount": 1,
+      "primitiveCount": 3,
+      "triangles": 4753,
+      "materialCount": 3,
+      "textureCount": 6,
+      "images": [
+        {
+          "name": "SampleLeaves_2_Specular",
+          "mimeType": "image/png",
+          "byteLength": 168291
+        },
+        {
+          "name": "SampleLeaves_2_Normal",
+          "mimeType": "image/png",
+          "byteLength": 489870
+        },
+        {
+          "name": "SampleLeaves_2.tga",
+          "mimeType": "image/png",
+          "byteLength": 482916
+        },
+        {
+          "name": "ClippedFrond_Normal",
+          "mimeType": "image/png",
+          "byteLength": 275368
+        },
+        {
+          "name": "ClippedFrond",
+          "mimeType": "image/png",
+          "byteLength": 218136
+        },
+        {
+          "name": "SampleLeaves_2",
+          "mimeType": "image/png",
+          "byteLength": 482916
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/bush_medium.glb",
+      "type": "glb",
+      "fileBytes": 1581580,
+      "fileMB": 1.51,
+      "meshCount": 1,
+      "primitiveCount": 3,
+      "triangles": 1937,
+      "materialCount": 3,
+      "textureCount": 4,
+      "images": [
+        {
+          "name": "SampleLeaves_2_Normal",
+          "mimeType": "image/png",
+          "byteLength": 489870
+        },
+        {
+          "name": "SampleLeaves_2.tga",
+          "mimeType": "image/png",
+          "byteLength": 482916
+        },
+        {
+          "name": "ClippedFrond_Normal",
+          "mimeType": "image/png",
+          "byteLength": 275368
+        },
+        {
+          "name": "ClippedFrond",
+          "mimeType": "image/png",
+          "byteLength": 218136
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/bush_far.glb",
+      "type": "glb",
+      "fileBytes": 1553220,
+      "fileMB": 1.48,
+      "meshCount": 1,
+      "primitiveCount": 3,
+      "triangles": 1264,
+      "materialCount": 3,
+      "textureCount": 4,
+      "images": [
+        {
+          "name": "SampleLeaves_2_Normal",
+          "mimeType": "image/png",
+          "byteLength": 489870
+        },
+        {
+          "name": "SampleLeaves_2.tga",
+          "mimeType": "image/png",
+          "byteLength": 482916
+        },
+        {
+          "name": "ClippedFrond_Normal",
+          "mimeType": "image/png",
+          "byteLength": 275368
+        },
+        {
+          "name": "ClippedFrond",
+          "mimeType": "image/png",
+          "byteLength": 218136
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/fur_grass.glb",
+      "type": "glb",
+      "fileBytes": 7663224,
+      "fileMB": 7.31,
+      "meshCount": 1,
+      "primitiveCount": 1,
+      "triangles": 264,
+      "materialCount": 1,
+      "textureCount": 1,
+      "images": [
+        {
+          "name": "Grass004_2K_Color",
+          "mimeType": "image/jpeg",
+          "byteLength": 7643335
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/fur_grass_medium.glb",
+      "type": "glb",
+      "fileBytes": 7651460,
+      "fileMB": 7.3,
+      "meshCount": 1,
+      "primitiveCount": 1,
+      "triangles": 96,
+      "materialCount": 1,
+      "textureCount": 1,
+      "images": [
+        {
+          "name": "Grass004_2K_Color",
+          "mimeType": "image/jpeg",
+          "byteLength": 7643335
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    },
+    {
+      "path": "/objects/case03/lod/fur_grass_far.glb",
+      "type": "glb",
+      "fileBytes": 7647256,
+      "fileMB": 7.29,
+      "meshCount": 1,
+      "primitiveCount": 1,
+      "triangles": 36,
+      "materialCount": 1,
+      "textureCount": 1,
+      "images": [
+        {
+          "name": "Grass004_2K_Color",
+          "mimeType": "image/jpeg",
+          "byteLength": 7643335
+        }
+      ],
+      "sector": "outer-forest",
+      "owner": "FloraInstancedSystem (shared with Case 03)"
+    }
+  ],
+  "textures": [
+    {
+      "path": "/textures/voron/asphalt-02/asphalt_02_diff_2k.jpg",
+      "type": "texture",
+      "fileBytes": 3075676,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "roads-global",
+      "owner": "VoronTerrain"
+    },
+    {
+      "path": "/textures/voron/asphalt-02/asphalt_02_nor_gl_2k.jpg",
+      "type": "texture",
+      "fileBytes": 4943950,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "roads-global",
+      "owner": "VoronTerrain"
+    },
+    {
+      "path": "/textures/voron/asphalt-02/asphalt_02_rough_2k.jpg",
+      "type": "texture",
+      "fileBytes": 2230457,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "roads-global",
+      "owner": "VoronTerrain"
+    },
+    {
+      "path": "/textures/voron/forest-floor-bl/albedo.webp",
+      "type": "texture",
+      "fileBytes": 2203018,
+      "dimensions": "2048x2048",
+      "format": "WebP",
+      "estimatedDecodedMB": 21.28,
+      "sector": "outer-forest",
+      "owner": "VoronTerrain"
+    },
+    {
+      "path": "/textures/voron/forest-floor-bl/normal.webp",
+      "type": "texture",
+      "fileBytes": 2929576,
+      "dimensions": "2048x2048",
+      "format": "WebP",
+      "estimatedDecodedMB": 21.28,
+      "sector": "outer-forest",
+      "owner": "VoronTerrain"
+    },
+    {
+      "path": "/textures/voron/forest-floor-bl/roughness.webp",
+      "type": "texture",
+      "fileBytes": 1658870,
+      "dimensions": "2048x2048",
+      "format": "WebP",
+      "estimatedDecodedMB": 21.28,
+      "sector": "outer-forest",
+      "owner": "VoronTerrain"
+    },
+    {
+      "path": "/textures/voron/metal/metal_plate_02_arm_2k.jpg",
+      "type": "texture",
+      "fileBytes": 4445975,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "radar-array-a / radar-array-b",
+      "owner": "voronMaterials"
+    },
+    {
+      "path": "/textures/voron/metal/metal_plate_02_diff_2k.jpg",
+      "type": "texture",
+      "fileBytes": 2604239,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "radar-array-a / radar-array-b",
+      "owner": "voronMaterials"
+    },
+    {
+      "path": "/textures/voron/metal/metal_plate_02_nor_gl_2k.jpg",
+      "type": "texture",
+      "fileBytes": 565185,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "radar-array-a / radar-array-b",
+      "owner": "voronMaterials"
+    },
+    {
+      "path": "/textures/voron/metal/rusty_metal_04_arm_2k.jpg",
+      "type": "texture",
+      "fileBytes": 2940102,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "radar-array-a / radar-array-b",
+      "owner": "voronMaterials"
+    },
+    {
+      "path": "/textures/voron/metal/rusty_metal_04_diff_2k.jpg",
+      "type": "texture",
+      "fileBytes": 3463347,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "radar-array-a / radar-array-b",
+      "owner": "voronMaterials"
+    },
+    {
+      "path": "/textures/voron/metal/rusty_metal_04_nor_gl_2k.jpg",
+      "type": "texture",
+      "fileBytes": 3582694,
+      "dimensions": "2048x2048",
+      "format": "JPEG",
+      "estimatedDecodedMB": 21.28,
+      "sector": "radar-array-a / radar-array-b",
+      "owner": "voronMaterials"
+    }
+  ]
+}

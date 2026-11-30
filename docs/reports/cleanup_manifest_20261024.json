@@ -1,0 +1,336 @@
+{
+  "timestamp": "2026-10-24T13:43:05.439Z",
+  "totalFiles": 41,
+  "totalBytes": 4489294,
+  "totalMegabytes": "4.28",
+  "files": [
+    {
+      "path": "components/archive/ArchiveEnvironmentProbe.tsx.20261020-103717.bak",
+      "sizeBytes": 4613,
+      "sha256": "51b6a84a85fdde2dd448f1d3c10aa45690c495da572334dd13d176acb31ee6d9",
+      "category": "A",
+      "reason": "Explicit timestamped backup file from previous editing session",
+      "superseding": "components/archive/ArchiveEnvironmentProbe.tsx"
+    },
+    {
+      "path": "components/archive/ArchiveEnvironmentProbe.tsx.20261020-104051.bak",
+      "sizeBytes": 5368,
+      "sha256": "66f952ab7ad13b78dedcc61d5cf52c25a38e9b72236c3981b77c66f7d8ff1965",
+      "category": "A",
+      "reason": "Explicit timestamped backup file from previous editing session",
+      "superseding": "components/archive/ArchiveEnvironmentProbe.tsx"
+    },
+    {
+      "path": "components/archive/ArchiveRoomBlockout.tsx.20261020-103717.bak",
+      "sizeBytes": 83410,
+      "sha256": "5056c14a79456acc1f1049baa9d9dbfc21bd5ebef06190ebe43906290f36f9b6",
+      "category": "A",
+      "reason": "Explicit timestamped backup file from previous editing session",
+      "superseding": "components/archive/ArchiveRoomBlockout.tsx"
+    },
+    {
+      "path": "components/archive/room/ArchiveArchitecture.tsx.20261020-111932.bak",
+      "sizeBytes": 69744,
+      "sha256": "ca373511cd5af5add90431bfbc244939b1335ce274af28b750828e584259c9d2",
+      "category": "A",
+      "reason": "Explicit timestamped backup file from previous editing session",
+      "superseding": "components/archive/room/ArchiveArchitecture.tsx"
+    },
+    {
+      "path": "components/archive/room/ArchiveArchitecture.tsx.20261020-113253.bak",
+      "sizeBytes": 69744,
+      "sha256": "ca373511cd5af5add90431bfbc244939b1335ce274af28b750828e584259c9d2",
+      "category": "A",
+      "reason": "Explicit timestamped backup file from previous editing session",
+      "superseding": "components/archive/room/ArchiveArchitecture.tsx"
+    },
+    {
+      "path": "project-snapshot.txt",
+      "sizeBytes": 3744668,
+      "sha256": "77fdcd7ef49bf5e7fd7dcda25406002670d056ef119beeb25acb732be4d00af3",
+      "category": "A",
+      "reason": "Massive obsolete flat snapshot text dump (3.74MB) from previous debugging turn",
+      "superseding": null
+    },
+    {
+      "path": "package-lock.old.json",
+      "sizeBytes": 262791,
+      "sha256": "0f92701713ccb40aa4142b0ad563d4980c1e13c08ae9f7683f73c271af6292f7",
+      "category": "A",
+      "reason": "Legacy lockfile from August 2026 before dependencies upgrade",
+      "superseding": "package-lock.json"
+    },
+    {
+      "path": "README.txt",
+      "sizeBytes": 449,
+      "sha256": "255c6f0e6b9e27f9eff7664eebeac015ba4eece29cb75c21b9074bb751791435",
+      "category": "A",
+      "reason": "Obsolete one-off patch instructions for restore-st-elmo-fog-and-jetty-bush-fill.ps1",
+      "superseding": null
+    },
+    {
+      "path": "restore-authored-trail.ps1",
+      "sizeBytes": 1772,
+      "sha256": "5f82f5635fa9fa159102685ca227a57f3af39893b5aba9bfe8f16c9f42db8f7d",
+      "category": "A",
+      "reason": "Obsolete one-off PowerShell restoration script from Oct 6",
+      "superseding": null
+    },
+    {
+      "path": "restore-st-elmo-fog-and-jetty-bush-fill.ps1",
+      "sizeBytes": 4039,
+      "sha256": "e001c869f6cd806996d8fec443e36c7798ad8a1c9eec9b5fb7cbe3b68188b142",
+      "category": "A",
+      "reason": "Obsolete one-off PowerShell restoration script from Oct 7",
+      "superseding": null
+    },
+    {
+      "path": "restore-st-elmo-visuals.ps1",
+      "sizeBytes": 2141,
+      "sha256": "15d2a074d669cb10b19ce5ed73c85e6ca2b7d63178da981b8ab65699445ba89e",
+      "category": "A",
+      "reason": "Obsolete one-off PowerShell restoration script from Oct 6",
+      "superseding": null
+    },
+    {
+      "path": "test_cdp.js",
+      "sizeBytes": 3238,
+      "sha256": "8e5dbcacec637e1918f9d11b7f3592e25714089bef7348193a5decbecdd68358",
+      "category": "A",
+      "reason": "Obsolete test script from Oct 11",
+      "superseding": null
+    },
+    {
+      "path": "verify_corridor.js",
+      "sizeBytes": 10587,
+      "sha256": "a5de5a4c1053f84132e309f039cdf1aac5540b7c22a0c4b00ed1412ff2eb9759",
+      "category": "A",
+      "reason": "Obsolete corridor verification script from Oct 11",
+      "superseding": null
+    },
+    {
+      "path": "verify_stairwell.js",
+      "sizeBytes": 10468,
+      "sha256": "d07446368bacd05c980b08f02cc1da33f76ad1bb82bac9623c2446072868f260",
+      "category": "A",
+      "reason": "Obsolete stairwell verification script from Oct 15",
+      "superseding": null
+    },
+    {
+      "path": "scripts/inspect_browser_state.js",
+      "sizeBytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "category": "A",
+      "reason": "Zero-byte empty abandoned script file",
+      "superseding": null
+    },
+    {
+      "path": "src/hooks/useShadowOptimization.tsx",
+      "sizeBytes": 1734,
+      "sha256": "5760b7775cd6dc0b3f34802d18e8b364072a375631e24ac965d30b7f58bd9d1e",
+      "category": "A",
+      "reason": "Duplicate unused hook; codebase exclusively imports root hooks/useShadowOptimization.ts",
+      "superseding": "hooks/useShadowOptimization.ts"
+    },
+    {
+      "path": "components/case01/ProceduralIvy.tsx",
+      "sizeBytes": 5661,
+      "sha256": "af9bcc1bbe5c1d36f2eccd47b7a4f88a2a562af3624e701c93b2bdd3021764c6",
+      "category": "A",
+      "reason": "Superseded procedural ivy experiment, replaced by IvyGrowth.tsx",
+      "superseding": "components/case01/IvyGrowth.tsx"
+    },
+    {
+      "path": "components/case01/StElmoFirTree01Forest.tsx",
+      "sizeBytes": 263,
+      "sha256": "bf7f7df362128fbc3c7783d252f978408a7b47417a29088cfdac3073ccaac8d7",
+      "category": "A",
+      "reason": "Empty stub component remaining after fir tree removal, 0 imports",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/SitePaths.tsx",
+      "sizeBytes": 4366,
+      "sha256": "9f5adfe11c9cf7c9a050d0e411c1891914f279d01f664f36a67c19d502f2ebd3",
+      "category": "A",
+      "reason": "Superseded circulation paths component, replaced by StElmoLocationTerrain.tsx",
+      "superseding": "components/case01/StElmoLocationTerrain.tsx"
+    },
+    {
+      "path": "components/case01/SiteTerrain.tsx",
+      "sizeBytes": 7871,
+      "sha256": "51c2b77ca8b466f6f4f65ea717a9f8033a4b622040b812a378aafb6123858bcd",
+      "category": "A",
+      "reason": "Superseded terrain component, replaced by StElmoLocationTerrain.tsx",
+      "superseding": "components/case01/StElmoLocationTerrain.tsx"
+    },
+    {
+      "path": "components/case01/SiteVegetation.tsx",
+      "sizeBytes": 11061,
+      "sha256": "d5f080a276423c7b36ebd207d6049e771b7398dd52f01d92d0ab3a69a4a98bd6",
+      "category": "A",
+      "reason": "Superseded flora distribution component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/LighthouseTowerMaterial.tsx",
+      "sizeBytes": 2189,
+      "sha256": "316962295da838e06e1211eb3627ca8dce0c37db77f1cc0d62d7c2613b7c991f",
+      "category": "A",
+      "reason": "Superseded standalone tower material, replaced by inline physical materials in Lighthouse.tsx",
+      "superseding": "components/case01/Lighthouse.tsx"
+    },
+    {
+      "path": "components/case01/CoastalMist.tsx",
+      "sizeBytes": 8161,
+      "sha256": "ad7561c0a7f5575b7dfa13a44b3dacd0ece2c0fb49cbfaafa0929824b3ddc411",
+      "category": "A",
+      "reason": "Superseded billboard mist particles, replaced by ThinVolumetricFog.tsx",
+      "superseding": "components/case01/ThinVolumetricFog.tsx"
+    },
+    {
+      "path": "components/case01/StElmoGroundMistPlanes.tsx",
+      "sizeBytes": 6394,
+      "sha256": "3a4ace4bd865e794f44526ba74143ef6a7f435492148a41f9707d031aaa2bace",
+      "category": "A",
+      "reason": "Superseded ground mist planes, replaced by ThinVolumetricFog.tsx",
+      "superseding": "components/case01/ThinVolumetricFog.tsx"
+    },
+    {
+      "path": "components/case01/RainSystem.tsx",
+      "sizeBytes": 8227,
+      "sha256": "48adc56a2f0e6c30964bccb920b01e2c2fdfad1adaf9e2bc732d30a352310778",
+      "category": "A",
+      "reason": "Superseded rain system, replaced by StElmoRainOptimized.tsx",
+      "superseding": "components/case01/StElmoRainOptimized.tsx"
+    },
+    {
+      "path": "components/case01/StElmoBurnedGroundTrail.tsx",
+      "sizeBytes": 4698,
+      "sha256": "f0ff23d7377bb96389db0e7ec2712a1ca160c1fd2a2c1d01f4271857d25f5ebe",
+      "category": "A",
+      "reason": "Superseded standalone trail mesh, replaced by configureTerrainMaterialWithTrail in StElmoLocationTerrain.tsx",
+      "superseding": "components/case01/StElmoLocationTerrain.tsx"
+    },
+    {
+      "path": "components/case01/CoastalFence.tsx",
+      "sizeBytes": 4802,
+      "sha256": "d9d978d8c3408154aa462da97ffe317692216db1a206631ac29cd74f7bb561a4",
+      "category": "A",
+      "reason": "Superseded standalone fence component, replaced by groundsLandmarks in StElmoLocationTerrain.tsx",
+      "superseding": "components/case01/StElmoLocationTerrain.tsx"
+    },
+    {
+      "path": "components/case01/StElmoPostProcessing.tsx",
+      "sizeBytes": 7235,
+      "sha256": "0117f5b1fb1ba1b8ecb823ee5e7963287ad1d4078637ddecf977717e3f10ae2d",
+      "category": "A",
+      "reason": "Superseded post-processing pipeline, replaced by PostProcessStack.tsx",
+      "superseding": "components/case01/PostProcessStack.tsx"
+    },
+    {
+      "path": "components/case01/StElmoAdaptiveResolution.tsx",
+      "sizeBytes": 1398,
+      "sha256": "90c0ba38323cda0d74429c504e43ce72f8b96943b4022350d076c54d5d76cec0",
+      "category": "A",
+      "reason": "Unused experimental adaptive resolution scaler, 0 imports",
+      "superseding": null
+    },
+    {
+      "path": "components/case01/stElmoShadowProxies.ts",
+      "sizeBytes": 5304,
+      "sha256": "9d179b35037fb4f89150aabd538b7f7011bd8774d77bccb1d5cba7da6241807b",
+      "category": "A",
+      "reason": "Superseded shadow proxy geometry definitions, replaced by instanced mesh shadow controls",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoShadowDebug.tsx",
+      "sizeBytes": 2226,
+      "sha256": "3f22aeb034d2ef33c927466a66cfb6bfa599005f2fc3a4fa7f8245bc7751bd3b",
+      "category": "A",
+      "reason": "Superseded shadow debug overlay, replaced by StElmoShadowToggle.tsx",
+      "superseding": "components/case01/StElmoShadowToggle.tsx"
+    },
+    {
+      "path": "components/case01/StElmoMoss01.tsx",
+      "sizeBytes": 2977,
+      "sha256": "d166c9a0458faa0517c90e2599aa9f2c37988e5dcd7fd197bc5048e50aedc838",
+      "category": "A",
+      "reason": "Superseded moss component, replaced by applyStElmoMossShader in StElmoLocationTerrain.tsx",
+      "superseding": "components/case01/StElmoLocationTerrain.tsx"
+    },
+    {
+      "path": "components/case01/StElmoTreeLOD.tsx",
+      "sizeBytes": 7238,
+      "sha256": "e47d833fe4d7e3f9e09803c3647c431f2ad39e3f5d00fb2eb92fb2db19bee07b",
+      "category": "A",
+      "reason": "Superseded tree LOD component, replaced by StElmoVegetationManager.tsx chunking and LOD",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoUnderstory.tsx",
+      "sizeBytes": 9926,
+      "sha256": "d72bca7e822bc61a39dddcdfda644e4cb8d5a81c9e7ff8bca8895750fb8160b4",
+      "category": "A",
+      "reason": "Superseded understory component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoCoastalTreeForest.tsx",
+      "sizeBytes": 27555,
+      "sha256": "92694395845000127f0344667878b392be94c7d05e713178cebeceb8557ab8f4",
+      "category": "A",
+      "reason": "Superseded tree forest component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoDenseGroundCover.tsx",
+      "sizeBytes": 13746,
+      "sha256": "8aa682697991dcd73a13910b4a58b5912a2e6c0c477456d429bed37c7308a9a4",
+      "category": "A",
+      "reason": "Superseded ground cover component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoForestLitter.tsx",
+      "sizeBytes": 18949,
+      "sha256": "615f99ba38c45d6b605c563863c271c3cd141be1e99ccfee886baa847cb1c1a2",
+      "category": "A",
+      "reason": "Superseded forest litter component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoGreenUnderstory.tsx",
+      "sizeBytes": 22351,
+      "sha256": "de55cdfb81a4f2a2adee19d9b79f19deaa41f907e946427da132236719480bf4",
+      "category": "A",
+      "reason": "Superseded green understory component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoMatteucciaFernForest.tsx",
+      "sizeBytes": 9376,
+      "sha256": "6a50d4e787e4572826bc2cdc47d2e900db64136d60b9ce4605ecff1050190161",
+      "category": "A",
+      "reason": "Superseded fern forest component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoMediumVegetation.tsx",
+      "sizeBytes": 6830,
+      "sha256": "c4775e2a05659b44d9b03fefcab44b13f3bb4f2cb61048ffd4f9971f8716a171",
+      "category": "A",
+      "reason": "Superseded medium vegetation component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    },
+    {
+      "path": "components/case01/StElmoRestoredTreeForest.tsx",
+      "sizeBytes": 15724,
+      "sha256": "26772ff01520339d3c7273705ba07f83199666f8ec05d78c2bcbad78d2d9dbbc",
+      "category": "A",
+      "reason": "Superseded restored tree forest component, replaced by StElmoVegetationManager.tsx",
+      "superseding": "components/case01/StElmoVegetationManager.tsx"
+    }
+  ]
+}

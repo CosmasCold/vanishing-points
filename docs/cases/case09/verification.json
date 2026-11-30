@@ -1,0 +1,258 @@
+{
+  "date": "2026-11-16T20:32:00.706Z",
+  "mode": "Chrome DevTools MCP, isolated headless Chromium, development server",
+  "viewport": [
+    1440,
+    900
+  ],
+  "checks": {
+    "flashlightBefore": true,
+    "flashlightOff": false,
+    "crouch": {
+      "standing": 5.9483999999999995,
+      "crouched": 5.278275234687691,
+      "difference": 0.6701247653123081
+    },
+    "realStairClimb": {
+      "calls": 141,
+      "triangles": 723375,
+      "geometries": 38,
+      "textures": 57,
+      "programs": 48,
+      "position": [
+        -2.501260400760503,
+        17.948040974364506,
+        34.0923370655613
+      ],
+      "fov": 60
+    },
+    "lampReturn": {
+      "phase": "archive",
+      "unmounted": true,
+      "progress": {
+        "caseId": "case-09",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": true
+      }
+    },
+    "mapCards": 8,
+    "keyboard9": "case-09",
+    "travelEnabled": true,
+    "actualMapTravel": {
+      "phase": "case",
+      "currentAct": 1,
+      "currentCaseId": "case-09",
+      "currentSceneId": "case-09-arrival"
+    },
+    "disposal0": {
+      "unmounted": true,
+      "disposal": {
+        "remainingUploadedGeometry": 28
+      }
+    },
+    "disposal1": {
+      "unmounted": true,
+      "disposal": {
+        "remainingUploadedGeometry": 28
+      }
+    },
+    "savedProgress": {
+      "oldCase": {
+        "caseId": "case-02",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": false
+      },
+      "case09": {
+        "caseId": "case-09",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": true
+      },
+      "evidence": "OBSERVED"
+    }
+  },
+  "poses": [
+    {
+      "name": "01-arrival",
+      "stats": {
+        "calls": 110,
+        "triangles": 341033,
+        "geometries": 32,
+        "textures": 57,
+        "programs": 47,
+        "position": [
+          53.998806794872934,
+          5.949290966419128,
+          137
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "name": "02-residential-alley",
+      "stats": {
+        "calls": 154,
+        "triangles": 745131,
+        "geometries": 37,
+        "textures": 57,
+        "programs": 47,
+        "position": [
+          -18,
+          5.955989866575664,
+          109.9894235910557
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "name": "03-block65-courtyard",
+      "stats": {
+        "calls": 101,
+        "triangles": 452253,
+        "geometries": 37,
+        "textures": 57,
+        "programs": 47,
+        "position": [
+          -15,
+          5.958725486075003,
+          -110.01469754113408
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "name": "04-block30-lightwell",
+      "stats": {
+        "calls": 69,
+        "triangles": 198945,
+        "geometries": 37,
+        "textures": 57,
+        "programs": 47,
+        "position": [
+          -42.0160122168063,
+          5.9595655733313,
+          135
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "name": "05-upper-terrace",
+      "stats": {
+        "calls": 97,
+        "triangles": 635965,
+        "geometries": 37,
+        "textures": 57,
+        "programs": 47,
+        "position": [
+          -2.5029369978873053,
+          17.950735368584077,
+          35.99885815522614
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "name": "06-service-rooftop",
+      "stats": {
+        "calls": 60,
+        "triangles": 104037,
+        "geometries": 38,
+        "textures": 57,
+        "programs": 47,
+        "position": [
+          38.99509491187776,
+          12.144658202806049,
+          97
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "name": "07-seawall",
+      "stats": {
+        "calls": 56,
+        "triangles": 92751,
+        "geometries": 38,
+        "textures": 57,
+        "programs": 47,
+        "position": [
+          46,
+          7.048399999999999,
+          178
+        ],
+        "fov": 60
+      }
+    },
+    {
+      "name": "08-island-overview",
+      "stats": {
+        "calls": 186,
+        "triangles": 686495,
+        "geometries": 38,
+        "textures": 57,
+        "programs": 47,
+        "position": [
+          300.0245425543614,
+          190.9187197789817,
+          320.0261866631199
+        ],
+        "fov": 60
+      }
+    }
+  ],
+  "cycles": [
+    {
+      "calls": 110,
+      "triangles": 341033,
+      "geometries": 32,
+      "textures": 57,
+      "programs": 47,
+      "position": [
+        53.998806794872934,
+        5.949290966419128,
+        137
+      ],
+      "fov": 60
+    },
+    {
+      "calls": 110,
+      "triangles": 341033,
+      "geometries": 32,
+      "textures": 57,
+      "programs": 47,
+      "position": [
+        53.998806794872934,
+        5.949290966419128,
+        137
+      ],
+      "fov": 60
+    }
+  ],
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "performance": {
+    "medianMs": 6,
+    "p95Ms": 6.699999988079071,
+    "maxMs": 7.699999988079071,
+    "initialPrograms": 48,
+    "finalStats": {
+      "calls": 158,
+      "triangles": 684023,
+      "geometries": 38,
+      "textures": 57,
+      "programs": 48,
+      "position": [
+        -15.00198790482777,
+        5.958725486075003,
+        -109.98540670592473
+      ],
+      "fov": 60
+    }
+  },
+  "console": "## Console messages\nShowing 1-7 of 7 (Page 1 of 1).\nmsgid=3 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=4 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=5 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)\nmsgid=6 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]\nmsgid=12 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=13 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)\nmsgid=14 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]"
+}

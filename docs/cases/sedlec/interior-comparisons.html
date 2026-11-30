@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sedlec — interior completion evidence</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui;background:#181d1c;color:#e5e1d4}body{max-width:1650px;margin:auto;padding:28px}h1,h2{font-weight:500}p{max-width:1050px;color:#c1c8bc}a{color:#bed3c5}section{margin:38px 0}.row{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}figure{margin:0;background:#252c29;border:1px solid #48534b;border-radius:5px;overflow:hidden}img{width:100%;height:340px;object-fit:contain;display:block;background:#101513}figcaption{padding:12px;font-size:14px}select,input{padding:8px;background:#29352e;color:inherit;border:1px solid #728373}strong{color:#e0c99e}.motion img{height:400px}@media(max-width:850px){.row,.gallery{grid-template-columns:1fr}body{padding:16px}}
+</style>
+<h1>Sedlec — period interior and mesh refinement</h1>
+<p>Documented objects compared against the actual starting scene and corrected scene. <strong>Not a completed museum-quality replica.</strong> Approximate historical lenses are not calibrated image registration. See the <a href="interior-completion-inventory.md">51-group inventory and dated source register</a> and <a href="refinement-report.md">defect / validation report</a>.</p>
+<p>All before/after detail pairs use identical independent cameras. Gameplay captures retain the normal 55° FOV and cinematic pipeline. Technical modes and raw reference-camera views deliberately omit post-processing. Historical photographs are comparison references only; they are not runtime textures.</p>
+<label>Corrected lighting <select id="mode"><option value="final-daylight">Neutral daylight</option><option value="final-night">Gameplay night</option></select></label>
+<main id="pairs"></main>
+<h2>Whole-scene and diagnostic inspection</h2><p>Green is front-facing and red is back-facing. Reverse-facing glazing and concealed solid backfaces are not automatically errors. The corrected vault intrados should face the occupied room. Bounds and collision are diagnostic overlays, not gameplay presentation.</p><div id="gallery" class="gallery"></div>
+<h2>Moving-camera depth checks</h2><p>Eight slowly displaced viewpoints per surface. The slider changes actual saved camera positions; it is not an image warp. These samples do not certify every possible viewing direction.</p><label>Sequence frame <input id="frame" type="range" min="0" max="7" value="0"></label><div id="motion" class="gallery motion"></div>
+<p>Photographs retain their owners' rights: Karel Husák (2008/2012), Radovan Smokoň (2010), Martin Tlach (2013), Radek Dohnálek (2003). Linked originals and qualifications are in the inventory. Unknown artwork, missing historical objects and approximate sculpture are explicitly not marked complete.</p>
+<script>
+const base='../case05/screenshots/interior-completion/';
+const rows=[
+ ['Upper chapel composition','upper_axial','123005','Chairs, harmonium, cord barrier, floor candles and suspended frame follow dated 2012 evidence; exact placement/count remains estimated.'],
+ ['Upper reverse view','upper_reverse','123004','No invented oak pews. The photographed arrangement is represented by an estimated subset of upholstered chairs.'],
+ ['Harmonium / cabinet','upper_harmonium','123005','New keyboard, stops, grille and treadles; not a claim of exact maker or internal mechanism.'],
+ ['Upper lights','upper_light','66670','Rail, housings and suspension reproduced as geometry, without changing successful lighting.'],
+ ['Upper vault','upper_vault','66670','Existing Baroque architectural identity retained; inward-facing intrados normals corrected. Historic painted crest remains missing.'],
+ ['Four obelisks','obelisks','117663','Existing shafts and dense bones preserved, generic urn caps replaced by seated sculptural groups.'],
+ ['Putto and held skull','cherub','117662','Sculptures reused and reattached; proportions, faces and fine carving remain approximations.'],
+ ['Obelisk tier construction','obelisk_detail','117659','Shelves, scroll brackets and linked hanging ornament. Small chains approximate the photographed leaf-chain profile.'],
+ ['Rint inscription','signature','129940','July 2013 source establishes the line hierarchy and case. Freehand letter curves and metre mount remain approximate.'],
+ ['Pier long-bone trophy','pier_trophy','117666','Hanging bundle added under existing crossed bones; source-specific form, not randomly scattered skeletal clutter.'],
+ ['Documented bone cross','lower_entry','cross2-2003','Four-bundle form from 2003 replaces an unsupported generic sunburst. Exact bay/mount remains uncertain.'],
+ ['Chandelier retained','chandelier','117663','No hero chandelier redesign; multiple angle checks do not imply a complete anatomical match.'],
+ ['Northwest pyramid retained','pyramid_nw','117657','Dense existing construction retained. Individual aperture/crown likeness remains incomplete.']
+];
+const figure=(src,label,after=false,name='')=>`<figure><a ${after?'data-after-link="'+name+'"':''} href="${src}"><img loading="lazy" ${after?'data-after="'+name+'"':''} src="${src}" alt="${label}"></a><figcaption>${label}</figcaption></figure>`;
+for(const [title,name,ref,note] of rows){
+ const refPath='../../scratch/sedlec/refinement-'+ref+'.jpg';
+ const section=document.createElement('section');section.innerHTML=`<h2>${title}</h2><div class="row">${figure(refPath,'Dated reference — see inventory')}${figure(base+'before-detail/'+name+'.png','Before this pass')}${figure(base+'final-daylight/'+name+'.png','Corrected — see limitations',true,name)}</div><p>${note}</p>`;document.querySelector('#pairs').append(section);
+}
+const gallery=['upper_fittings','lower_axial','lower_altar','monstrances','crest','chalice','chandelier_below','pyramid_ne','pyramid_sw','pyramid_se','exterior','north','rear','roof','cemetery','gate','paving_junction','grave_cross','north_stair','south_stair','landing_north','landing_south','wire_lower','wire_upper','material_lower','material_upper','backface_lower','backface_upper','bounds','collision_lower','collision_upper','game_lower','game_upper','game_outside'];
+for(const name of gallery){const f=document.createElement('div');f.innerHTML=figure(base+'final-daylight/'+name+'.png',name.replaceAll('_',' '),true,name);document.querySelector('#gallery').append(f);}
+for(const name of ['floor','roof','altar','paving','grave','stair','landing']){const f=document.createElement('figure');f.innerHTML=`<a data-motion-link="${name}"><img data-motion="${name}" loading="lazy" alt="Moving camera: ${name}"></a><figcaption>${name}</figcaption>`;document.querySelector('#motion').append(f);}
+function update(){const mode=document.querySelector('#mode').value,frame=document.querySelector('#frame').value;document.querySelectorAll('[data-after]').forEach(el=>el.src=base+mode+'/'+el.dataset.after+'.png');document.querySelectorAll('[data-after-link]').forEach(el=>el.href=base+mode+'/'+el.dataset.afterLink+'.png');document.querySelectorAll('[data-motion]').forEach(el=>el.src=base+mode+'/motion_'+el.dataset.motion+'_'+frame+'.png');document.querySelectorAll('[data-motion-link]').forEach(el=>el.href=base+mode+'/motion_'+el.dataset.motionLink+'_'+frame+'.png');}
+document.querySelector('#mode').addEventListener('change',update);document.querySelector('#frame').addEventListener('input',update);update();
+</script></html>

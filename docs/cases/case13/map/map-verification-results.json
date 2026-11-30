@@ -1,0 +1,55 @@
+{
+  "settlementOverview": {
+    "isOpen": true,
+    "title": "CASE 13 · VEYRSK: THE LAST WINTER"
+  },
+  "layers": {
+    "civicCount": 3,
+    "resCount": 2,
+    "allCount": 17
+  },
+  "search": {
+    "searchWorks": false,
+    "matchCount": 17
+  },
+  "floorPlans": {
+    "domKultury1F": true,
+    "domKultury2F": true,
+    "block4Apt102": true
+  },
+  "undergroundMine": {
+    "galleryCount": 10,
+    "sampleGalleries": [
+      "Portal Decline Ramp (Shtolnya No. 1 Incline)",
+      "[+0m MSL]",
+      "Main Haulage Drift (Glavny Gorizontalny Shtrek)",
+      "[-6m MSL]"
+    ]
+  },
+  "depthHorizons": {
+    "l2Count": 5,
+    "l3Count": 5,
+    "allCount": 5
+  },
+  "livePlayerTracking": {
+    "markerInitial": {
+      "markerFound": true,
+      "initialTransform": "translate(-6, 138)",
+      "labelText": "Harbor Concourse"
+    },
+    "markerUpdated": {
+      "updatedTransform": "translate(0, 52)",
+      "updatedText": "Tundra Datum"
+    }
+  },
+  "escapeClosing": {
+    "isClosed": true
+  },
+  "egressAndReentry": {
+    "archiveState": "archive",
+    "reenteredMapStatus": {
+      "mapOpensCleanlyOnReentry": true
+    }
+  },
+  "timestamp": "2026-11-22T22:29:40.745Z"
+}

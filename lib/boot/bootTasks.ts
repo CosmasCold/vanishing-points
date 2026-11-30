@@ -7,16 +7,20 @@ export interface BootTask {
   run: () => Promise<void>;
 }
 
-// Critical immediate assets for Carrel 7-B and Repository launch
+// Critical immediate assets for Carrel 7-B view and interaction
 const PRIMARY_ARCHIVE_GLBS = [
   "/objects/archive/victorian_style_tabledesk.glb",
   "/objects/archive/desk_lamp.glb",
   "/objects/archive/wooden_double_hung_window.glb",
-  "/objects/archive/door_wooden_old_-9mb.glb",
   "/objects/archive/persian_tabriz_pictorial_carpet.glb",
   "/assets/archive/case-01-field-folder.glb",
   "/objects/archive/late_1800s_ceiling_lamps_type_a.glb",
   "/objects/archive/victorian_chair.glb",
+];
+
+// Secondary assets for Repository & Corridor background
+const SECONDARY_ARCHIVE_GLBS = [
+  "/objects/archive/door_wooden_old_-9mb.glb",
   "/objects/archive/victorian_bookshelf.glb",
   "/objects/repository/ceiling_lamp_flower_style.glb",
 ];
@@ -43,8 +47,27 @@ export const bootTasks: BootTask[] = [
           // Non-blocking
         }
       });
-      // Allow browser to parse GLTF headers
-      await new Promise((resolve) => setTimeout(resolve, 350));
+
+      // Secondary assets scheduled in deferred background callback
+      if (typeof window !== "undefined") {
+        const defer = (fn: () => void) => {
+          if (typeof (window as any).requestIdleCallback === "function") {
+            (window as any).requestIdleCallback(fn, { timeout: 6000 });
+          } else {
+            setTimeout(fn, 200);
+          }
+        };
+        SECONDARY_ARCHIVE_GLBS.forEach((path) => {
+          defer(() => {
+            try {
+              useGLTF.preload(path);
+            } catch {}
+          });
+        });
+      }
+
+      // Allow browser to process
+      await new Promise((resolve) => setTimeout(resolve, 80));
     },
   },
   {
@@ -71,7 +94,7 @@ export const bootTasks: BootTask[] = [
     run: async () => {
       // Warm up audio buffer handles without blocking gesture lock
       const audioFiles = [
-        "/archive/audio/ForgottenArchive.mp3",
+        "/audio/ForgottenArchive.mp3",
         "/audio/boot/boot-ambience.wav",
         "/audio/ambience/room-tone.mp3",
       ];

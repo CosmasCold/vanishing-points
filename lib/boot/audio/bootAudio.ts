@@ -27,10 +27,17 @@ class BootAudioController {
 
   private initializing = false;
 
+  private unlocking = false;
+
   private gestureListenersInstalled =
     false;
 
   private readyToneTimeout: number | null =
+    null;
+
+  private stopGeneration = 0;
+
+  private gestureHandler: (() => void) | null =
     null;
 
   subscribe(listener: Listener) {
@@ -129,7 +136,7 @@ class BootAudioController {
       return;
     }
 
-    if (this.initializing) {
+    if (this.initializing || this.unlocking) {
       return;
     }
 
@@ -148,18 +155,51 @@ class BootAudioController {
       return;
     }
 
+    const generation = ++this.stopGeneration;
+
     try {
       await this.context.resume();
+
+      if (generation !== this.stopGeneration) {
+        return;
+      }
+
       await this.audio.play();
+
+      if (generation !== this.stopGeneration) {
+        return;
+      }
+
+      if (this.initializing !== true && generation !== this.stopGeneration) {
+        return;
+      }
 
       this.started = true;
       this.initializing = false;
 
+      if (generation !== this.stopGeneration) {
+        this.started = false;
+        this.initializing = true;
+        return;
+      }
+
       this.fadeIn();
       this.removeGestureListeners();
 
+      if (generation !== this.stopGeneration) {
+        this.started = false;
+        return;
+      }
+
       this.setStatus("online");
+
+      if (generation !== this.stopGeneration) {
+        return;
+      }
     } catch {
+      if (generation !== this.stopGeneration) {
+        return;
+      }
       this.initializing = false;
       this.installGestureListeners();
     }
@@ -167,6 +207,10 @@ class BootAudioController {
 
   private async unlockFromInteraction() {
     if (this.started) {
+      return;
+    }
+
+    if (this.initializing || this.unlocking) {
       return;
     }
 
@@ -186,17 +230,50 @@ class BootAudioController {
       return;
     }
 
+    this.unlocking = true;
+
+    const generation = ++this.stopGeneration;
+
     try {
       await this.context.resume();
+
+      if (generation !== this.stopGeneration) {
+        return;
+      }
+
       await this.audio.play();
 
+      if (generation !== this.stopGeneration) {
+        return;
+      }
+
       this.started = true;
+      this.unlocking = false;
+
+      if (generation !== this.stopGeneration) {
+        this.started = false;
+        this.unlocking = true;
+        return;
+      }
 
       this.fadeIn();
       this.removeGestureListeners();
 
+      if (generation !== this.stopGeneration) {
+        this.started = false;
+        return;
+      }
+
       this.setStatus("online");
+
+      if (generation !== this.stopGeneration) {
+        return;
+      }
     } catch {
+      if (generation !== this.stopGeneration) {
+        return;
+      }
+      this.unlocking = false;
       /*
        * Leave the listener active.
        * A later interaction can try again.
@@ -204,8 +281,8 @@ class BootAudioController {
     }
   }
 
-  private installGestureListeners() {
-    if (this.gestureListenersInstalled) {
+  private installGestureListeners(): void {
+    if (this.gestureListenersInstalled || this.gestureHandler) {
       return;
     }
 
@@ -214,6 +291,8 @@ class BootAudioController {
     const handler = () => {
       void this.unlockFromInteraction();
     };
+
+    this.gestureHandler = handler;
 
     window.addEventListener(
       "pointerdown",
@@ -243,11 +322,40 @@ class BootAudioController {
     );
   }
 
-  private removeGestureListeners() {
-    /*
-     * The handlers become inert after
-     * `started` becomes true.
-     */
+  private removeGestureListeners(): void {
+    if (!this.gestureHandler) {
+      this.gestureListenersInstalled = false;
+      return;
+    }
+
+    const handler = this.gestureHandler;
+
+    window.removeEventListener(
+      "pointerdown",
+      handler,
+      {
+        capture: true,
+      } as EventListenerOptions,
+    );
+
+    window.removeEventListener(
+      "keydown",
+      handler,
+      {
+        capture: true,
+      } as EventListenerOptions,
+    );
+
+    window.removeEventListener(
+      "touchstart",
+      handler,
+      {
+        capture: true,
+      } as EventListenerOptions,
+    );
+
+    this.gestureHandler = null;
+    this.gestureListenersInstalled = false;
   }
 
   private fadeIn() {
@@ -300,7 +408,11 @@ class BootAudioController {
     });
   }
 
-  stop() {
+  stop(): void {
+    this.removeGestureListeners();
+
+    ++this.stopGeneration;
+
     if (this.readyToneTimeout !== null) {
       window.clearTimeout(
         this.readyToneTimeout,
@@ -351,6 +463,7 @@ class BootAudioController {
 
     this.started = false;
     this.initializing = false;
+    this.unlocking = false;
 
     this.setStatus("offline");
   }

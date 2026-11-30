@@ -1,0 +1,17 @@
+{
+  "phase": "baseline",
+  "url": "http://localhost:3006/?fieldDiagnostics=1",
+  "perf": {
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "calls": 1,
+    "triangles": 1,
+    "geometries": 319,
+    "textures": 51,
+    "programs": 54,
+    "fov": 55,
+    "medianMs": 6,
+    "p95Ms": 6.600000023841858,
+    "maxMs": 7
+  },
+  "console": "## Console messages\nShowing 1-4 of 4 (Page 1 of 1).\nmsgid=1 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=2 [warn] THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead. (1 args)\nmsgid=3 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=4 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)"
+}

@@ -1,0 +1,48 @@
+{
+  "label": "night-water-final",
+  "date": "2026-11-18T19:44:23.605Z",
+  "url": "http://localhost:3210/?fieldDiagnostics=1",
+  "poses": [
+    {
+      "name": "water-01-pier-edge",
+      "calls": 124,
+      "triangles": 1417763,
+      "position": [
+        107.96216450017397,
+        5.91698148804141,
+        58
+      ]
+    },
+    {
+      "name": "water-02-east-seawall",
+      "calls": 197,
+      "triangles": 1535307,
+      "position": [
+        79.98507948789796,
+        5.936365721017499,
+        60.0033489942605
+      ]
+    },
+    {
+      "name": "water-03-pier-pilings",
+      "calls": 111,
+      "triangles": 1307987,
+      "position": [
+        111.97261770149898,
+        5.923811147713819,
+        63.987468284235256
+      ]
+    },
+    {
+      "name": "water-04-shore-aerial",
+      "calls": 102,
+      "triangles": 1298407,
+      "position": [
+        220.01962802544406,
+        45.92709570673037,
+        119.98246266422052
+      ]
+    }
+  ],
+  "flashlight": false
+}

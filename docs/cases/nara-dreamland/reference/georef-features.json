@@ -1,0 +1,255 @@
+{
+  "hubElevASL": 116.3,
+  "headingDeg": 260.2,
+  "mpp": 0.9819,
+  "features": {
+    "Central Hub Fountain": {
+      "mx": 385,
+      "my": 408,
+      "x": -0.0,
+      "z": -0.0,
+      "asl": 116.3,
+      "relY": 0.0
+    },
+    "Dream Station (Main Gate)": {
+      "mx": 582,
+      "my": 374,
+      "x": -0.0,
+      "z": 196.3,
+      "asl": 117.3,
+      "relY": 1.03
+    },
+    "Entrance Oval Plaza": {
+      "mx": 550,
+      "my": 380,
+      "x": -0.5,
+      "z": 164.3,
+      "asl": 115.3,
+      "relY": -0.95
+    },
+    "Main Street Entry Arch": {
+      "mx": 526,
+      "my": 384,
+      "x": -0.3,
+      "z": 140.4,
+      "asl": 115.8,
+      "relY": -0.52
+    },
+    "Main Street Midpoint": {
+      "mx": 478,
+      "my": 392,
+      "x": -0.0,
+      "z": 92.7,
+      "asl": 116.0,
+      "relY": -0.28
+    },
+    "Main Street Hub Exit": {
+      "mx": 424,
+      "my": 402,
+      "x": -0.7,
+      "z": 38.7,
+      "asl": 116.0,
+      "relY": -0.25
+    },
+    "Main St North Shops (Right)": {
+      "mx": 484,
+      "my": 374,
+      "x": 16.4,
+      "z": 101.5,
+      "asl": 116.4,
+      "relY": 0.1
+    },
+    "Main St South Shops (Left)": {
+      "mx": 488,
+      "my": 410,
+      "x": -19.1,
+      "z": 99.3,
+      "asl": 116.3,
+      "relY": -0.04
+    },
+    "Main St NW Corner Arcade": {
+      "mx": 424,
+      "my": 370,
+      "x": 30.3,
+      "z": 44.1,
+      "asl": 116.6,
+      "relY": 0.34
+    },
+    "Main St SW Corner Pavilion": {
+      "mx": 436,
+      "my": 444,
+      "x": -43.4,
+      "z": 43.3,
+      "asl": 116.8,
+      "relY": 0.47
+    },
+    "Dream Castle Center": {
+      "mx": 334,
+      "my": 416,
+      "x": 0.8,
+      "z": -50.7,
+      "asl": 116.2,
+      "relY": -0.1
+    },
+    "Castle East Approach Bridge": {
+      "mx": 354,
+      "my": 412,
+      "x": 1.3,
+      "z": -30.7,
+      "asl": 116.0,
+      "relY": -0.3
+    },
+    "Castle South Moat Basin": {
+      "mx": 356,
+      "my": 438,
+      "x": -24.2,
+      "z": -33.1,
+      "asl": 116.3,
+      "relY": -0.03
+    },
+    "Fantasyland Carousel": {
+      "mx": 298,
+      "my": 424,
+      "x": -1.0,
+      "z": -86.9,
+      "asl": 114.5,
+      "relY": -1.76
+    },
+    "Fantasyland Arcade Hall": {
+      "mx": 262,
+      "my": 355,
+      "x": 71.8,
+      "z": -110.2,
+      "asl": 116.5,
+      "relY": 0.22
+    },
+    "Bobsleigh Mountain Peak": {
+      "mx": 306,
+      "my": 332,
+      "x": 86.7,
+      "z": -63.7,
+      "asl": 116.4,
+      "relY": 0.11
+    },
+    "Bobsleigh Station": {
+      "mx": 332,
+      "my": 360,
+      "x": 55.3,
+      "z": -43.3,
+      "asl": 116.3,
+      "relY": 0.05
+    },
+    "Screw Coaster Center": {
+      "mx": 358,
+      "my": 262,
+      "x": 145.8,
+      "z": -1.7,
+      "asl": 116.5,
+      "relY": 0.17
+    },
+    "Screw Coaster Station": {
+      "mx": 382,
+      "my": 278,
+      "x": 126.3,
+      "z": 18.8,
+      "asl": 116.2,
+      "relY": -0.14
+    },
+    "Aska South Turnaround": {
+      "mx": 448,
+      "my": 336,
+      "x": 59.1,
+      "z": 73.0,
+      "asl": 117.2,
+      "relY": 0.89
+    },
+    "Aska Station": {
+      "mx": 478,
+      "my": 250,
+      "x": 137.3,
+      "z": 116.4,
+      "asl": 116.8,
+      "relY": 0.5
+    },
+    "Aska Lift Peak (NE)": {
+      "mx": 530,
+      "my": 200,
+      "x": 177.0,
+      "z": 175.0,
+      "asl": 117.9,
+      "relY": 1.62
+    },
+    "Aska Center Mass": {
+      "mx": 488,
+      "my": 268,
+      "x": 118.3,
+      "z": 123.0,
+      "asl": 116.8,
+      "relY": 0.5
+    },
+    "Fantasy Coaster Center": {
+      "mx": 348,
+      "my": 472,
+      "x": -55.7,
+      "z": -46.5,
+      "asl": 116.3,
+      "relY": 0.05
+    },
+    "Capri Pool Entrance Kiosk": {
+      "mx": 410,
+      "my": 468,
+      "x": -62.2,
+      "z": 14.2,
+      "asl": 116.2,
+      "relY": -0.07
+    },
+    "Capri Pool Wave Basin": {
+      "mx": 430,
+      "my": 540,
+      "x": -135.2,
+      "z": 21.5,
+      "asl": 116.4,
+      "relY": 0.1
+    },
+    "Jungle Cruise Boat Dock": {
+      "mx": 270,
+      "my": 495,
+      "x": -65.0,
+      "z": -125.8,
+      "asl": 115.6,
+      "relY": -0.68
+    },
+    "Jungle Cruise Lagoon Center": {
+      "mx": 238,
+      "my": 535,
+      "x": -98.3,
+      "z": -163.4,
+      "asl": 115.3,
+      "relY": -0.99
+    },
+    "Go-Kart Autopia Center": {
+      "mx": 382,
+      "my": 200,
+      "x": 201.8,
+      "z": 31.8,
+      "asl": 117.9,
+      "relY": 1.64
+    },
+    "East Parking Drop-off": {
+      "mx": 650,
+      "my": 380,
+      "x": -17.2,
+      "z": 261.1,
+      "asl": 111.9,
+      "relY": -4.44
+    },
+    "West Railroad Rim": {
+      "mx": 195,
+      "my": 390,
+      "x": 49.1,
+      "z": -180.8,
+      "asl": 116.6,
+      "relY": 0.28
+    }
+  }
+}

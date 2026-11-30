@@ -1,0 +1,474 @@
+{
+  "master_blend": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\blender\\InvOne_Master.blend",
+  "master_blend_bytes": 266385906,
+  "runtime_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\runtime\\invone.glb",
+  "public_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\public\\characters\\invone\\invone.glb",
+  "runtime_glb_bytes": 83530876,
+  "armature_bones": 1047,
+  "added_facial_bones": 705,
+  "total_tris": 188172,
+  "meshes": [
+    {
+      "name": "InvOne_Body",
+      "verts": 8027,
+      "tris": 15251,
+      "materials": [
+        "MAT_InvOne_BodySkin"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Head",
+      "verts": 32775,
+      "tris": 61148,
+      "materials": [
+        "MAT_InvOne_HeadSkin",
+        "MAT_InvOne_Teeth",
+        "MAT_InvOne_Eyes",
+        "MAT_InvOne_Eyes",
+        "MAT_InvOne_Eyelashes"
+      ],
+      "morphs": 85,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Shirt",
+      "verts": 5919,
+      "tris": 10366,
+      "materials": [
+        "MAT_InvOne_Shirt"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Gloves",
+      "verts": 13734,
+      "tris": 25808,
+      "materials": [
+        "MAT_InvOne_Gloves"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Boots",
+      "verts": 6654,
+      "tris": 11680,
+      "materials": [
+        "MAT_InvOne_ChelseaBoots"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Jeans",
+      "verts": 13130,
+      "tris": 23358,
+      "materials": [
+        "MAT_InvOne_Jeans"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Hair",
+      "verts": 26490,
+      "tris": 18724,
+      "materials": [
+        "MAT_InvOne_Hair"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Hair_Helmet",
+      "verts": 504,
+      "tris": 619,
+      "materials": [
+        "MAT_InvOne_HairHelmet"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Eyebrows",
+      "verts": 5449,
+      "tris": 3494,
+      "materials": [
+        "MAT_InvOne_Eyebrows"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Beard",
+      "verts": 15384,
+      "tris": 9796,
+      "materials": [
+        "MAT_InvOne_Beard"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    },
+    {
+      "name": "InvOne_Mustache",
+      "verts": 10774,
+      "tris": 7928,
+      "materials": [
+        "MAT_InvOne_Mustache"
+      ],
+      "morphs": 0,
+      "zero_weight_verts": 0
+    }
+  ],
+  "runtime_morphs_count": 85,
+  "runtime_morphs": [
+    "head_lod0_mesh__brow_down_L",
+    "head_lod0_mesh__brow_down_R",
+    "head_lod0_mesh__brow_lateral_L",
+    "head_lod0_mesh__brow_lateral_R",
+    "head_lod0_mesh__brow_raiseIn_L",
+    "head_lod0_mesh__brow_raiseIn_R",
+    "head_lod0_mesh__brow_raiseOuter_left",
+    "head_lod0_mesh__brow_raiseOuter_right",
+    "head_lod0_mesh__eye_blink_L",
+    "head_lod0_mesh__eye_blink_R",
+    "head_lod0_mesh__brow_raise_L",
+    "head_lod0_mesh__brow_raise_R",
+    "head_lod0_mesh__eye_widen_L",
+    "head_lod0_mesh__eye_widen_R",
+    "head_lod0_mesh__eye_squintInner_L",
+    "head_lod0_mesh__eye_squintInner_R",
+    "head_lod0_mesh__eye_cheekRaise_L",
+    "head_lod0_mesh__eye_cheekRaise_R",
+    "head_lod0_mesh__eye_upperLidUp_L",
+    "head_lod0_mesh__eye_upperLidUp_R",
+    "head_lod0_mesh__eye_lowerLidUp_L",
+    "head_lod0_mesh__eye_lowerLidUp_R",
+    "head_lod0_mesh__eye_lowerLidDown_L",
+    "head_lod0_mesh__eye_lowerLidDown_R",
+    "head_lod0_mesh__eye_lookUp_L",
+    "head_lod0_mesh__eye_lookUp_R",
+    "head_lod0_mesh__eye_lookDown_L",
+    "head_lod0_mesh__eye_lookDown_R",
+    "head_lod0_mesh__eye_lookLeft_L",
+    "head_lod0_mesh__eye_lookLeft_R",
+    "head_lod0_mesh__eye_lookRight_L",
+    "head_lod0_mesh__eye_lookRight_R",
+    "head_lod0_mesh__nose_wrinkle_left",
+    "head_lod0_mesh__nose_wrinkle_right",
+    "head_lod0_mesh__nose_nostrilsDilate_L",
+    "head_lod0_mesh__nose_nostrilsDilate_R",
+    "head_lod0_mesh__nose_nostrilsCompress_L",
+    "head_lod0_mesh__nose_nostrilsCompress_R",
+    "head_lod0_mesh__cheek_suck_L",
+    "head_lod0_mesh__cheek_suck_R",
+    "head_lod0_mesh__cheek_blow_left",
+    "head_lod0_mesh__cheek_blow_right",
+    "head_lod0_mesh__mouth_left",
+    "head_lod0_mesh__mouth_right",
+    "head_lod0_mesh__mouth_up",
+    "head_lod0_mesh__mouth_down",
+    "head_lod0_mesh__mouth_upperLipRaise_left",
+    "head_lod0_mesh__mouth_upperLipRaise_right",
+    "head_lod0_mesh__mouth_lowerLipDepress_left",
+    "head_lod0_mesh__mouth_lowerLipDepress_right",
+    "head_lod0_mesh__mouth_cornerPull_left",
+    "head_lod0_mesh__mouth_cornerPull_right",
+    "head_lod0_mesh__mouth_stretch_left",
+    "head_lod0_mesh__mouth_stretch_right",
+    "head_lod0_mesh__mouth_dimple_left",
+    "head_lod0_mesh__mouth_dimple_right",
+    "head_lod0_mesh__mouth_cornerDepress_L",
+    "head_lod0_mesh__mouth_cornerDepress_R",
+    "head_lod0_mesh__mouth_press_UL",
+    "head_lod0_mesh__mouth_press_UR",
+    "head_lod0_mesh__mouth_press_DL",
+    "head_lod0_mesh__mouth_press_DR",
+    "head_lod0_mesh__mouth_lipsPurse_UL",
+    "head_lod0_mesh__mouth_lipsPurse_UR",
+    "head_lod0_mesh__mouth_lipsPurse_DL",
+    "head_lod0_mesh__mouth_lipsPurse_DR",
+    "head_lod0_mesh__mouth_funnel_UL",
+    "head_lod0_mesh__mouth_funnel_UR",
+    "head_lod0_mesh__mouth_funnel_DL",
+    "head_lod0_mesh__mouth_funnel_DR",
+    "head_lod0_mesh__jaw_open",
+    "head_lod0_mesh__jaw_left",
+    "head_lod0_mesh__jaw_right",
+    "head_lod0_mesh__jaw_fwd",
+    "head_lod0_mesh__jaw_back",
+    "head_lod0_mesh__jaw_clench_L",
+    "head_lod0_mesh__jaw_clench_R",
+    "head_lod0_mesh__jaw_lowerChinRaise_L",
+    "head_lod0_mesh__jaw_lowerChinRaise_R",
+    "head_lod0_mesh__jaw_chinCompress_L",
+    "head_lod0_mesh__jaw_chinCompress_R",
+    "head_lod0_mesh__jaw_openExtreme_cor",
+    "teeth_lod0_mesh__tongue_up_IN",
+    "teeth_lod0_mesh__tongue_down_IN",
+    "teeth_lod0_mesh__tongue_out_IN"
+  ],
+  "animations": {
+    "Idle": {
+      "frames": [
+        0.0,
+        240.0
+      ]
+    },
+    "Walk_Fwd": {
+      "frames": [
+        0.0,
+        96.0
+      ]
+    },
+    "Walk_Bwd": {
+      "frames": [
+        0.0,
+        96.80000305175781
+      ]
+    },
+    "Walk_Left": {
+      "frames": [
+        0.0,
+        95.19999694824219
+      ]
+    },
+    "Run_Fwd": {
+      "frames": [
+        0.0,
+        60.0
+      ]
+    },
+    "Run_Bwd": {
+      "frames": [
+        0.0,
+        61.599998474121094
+      ]
+    },
+    "Walk_Start": {
+      "frames": [
+        0.0,
+        76.80000305175781
+      ]
+    },
+    "Walk_Stop": {
+      "frames": [
+        0.0,
+        36.0
+      ]
+    },
+    "Flashlight_Hold": {
+      "frames": [
+        0.0,
+        216.80001831054688
+      ]
+    },
+    "Face_Idle": {
+      "frames": [
+        0.0,
+        1087.5999755859375
+      ]
+    }
+  },
+  "textures": {
+    "Head_Normal_GL.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Head_Normal_GL.png",
+      "w": 2048,
+      "h": 2048,
+      "srgb": false,
+      "alpha": false
+    },
+    "Body_Normal_GL.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Body_Normal_GL.png",
+      "w": 2048,
+      "h": 2048,
+      "srgb": false,
+      "alpha": false
+    },
+    "Eyes_Normal_GL.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Eyes_Normal_GL.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Teeth_Normal_GL.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Teeth_Normal_GL.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Gloves_Normal_GL.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Gloves_Normal_GL.png",
+      "w": 2048,
+      "h": 2048,
+      "srgb": false,
+      "alpha": false
+    },
+    "Shirt_Normal_GL.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Shirt_Normal_GL.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Jeans_Normal_GL.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Jeans_Normal_GL.png",
+      "w": 2048,
+      "h": 2048,
+      "srgb": false,
+      "alpha": false
+    },
+    "Boots_Normal_GL.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Boots_Normal_GL.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Head_BaseColor.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Head_BaseColor.png",
+      "w": 2048,
+      "h": 2048,
+      "srgb": true,
+      "alpha": false
+    },
+    "Body_BaseColor.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Body_BaseColor.png",
+      "w": 2048,
+      "h": 2048,
+      "srgb": true,
+      "alpha": false
+    },
+    "Eyes_BaseColor.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Eyes_BaseColor.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": false
+    },
+    "Teeth_BaseColor.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Teeth_BaseColor.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": false
+    },
+    "Shirt_BaseColor.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Shirt_BaseColor.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": false
+    },
+    "Gloves_BaseColor.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Gloves_BaseColor.png",
+      "w": 2048,
+      "h": 2048,
+      "srgb": true,
+      "alpha": false
+    },
+    "Jeans_BaseColor.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Jeans_BaseColor.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": false
+    },
+    "Boots_BaseColor.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Boots_BaseColor.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": false
+    },
+    "Head_Roughness.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Head_Roughness.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Body_Roughness.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Body_Roughness.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Gloves_ORM.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Gloves_ORM.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Shirt_ORM.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Shirt_ORM.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Jeans_ORM.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Jeans_ORM.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Boots_ORM.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Boots_ORM.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": false,
+      "alpha": false
+    },
+    "Hair_Cards.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Hair_Cards.png",
+      "w": 2048,
+      "h": 2048,
+      "srgb": true,
+      "alpha": true
+    },
+    "Eyebrows_Cards.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Eyebrows_Cards.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": true
+    },
+    "Beard_Cards.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Beard_Cards.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": true
+    },
+    "Mustache_Cards.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Mustache_Cards.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": true
+    },
+    "Hair_Helmet.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Hair_Helmet.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": true
+    },
+    "Eyelashes_Cutout.png": {
+      "path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\textures\\compiled\\Eyelashes_Cutout.png",
+      "w": 1024,
+      "h": 1024,
+      "srgb": true,
+      "alpha": true
+    }
+  }
+}

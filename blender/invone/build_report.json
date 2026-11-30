@@ -1,0 +1,173 @@
+{
+  "log": [
+    "imported body: 132800 verts, 341 joints, height 1.942 m",
+    "generated seamless skin maps at 1024 px",
+    "aligned INV_shirt_mh to torso (scale 1.16, 1.28, 1.11)",
+    "garment shirt_mh received 79641 skin weights from body",
+    "garment INV_shirt_mh: pushed 5682/11467 vertices outside body (clearance 0.008 m)",
+    "aligned INV_worker_jacket to torso (scale 1.16, 1.15, 1.30)",
+    "garment worker_jacket received 373414 skin weights from body",
+    "garment INV_worker_jacket: pushed 28614/51359 vertices outside body (clearance 0.015 m)",
+    "trousers received 12745 skin weights from body",
+    "garment INV_trousers: pushed 524/1994 vertices outside body (clearance 0.010 m)",
+    "garment INV_boots: pushed 5882/7902 vertices outside body (clearance 0.008 m)",
+    "masked 33223 occluded body faces under clothing (115541 verts remaining)",
+    "reconstructed 2 recessed eyeballs at z=1.813, y=-0.110",
+    "created procedural idle breathing animation: InvOne_Idle (120 frames @ 30fps)",
+    "master saved: C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\blender\\invone\\InvOne_Master.blend",
+    "GLB exported: C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\public\\models\\invone\\invone.glb (19.52 MB)",
+    "manifest written: C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\blender\\invone\\invone_manifest.json"
+  ],
+  "manifest": {
+    "character": "InvOne",
+    "generated": "blender/invone/01_build_invone.py",
+    "source": {
+      "fbx": "C:\\Users\\gfrei\\OneDrive\\Documents\\Unreal Projects\\InvOne\\Content\\InvOne_FullBody.FBX",
+      "ue_project": "C:\\Users\\gfrei\\OneDrive\\Documents\\Unreal Projects\\InvOne"
+    },
+    "scale": "1 unit = 1 metre",
+    "orientation": "Blender: +Z up, character faces -Y. glTF: +Y up.",
+    "skeleton": {
+      "name": "InvOne_Skeleton",
+      "joints": 341,
+      "root_bone": "pelvis",
+      "facial_joints": [],
+      "finger_joints": 210
+    },
+    "geometry": [
+      {
+        "name": "InvOne_Body",
+        "vertices": 115541,
+        "triangles": 62107,
+        "materials": [
+          "INV_Skin"
+        ],
+        "vertex_groups": 288,
+        "shape_keys": 0,
+        "modifiers": [
+          "ARMATURE"
+        ]
+      },
+      {
+        "name": "INV_shirt_mh",
+        "vertices": 11467,
+        "triangles": 18857,
+        "materials": [
+          "INV_Shirt"
+        ],
+        "vertex_groups": 565,
+        "shape_keys": 0,
+        "modifiers": [
+          "ARMATURE"
+        ]
+      },
+      {
+        "name": "INV_worker_jacket",
+        "vertices": 51359,
+        "triangles": 82219,
+        "materials": [
+          "INV_Jacket"
+        ],
+        "vertex_groups": 291,
+        "shape_keys": 0,
+        "modifiers": [
+          "ARMATURE"
+        ]
+      },
+      {
+        "name": "INV_trousers",
+        "vertices": 1994,
+        "triangles": 3909,
+        "materials": [
+          "INV_Trousers"
+        ],
+        "vertex_groups": 288,
+        "shape_keys": 0,
+        "modifiers": [
+          "ARMATURE"
+        ]
+      },
+      {
+        "name": "INV_boots",
+        "vertices": 7902,
+        "triangles": 14510,
+        "materials": [
+          "INV_Boots"
+        ],
+        "vertex_groups": 342,
+        "shape_keys": 0,
+        "modifiers": [
+          "ARMATURE"
+        ]
+      },
+      {
+        "name": "INV_Eye_l",
+        "vertices": 738,
+        "triangles": 1472,
+        "materials": [
+          "INV_Eye"
+        ],
+        "vertex_groups": 1,
+        "shape_keys": 0,
+        "modifiers": [
+          "ARMATURE"
+        ]
+      },
+      {
+        "name": "INV_Eye_r",
+        "vertices": 738,
+        "triangles": 1472,
+        "materials": [
+          "INV_Eye"
+        ],
+        "vertex_groups": 1,
+        "shape_keys": 0,
+        "modifiers": [
+          "ARMATURE"
+        ]
+      }
+    ],
+    "materials": [
+      "INV_Boots",
+      "INV_Eye",
+      "INV_Jacket",
+      "INV_Shirt",
+      "INV_Skin",
+      "INV_Trousers"
+    ],
+    "textures": [
+      "boots_albedo.jpg",
+      "boots_ao.jpg",
+      "boots_normal.png",
+      "denim_normal.png",
+      "eye_albedo.png",
+      "jacket_albedo.jpg",
+      "jacket_normal.png",
+      "jeans_albedo.jpg",
+      "jeans_ao.jpg",
+      "jeans_normal.png",
+      "jeans_roughness.jpg",
+      "shirt_albedo.jpg",
+      "shirt_normal.png",
+      "shirt_orm.jpg",
+      "skin_albedo.png",
+      "skin_normal.png",
+      "skin_roughness.png",
+      "trousers_albedo.jpg",
+      "trousers_normal.png"
+    ],
+    "animations": [
+      "InvOne_Idle"
+    ],
+    "morph_targets": [],
+    "known_gaps": [
+      "Facial joints and facial blendshapes (ARKit/MetaHuman DNA) were not present in the exported InvOne_FullBody.FBX.",
+      "MetaHuman skin albedo/normal maps are synthesised in Unreal and were replaced with seamless PBR skin maps.",
+      "Hair groom, eyebrows, eyelashes and teeth were not exported with the FBX (eyelash cards on the head mesh have no separate material slot)."
+    ],
+    "glb": {
+      "path": "public/models/invone/invone.glb",
+      "bytes": 19516132
+    }
+  }
+}

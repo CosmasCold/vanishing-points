@@ -29,7 +29,7 @@ export default function RainLayer({
     try {
       renderer = new THREE.WebGLRenderer({
         alpha: true,
-        antialias: false,
+        antialias: true,
         powerPreference: "high-performance",
       });
     } catch {
@@ -133,76 +133,92 @@ export default function RainLayer({
           float macroStructure = fbm(driftUv * 4.2);
           float microMottle = noise(uv * aspect * 140.0) * 0.14 + noise(uv * aspect * 320.0) * 0.08;
 
-          float condensation = (edgeVignette * 0.74) + (macroStructure * 0.26 * edgeVignette) + microMottle;
-          return clamp(condensation * 0.86, 0.0, 0.82);
+          float condensation = (edgeVignette * 0.52) + (macroStructure * 0.16 * edgeVignette) + microMottle * 0.45;
+          return clamp(condensation * 0.65, 0.0, 0.46);
         }
 
         // Continuous rivulet simulation with stick-slip pauses
         vec4 computeRivulet(vec2 uv, vec2 aspect, float t, float trackX, float seed, float delay, float speedMult) {
-          float localTime = max(0.0, t - delay);
+          float localTime = max(0.0, t - delay) + hash11(seed * 31.7) * 8.0;
           
-          float cyclePeriod = mix(2.2, 4.0, hash11(seed * 43.1));
+          float cyclePeriod = mix(2.8, 6.0, hash11(seed * 43.1));
           float rawCycle = localTime / cyclePeriod;
           float cycleIdx = floor(rawCycle);
           float cycleFrac = fract(rawCycle);
           
-          float slip = smoothstep(0.52, 0.96, cycleFrac);
+          float slip = mix(cycleFrac, smoothstep(0.12, 0.88, cycleFrac), 0.72);
           float fallDistance = (cycleIdx + slip) * mix(0.18, 0.32, hash11(seed * 27.9)) * speedMult;
           
           // Continuous looping down the window
           float yHead = 1.06 - mod(fallDistance, 1.35);
           float headActive = step(-0.15, yHead) * step(yHead, 1.08);
 
-          float meander = sin(uv.y * 6.8 + seed * 23.0 + t * 0.14) * 0.0018
-                        + sin(uv.y * 18.0 + seed * 37.0 - t * 0.08) * 0.0007;
+          // Track changes on each pass; a fixed, gravity-aligned path remains
+          // behind each moving bead instead of waving sideways with time.
+          trackX += (hash11(seed * 92.3 + floor(fallDistance / 1.35)) - 0.5) * 0.045;
 
-          float headRadius = mix(0.0055, 0.0095, hash11(seed * 11.3));
-          vec2 headDelta = vec2((uv.x - (trackX + sin(yHead * 6.8 + seed * 23.0 + t * 0.14) * 0.0018)) * aspect.x,
+          float headRadius = mix(0.006, 0.0105, hash11(seed * 11.3));
+          float headX = trackX + sin(yHead * 9.0 + seed * 23.0) * 0.0014
+                      + sin(yHead * 31.0 + seed * 47.0) * 0.00035;
+          vec2 headDelta = vec2((uv.x - headX) * aspect.x,
                                 (uv.y - yHead) * aspect.y);
 
-          float shapeY = headDelta.y > 0.0 ? headDelta.y * 2.2 : headDelta.y * 0.95;
+          // A sliding film of water stretches along gravity, not into a round
+          // bulb with a pointed tail. Keep the two ends softly rounded.
+          float shapeY = headDelta.y * 0.55;
           float headDist = length(vec2(headDelta.x, shapeY));
-          float headMask = smoothstep(headRadius, headRadius * 0.18, headDist) * headActive;
+          float headMask = (1.0 - smoothstep(headRadius * 0.62, headRadius, headDist)) * headActive;
 
           // Water wake trail
           float trailAge = uv.y - yHead;
-          float maxTrail = mix(0.24, 0.48, hash11(seed * 9.7));
-          float trailCenter = trackX + sin(uv.y * 6.8 + seed * 23.0 + t * 0.14) * 0.0018;
+          float maxTrail = mix(0.10, 0.24, hash11(seed * 9.7));
+          float trailCenter = trackX + sin(uv.y * 9.0 + seed * 23.0) * 0.0014
+                            + sin(uv.y * 31.0 + seed * 47.0) * 0.00035;
           float trailDist = abs(uv.x - trailCenter) * aspect.x;
 
-          float trailWidth = headRadius * 0.42 * mix(0.3, 1.0, clamp(1.0 - (trailAge / maxTrail), 0.0, 1.0));
-          float trailMask = smoothstep(trailWidth, trailWidth * 0.25, trailDist)
-                          * smoothstep(0.0, 0.02, trailAge)
-                          * (1.0 - smoothstep(maxTrail * 0.72, maxTrail, trailAge))
+          float trailVariation = noise(vec2(uv.y * 65.0, seed * 13.7));
+          // Residual film is thin and broken, not a solid tapered appendage.
+          float trailWidth = mix(0.00035, 0.00075, trailVariation);
+          float filmBreakup = smoothstep(0.42, 0.72, noise(vec2(uv.y * 185.0, seed * 39.1)));
+          float trailMask = (1.0 - smoothstep(trailWidth * 0.45, trailWidth, trailDist))
+                          * smoothstep(headRadius * 1.8, headRadius * 3.2, trailAge)
+                          * (1.0 - smoothstep(maxTrail * 0.4, maxTrail, trailAge))
+                          * filmBreakup * 0.22
                           * headActive;
 
           // Droplets left behind in track
-          float cellH = 0.075 + seed * 0.025;
+          float cellH = mix(0.018, 0.032, hash11(seed * 61.4));
           float cellIdx = floor(uv.y / cellH);
           float cellSeed = hash11(cellIdx * 19.3 + seed * 53.0);
           float beadY = (cellIdx + 0.3 + cellSeed * 0.4) * cellH;
           float beadAge = beadY - yHead;
-          float beadEligible = step(0.02, beadAge) * (1.0 - smoothstep(maxTrail * 0.85, maxTrail, beadAge)) * step(0.52, cellSeed) * headActive;
+          // Deposited beads stay fixed on the glass well after the drop passes.
+          // Their spacing and size vary independently of the moving drop.
+          float beadEligible = smoothstep(headRadius * 2.0, headRadius * 3.0, beadAge)
+                             * (1.0 - smoothstep(0.55, 1.1, beadAge))
+                             * step(0.25, cellSeed) * headActive;
 
-          float beadX = trackX + sin(beadY * 6.8 + seed * 23.0 + t * 0.14) * 0.0018;
+          float beadX = trackX + sin(beadY * 9.0 + seed * 23.0) * 0.0014
+                      + sin(beadY * 31.0 + seed * 47.0) * 0.00035
+                      + (hash11(cellSeed * 81.7) - 0.5) * headRadius * 0.6 / aspect.x;
           vec2 beadDelta = vec2((uv.x - beadX) * aspect.x, (uv.y - beadY) * aspect.y);
-          float beadRadius = mix(0.0025, 0.0055, cellSeed);
+          float beadRadius = mix(0.0009, 0.0028, hash11(cellSeed * 24.8));
           float beadDist = length(beadDelta);
-          float beadMask = smoothstep(beadRadius, beadRadius * 0.2, beadDist) * beadEligible;
+          float beadMask = (1.0 - smoothstep(beadRadius * 0.5, beadRadius, beadDist)) * beadEligible;
 
           vec2 norm = vec2(0.0);
           if (headDist < headRadius && headDist > 0.0001) {
             norm += (vec2(headDelta.x, shapeY) / headRadius) * sqrt(clamp(1.0 - headDist / headRadius, 0.0, 1.0)) * headActive;
           }
           if (trailDist < trailWidth) {
-            norm.x += ((uv.x - trailCenter) / max(trailWidth, 0.001)) * trailMask * 0.25;
+            norm.x += ((uv.x - trailCenter) * aspect.x / max(trailWidth, 0.0001)) * trailMask * 0.18;
           }
           if (beadDist < beadRadius && beadDist > 0.0001) {
             norm += (beadDelta / beadRadius) * sqrt(clamp(1.0 - beadDist / beadRadius, 0.0, 1.0)) * beadMask * 0.55;
           }
 
-          float totalWater = clamp(headMask + trailMask * 0.35 + beadMask, 0.0, 1.0);
-          float wipeField = clamp(headMask * 1.5 + trailMask * 1.25, 0.0, 1.0);
+          float totalWater = clamp(headMask * 0.8 + trailMask * 0.15 + beadMask, 0.0, 1.0);
+          float wipeField = clamp(headMask + trailMask * 0.3, 0.0, 1.0);
 
           return vec4(norm, totalWater, wipeField);
         }
@@ -216,10 +232,11 @@ export default function RainLayer({
 
           vec2 p1Screen = vec2(p1.x / (16.0 * aspect.x), p1.y / (16.0 * aspect.y)) * aspect;
           p1Screen.y += abs(p1Screen.x) * 0.12;
-          float r1 = mix(0.005, 0.013, rnd1.x);
+          p1Screen.x *= mix(0.88, 1.16, rnd1.y);
+          float r1 = mix(0.0025, 0.009, rnd1.x * rnd1.x);
           float d1 = length(p1Screen);
           float h1 = clamp(1.0 - d1 / r1, 0.0, 1.0);
-          float mask1 = smoothstep(0.0, 0.25, h1) * step(rnd1.y, 0.72);
+          float mask1 = smoothstep(0.0, 0.22, h1) * step(rnd1.y, 0.56);
           vec2 norm1 = (d1 > 0.0001) ? (p1Screen / r1) * sqrt(h1) * mask1 : vec2(0.0);
 
           vec2 grid2 = uv * vec2(32.0 * aspect.x, 32.0 * aspect.y) + vec2(0.43, 0.57);
@@ -229,10 +246,11 @@ export default function RainLayer({
           p2 += (rnd2 - 0.5) * 0.75;
 
           vec2 p2Screen = vec2(p2.x / (32.0 * aspect.x), p2.y / (32.0 * aspect.y)) * aspect;
-          float r2 = mix(0.0025, 0.0065, rnd2.x);
+          p2Screen.y *= mix(0.85, 1.18, rnd2.y);
+          float r2 = mix(0.0012, 0.0042, rnd2.x * rnd2.x);
           float d2 = length(p2Screen);
           float h2 = clamp(1.0 - d2 / r2, 0.0, 1.0);
-          float mask2 = smoothstep(0.0, 0.3, h2) * step(rnd2.y, 0.68);
+          float mask2 = smoothstep(0.0, 0.3, h2) * step(rnd2.y, 0.58);
           vec2 norm2 = (d2 > 0.0001) ? (p2Screen / r2) * sqrt(h2) * mask2 : vec2(0.0);
 
           return vec3(norm1 * 0.85 + norm2 * 0.6, clamp(mask1 + mask2, 0.0, 1.0));
@@ -300,7 +318,7 @@ export default function RainLayer({
           vec2 waterNorm = rivNorm + beads.xy * (1.0 - totalWipe * 0.9);
           float totalWater = clamp(rivWater + beads.z * (1.0 - totalWipe * 0.9), 0.0, 1.0);
 
-          vec2 refractOffset = waterNorm * 0.038;
+          vec2 refractOffset = waterNorm * 0.012;
           vec2 refractedUv = clamp(uv - refractOffset, vec2(0.002), vec2(0.998));
           vec3 sceneColor = texture2D(uTexture, refractedUv).rgb;
 
@@ -317,9 +335,9 @@ export default function RainLayer({
 
           float spec1 = pow(max(dot(surfaceN, moonLight), 0.0), 110.0);
           float spec2 = pow(max(dot(surfaceN, streetLight), 0.0), 45.0) * 0.6;
-          float highlight = (spec1 + spec2) * totalWater;
-          float hotspot = pow(max(dot(surfaceN, moonLight), 0.0), 260.0) * totalWater * 1.8;
-          float meniscusShadow = smoothstep(0.05, 0.6, length(waterNorm)) * totalWater * 0.28;
+          float highlight = (spec1 + spec2) * totalWater * 0.28;
+          float hotspot = pow(max(dot(surfaceN, moonLight), 0.0), 260.0) * totalWater * 0.32;
+          float meniscusShadow = smoothstep(0.05, 0.6, length(waterNorm)) * totalWater * 0.14;
 
           vec3 finalColor = sceneColor * (1.0 - meniscusShadow)
                           + vec3(0.92, 0.96, 1.0) * highlight
@@ -396,6 +414,7 @@ export default function RainLayer({
       window.removeEventListener("touchmove", handlePointerMove);
       window.removeEventListener("resize", onResize);
       renderer.dispose();
+      mesh.geometry.dispose();
       material.dispose();
       bgTexture.dispose();
       if (renderer.domElement.parentNode === container) {

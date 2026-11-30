@@ -1,0 +1,39 @@
+{
+  "clips": [
+    {
+      "name": "VP_Idle_Relaxed",
+      "frames": 121,
+      "keys": 5
+    },
+    {
+      "name": "VP_Walk_Arms",
+      "frames": 41,
+      "keys": 5
+    },
+    {
+      "name": "VP_Flashlight_Hold",
+      "frames": 121,
+      "keys": 4
+    },
+    {
+      "name": "VP_Flashlight_Raise",
+      "frames": 48,
+      "keys": 4
+    },
+    {
+      "name": "VP_Lantern_Hold",
+      "frames": 121,
+      "keys": 4
+    },
+    {
+      "name": "VP_Reach_Interact",
+      "frames": 50,
+      "keys": 4
+    },
+    {
+      "name": "VP_Grasp_Release",
+      "frames": 48,
+      "keys": 5
+    }
+  ]
+}

@@ -181,7 +181,7 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
         placeItems: "center",
         padding: "32px",
         backgroundColor: "rgba(5, 7, 10, 0.65)",
-        backdropFilter: "blur(10px)",
+        backdropFilter: "var(--vp-interaction-backdrop, none)",
       }}
       onClick={onClose}
     >

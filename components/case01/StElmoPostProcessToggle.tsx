@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
+import { stElmoPerformanceDiagnosticsEnabled } from "./StElmoPerformanceDiagnostics";
 
 /**
  * Development‑only toggle to bypass the post-processing pipeline.
@@ -17,36 +18,54 @@ import { useEffect } from "react";
  *   window.dispatchEvent(new Event('st-elmo:performanceToggle'));
  */
 export function StElmoPostProcessToggle() {
-  if (process.env.NODE_ENV === "production") return null;
-
   useEffect(() => {
-    const apply = () => {
-      const disable = (window as any).__disablePostProcessing === true;
-      const toggle = (window as any).__stElmoTogglePostProcessing as
+    if (!stElmoPerformanceDiagnosticsEnabled()) return;
+
+    let retryTimer: ReturnType<typeof setTimeout> | null = null;
+    let attempts = 0;
+
+    const readToggle = () =>
+      (window as any).__stElmoTogglePostProcessing as
         | ((enabled?: boolean) => void)
         | undefined;
 
+    const clearRetry = () => {
+      if (retryTimer !== null) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
+    };
+
+    const scheduleRetry = () => {
+      clearRetry();
+      if (attempts >= 20) return;
+      attempts += 1;
+      retryTimer = setTimeout(apply, 250);
+    };
+
+    function apply() {
+      const disable = (window as any).__disablePostProcessing === true;
+      const toggle = readToggle();
+
+      // StElmoEnvironment publishes the toggle from its own mount effect, which
+      // can run after this component's. Poll quietly instead of warning on the
+      // first paint; stop after a bounded window so nothing keeps running.
       if (typeof toggle !== "function") {
-        // PostProcessStack mounts asynchronously (armed after first rAF).
-        // Warn but do not error — the toggle will be available once the scene settles.
-        console.warn(
-          "[StElmoPostProcessToggle] window.__stElmoTogglePostProcessing is not yet available. " +
-          "Dispatch the event again after the scene finishes loading."
-        );
+        scheduleRetry();
         return;
       }
 
+      clearRetry();
       toggle(!disable);
-    };
+    }
 
     apply();
     window.addEventListener("st-elmo:performanceToggle", apply);
     return () => {
+      clearRetry();
       window.removeEventListener("st-elmo:performanceToggle", apply);
       // Restore post-processing on unmount.
-      const toggle = (window as any).__stElmoTogglePostProcessing as
-        | ((enabled?: boolean) => void)
-        | undefined;
+      const toggle = readToggle();
       if (typeof toggle === "function") toggle(true);
     };
   }, []);

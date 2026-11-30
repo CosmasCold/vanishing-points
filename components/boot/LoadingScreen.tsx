@@ -100,7 +100,22 @@ export default function LoadingScreen({ ready = false, onEnter }: LoadingScreenP
         fadeIntervalRef.current = null;
       }
 
-      const startVol = audio.volume;
+      // Ensure the track is actually playing before we begin the fade-out.
+      // If the user's first interaction was clicking ENTER, the play() promise
+      // from the gesture handler may still be pending; start it deterministically
+      // here so the listener hears Forgotten Archive before it fades.
+      // If playback is already in progress (volume > 0), skip the extra play()
+      // call to avoid InvalidStateError from overlapping play() promises.
+      if (audio.paused && audio.volume === 0) {
+        audio
+          .play()
+          .catch(() => {
+            // If playback still cannot start, continue with the transition
+            // without audio rather than blocking the navigation.
+          });
+      }
+
+      const startVol = audio.volume || TARGET_VOLUME;
       const startTime = performance.now();
 
       fadeIntervalRef.current = window.setInterval(() => {
@@ -173,8 +188,8 @@ export default function LoadingScreen({ ready = false, onEnter }: LoadingScreenP
             animationFillMode: "both",
           }}
         >
-          <span className="title-row">VANISHING</span>
-          <span className="title-row">POINTS</span>
+          <span className="title-row" data-text="VANISHING">VANISHING</span>
+          <span className="title-row" data-text="POINTS">POINTS</span>
         </h1>
 
         {/* CONTEMPORARY MINIMALIST CINEMATIC TRIGGER */}
@@ -221,14 +236,19 @@ export default function LoadingScreen({ ready = false, onEnter }: LoadingScreenP
           backgroundColor: "#070707",
           pointerEvents: "none",
           opacity: exiting ? 1 : 0,
-          transition: "opacity 820ms cubic-bezier(0.65, 0, 0.35, 1)",
+          transition: "opacity 620ms cubic-bezier(0.65, 0, 0.35, 1) 380ms",
         }}
         aria-hidden="true"
       />
 
       <style jsx>{`
-        .cinema-stage--exiting {
-          animation: exitDim 620ms cubic-bezier(0.65, 0, 0.35, 1) both;
+        .cinema-stage--exiting .cinematic-archival-title {
+          visibility: visible !important;
+          animation: titleGlitchExit 850ms steps(1, end) both;
+        }
+
+        .cinema-stage--exiting .cinematic-trigger-wrap {
+          animation: triggerExit 260ms ease-out both;
         }
 
         .cinematic-archival-title {
@@ -261,6 +281,26 @@ export default function LoadingScreen({ ready = false, onEnter }: LoadingScreenP
 
         .title-row {
           display: block;
+          position: relative;
+        }
+
+        .cinema-stage--exiting .title-row::before,
+        .cinema-stage--exiting .title-row::after {
+          content: attr(data-text);
+          position: absolute;
+          inset: 0;
+          color: #d4e6e5;
+          -webkit-text-fill-color: currentColor;
+          pointer-events: none;
+          opacity: 0;
+          clip-path: inset(30% 0 48% 0);
+          animation: glitchSlice 600ms steps(1, end) both;
+        }
+
+        .cinema-stage--exiting .title-row::after {
+          color: #b86b71;
+          clip-path: inset(65% 0 19% 0);
+          animation-delay: 70ms;
         }
 
         .cinematic-trigger-wrap {
@@ -377,15 +417,31 @@ export default function LoadingScreen({ ready = false, onEnter }: LoadingScreenP
           }
         }
 
-        @keyframes exitDim {
-          0% {
-            opacity: 1;
-            transform: translate(-50%, -50%) scale(1);
-          }
-          100% {
-            opacity: 0;
-            transform: translate(-50%, -50%) scale(0.99);
-          }
+        @keyframes titleGlitchExit {
+          0%, 16% { opacity: 1; transform: translateX(0); filter: none; }
+          18% { opacity: .78; transform: translateX(-5px) skewX(2deg); }
+          22%, 35% { opacity: 1; transform: translateX(2px); }
+          37% { opacity: .55; transform: translateX(6px) skewX(-3deg); }
+          41%, 52% { opacity: .9; transform: translateX(0); }
+          55% { opacity: .4; transform: translateX(-3px) scaleY(.97); }
+          61% { opacity: .72; transform: translateX(2px); filter: blur(1px); }
+          73% { opacity: .22; transform: translateX(-1px); filter: blur(3px); }
+          100% { opacity: 0; transform: scale(.99); filter: blur(5px); }
+        }
+
+        @keyframes glitchSlice {
+          0%, 15%, 23%, 34%, 42%, 54%, 64%, 100% { opacity: 0; transform: translateX(0); }
+          17%, 37% { opacity: .65; transform: translateX(-9px); }
+          20%, 39%, 58% { opacity: .5; transform: translateX(7px); }
+        }
+
+        @keyframes triggerExit { to { opacity: 0; transform: translateY(3px); } }
+
+        @media (prefers-reduced-motion: reduce) {
+          .cinema-stage--exiting .cinematic-archival-title,
+          .cinema-stage--exiting .cinematic-trigger-wrap { animation: triggerExit 180ms ease-out both; }
+          .cinema-stage--exiting .title-row::before,
+          .cinema-stage--exiting .title-row::after { animation: none; }
         }
       `}</style>
     </div>

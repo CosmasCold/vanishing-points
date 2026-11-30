@@ -1,4 +1,5 @@
 "use client";
+import { springObjectAxis } from "@/lib/cinematics/physicalMotion";
 import "@/lib/case01/assetUrlResolver";
 import React, { useMemo, useState, useEffect, useRef } from "react";
 import * as THREE from "three";
@@ -151,7 +152,7 @@ export function KitchenDoorModel({
         : [object.material];
       for (const material of materials) {
         if (!(material instanceof THREE.MeshStandardMaterial)) continue;
-        material.roughness = Math.max(material.roughness, 0.72);
+        material.roughness = Math.max(material.roughness, 0.32);
       }
     });
 
@@ -165,8 +166,7 @@ export function KitchenDoorModel({
     // Slow, deliberate swing from the actual hinge while the supplied frame
     // remains stationary. A 75° opening gives the player useful clearance.
     const target = doorOpen ? THREE.MathUtils.degToRad(75) : 0;
-    const blend = 1 - Math.exp(-2.5 * delta);
-    hinge.rotation.y = THREE.MathUtils.lerp(hinge.rotation.y, target, blend);
+    springObjectAxis(hinge, "rotation", "y", target, delta, 6);
   });
 
   useEffect(() => {
@@ -505,8 +505,7 @@ export function OldRefrigeratorKitchen() {
     // swings the door outward from the cabinet instead of rotating it into the
     // refrigerator body.
     const target = doorOpen ? Math.PI * 0.36 : 0;
-    const blend = 1 - Math.exp(-3 * delta);
-    hinge.rotation.y = THREE.MathUtils.lerp(hinge.rotation.y, target, blend);
+    springObjectAxis(hinge, "rotation", "y", target, delta, 7);
   });
 
   return (

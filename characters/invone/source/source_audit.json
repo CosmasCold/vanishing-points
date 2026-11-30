@@ -1,0 +1,396 @@
+{
+  "asset_class": "MetaHumanCharacter",
+  "char_flags": {
+    "has_high_resolution_textures": "True",
+    "rig_state": "<err: MetaHumanCharacter: Failed to find property 'rig_state' for attribute 'rig_state' on 'MetaHumanCharacter'>",
+    "is_rigged": "<err: MetaHumanCharacter: Failed to find property 'is_rigged' for attribute 'is_rigged' on 'MetaHumanCharacter'>",
+    "preview_material_type": "<MetaHumanCharacterSkinPreviewMaterial.EDITABLE: 1>",
+    "skin_settings": "<Struct 'MetaHumanCharacterSkinSettings' (0x000001C7025C8CD8) {skin: {u: 0.386762, v: 0.419271, show_top_underwear: False, body_texture_index: 2, face_texture_index: 85, roughness: 1.060000, palm_lightness: 0.750000, palm_tint: 0.500000, palm_cavity_darkness: 0.150000, fingernail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, fingernail_tint_intensity: 0.000000, fingernail_metallic: 0.000000, fingernail_roughness: 0.500000, toenail_tint_color: {r: 0.083333, g: 0.000000, b: 0.004665, a: 1.000000}, toenail_tint_intensity: 0.000000, toenail_metallic: 0.000000, toenail_roughness: 0.500000}, freckles: {density: 0.300000, strength: 0.200000, saturation: 0.600000, tone_shift: 0.600000, mask: Type1}, accents: {scalp: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, forehead: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, nose: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, under_eye: {redness: 0.500000, saturation: 0.350000, lightness: 0.300000}, cheeks: {redness: 0.500000, saturation: 0.500000, lightness: 0.350000}, lips: {redness: 0.400000, saturation: 0.500000, lightness: 0.250000}, chin: {redness: 0.500000, saturation: 0.500000, lightness: 0.500000}, ears: {redness: 0.700000, saturation: 0.500000, lightness: 0.500000}}, desired_texture_sources_resolutions: {face_albedo: Res2k, face_normal: Res2k, face_cavity: Res2k, face_animated_maps: Res2k, body_albedo: Res2k, body_normal: Res2k, body_cavity: Res2k, body_masks: Res2k}, texture_material_overrides: {enable_texture_overrides: False, texture_overrides: {face: (), body: ()}, enable_material_overrides: False, material_overrides: {skin: (), teeth_and_eyes: (), body: None}, inherit_ui_params_and_src_textures: False}}>",
+    "eyes_settings": "<Struct 'MetaHumanCharacterEyesSettings' (0x000001C7025C9010) {eye_left: {iris: {pattern: Iris002, rotation: 0.000000, primary_color_u: 0.469378, primary_color_v: 0.832812, secondary_color_u: 0.348803, secondary_color_v: 0.476562, color_blend: 0.798335, color_blend_softness: 0.770000, blend_method: Radial, shadow_details: 0.865669, limbal_ring_size: 0.776958, limbal_ring_softness: 0.072000, limbal_ring_color: {r: 0.623958, g: 0.623958, b: 0.623958, a: 1.000000}, global_saturation: 1.280000, global_tint: {r: 1.000000, g: 1.000000, b: 1.000000, a: 1.000000}}, pupil: {dilation: 0.955000, feather: 0.640000}, cornea: {size: 0.162813, limbus_softness: 0.083016, limbus_color: {r: 0.796875, g: 0.862400, b: 1.000000, a: 1.000000}}, sclera: {rotation: 0.000000, use_custom_tint: False, tint: {r: 0.945813, g: 0.931677, b: 0.924609, a: 1.000000}, transmission_spread: 0.115000, transmission_color: {r: 0.853801, g: 0.864415, b: 0.882291, a: 1.000000}, vascularity_intensity: 0.500000, vascularity_coverage: 0.200000}}, eye_right: {iris: {pattern: Iris002, rotation: 0.000000, primary_color_u: 0.469378, primary_color_v: 0.832812, secondary_color_u: 0.348803, secondary_color_v: 0.476562, color_blend: 0.798335, color_blend_softness: 0.770000, blend_method: Radial, shadow_details: 0.865669, limbal_ring_size: 0.776958, limbal_ring_softness: 0.072000, limbal_ring_color: {r: 0.623958, g: 0.623958, b: 0.623958, a: 1.000000}, global_saturation: 1.280000, global_tint: {r: 1.000000, g: 1.000000, b: 1.000000, a: 1.000000}}, pupil: {dilation: 0.955000, feather: 0.640000}, cornea: {size: 0.162813, limbus_softness: 0.083016, limbus_color: {r: 0.796875, g: 0.862400, b: 1.000000, a: 1.000000}}, sclera: {rotation: 0.000000, use_custom_tint: False, tint: {r: 0.945813, g: 0.931677, b: 0.924609, a: 1.000000}, transmission_spread: 0.115000, transmission_color: {r: 0.853801, g: 0.864415, b: 0.882291, a: 1.000000}, vascularity_intensity: 0.500000, vascularity_coverage: 0.200000}}}>",
+    "head_model_settings": "<Struct 'MetaHumanCharacterHeadModelSettings' (0x000001C7025C8C40) {eyelashes: {type: ShortFine, dye_color: {r: 1.000000, g: 1.000000, b: 1.000000, a: 1.000000}, melanin: 0.300000, redness: 0.280000, roughness: 0.250000, salt_and_pepper: 0.200000, lightness: 0.500000, enable_grooms: True}, teeth: {tooth_length: 0.000000, tooth_spacing: -0.014113, upper_shift: 0.000000, lower_shift: 0.000000, overbite: 0.000000, overjet: 0.000000, worn_down: 0.000000, polycanine: 0.000000, receding_gums: 0.000000, narrowness: 0.614000, variation: 0.354148, jaw_open: 0.000000, teeth_color: {r: 1.000000, g: 0.999292, b: 0.887948, a: 1.000000}, gum_color: {r: 1.000000, g: 1.000000, b: 1.000000, a: 1.000000}, plaque_color: {r: 1.000000, g: 1.000000, b: 1.000000, a: 1.000000}, plaque_amount: 0.000000}}>",
+    "body_model_settings": "<err: MetaHumanCharacter: Failed to find property 'body_model_settings' for attribute 'body_model_settings' on 'MetaHumanCharacter'>",
+    "makeup_settings": "<Struct 'MetaHumanCharacterMakeupSettings' (0x000001C7025C9160) {foundation: {apply_foundation: False, preset_index: 0, color: {r: 0.768041, g: 0.453907, b: 0.319198, a: 1.000000}, intensity: 0.300000, roughness: 0.500000, concealer: 0.000000}, eyes: {type: ThinLiner, primary_color: {r: 0.152926, g: 0.052861, b: 0.042311, a: 1.000000}, secondary_color: {r: 0.078125, g: 0.027005, b: 0.021615, a: 1.000000}, roughness: 0.750000, opacity: 0.500000, metalness: 0.000000}, blush: {type: None, color: {r: 0.428986, g: 0.133413, b: 0.085797, a: 1.000000}, intensity: 0.500000, roughness: 0.500000}, lips: {type: Natural, color: {r: 0.179710, g: 0.041151, b: 0.041151, a: 1.000000}, roughness: 0.500000, opacity: 0.350000, metalness: 0.000000}}>",
+    "attr:body_textures": "Map",
+    "attr:eyes_settings": "MetaHumanCharacterEyesSettings",
+    "attr:face_evaluation_settings": "MetaHumanCharacterFaceEvaluationSettings",
+    "attr:fixed_body_type": "bool",
+    "attr:has_high_resolution_textures": "bool",
+    "attr:high_res_body_textures_info": "Map",
+    "attr:synthesized_face_textures": "Map",
+    "attr:synthesized_face_textures_info": "Map"
+  },
+  "wardrobe_slots_equipped": [
+    {
+      "slot": "Mustache",
+      "item_key": "WI_Mustache_S_Horseshoe",
+      "resolved": "None"
+    },
+    {
+      "slot": "Eyelashes",
+      "item_key": "WI_Eyelashes_S_Fine",
+      "resolved": "None"
+    },
+    {
+      "slot": "Beard",
+      "item_key": "WI_Beard_S_Curly",
+      "resolved": "None"
+    },
+    {
+      "slot": "Eyebrows",
+      "item_key": "WI_Eyebrows_M_Dense",
+      "resolved": "None"
+    },
+    {
+      "slot": "Outfits",
+      "item_key": "WI_Crew_Neck_T-Shirt",
+      "resolved": "None"
+    },
+    {
+      "slot": "Peachfuzz",
+      "item_key": "WI_Peachfuzz_M_Thin",
+      "resolved": "None"
+    },
+    {
+      "slot": "Hair",
+      "item_key": "WI_Hair_S_Messy",
+      "resolved": "None"
+    },
+    {
+      "slot": "Outfits",
+      "item_key": "WI_Custom_Gloves",
+      "resolved": "None"
+    },
+    {
+      "slot": "Outfits",
+      "item_key": "WI_OA_Chelseaboots",
+      "resolved": "None"
+    },
+    {
+      "slot": "Outfits",
+      "item_key": "WI_OA_Jeans",
+      "resolved": "None"
+    },
+    {
+      "slot": "Character",
+      "item_key": "InvOne",
+      "resolved": "None"
+    }
+  ],
+  "wardrobe_items_in_collection": [
+    "<err: 'MetaHumanCollection' object has no attribute 'get_items'>"
+  ],
+  "wardrobe_assets_detail": {
+    "/Game/Fab/MetaHuman/WI_Crew_Neck_T-Shirt": {
+      "class": "MetaHumanWardrobeItem",
+      "props": {
+        "thumbnail_image": "thumbnail_image",
+        "thumbnail_name": "thumbnail_name",
+        "ep:principal_asset": "<Struct 'EditorOnlyAssetReference' (0x000001C702446440) {}>"
+      }
+    },
+    "/Game/Fab/MetaHuman/WI_OA_Jeans": {
+      "class": "MetaHumanWardrobeItem",
+      "props": {
+        "thumbnail_image": "thumbnail_image",
+        "thumbnail_name": "thumbnail_name",
+        "ep:principal_asset": "<Struct 'EditorOnlyAssetReference' (0x000001C7023C8040) {}>"
+      }
+    },
+    "/Game/Fab/MetaHuman/WI_OA_Chelseaboots": {
+      "class": "MetaHumanWardrobeItem",
+      "props": {
+        "thumbnail_image": "thumbnail_image",
+        "thumbnail_name": "thumbnail_name",
+        "ep:principal_asset": "<Struct 'EditorOnlyAssetReference' (0x000001C7023C7F40) {}>"
+      }
+    },
+    "/Game/Fab/MetaHuman/WI_Custom_Gloves": {
+      "class": "MetaHumanWardrobeItem",
+      "props": {
+        "thumbnail_image": "thumbnail_image",
+        "thumbnail_name": "thumbnail_name",
+        "ep:principal_asset": "<Struct 'EditorOnlyAssetReference' (0x000001C7023C7E40) {}>"
+      }
+    },
+    "/Game/Fab/MetaHuman/OA_Crew_Neck_T-Shirt": {
+      "class": "ChaosOutfitAsset",
+      "props": {
+        "global_force_mip_levels_to_be_resident": "global_force_mip_levels_to_be_resident",
+        "never_stream": "never_stream",
+        "num_cinematic_mip_levels": "num_cinematic_mip_levels",
+        "shadow_physics_asset": "shadow_physics_asset"
+      }
+    },
+    "/Game/Fab/MetaHuman/OA_Jeans": {
+      "class": "ChaosOutfitAsset",
+      "props": {
+        "global_force_mip_levels_to_be_resident": "global_force_mip_levels_to_be_resident",
+        "never_stream": "never_stream",
+        "num_cinematic_mip_levels": "num_cinematic_mip_levels",
+        "shadow_physics_asset": "shadow_physics_asset"
+      }
+    },
+    "/Game/Fab/MetaHuman/OA_Chelseaboots": {
+      "class": "ChaosOutfitAsset",
+      "props": {
+        "global_force_mip_levels_to_be_resident": "global_force_mip_levels_to_be_resident",
+        "never_stream": "never_stream",
+        "num_cinematic_mip_levels": "num_cinematic_mip_levels",
+        "shadow_physics_asset": "shadow_physics_asset"
+      }
+    },
+    "/Game/Fab/MetaHuman/OA_Custom_Gloves": {
+      "class": "ChaosOutfitAsset",
+      "props": {
+        "global_force_mip_levels_to_be_resident": "global_force_mip_levels_to_be_resident",
+        "never_stream": "never_stream",
+        "num_cinematic_mip_levels": "num_cinematic_mip_levels",
+        "shadow_physics_asset": "shadow_physics_asset"
+      }
+    }
+  },
+  "metahumans_meshes": {
+    "/Game/MetaHumans/InvOne_Head": {
+      "skeleton": "/MetaHumanCharacter/Face/Face_Archetype_Skeleton.Face_Archetype_Skeleton",
+      "num_lods": null,
+      "materials": [
+        {
+          "idx": 0,
+          "slot": "head_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Head.M_GrayTexture_Head"
+        },
+        {
+          "idx": 1,
+          "slot": "teeth_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Teeth.M_GrayTexture_Teeth"
+        },
+        {
+          "idx": 2,
+          "slot": "saliva_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_Hide.M_Hide"
+        },
+        {
+          "idx": 3,
+          "slot": "eyeLeft_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Eyes.M_GrayTexture_Eyes"
+        },
+        {
+          "idx": 4,
+          "slot": "eyeRight_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Eyes.M_GrayTexture_Eyes"
+        },
+        {
+          "idx": 5,
+          "slot": "eyeshell_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_Hide.M_Hide"
+        },
+        {
+          "idx": 6,
+          "slot": "eyelashes_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_Hide.M_Hide"
+        },
+        {
+          "idx": 7,
+          "slot": "eyeEdge_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_Hide.M_Hide"
+        },
+        {
+          "idx": 8,
+          "slot": "cartilage_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_Hide.M_Hide"
+        },
+        {
+          "idx": 9,
+          "slot": "head_LOD1_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Head.M_GrayTexture_Head"
+        },
+        {
+          "idx": 10,
+          "slot": "head_LOD2_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Head.M_GrayTexture_Head"
+        },
+        {
+          "idx": 11,
+          "slot": "eyelashes_HiLOD_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_Hide.M_Hide"
+        },
+        {
+          "idx": 12,
+          "slot": "head_LOD3_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Head.M_GrayTexture_Head"
+        },
+        {
+          "idx": 13,
+          "slot": "head_LOD4_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Head.M_GrayTexture_Head"
+        },
+        {
+          "idx": 14,
+          "slot": "head_LOD57_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Head.M_GrayTexture_Head"
+        }
+      ],
+      "morph_count": 858,
+      "bounds_origin": [
+        0.014676094055175781,
+        1.9060635566711426,
+        174.51388549804688
+      ],
+      "bounds_extent": [
+        20.024426460266113,
+        14.249894618988037,
+        19.423736572265625
+      ]
+    },
+    "/Game/MetaHumans/InvOne_Body": {
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_lods": null,
+      "materials": [
+        {
+          "idx": 0,
+          "slot": "body_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_GrayTexture_Body.M_GrayTexture_Body"
+        }
+      ],
+      "morph_count": 0,
+      "bounds_origin": [
+        0.0010433197021484375,
+        7.740224838256836,
+        81.07443010807037
+      ],
+      "bounds_extent": [
+        60.97430610656738,
+        22.67191505432129,
+        81.34002912044525
+      ]
+    },
+    "/Game/MetaHumans/InvOne_FullBody": {
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_lods": null,
+      "materials": [
+        {
+          "idx": 0,
+          "slot": "body_shader_shader",
+          "mat": "/MetaHumanCharacter/Materials/M_FullBody_Clay.M_FullBody_Clay"
+        }
+      ],
+      "morph_count": 0,
+      "bounds_origin": [
+        0.0010433197021484375,
+        7.740224838256836,
+        96.83333361148834
+      ],
+      "bounds_extent": [
+        60.97430610656738,
+        22.67191505432129,
+        97.09893262386322
+      ]
+    }
+  },
+  "export_library_methods": [
+    "acquire_editor_element_handle",
+    "call_method",
+    "cast",
+    "export_dcc",
+    "export_dna",
+    "export_geometry",
+    "export_materials",
+    "export_posed_dna",
+    "get_class",
+    "get_default_object",
+    "get_editor_property",
+    "get_fname",
+    "get_full_name",
+    "get_name",
+    "get_outer",
+    "get_outermost",
+    "get_package",
+    "get_path_name",
+    "get_typed_outer",
+    "get_world",
+    "is_editor_property_overridden",
+    "is_package_external",
+    "modify",
+    "rename",
+    "reset_editor_property",
+    "set_editor_properties",
+    "set_editor_property",
+    "static_class"
+  ],
+  "subsystem_methods": [
+    "acquire_editor_element_handle",
+    "align_to_target_meshes",
+    "assemble_for_preview",
+    "build_meta_human",
+    "call_method",
+    "can_build_meta_human",
+    "cast",
+    "commit_body_state",
+    "commit_eyes_settings",
+    "commit_face_state",
+    "commit_head_model_settings",
+    "commit_makeup_settings",
+    "commit_posed_state_as_a_pose",
+    "commit_skin_settings",
+    "commit_target_mesh_keypoints",
+    "compare_body_state",
+    "compare_face_state",
+    "compare_face_textures",
+    "conform_body",
+    "conform_body_to_target",
+    "conform_to_target_meshes",
+    "fit_face_state_from_body_with_eyes_teeth_dna",
+    "fit_face_state_from_body_with_eyes_teeth_template",
+    "fit_state_to_target_vertices",
+    "get_body_constraints",
+    "get_class",
+    "get_default_object",
+    "get_editor_property",
+    "get_face_landmarks",
+    "get_face_model_coefficients",
+    "get_fname",
+    "get_full_name",
+    "get_joints_for_body_conforming",
+    "get_joints_for_body_conforming_from_dna",
+    "get_joints_for_body_conforming_from_template",
+    "get_mesh_data_for_conforming",
+    "get_mesh_for_body_conforming",
+    "get_mesh_for_body_conforming_from_dna",
+    "get_mesh_for_body_conforming_from_template",
+    "get_name",
+    "get_outer",
+    "get_outermost",
+    "get_package",
+    "get_path_name",
+    "get_preset_body_key_points",
+    "get_preview_collection",
+    "get_typed_outer",
+    "get_world",
+    "import_body_whole_rig",
+    "import_from_face_dna",
+    "import_from_identity",
+    "import_from_template",
+    "is_editor_property_overridden",
+    "is_object_added_for_editing",
+    "is_package_external",
+    "modify",
+    "on_edit_preview_collection",
+    "remove_face_rig",
+    "remove_object_to_edit",
+    "rename",
+    "request_auto_rigging",
+    "request_texture_sources",
+    "reset_editor_property",
+    "set_body_constraints",
+    "set_body_joints",
+    "set_body_mesh",
+    "set_editor_properties",
+    "set_editor_property",
+    "set_face_model_coefficients",
+    "spawn_meta_human_actor",
+    "static_class",
+    "track_face_landmarks_from_image",
+    "translate_face_landmarks",
+    "try_add_object_to_edit"
+  ]
+}

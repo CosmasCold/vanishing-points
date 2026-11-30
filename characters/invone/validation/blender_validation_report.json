@@ -1,0 +1,246 @@
+{
+  "master_renders": [
+    {
+      "name": "blender_front_body.png",
+      "size": 1153172
+    },
+    {
+      "name": "blender_34_body.png",
+      "size": 1152652
+    },
+    {
+      "name": "blender_profile_body.png",
+      "size": 1111151
+    },
+    {
+      "name": "blender_face_front.png",
+      "size": 1497648
+    },
+    {
+      "name": "blender_face_34.png",
+      "size": 1503031
+    },
+    {
+      "name": "blender_face_morph_test.png",
+      "size": 1528995
+    },
+    {
+      "name": "blender_posed_walk.png",
+      "size": 1148300
+    },
+    {
+      "name": "blender_posed_flashlight.png",
+      "size": 1170791
+    },
+    {
+      "name": "glb_roundtrip_34.png",
+      "size": 1157397
+    },
+    {
+      "name": "glb_roundtrip_face_34.png",
+      "size": 1486277
+    }
+  ],
+  "roundtrip": {
+    "glb_bytes": 83530876,
+    "armatures": 1,
+    "bones": 1047,
+    "meshes_count": 12,
+    "total_tris": 188252,
+    "meshes": [
+      {
+        "name": "Icosphere",
+        "verts": 42,
+        "tris": 80,
+        "sk": 0,
+        "zero_w": 42,
+        "mats": []
+      },
+      {
+        "name": "InvOne_Beard",
+        "verts": 15384,
+        "tris": 9796,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_Beard"
+        ]
+      },
+      {
+        "name": "InvOne_Body",
+        "verts": 8027,
+        "tris": 15251,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_BodySkin"
+        ]
+      },
+      {
+        "name": "InvOne_Boots",
+        "verts": 6654,
+        "tris": 11680,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_ChelseaBoots"
+        ]
+      },
+      {
+        "name": "InvOne_Eyebrows",
+        "verts": 5451,
+        "tris": 3494,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_Eyebrows"
+        ]
+      },
+      {
+        "name": "InvOne_Gloves",
+        "verts": 13734,
+        "tris": 25808,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_Gloves"
+        ]
+      },
+      {
+        "name": "InvOne_Hair",
+        "verts": 26508,
+        "tris": 18724,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_Hair"
+        ]
+      },
+      {
+        "name": "InvOne_Hair_Helmet",
+        "verts": 504,
+        "tris": 619,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_HairHelmet"
+        ]
+      },
+      {
+        "name": "InvOne_Head",
+        "verts": 32775,
+        "tris": 61148,
+        "sk": 85,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_HeadSkin"
+        ]
+      },
+      {
+        "name": "InvOne_Jeans",
+        "verts": 13130,
+        "tris": 23358,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_Jeans"
+        ]
+      },
+      {
+        "name": "InvOne_Mustache",
+        "verts": 10774,
+        "tris": 7928,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_Mustache"
+        ]
+      },
+      {
+        "name": "InvOne_Shirt",
+        "verts": 5919,
+        "tris": 10366,
+        "sk": 0,
+        "zero_w": 0,
+        "mats": [
+          "MAT_InvOne_Shirt"
+        ]
+      }
+    ],
+    "actions": [
+      {
+        "name": "Face_Idle",
+        "range": [
+          0.0,
+          1087.0
+        ]
+      },
+      {
+        "name": "Flashlight_Hold",
+        "range": [
+          0.0,
+          216.0
+        ]
+      },
+      {
+        "name": "Idle",
+        "range": [
+          0.0,
+          240.0
+        ]
+      },
+      {
+        "name": "Run_Bwd",
+        "range": [
+          0.0,
+          61.0
+        ]
+      },
+      {
+        "name": "Run_Fwd",
+        "range": [
+          0.0,
+          60.0
+        ]
+      },
+      {
+        "name": "Walk_Bwd",
+        "range": [
+          0.0,
+          96.0
+        ]
+      },
+      {
+        "name": "Walk_Fwd",
+        "range": [
+          0.0,
+          96.0
+        ]
+      },
+      {
+        "name": "Walk_Left",
+        "range": [
+          0.0,
+          95.0
+        ]
+      },
+      {
+        "name": "Walk_Start",
+        "range": [
+          0.0,
+          76.0
+        ]
+      },
+      {
+        "name": "Walk_Stop",
+        "range": [
+          0.0,
+          36.0
+        ]
+      }
+    ],
+    "images_count": 23,
+    "missing_images": []
+  },
+  "errors": []
+}

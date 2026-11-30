@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sedlec — architectural reality-check comparisons</title>
+<style>
+  :root{color-scheme:dark;font:16px/1.55 system-ui;background:#171b1b;color:#e5e1d6}body{max-width:1600px;margin:auto;padding:30px}h1,h2{font-weight:500;letter-spacing:.02em}p{max-width:1000px;color:#c4c5ba}a{color:#c0d6cc}section{margin:44px 0}figure{margin:0;background:#242a29;border:1px solid #49514b;border-radius:5px;overflow:hidden}figure img{width:100%;height:380px;object-fit:contain;display:block;background:#111514}figcaption{padding:12px 16px;font-size:14px}.compare{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.gallery img{height:310px}select{background:#29312e;color:inherit;border:1px solid #6d8077;padding:9px;border-radius:4px}small{color:#b2b8ad}summary{cursor:pointer}strong{color:#e4d8b7}@media(max-width:900px){.compare,.gallery{grid-template-columns:1fr}body{padding:18px}}
+</style>
+<h1>Sedlec — architectural reality check</h1>
+<p>Current implementation compared with the saved pre-edit render and historical references. The target is circa 2013. <strong>These are approximate bearing/lens comparisons, not calibrated image registration or a claim of completed historical accuracy.</strong> Read the <a href="SEDLEC_REALITY_CHECK_REPORT.md">discrepancy and verification report</a> for remaining gaps.</p>
+<p>The first six comparisons use the normal game renderer and its established post-processing. Daylight is the opt-in inspection setting; night retains the gameplay lighting and flashlight. The lower gallery uses an independent photographic camera, without post-processing, to expose geometry and material issues.</p>
+<label>Corrected capture set <select id="mode"><option value="verified-daylight">Neutral daylight</option><option value="verified-night">Gameplay night</option></select></label>
+<main id="comparisons"></main>
+<h2>Independent inspection-camera captures</h2>
+<p>Both sides, rear, roof junction, entry stairs, upper nave and vault, empty shells, each pyramid, chandelier, altar, crest and chalice. Click an image for its full-resolution capture. The clay views deliberately hide the skeletal installations and liturgical furnishings.</p>
+<div id="gallery" class="gallery"></div>
+<h2>Dated component references</h2>
+<div class="gallery">
+ <figure><img loading="lazy" src="../../scratch/sedlec/reference-upper-2008.jpg" alt="Upper chapel in May 2008"><figcaption><a href="https://www.hrady.cz/data_g/765/60539.jpg">Ivan Grisa, May 2008</a>: upper chapel, chancel opening and altar.</figcaption></figure>
+ <figure><img loading="lazy" src="../../scratch/sedlec/reference-chalice-2003.jpg" alt="Bone chalice in 2003"><figcaption><a href="https://www.hrady.cz/data_g/765/17839.jpg">Radek Dohnálek, 2003</a>: flared bone bowl, skull bands, stem and spread foot.</figcaption></figure>
+ <figure><img loading="lazy" src="../../scratch/sedlec/reference-dated2011.jpg" alt="Coat of arms photographed in 2011"><figcaption><a href="https://blog.quintinlake.com/2011/08/">Quintin Lake, 2011</a>: crest outline and density. Existing heraldry is retained but not a precise carving replica.</figcaption></figure>
+</div>
+<p><small>User-provided exterior photographs retain their original owners' rights and are undated. Parish photographs are supplemental morphology references, not proof of 2013 furnishing, paint or floor condition. The circa-2013 source restrictions are recorded separately in the report.</small></p>
+<script>
+const rows=[
+ ['West entrance','A_front','../references/sedlec-exterior/user-front-undated.png','Hip roof, round-headed lower portal, upper pointed window, paired shafts. Recess depth and rendered bands remain simplified.'],
+ ['Front / south three-quarter','B_three_quarter','../../scratch/sedlec/reference-cemetery2012.jpg','2012 reference: window infill, stepped buttresses, octagonal lanterns, external ascent and upper vestibule relationship. Exact stair enclosures remain estimated.'],
+ ['South elevation','C_side','../references/sedlec-exterior/user-side-undated.png','Three nave axes, narrower chancel, roof junction, blind/partly filled lancets, oval lower openings and terrace over the lower chapel.'],
+ ['Cemetery context','D_cemetery','../references/sedlec-exterior/user-cemetery-undated.png','Tended grave groupings and church enclosure. This is not a grave-by-grave surveyed reconstruction.'],
+ ['Lower ossuary','E_ossuary','../../scratch/sedlec/reference-chandelier.jpg','Chamfered piers, patterned paving, obelisk plinths, rails and lower altar. Supplemental parish reference is not a dated 2013 floor record.'],
+ ['Upper chapel','F_upper','../../scratch/sedlec/reference-upper-2008.jpg','Chancel division, brick floor, plaster walls, rib vaults and wooden retable/crucifix. The corpus and carved screen remain approximations.']
+];
+const host=document.querySelector('#comparisons');
+rows.forEach(([title,name,ref,note])=>{
+ const section=document.createElement('section');section.innerHTML=`<h2>${title}</h2><div class="compare"><figure><a href="${ref}"><img loading="lazy" src="${ref}" alt="Reference: ${title}"></a><figcaption>Historical / supplied reference</figcaption></figure><figure><a href="screenshots/reality-check/before/${name}.png"><img loading="lazy" src="screenshots/reality-check/before/${name}.png" alt="Before: ${title}"></a><figcaption>Before this corrective pass</figcaption></figure><figure><a class="after-link" data-name="${name}"><img class="after" data-name="${name}" loading="lazy" alt="Corrected: ${title}"></a><figcaption>Corrected scene</figcaption></figure></div><p>${note}</p>`;host.append(section);
+});
+const views=['north','rear','roof','gate','north_stair','south_stair','upper_chapel','upper_reverse','upper_vault','lower_shell','upper_shell','lower_altar','crest','chandelier_oblique','chandelier_below','pyramid_nw','pyramid_ne','pyramid_sw','pyramid_se','chalice','archive-map'];
+const gallery=document.querySelector('#gallery');
+views.forEach(name=>{const f=document.createElement('figure');const src=`screenshots/reality-check/verified-daylight/${name}.png`;f.innerHTML=`<a href="${src}"><img loading="lazy" src="${src}" alt="${name.replaceAll('_',' ')}"></a><figcaption>${name.replaceAll('_',' ')}</figcaption>`;gallery.append(f);});
+function update(){const mode=document.querySelector('#mode').value;document.querySelectorAll('.after').forEach(img=>img.src=`screenshots/reality-check/${mode}/${img.dataset.name}.png`);document.querySelectorAll('.after-link').forEach(a=>a.href=`screenshots/reality-check/${mode}/${a.dataset.name}.png`);}
+document.querySelector('#mode').addEventListener('change',update);update();
+</script>
+</html>

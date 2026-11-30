@@ -1,0 +1,19 @@
+{
+	"version": "2.0.0",
+	"tasks": [
+		{
+			"label": "Archive production validation",
+			"type": "shell",
+			"command": "npm",
+			"args": [
+				"run",
+				"start",
+				"--",
+				"-p",
+				"3002"
+			],
+			"isBackground": true,
+			"problemMatcher": []
+		}
+	]
+}

@@ -1,0 +1,102 @@
+.shell {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background-color: #07090c;
+}
+
+.hud {
+  position: absolute;
+  top: 2rem;
+  left: 2.5rem;
+  color: #ede2cb;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  pointer-events: none;
+  z-index: 10;
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.85);
+}
+
+.caseTitle {
+  font-size: 1.1rem;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: #f6eedb;
+  margin: 0 0 0.25rem 0;
+}
+
+.caseSubtitle {
+  font-size: 0.8rem;
+  letter-spacing: 0.1em;
+  color: #aba08d;
+  margin: 0;
+}
+
+.returnButton {
+  position: absolute;
+  top: 2rem;
+  right: 2.5rem;
+  background: rgba(18, 22, 26, 0.85);
+  border: 1px solid rgba(237, 226, 203, 0.35);
+  color: #ede2cb;
+  padding: 0.6rem 1.2rem;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.1em;
+  cursor: pointer;
+  z-index: 20;
+  transition: all 0.2s ease;
+}
+
+.returnButton:hover {
+  background: rgba(38, 46, 54, 0.95);
+  border-color: #f6eedb;
+  color: #ffffff;
+}
+
+.anchorCard {
+  position: absolute;
+  bottom: 2.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(14, 18, 22, 0.94);
+  border: 1px solid rgba(237, 226, 203, 0.45);
+  padding: 1.2rem 2.0rem;
+  color: #ede2cb;
+  font-family: ui-monospace, monospace;
+  max-width: 620px;
+  width: 90%;
+  z-index: 30;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.65);
+}
+
+.anchorTitle {
+  font-size: 1.0rem;
+  margin: 0 0 0.5rem 0;
+  color: #f0cb78;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.anchorDesc {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #d6ccb8;
+  margin: 0 0 0.8rem 0;
+}
+
+.anchorClose {
+  background: transparent;
+  border: 1px solid rgba(237, 226, 203, 0.3);
+  color: #ede2cb;
+  padding: 0.3rem 0.8rem;
+  font-size: 0.75rem;
+  cursor: pointer;
+}
+
+.anchorClose:hover {
+  border-color: #f0cb78;
+  color: #ffffff;
+}

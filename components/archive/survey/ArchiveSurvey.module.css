@@ -1,0 +1,39 @@
+.survey { position: fixed; inset: 0; z-index: 110; display: grid; grid-template-rows: auto 1fr auto; color: #332b20; background: #171510; font-family: Georgia, "Times New Roman", serif; }
+.header { display: flex; align-items: center; gap: 18px; padding: 12px 18px; border-bottom: 1px solid #6f6047; background: #d8ceb2; box-shadow: inset 0 -7px 16px #75684a20; }
+.title { margin: 0; font-size: clamp(17px, 2vw, 25px); font-weight: 500; letter-spacing: .09em; text-transform: uppercase; }
+.subtitle { margin: 2px 0 0; font: 10px/1.3 ui-monospace, monospace; letter-spacing: .16em; text-transform: uppercase; opacity: .65; }
+.headerActions { margin-left: auto; display: flex; gap: 8px; }
+.button, .floorButton { border: 1px solid #67583e; color: inherit; background: #e5dcc2; padding: 7px 10px; font: 700 10px/1 ui-monospace, monospace; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+.button:hover, .button:focus-visible, .floorButton:hover, .floorButton:focus-visible { outline: 2px solid #8f3f2e; outline-offset: 1px; }
+.body { min-height: 0; display: grid; grid-template-columns: 190px 1fr 260px; }
+.rail, .info { overflow: auto; padding: 16px; border-color: #706147; background: #cec3a5; }
+.rail { border-right: 1px solid; }
+.info { border-left: 1px solid; }
+.rail h2, .info h2 { margin: 0 0 12px; font-size: 11px; letter-spacing: .13em; text-transform: uppercase; }
+.floorList { display: grid; gap: 7px; }
+.floorButton { text-align: left; background: transparent; }
+.floorButtonActive { color: #f1e6c9; background: #524833; }
+.sheet { position: relative; min-width: 0; min-height: 0; overflow: hidden; touch-action: none; cursor: grab; background-color: #d9cfb1; background-image: linear-gradient(#63583e12 1px, transparent 1px), linear-gradient(90deg, #63583e12 1px, transparent 1px); background-size: 24px 24px; }
+.sheetDragging { cursor: grabbing; }
+.svg { width: 100%; height: 100%; display: block; user-select: none; }
+.room { fill: #b9ad8d; stroke: #443b2b; stroke-width: .18; vector-effect: non-scaling-stroke; cursor: pointer; }
+.room:hover, .room:focus { fill: #c8b170; outline: none; }
+.roomSelected { fill: #b88754; }
+.wall { fill: none; stroke: #392f20; stroke-width: .45; vector-effect: non-scaling-stroke; }
+.hole { fill: #d9cfb1; stroke: #6f6047; stroke-width: .2; vector-effect: non-scaling-stroke; }
+.door { stroke: #884b35; stroke-width: .8; vector-effect: non-scaling-stroke; }
+.doorSwing { fill: none; stroke: #765b44; stroke-width: .16; stroke-dasharray: .45 .25; vector-effect: non-scaling-stroke; pointer-events: none; }
+.stair { fill: none; stroke: #4a5d5a; stroke-width: .28; vector-effect: non-scaling-stroke; }
+.label { fill: #3c3425; font: 1.7px ui-monospace, monospace; letter-spacing: .05em; pointer-events: none; }
+.route { fill: none; stroke: #476b67; stroke-width: .55; stroke-dasharray: 1.4 .8; vector-effect: non-scaling-stroke; pointer-events: none; }
+.routeHistoric { stroke: #745c8a; }
+.routeRestricted { stroke: #9b4938; }
+.empty { opacity: .58; font-style: italic; }
+.details { margin: 0; display: grid; gap: 9px; }
+.details dt { font: 700 9px ui-monospace, monospace; letter-spacing: .12em; text-transform: uppercase; opacity: .65; }
+.details dd { margin: 1px 0 0; }
+.footer { display: flex; align-items: center; gap: 14px; padding: 7px 18px; border-top: 1px solid #6f6047; background: #d8ceb2; font: 9px/1.2 ui-monospace, monospace; letter-spacing: .1em; text-transform: uppercase; }
+.status { margin-left: auto; }
+.scaleBar { position: absolute; left: 16px; bottom: 14px; display: flex; align-items: flex-end; gap: 5px; padding: 5px 7px; color: #403726; background: #d9cfb1cc; border: 1px solid #6f604766; font: 8px/1 ui-monospace, monospace; letter-spacing: .08em; pointer-events: none; }
+.scaleBar i { width: 72px; height: 7px; border: solid #403726; border-width: 0 1px 2px; }
+@media (max-width: 760px) { .body { grid-template-columns: 1fr; } .rail { display: flex; gap: 8px; border-right: 0; border-bottom: 1px solid #706147; padding: 8px; } .rail h2 { display: none; } .floorList { display: flex; overflow-x: auto; } .info { position: absolute; right: 8px; bottom: 38px; width: min(240px, 70vw); max-height: 35vh; border: 1px solid #706147; } .header { padding: 9px; } .subtitle { display: none; } }

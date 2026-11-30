@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
+import { stElmoPerformanceDiagnosticsEnabled } from "./StElmoPerformanceDiagnostics";
 
 /**
  * Development‑only toggle to globally disable shadow map rendering.
@@ -15,22 +16,23 @@ import { useThree } from "@react-three/fiber";
  *   window.dispatchEvent(new Event('st-elmo:performanceToggle'));
  */
 export function StElmoShadowToggle() {
-  // Ensure this component does nothing in production builds.
-  if (process.env.NODE_ENV === "production") return null;
-
   const { gl, scene } = useThree();
   const originalEnabled = useRef<boolean | undefined>(undefined);
   const originalLightsShadow = useRef<Map<THREE.Light, boolean>>(new Map());
 
   // Apply the current flag on mount and whenever the custom event fires.
   useEffect(() => {
+    if (!stElmoPerformanceDiagnosticsEnabled()) return;
+
     const apply = () => {
       // Capture the original value only once.
       if (originalEnabled.current === undefined) {
         originalEnabled.current = gl.shadowMap.enabled;
       }
       const disable = (window as any).__disableShadows === true;
-      gl.shadowMap.enabled = !disable;
+      gl.shadowMap.enabled = disable ? false : (originalEnabled.current ?? false);
+      // A disabled shadow pass may leave cached maps stale after restoration.
+      if (!disable) gl.shadowMap.needsUpdate = true;
 
       scene.traverse((obj) => {
         if (obj instanceof THREE.Light) {
@@ -59,4 +61,3 @@ export function StElmoShadowToggle() {
 
   return null;
 }
-

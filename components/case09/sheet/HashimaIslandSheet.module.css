@@ -1,0 +1,559 @@
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 14, 18, 0.88);
+  backdrop-filter: var(--vp-interaction-backdrop, none);
+  padding: 16px;
+  animation: fadeIn 0.22s ease-out;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.sheet {
+  position: relative;
+  width: min(1520px, 98vw);
+  height: min(94vh, 940px);
+  display: flex;
+  flex-direction: column;
+  background: #111a21;
+  color: #d6e0db;
+  border: 1px solid #2e434f;
+  box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75), inset 0 0 0 1px #1a2a33;
+  border-radius: 4px;
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+/* Header */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  background: #15222b;
+  border-bottom: 1px solid #253945;
+  gap: 16px;
+  flex-shrink: 0;
+}
+
+.metaBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.badge {
+  font: 700 9px/1 monospace;
+  letter-spacing: 0.18em;
+  color: #4ade80;
+  text-transform: uppercase;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.badge::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #4ade80;
+  box-shadow: 0 0 8px #4ade80;
+}
+
+.title {
+  margin: 2px 0 0;
+  font: normal 18px Georgia, "Times New Roman", serif;
+  color: #f1ede1;
+  letter-spacing: 0.04em;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.kanjiTitle {
+  font-size: 14px;
+  color: #8fa499;
+  font-family: "Hiragino Mincho ProN", "Yu Mincho", serif;
+}
+
+.subtitle {
+  margin: 0;
+  font: 10px/1.3 monospace;
+  color: #8da29b;
+  letter-spacing: 0.08em;
+}
+
+/* Controls Toolbar */
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.layerFilters {
+  display: flex;
+  background: #0d161d;
+  border: 1px solid #283e4a;
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.filterBtn {
+  background: transparent;
+  color: #9ab0a6;
+  border: none;
+  padding: 6px 11px;
+  font: 11px monospace;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  border-right: 1px solid #1c2b33;
+}
+
+.filterBtn:last-child {
+  border-right: none;
+}
+
+.filterBtn:hover {
+  background: #1b2d38;
+  color: #e5ede8;
+}
+
+.filterBtnActive {
+  background: #25424f;
+  color: #6ee7b7;
+  font-weight: 600;
+}
+
+.zoomGroup {
+  display: flex;
+  align-items: center;
+  background: #0d161d;
+  border: 1px solid #283e4a;
+  border-radius: 3px;
+}
+
+.zoomBtn {
+  background: transparent;
+  color: #b1c4bb;
+  border: none;
+  padding: 6px 10px;
+  font: 12px monospace;
+  cursor: pointer;
+  transition: background 0.15s ease;
+  border-right: 1px solid #1c2b33;
+}
+
+.zoomBtn:last-child {
+  border-right: none;
+}
+
+.zoomBtn:hover {
+  background: #1b2d38;
+  color: #ffffff;
+}
+
+.searchBox {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.searchInput {
+  background: #0d161d;
+  border: 1px solid #283e4a;
+  color: #e5ede8;
+  padding: 6px 10px 6px 26px;
+  font: 11px monospace;
+  border-radius: 3px;
+  width: 140px;
+  transition: all 0.15s ease;
+}
+
+.searchInput:focus {
+  outline: none;
+  border-color: #4ade80;
+  width: 180px;
+  background: #132029;
+}
+
+.searchIcon {
+  position: absolute;
+  left: 8px;
+  font-size: 11px;
+  color: #607973;
+  pointer-events: none;
+}
+
+.closeBtn {
+  background: #391c1c;
+  color: #fca5a5;
+  border: 1px solid #6b2929;
+  padding: 6px 14px;
+  font: 600 11px monospace;
+  border-radius: 3px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.closeBtn:hover {
+  background: #502323;
+  color: #fee2e2;
+  border-color: #991b1b;
+}
+
+/* Main Body: Map Viewport + Dossier Drawer */
+.body {
+  position: relative;
+  flex: 1;
+  display: flex;
+  overflow: hidden;
+}
+
+.mapViewport {
+  position: relative;
+  flex: 1;
+  background: #0d151c;
+  cursor: grab;
+  user-select: none;
+  overflow: hidden;
+}
+
+.mapViewportGrabbing {
+  cursor: grabbing;
+}
+
+.mapSvg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+/* Compass Rose */
+.compassRose {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: rgba(13, 21, 28, 0.85);
+  border: 1px solid #243b47;
+  padding: 8px 12px;
+  border-radius: 3px;
+}
+
+.compassRose svg {
+  width: 44px;
+  height: 44px;
+}
+
+.compassLabel {
+  font: 700 9px monospace;
+  color: #8fa499;
+  margin-top: 4px;
+  letter-spacing: 0.1em;
+}
+
+/* Scale Bar */
+.scaleBarContainer {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  pointer-events: none;
+  background: rgba(13, 21, 28, 0.85);
+  border: 1px solid #243b47;
+  padding: 8px 14px;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.scaleLabel {
+  font: 9px monospace;
+  color: #8fa499;
+  letter-spacing: 0.08em;
+}
+
+.scaleBarSvg {
+  width: 130px;
+  height: 14px;
+}
+
+/* Hover Tooltip Badge */
+.hoverTooltip {
+  position: absolute;
+  pointer-events: none;
+  background: rgba(14, 25, 33, 0.95);
+  border: 1px solid #4ade80;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.6);
+  padding: 6px 10px;
+  border-radius: 3px;
+  font: 11px monospace;
+  color: #f1ede1;
+  white-space: nowrap;
+  transform: translate(12px, -50%);
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hoverTooltipTitle {
+  font-weight: 700;
+  color: #4ade80;
+}
+
+.hoverTooltipKanji {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.hoverTooltipMeta {
+  font-size: 9px;
+  color: #cbd5e1;
+}
+
+/* Dossier Drawer (Right Side Pane) */
+.dossierDrawer {
+  width: 380px;
+  max-width: 42vw;
+  background: #142028;
+  border-left: 1px solid #283f4d;
+  display: flex;
+  flex-direction: column;
+  overflow-y: auto;
+  box-shadow: -8px 0 24px rgba(0, 0, 0, 0.4);
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  flex-shrink: 0;
+  z-index: 20;
+}
+
+.dossierHeader {
+  padding: 16px 20px 12px;
+  border-bottom: 1px solid #223742;
+  position: relative;
+  background: #172630;
+}
+
+.dossierCloseBtn {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  background: transparent;
+  color: #8da29b;
+  border: none;
+  font-size: 16px;
+  cursor: pointer;
+  padding: 4px;
+  line-height: 1;
+}
+
+.dossierCloseBtn:hover {
+  color: #ffffff;
+}
+
+.dossierBadge {
+  font: 700 9px monospace;
+  color: #38bdf8;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+}
+
+.dossierTitle {
+  margin: 4px 0 2px;
+  font: normal 18px Georgia, serif;
+  color: #f3eee3;
+}
+
+.dossierKanji {
+  margin: 0;
+  font: 13px "Hiragino Mincho ProN", serif;
+  color: #94a3b8;
+}
+
+.dossierContent {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dossierSection {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sectionLabel {
+  font: 700 9px monospace;
+  color: #64748b;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  border-bottom: 1px solid #223540;
+  padding-bottom: 4px;
+}
+
+.statGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.statItem {
+  background: #0f1920;
+  border: 1px solid #223540;
+  padding: 8px 10px;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.statKey {
+  font: 9px monospace;
+  color: #7d938b;
+  text-transform: uppercase;
+}
+
+.statVal {
+  font: 600 12px monospace;
+  color: #e2e8f0;
+}
+
+.accessBadge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 3px;
+  font: 600 11px monospace;
+  width: fit-content;
+}
+
+.accessBadgeActive {
+  background: rgba(74, 222, 128, 0.15);
+  color: #4ade80;
+  border: 1px solid rgba(74, 222, 128, 0.4);
+}
+
+.accessBadgeInactive {
+  background: rgba(148, 163, 184, 0.1);
+  color: #94a3b8;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.bulletList {
+  margin: 0;
+  padding-left: 18px;
+  font: 12px/1.5 -apple-system, sans-serif;
+  color: #cbd5e1;
+}
+
+.bulletList li {
+  margin-bottom: 4px;
+}
+
+.proseText {
+  margin: 0;
+  font: 12px/1.6 Georgia, serif;
+  color: #cbd5e1;
+}
+
+.dossierActions {
+  padding: 14px 20px;
+  background: #172630;
+  border-top: 1px solid #223742;
+  display: flex;
+  gap: 8px;
+}
+
+.centerBtn {
+  flex: 1;
+  background: #1e3a47;
+  color: #7dd3fc;
+  border: 1px solid #0284c7;
+  padding: 8px 14px;
+  font: 600 11px monospace;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: all 0.15s ease;
+}
+
+.centerBtn:hover {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+/* Footer / Legend */
+.legend {
+  padding: 8px 20px;
+  background: #131e26;
+  border-top: 1px solid #223540;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font: 10px monospace;
+  color: #8da29b;
+  flex-wrap: wrap;
+  flex-shrink: 0;
+}
+
+.legendTitle {
+  font-weight: 700;
+  color: #cbd5e1;
+  letter-spacing: 0.1em;
+  margin-right: 4px;
+}
+
+.legendItem {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.legendSwatch {
+  width: 12px;
+  height: 8px;
+  border-radius: 1px;
+  display: inline-block;
+}
+
+.legendCircle {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+/* Responsive adjustments */
+@media (max-width: 900px) {
+  .header {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 10px 14px;
+  }
+  .toolbar {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .dossierDrawer {
+    position: absolute;
+    right: 0;
+    top: 0;
+    bottom: 0;
+    width: 100%;
+    max-width: 360px;
+  }
+}

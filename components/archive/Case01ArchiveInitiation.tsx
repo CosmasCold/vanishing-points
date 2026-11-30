@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useGameStore } from "@/stores/gameStore";
 import type { InvestigationEvent } from "@/types/investigation";
+import ArchiveFieldTravel, { FIELD_DESTINATIONS, type FieldCaseId } from './ArchiveFieldTravel';
 
 export default function Case01ArchiveInitiation() {
   const [stage, setStage] = useState<"idle" | "folder" | "log" | "map" | "travel">("idle");
   const [observed, setObserved] = useState(false);
   const [selectedLocation, setSelectedLocation] = useState(false);
+  const [selectedCase, setSelectedCase] = useState<FieldCaseId>("case-01");
   const modalRef = useRef<HTMLElement>(null);
 
   const openCase = useGameStore((s) => s.openCase);
@@ -15,10 +17,9 @@ export default function Case01ArchiveInitiation() {
   const selectLocation = useGameStore((s) => s.selectLocation);
   const initiateTravel = useGameStore((s) => s.initiateTravel);
   const evidence = useGameStore((s) => s.evidence);
-  const caseProgress = useGameStore((s) => s.caseProgress);
 
   const isRecordObserved = observed || evidence["E-01"]?.epistemicState === "OBSERVED";
-  const isLocationSelected = selectedLocation || (caseProgress["case-01"]?.locationSelected ?? false);
+  const isLocationSelected = selectedLocation;
 
   useEffect(() => {
     const onEvent = (event: Event) => {
@@ -30,20 +31,25 @@ export default function Case01ArchiveInitiation() {
         setStage("folder");
       }
 
-      if (detail.targetId === "archive-map" && isRecordObserved) {
+      // The wall map is the travel selector on every Archive visit. Evidence
+      // progression belongs to the log, not to whether this modal can open.
+      if (detail.targetId === "archive-map") {
+        setSelectedLocation(false);
         setStage("map");
       }
     };
 
     window.addEventListener("vp:investigation-event", onEvent);
     return () => window.removeEventListener("vp:investigation-event", onEvent);
-  }, [openCase, isRecordObserved]);
+  }, [openCase]);
 
   const modalOpen = stage !== "idle";
 
-  const closeModal = () => {
+  const closeModal = useCallback(() => {
+    if (stage === 'travel') return;
     setStage("idle");
-  };
+    window.dispatchEvent(new CustomEvent("archive:inspection-end"));
+  }, [stage]);
 
   useEffect(() => {
     if (!modalOpen) return;
@@ -54,7 +60,14 @@ export default function Case01ArchiveInitiation() {
 
     const stopWorldInput = (event: Event) => {
       const target = event.target as Node | null;
-      if (target && modalRef.current?.contains(target)) return;
+      if (
+        target &&
+        (modalRef.current?.contains(target) ||
+          (target as HTMLElement).closest?.(".archiveInspectionRoot") ||
+          (target as HTMLElement).closest?.(".archiveInspectionModal"))
+      ) {
+        return;
+      }
 
       if (event.type === "keydown") {
         const keyboardEvent = event as KeyboardEvent;
@@ -84,6 +97,7 @@ export default function Case01ArchiveInitiation() {
       document.removeEventListener("pointerdown", stopWorldInput, true);
       document.removeEventListener("pointermove", stopWorldInput, true);
       document.removeEventListener("wheel", stopWorldInput, true);
+      window.dispatchEvent(new CustomEvent("archive:inspection-end"));
     };
   }, [modalOpen]);
 
@@ -99,7 +113,18 @@ export default function Case01ArchiveInitiation() {
 
     window.addEventListener("keydown", onEscape);
     return () => window.removeEventListener("keydown", onEscape);
-  }, [modalOpen]);
+  }, [modalOpen, closeModal]);
+
+  useEffect(() => {
+    if (stage !== 'travel') return;
+    const destination = FIELD_DESTINATIONS.find(item => item.id === selectedCase)!;
+    const delay = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 120 : 900;
+    const timeout = window.setTimeout(() => {
+      window.dispatchEvent(new CustomEvent('archive:inspection-end'));
+      initiateTravel(destination.id, destination.location);
+    }, delay);
+    return () => window.clearTimeout(timeout);
+  }, [stage, selectedCase, initiateTravel]);
 
   if (!modalOpen) return null;
 
@@ -109,15 +134,22 @@ export default function Case01ArchiveInitiation() {
     setStage("log");
   };
 
-  const chooseStElmo = () => {
-    setSelectedLocation(true);
-    selectLocation("case-01", "st-elmo-lighthouse");
-  };
+  const chooseDestination = (caseId: FieldCaseId, locId: string) => {
+  setSelectedCase(caseId);
+  setSelectedLocation(true);
+  selectLocation(caseId, locId);
+};
+
+
 
   const travel = () => {
-    initiateTravel("case-01", "st-elmo-lighthouse");
+    if (!isLocationSelected || stage === 'travel') return;
     setStage("travel");
   };
+
+  if (stage === 'map' || stage === 'travel') return <ArchiveFieldTravel
+    panelRef={modalRef} selectedCase={selectedCase} confirmed={isLocationSelected}
+    departing={stage === 'travel'} onSelect={chooseDestination} onTravel={travel} onClose={closeModal} />;
 
   return (
     <div className="archiveInspectionRoot" aria-hidden={false}>
@@ -275,57 +307,6 @@ export default function Case01ArchiveInitiation() {
           </div>
         )}
 
-        {stage === "map" && !isLocationSelected && (
-          <div className="archiveSingleStage">
-            <div className="verificationSheet mapSheet">
-              <div className="paperKicker">FIELD LOCATIONS</div>
-              <h1 id="case01-title">ST. ELMO LIGHTHOUSE</h1>
-              <p>
-                The examined primary record identifies St. Elmo Lighthouse as the
-                field location requiring physical review.
-              </p>
-              <div className="routeCard">
-                <span className="routeDot" />
-                <div><strong>FIELD REVIEW PENDING</strong><small>Primary record: Keeper&apos;s Log · 14 March 1942</small></div>
-              </div>
-              <button className="archiveAction centeredAction" type="button" onClick={chooseStElmo}>
-                <span>SELECT ST. ELMO</span><span>→</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {stage === "map" && isLocationSelected && (
-          <div className="archiveSingleStage">
-            <div className="verificationSheet mapSheet">
-              <div className="paperKicker">FIELD DESTINATION</div>
-              <h1 id="case01-title">ST. ELMO LIGHTHOUSE</h1>
-              <p>
-                Destination recorded. The field visit is intended to test the
-                account against the physical condition of the lighthouse.
-              </p>
-              <div className="routeCard selectedRoute">
-                <span className="routeDot" />
-                <div><strong>FIELD REVIEW SELECTED</strong><small>No interpretation has been entered.</small></div>
-              </div>
-              <button className="archiveAction centeredAction" type="button" onClick={travel}>
-                <span>BEGIN FIELD VISIT</span><span>→</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {stage === "travel" && (
-          <div className="archiveSingleStage">
-            <div className="verificationSheet travelSheet">
-              <div className="paperKicker">FIELD TRANSIT</div>
-              <h1 id="case01-title">ST. ELMO LIGHTHOUSE</h1>
-              <div className="travelLine" />
-              <p>Field destination recorded.</p>
-              <p className="mutedCopy">The Archive is handing the investigation to the field environment.</p>
-            </div>
-          </div>
-        )}
       </section>
 
       <style jsx>{`
@@ -344,12 +325,15 @@ export default function Case01ArchiveInitiation() {
           position: absolute;
           inset: 0;
           background: rgba(7, 6, 5, 0.54);
-          backdrop-filter: blur(11px) saturate(0.78);
-          -webkit-backdrop-filter: blur(11px) saturate(0.78);
+          backdrop-filter: var(--vp-interaction-backdrop, none) saturate(0.78);
+          -webkit-backdrop-filter: var(--vp-interaction-backdrop, none) saturate(0.78);
+          pointer-events: none;
+          z-index: 0;
         }
 
         .archiveInspectionModal {
           position: relative;
+          z-index: 2;
           width: min(1060px, calc(100vw - 84px));
           max-height: min(790px, calc(100vh - 84px));
           overflow: auto;

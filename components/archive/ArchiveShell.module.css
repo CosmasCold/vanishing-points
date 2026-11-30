@@ -191,7 +191,7 @@
   border-bottom: 1px solid
     rgba(183, 154, 88, 0.12);
 
-  backdrop-filter: blur(3px);
+  backdrop-filter: var(--vp-interaction-backdrop, none);
 
   pointer-events: auto;
 }
@@ -326,7 +326,7 @@
 
   cursor: pointer;
 
-  backdrop-filter: blur(3px);
+  backdrop-filter: var(--vp-interaction-backdrop, none);
 
   transition:
     color 180ms ease,
@@ -534,4 +534,10 @@
   .navigationItem {
     transition: none;
   }
+}
+/* Keep the physical CRT unobstructed while the terminal owns the camera. */
+:global(body:has([data-archive-terminal-controls])) .archiveRoomBlockout [data-archive-crosshair],
+:global(body:has([data-archive-terminal-controls])) .archiveRoomBlockout [data-archive-navigation-hint],
+:global(body:has([data-archive-terminal-controls])) .archiveRoomBlockout [data-testid="archive-hud-prompt"] {
+  visibility: hidden;
 }

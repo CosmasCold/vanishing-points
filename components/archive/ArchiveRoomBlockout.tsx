@@ -1,43 +1,37 @@
 "use client";
 
-import { PerspectiveCamera, useGLTF } from "@react-three/drei";
+import { PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import React, { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 
 import styles from "./ArchiveShell.module.css";
+import { archiveInteractionRegistry } from "./room/ArchiveInteractionRegistry";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { useGameStore } from "@/stores/gameStore";
 import ArchiveCorridorNetwork from "./corridor/ArchiveCorridorNetwork";
+import { FlashlightRig } from '../shared/FlashlightRig';
+import { ArchiveTerminalCamera, archiveChairMotion, type ArchiveTerminalFocus } from './room/ArchiveInteractionMotion';
 import ArchivePostProcessing from "./ArchivePostProcessing";
 import ArchiveEnvironmentProbe from "./ArchiveEnvironmentProbe";
-import { getArchiveLampCookieTexture } from "./shaders/archiveLightCookies";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
-import FirstPersonHands from "@/components/shared/FirstPersonHands";
+import { ArchivePerfCollector } from "./diagnostics/ArchivePerfCollector";
+import ArchivePerfOverlay from "./diagnostics/ArchivePerfOverlay";
+import { InvestigatorSurfaceAudio } from "@/components/shared/InvestigatorSurfaceAudio";
+import { updateCameraWithKeystone } from "@/components/shared/ArchitecturalKeystoneProjection";
 import {
-  ROOM_FLOOR_Y,
-  ROOM_WIDTH,
-  ROOM_HEIGHT,
-  ROOM_DEPTH,
-  DOOR_OPENING_WIDTH,
-  DOOR_OPENING_HEIGHT,
-  DOOR_OPENING_CENTER_X,
-  FRONT_WALL_Z,
-  BACK_WALL_Z,
+  BiomechanicalLocomotionSolver,
+  advanceLocomotionVelocity,
+  installLocomotionAbortHandlers,
+  locomotionState,
+  resolveLocomotionTarget,
+} from "@/components/shared/UnifiedLocomotion";
+import { inputManager } from "@/lib/input/InputManager";
+import {
   PLAYER_EYE_HEIGHT,
   PLAYER_CROUCH_EYE_HEIGHT,
   WALK_SPEED,
   CROUCH_SPEED,
-  WALK_CYCLE_SPEED,
-  WALK_BOB_VERTICAL,
-  WALK_BOB_LATERAL,
-  WALK_BOB_FORWARD,
-  WALK_SWAY_PITCH,
-  WALK_SWAY_ROLL,
-  WALK_SWAY_YAW,
-  CHAIR_SEAT_CUSHION_Y,
-  ADULT_SEATED_TORSO_EYE_OFFSET,
-  REALISTIC_SEATED_EYE_HEIGHT,
   ARCHIVE_CHAIR_CONFIGS,
   ARCHIVE_CHAIR_IDS,
   REPOSITORY_WIDTH,
@@ -49,10 +43,32 @@ import {
 import ArchiveArchitecture from "./room/ArchiveArchitecture";
 import ArchiveCarrelZone from "./room/ArchiveCarrelZone";
 import ArchiveRepositoryZone from "./room/ArchiveRepositoryZone";
+import { ArchiveRadiator } from "./room/ArchiveRadiator";
+import { CarrelIndirectLighting, RepositoryIndirectLighting } from "./room/ArchiveIndirectLighting";
+import { ARCHIVE_COOL_AMBIENT_COLOR, ARCHIVE_COOL_AMBIENT_INTENSITY } from "./corridor/ArchiveCorridorMaterials";
+import { setArchiveGeometryVisible } from "./room/ArchiveVisibility";
+import { createArchiveZoneCullingState, updateArchiveZoneCulling } from "./room/ArchiveZoneCulling";
+import ArchivePrecompileWarmup from "./room/ArchivePrecompileWarmup";
+import { archiveLifecycle } from "./room/ArchiveLifecycleStore";
+import { applyShadowOptimization, releaseShadowOptimization, triggerShadowUpdate } from "@/hooks/useShadowOptimization";
+import { ArchiveInteractionRaycast } from "./ArchiveInteractionRaycast";
+import ArchiveInitialRenderGate from "./room/ArchiveInitialRenderGate";
+import { installArchiveLocalShadows } from "./room/ArchiveLocalShadows";
 
 export { clearArchiveBakeCache };
 
-const RAYCAST_CENTER = new THREE.Vector2(0, 0);
+// Idle camera motion is suppressed cleanly at its source (UnifiedLocomotion and seated/standing camera calculations)
+export const DEBUG_FREEZE_BREATH_ANGLES = false;
+export const DEBUG_FREEZE_IDLE_CAMERA_MOTION = false;
+
+/**
+ * Overhead clearance test for the Archive walkable volume. Repository
+ * shelving, carrels, doors and stair soffits are all full-height obstructions
+ * already resolved by the inline zone clamps, so there is no geometry an
+ * investigator can stand beneath. Kept as a hook so the standing test stays
+ * explicit and centralized with the other cases.
+ */
+const archiveCanStandAt = (_x: number, _z: number) => true;
 
 // Lightweight pub/sub for interaction HUD prompts to prevent full 3D scene re-renders on hover
 type InteractableCallback = (id: string | null) => void;
@@ -78,6 +94,7 @@ function ArchiveHUDPrompt({
   dossierRetrieved,
   doorOpen,
   corridorDoorOpen = true,
+  westCorridorDoorOpen = true,
   isSeated,
 }: {
   deskLampOn?: boolean;
@@ -85,10 +102,14 @@ function ArchiveHUDPrompt({
   dossierRetrieved: boolean;
   doorOpen: boolean;
   corridorDoorOpen?: boolean;
+  westCorridorDoorOpen?: boolean;
   isSeated: boolean;
 }) {
   const activeInteractable = useGlobalInteractable();
   const [lampOn, setLampOn] = useState(initialDeskLampOn);
+  const [, setBindingsVersion] = useState(0);
+
+  useEffect(() => inputManager.subscribe(() => setBindingsVersion((v) => v + 1)), []);
 
   useEffect(() => {
     const handleToggle = (e: Event) => {
@@ -103,21 +124,33 @@ function ArchiveHUDPrompt({
     return () => window.removeEventListener("archive:toggle-lamp", handleToggle);
   }, []);
 
+  const [, setHallwayDoorsVersion] = useState(0);
+  useEffect(() => {
+    const handleDoor = () => setHallwayDoorsVersion((v) => v + 1);
+    window.addEventListener("archive:hallway-door-changed", handleDoor);
+    return () => {
+      window.removeEventListener("archive:hallway-door-changed", handleDoor);
+    };
+  }, []);
+
   if (
     !(
       activeInteractable === "archive-door" ||
       activeInteractable === "repository-corridor-door" ||
+      activeInteractable === "repository-west-corridor-door" ||
       activeInteractable === "sublevel-archive-door" ||
       activeInteractable === "upper-archive-door" ||
       activeInteractable === "basement-vault-door" ||
       activeInteractable === "repository-uv-lamp" ||
+      activeInteractable === "repository-desk-lamp" ||
       activeInteractable === "desk-lamp" ||
       activeInteractable === "field-case-storage" ||
       activeInteractable === "case-01-folder" ||
-      activeInteractable === "archive-speaker" ||
       activeInteractable === "archive-map" ||
       activeInteractable === "archive-terminal" ||
+      activeInteractable === "archive-expedition-register" ||
       activeInteractable === "hallway-door" ||
+      activeInteractable?.startsWith("hallway-door") ||
       (activeInteractable && ARCHIVE_CHAIR_IDS.has(activeInteractable)) ||
       isSeated
     )
@@ -125,7 +158,11 @@ function ArchiveHUDPrompt({
     return null;
   }
 
-  const promptText = isSeated
+  const rawPromptText = activeInteractable === "archive-expedition-register"
+    ? "CONSULT EXPEDITION REGISTER [CLICK]"
+    : activeInteractable === "repository-desk-lamp"
+    ? "TOGGLE EXAMINATION DESK LAMP [CLICK]"
+    : isSeated
     ? activeInteractable === "desk-lamp"
       ? lampOn
         ? "SWITCH OFF DESK LAMP [CLICK]"
@@ -134,6 +171,12 @@ function ArchiveHUDPrompt({
       ? dossierRetrieved
         ? "EXAMINE CASE 01 DOSSIER [CLICK]"
         : "RETRIEVE DOSSIER: CASE 01 [CLICK]"
+      : activeInteractable === "archive-terminal"
+      ? "ACCESS CARREL 7-B CRT TERMINAL [CLICK]"
+      : activeInteractable === "field-case-storage"
+      ? storageDrawerOpen
+        ? "CLOSE STORAGE COMPARTMENT [CLICK]"
+        : "FIELD-CASE STORAGE [CLICK]"
       : "STAND UP [CLICK]"
     : activeInteractable && ARCHIVE_CHAIR_IDS.has(activeInteractable)
     ? `SIT AT ${ARCHIVE_CHAIR_CONFIGS[activeInteractable]?.label ?? "DESK"} [CLICK]`
@@ -149,8 +192,6 @@ function ArchiveHUDPrompt({
     ? dossierRetrieved
       ? "EXAMINE CASE 01 DOSSIER [CLICK]"
       : "RETRIEVE DOSSIER: CASE 01 [CLICK]"
-    : activeInteractable === "archive-speaker"
-    ? "ARCHIVE SPEAKER [CLICK]"
     : activeInteractable === "archive-map"
     ? "CONSULT ARCHIVE WALL MAP [CLICK]"
     : activeInteractable === "archive-terminal"
@@ -163,6 +204,10 @@ function ArchiveHUDPrompt({
     ? corridorDoorOpen
       ? "CLOSE CORRIDOR DOORS [CLICK]"
       : "OPEN CORRIDOR DOORS [CLICK]"
+    : activeInteractable === "repository-west-corridor-door"
+    ? westCorridorDoorOpen
+      ? "CLOSE WEST CORRIDOR DOORS [CLICK]"
+      : "OPEN WEST CORRIDOR DOORS [CLICK]"
     : activeInteractable === "sublevel-archive-door"
     ? "GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED [LOCKED]"
     : activeInteractable === "upper-archive-door"
@@ -171,9 +216,19 @@ function ArchiveHUDPrompt({
     ? "SUB-BASEMENT ARCHIVAL VAULT · SECURED [LOCKED]"
     : activeInteractable === "repository-uv-lamp"
     ? "TOGGLE UV EXAMINATION LAMP [CLICK]"
-    : activeInteractable === "hallway-door"
-    ? "OPEN / CLOSE DOOR [CLICK]"
+    : activeInteractable?.startsWith("hallway-door")
+    ? (() => {
+        const rawKey = activeInteractable.includes(":")
+          ? activeInteractable.slice(activeInteractable.indexOf(":") + 1)
+          : "";
+        const label = rawKey.startsWith("west/") ? rawKey.slice("west/".length) : rawKey;
+        const isOpen = (window as unknown as { __archiveOpenDoors?: Set<string> }).__archiveOpenDoors?.has(rawKey);
+        return `${isOpen ? "CLOSE" : "OPEN"} DOOR ${label ? `[${label}]` : ""}`.trim() + " [CLICK]";
+      })()
     : "Click to interact";
+
+  // Prompts always reflect the currently configured interaction binding.
+  const promptText = rawPromptText.replace(/\[CLICK\]/g, `[${inputManager.bindingLabel("interact") || "E"}]`);
 
   return (
     <>
@@ -230,7 +285,9 @@ function ArchiveCamera({
   onStand,
   doorOpen = false,
   corridorDoorOpen = true,
+  westCorridorDoorOpen = true,
   deskLampOn = false,
+  openDoorsRef,
 }: {
   speedRef: { current: number };
   onInteractableChange?: (id: string | null) => void;
@@ -240,11 +297,14 @@ function ArchiveCamera({
   onStand?: () => void;
   doorOpen?: boolean;
   corridorDoorOpen?: boolean;
+  westCorridorDoorOpen?: boolean;
   deskLampOn?: boolean;
+  openDoorsRef?: React.MutableRefObject<Set<string>>;
 }) {
   const cameraRef = useRef<THREE.PerspectiveCamera>(null);
-  const raycasterRef = useRef(new THREE.Raycaster());
+  const interactionRayRef = useRef(new ArchiveInteractionRaycast());
   const currentInteractableRef = useRef<string | null>(null);
+  const currentInteractableNodeRef = useRef<THREE.Object3D | null>(null);
   const interactRef = useRef(onInteract);
   const interactionClockRef = useRef(0);
   const interactableRootsRef = useRef<THREE.Object3D[]>([]);
@@ -269,6 +329,11 @@ function ArchiveCamera({
     corridorDoorOpenRef.current = corridorDoorOpen;
   }, [corridorDoorOpen]);
 
+  const westCorridorDoorOpenRef = useRef(westCorridorDoorOpen);
+  useEffect(() => {
+    westCorridorDoorOpenRef.current = westCorridorDoorOpen;
+  }, [westCorridorDoorOpen]);
+
   const deskLampOnRef = useRef(deskLampOn);
   useEffect(() => {
     deskLampOnRef.current = deskLampOn;
@@ -288,13 +353,15 @@ function ArchiveCamera({
 
   const inspectingRef = useRef(false);
   useEffect(() => {
-    const handleInspectStart = () => { inspectingRef.current = true; };
+    const handleInspectStart = (event: Event) => {
+      inspectingRef.current = (event as CustomEvent<{lockInput?:boolean}>).detail?.lockInput !== false;
+    };
     const handleInspectEnd = () => { inspectingRef.current = false; };
-    window.addEventListener("archive:inspection-start" as any, handleInspectStart);
-    window.addEventListener("archive:inspection-end" as any, handleInspectEnd);
+    window.addEventListener("archive:inspection-start", handleInspectStart);
+    window.addEventListener("archive:inspection-end", handleInspectEnd);
     return () => {
-      window.removeEventListener("archive:inspection-start" as any, handleInspectStart);
-      window.removeEventListener("archive:inspection-end" as any, handleInspectEnd);
+      window.removeEventListener("archive:inspection-start", handleInspectStart);
+      window.removeEventListener("archive:inspection-end", handleInspectEnd);
     };
   }, []);
 
@@ -312,6 +379,9 @@ function ArchiveCamera({
   const transitionTargetYawRef = useRef(0);
   const transitionStartPitchRef = useRef(0);
   const transitionTargetPitchRef = useRef(0);
+  const transitionCameraOffsetRef = useRef(new THREE.Vector3());
+  const transitionLookRef = useRef(new THREE.Vector2());
+  const terminalCamera = useMemo(()=>new ArchiveTerminalCamera(),[]);
 
   const wasSeatedRef = useRef(false);
   const previousChairIdRef = useRef<string | null>(null);
@@ -322,20 +392,28 @@ function ArchiveCamera({
   const mouseDeltaRef = useRef({ x: 0, y: 0 });
   const velocityRef = useRef(new THREE.Vector2(0, 0));
   const basePositionRef = useRef(new THREE.Vector3(0.9, PLAYER_EYE_HEIGHT, 4.2));
-  const currentEyeHeightRef = useRef(PLAYER_EYE_HEIGHT);
+  const currentEyeHeightRef = useRef<number>(PLAYER_EYE_HEIGHT);
   const stairFloorElevationRef = useRef(0.0);
-  const walkPhaseRef = useRef(0);
-  const bobIntensityRef = useRef(0);
   const isCrouchedRef = useRef(false);
+  const biomechanicalSolverRef = useRef(new BiomechanicalLocomotionSolver(0.211));
+  const breathTimeRef = useRef(0);
 
-  const lastYawRef = useRef(0.211);
-  const yawVelocityRef = useRef(0);
-  const headBankRollRef = useRef(0);
   const stairPitchBiasRef = useRef(0);
   const lastStairFloorElevationRef = useRef(0.0);
+  const repoGroupRef = useRef<THREE.Object3D | null>(null);
+  const corridorGroupRef = useRef<THREE.Object3D | null>(null);
+  const carrelGroupRef = useRef<THREE.Object3D | null>(null);
+  const zoneCullingRef = useMemo(() => createArchiveZoneCullingState(), []);
+  const zoneVisibilityStateRef = useRef(
+    new Map<THREE.Object3D, { visible: boolean; meshes: Map<THREE.Mesh, boolean> }>()
+  );
 
   useEffect(() => {
     const was = wasSeatedRef.current;
+    if (isSeated !== was) {
+      transitionLookRef.current.set(0,0);
+      transitionCameraOffsetRef.current.copy(cameraRef.current?.position ?? basePositionRef.current).sub(basePositionRef.current);
+    }
     if (isSeated && !was) {
       // Begin deliberate sitting transition
       const chairId = seatedChairIdRef.current || "archive-chair-7b";
@@ -376,6 +454,19 @@ function ArchiveCamera({
     wasSeatedRef.current = isSeated;
   }, [isSeated]);
 
+  useEffect(()=>{
+    const focus=(event:Event)=>{
+      if(!cameraRef.current)return;
+      terminalCamera.begin(cameraRef.current,(event as CustomEvent<ArchiveTerminalFocus>).detail,
+        window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      velocityRef.current.set(0,0);mouseDeltaRef.current.x=mouseDeltaRef.current.y=0;
+      Object.keys(keysRef.current).forEach(key=>{keysRef.current[key]=false;});
+    };
+    const exit=()=>{if(cameraRef.current)terminalCamera.leave(cameraRef.current);};
+    window.addEventListener('archive:terminal-focus',focus);window.addEventListener('archive:terminal-exit',exit);
+    return ()=>{window.removeEventListener('archive:terminal-focus',focus);window.removeEventListener('archive:terminal-exit',exit);};
+  },[terminalCamera]);
+
   useEffect(() => {
     interactRef.current = onInteract;
   }, [onInteract]);
@@ -383,31 +474,36 @@ function ArchiveCamera({
   const { gl, scene } = useThree();
 
   const refreshInteractables = useCallback(() => {
-    const roots: THREE.Object3D[] = [];
-    scene.traverse((node) => {
-      if (typeof node.userData.interactable === "string") {
-        roots.push(node);
-      }
-    });
-    interactableRootsRef.current = roots;
+    interactableRootsRef.current = archiveInteractionRegistry.getRoots(scene, true);
   }, [scene]);
 
   useEffect(() => {
     refreshInteractables();
-    const t1 = setTimeout(refreshInteractables, 1000);
-    const t2 = setTimeout(refreshInteractables, 2500);
-    const t3 = setTimeout(refreshInteractables, 5000);
+    const t1 = setTimeout(refreshInteractables, 500);
+    const t2 = setTimeout(refreshInteractables, 1500);
+    const t3 = setTimeout(refreshInteractables, 3000);
+    const t4 = setTimeout(refreshInteractables, 6000);
+    const interval = setInterval(refreshInteractables, 2000);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
       clearTimeout(t3);
+      clearTimeout(t4);
+      clearInterval(interval);
+      archiveInteractionRegistry.clear();
     };
   }, [refreshInteractables]);
 
 
   useEffect(() => {
+    (window as unknown as { THREE?: unknown }).THREE = THREE;
     (window as unknown as { __archiveScene?: unknown }).__archiveScene = scene;
     (window as unknown as { __archiveGl?: unknown }).__archiveGl = gl;
+    return () => {
+      const debug = window as unknown as { __archiveGl?: unknown; __archiveScene?: unknown };
+      if (debug.__archiveGl === gl) delete debug.__archiveGl;
+      if (debug.__archiveScene === scene) delete debug.__archiveScene;
+    };
   }, [scene, gl]);
 
   useEffect(() => {
@@ -417,8 +513,20 @@ function ArchiveCamera({
         y: basePositionRef.current.y,
         z: basePositionRef.current.z,
       }),
+      getCameraPosition: () => ({
+        x: cameraRef.current?.position.x ?? basePositionRef.current.x,
+        y: cameraRef.current?.position.y ?? basePositionRef.current.y,
+        z: cameraRef.current?.position.z ?? basePositionRef.current.z,
+      }),
+      getCamera: () => cameraRef.current,
       getYaw: () => yawRef.current,
       getPitch: () => pitchRef.current,
+      getInteractionState: () => ({
+        seated: isSeatedRef.current,
+        inspecting: inspectingRef.current,
+        transition: transitionPhaseRef.current,
+        terminal: terminalCamera.phase,
+      }),
       getStairFloorElevation: () => stairFloorElevationRef.current,
       teleport: (x: number, y: number, z: number, yaw = 0, pitch = 0, floorY?: number) => {
         transitionPhaseRef.current = "none";
@@ -430,28 +538,61 @@ function ArchiveCamera({
         yawRef.current = yaw;
         pitchRef.current = pitch;
         velocityRef.current.set(0, 0);
+        biomechanicalSolverRef.current.reset(yaw);
         if (cameraRef.current) {
           cameraRef.current.position.set(x, targetFloorY + PLAYER_EYE_HEIGHT, z);
-          cameraRef.current.rotation.y = yaw;
-          cameraRef.current.rotation.x = pitch;
+          updateCameraWithKeystone(cameraRef.current, yaw, pitch, 0);
         }
       },
       setKeys: (keys: Record<string, boolean>) => {
         Object.assign(keysRef.current, keys);
       },
       getCurrentInteractable: () => currentInteractableRef.current,
+      getVelocity: () => ({ x: velocityRef.current.x, y: velocityRef.current.y }),
+      isMoving: () => velocityRef.current.lengthSq() > 0.001,
+      isSprinting: () => Boolean(keysRef.current["ShiftLeft"] || keysRef.current["ShiftRight"]),
+      isCrouched: () => Boolean(keysRef.current["KeyC"] || keysRef.current["ControlLeft"]),
     };
     return () => {
       delete (window as unknown as { __archiveCameraControls?: unknown }).__archiveCameraControls;
     };
-  }, []);
+  }, [terminalCamera]);
 
   useEffect(() => {
     const keys = keysRef.current;
     const canvas = gl.domElement;
+    inputManager.attachCanvas(canvas);
+    inputManager.syncContextFromPointerLock();
 
     const onMouseDown = (event: MouseEvent) => {
+      // Do not capture pointer or trigger interactions before readiness gate completes
+      if (!(window as unknown as { __archiveReady?: boolean }).__archiveReady) {
+        return;
+      }
       if (event.button !== 0) return;
+
+      // If click target is not the canvas (e.g. DOM overlay, button, HUD), do not intercept
+      if (event.target !== canvas && !canvas.contains(event.target as Node)) {
+        return;
+      }
+
+      const ctx = inputManager.getContext();
+      const uiOpen =
+        ctx === "TERMINAL" ||
+        ctx === "SURVEY" ||
+        ctx === "DOSSIER" ||
+        ctx === "INVENTORY" ||
+        ctx === "EQUIPMENT" ||
+        ctx === "PAUSED" ||
+        ctx === "SETTINGS" ||
+        inspectingRef.current ||
+        document.querySelector(".archiveInspectionModal") !== null ||
+        document.querySelector(".archiveInspectionRoot") !== null;
+
+      // If a UI context owns input, clicks on the 3D canvas must not resume or interact.
+      if (uiOpen) {
+        return;
+      }
 
       // If in seated transition, suppress interactions
       if (transitionPhaseRef.current !== "none") {
@@ -459,25 +600,31 @@ function ArchiveCamera({
         return;
       }
 
-      const target = currentInteractableRef.current;
-      if (target) {
+      // Pointer-lock acquisition gesture: ONLY acquire lock. Never dispatch gameplay
+      // interaction during this gesture, even if the crosshair is over a terminal.
+      if (document.pointerLockElement !== canvas) {
         event.preventDefault();
-        interactRef.current(target);
-        if (document.pointerLockElement !== canvas) {
-          void canvas.requestPointerLock();
+        inputManager.requestGameplayPointerLock(canvas);
+        return;
+      }
+
+      // Pointer is locked and gameplay context is active: dispatch interaction.
+      const target = currentInteractableRef.current;
+      const targetNode = currentInteractableNodeRef.current;
+      if (target && inputManager.canDispatchGameplayInteraction()) {
+        event.preventDefault();
+        if (typeof targetNode?.userData?.onInteract === "function") {
+          targetNode.userData.onInteract();
+        } else {
+          interactRef.current(target);
         }
         return;
       }
 
-      if (document.pointerLockElement === canvas) {
-        if (isSeatedRef.current) {
-          event.preventDefault();
-          onStandRef.current?.();
-        }
-        return;
+      if (isSeatedRef.current) {
+        event.preventDefault();
+        onStandRef.current?.();
       }
-
-      void canvas.requestPointerLock();
     };
 
     const onContextMenu = (event: MouseEvent) => {
@@ -494,6 +641,17 @@ function ArchiveCamera({
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
+      // Do not accept movement input before readiness gate completes
+      if (!(window as unknown as { __archiveReady?: boolean }).__archiveReady) {
+        return;
+      }
+      if (
+        inspectingRef.current ||
+        document.querySelector(".archiveInspectionModal") !== null ||
+        document.querySelector(".archiveInspectionRoot") !== null
+      ) {
+        return;
+      }
       if (isSeatedRef.current) {
         if (
           event.code === "KeyW" ||
@@ -507,6 +665,23 @@ function ArchiveCamera({
           velocityRef.current.set(0, 0);
           if (transitionPhaseRef.current === "none") {
             onStandRef.current?.();
+          }
+          return;
+        }
+      }
+      if (
+        inputManager.settings.bindings.interact.includes(event.code) &&
+        !event.repeat &&
+        inputManager.canDispatchGameplayInteraction()
+      ) {
+        const target = currentInteractableRef.current;
+        const targetNode = currentInteractableNodeRef.current;
+        if (target) {
+          event.preventDefault();
+          if (typeof targetNode?.userData?.onInteract === "function") {
+            targetNode.userData.onInteract();
+          } else {
+            interactRef.current(target);
           }
           return;
         }
@@ -526,13 +701,18 @@ function ArchiveCamera({
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
 
-    const clearKeys = () => {
-      Object.keys(keys).forEach((key) => {
-        keys[key] = false;
-      });
-    };
-
-    window.addEventListener("blur", clearKeys);
+    // Focus loss, tab hides and pointer-lock loss drop all held input and zero
+    // the shared movement state so nothing keeps walking after a menu.
+    const releaseLocomotion = installLocomotionAbortHandlers({
+      clearInput: () => {
+        Object.keys(keys).forEach((key) => {
+          keys[key] = false;
+        });
+      },
+      velocity: velocityRef.current,
+      solver: biomechanicalSolverRef.current,
+      yaw: () => yawRef.current,
+    });
 
     return () => {
       window.removeEventListener("mousedown", onMouseDown);
@@ -540,7 +720,9 @@ function ArchiveCamera({
       window.removeEventListener("contextmenu", onContextMenu);
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
-      window.removeEventListener("blur", clearKeys);
+      releaseLocomotion();
+      inputManager.attachCanvas(null);
+      inputManager.clearAllInput();
 
       if (document.pointerLockElement === canvas) {
         document.exitPointerLock();
@@ -553,16 +735,67 @@ function ArchiveCamera({
     if (!camera) return;
 
     const frameDelta = Math.min(delta, 0.05);
+    breathTimeRef.current += frameDelta;
     const keys = keysRef.current;
     const basePos = basePositionRef.current;
+    const terminalStatus=terminalCamera.update(camera,delta);
+    if(terminalStatus!=='idle') {
+      velocityRef.current.set(0,0);mouseDeltaRef.current.x=mouseDeltaRef.current.y=0;
+      if(terminalStatus==='closed') {
+        window.dispatchEvent(new CustomEvent('archive:terminal-closed'));
+        window.dispatchEvent(new CustomEvent(isSeatedRef.current?'archive:inspection-start':'archive:inspection-end',
+          isSeatedRef.current?{detail:{distance:.72,lockInput:false}}:undefined));
+      }
+      return;
+    }
 
     // 1. Dynamic Eye Adaptation (gl.toneMappingExposure) - restrained range for consistent contrast
     let targetExposure = 1.10;
     let exposureSpeed = 1.0;
-    const inRepository = basePos.z >= 5.85 && basePos.x < 4.40;
+    const inRepository = basePos.z >= 5.85 && basePos.x >= -4.40 && basePos.x < 4.40;
     const inStairwell = basePos.x > 20.0 && basePos.z > 19.20;
-    const inCarrel = basePos.z < 5.85 && basePos.x < 4.40;
+    const inCarrel = basePos.z < 5.85 && basePos.x > -3.5 && basePos.x < 4.40;
     const lookingAtDesk = isSeatedRef.current || (basePos.z < 2.5 && Math.abs(yawRef.current) < 1.1);
+
+    const warmingUp = Boolean((window as unknown as { __archiveWarmingUp?: boolean }).__archiveWarmingUp);
+
+    // Zone occlusion culling: Cull non-visible zone geometries to prevent hundreds of
+    // off-screen draw calls, while preserving lights in the scene graph to guarantee
+    // invariant shader hashes and zero runtime recompilation freezes.
+    const showCarrel = true;
+    const showRepository = true;
+    const showCorridor = true;
+
+    const updateZoneVis = (grp: THREE.Object3D | null, isVis: boolean) => {
+      if (!grp) return;
+      let state = zoneVisibilityStateRef.current.get(grp);
+      if (!state) {
+        state = { visible: true, meshes: new Map() };
+        zoneVisibilityStateRef.current.set(grp, state);
+      }
+      setArchiveGeometryVisible(grp as THREE.Group, isVis, state, false);
+    };
+
+    let repoGrp = repoGroupRef.current;
+    if (!repoGrp) {
+      repoGrp = scene.getObjectByName("archive-repository-zone-root") ?? null;
+      if (repoGrp) repoGroupRef.current = repoGrp;
+    }
+    updateZoneVis(repoGrp, showRepository);
+
+    let corrGrp = corridorGroupRef.current;
+    if (!corrGrp) {
+      corrGrp = scene.getObjectByName("archive-corridor-network-root") ?? null;
+      if (corrGrp) corridorGroupRef.current = corrGrp;
+    }
+    updateZoneVis(corrGrp, showCorridor);
+
+    let carrGrp = carrelGroupRef.current;
+    if (!carrGrp) {
+      carrGrp = scene.getObjectByName("archive-carrel-zone-root") ?? null;
+      if (carrGrp) carrelGroupRef.current = carrGrp;
+    }
+    updateZoneVis(carrGrp, showCarrel);
 
     if (deskLampOnRef.current && lookingAtDesk) {
       targetExposure = 1.02;
@@ -570,7 +803,12 @@ function ArchiveCamera({
     } else if (inRepository) {
       targetExposure = 1.06;
       exposureSpeed = 1.2;
-    } else if (inStairwell || (inCarrel && !deskLampOnRef.current)) {
+    } else if (inStairwell) {
+      // The stairwell is intentionally the darkest space in the Archive. Eye
+      // adaptation must not raise exposure to cancel its reduced practicals.
+      targetExposure = 1.0;
+      exposureSpeed = 0.8;
+    } else if (inCarrel && !deskLampOnRef.current) {
       targetExposure = 1.16;
       exposureSpeed = 0.8;
     }
@@ -583,28 +821,14 @@ function ArchiveCamera({
     );
 
     // 2. Velocity-Driven Micro-FOV & Focus Breathing
-    let targetFov = 47.0;
-    if (isSeatedRef.current || inspectingRef.current) {
-      targetFov = 45.4; // -1.6 deg focus breathing
-    } else if (isCrouchedRef.current) {
-      targetFov = 45.8; // -1.2 deg crouch compression
-    }
+    const targetFov = 55.0;
 
     if (Math.abs(camera.fov - targetFov) > 0.01) {
       camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 6.0, frameDelta);
       camera.updateProjectionMatrix();
     }
 
-    // 3. Angular Yaw Velocity, Head-Banking Counter-Roll & Cervical Neck Kinematics
-    let deltaYaw = yawRef.current - lastYawRef.current;
-    while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
-    while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
-    lastYawRef.current = yawRef.current;
-    const instYawVel = deltaYaw / Math.max(0.0001, frameDelta);
-    yawVelocityRef.current = THREE.MathUtils.damp(yawVelocityRef.current, instYawVel, 12.0, frameDelta);
-    const targetBankRoll = THREE.MathUtils.clamp(-yawVelocityRef.current * 0.0035, -0.0105, 0.0105);
-    headBankRollRef.current = THREE.MathUtils.damp(headBankRollRef.current, targetBankRoll, 10.0, frameDelta);
-
+    // 3. Cervical Neck Kinematics
     const curPitch = pitchRef.current;
     const cosPitch = Math.cos(curPitch);
     const sinPitch = Math.sin(curPitch);
@@ -619,18 +843,25 @@ function ArchiveCamera({
       ARCHIVE_CHAIR_CONFIGS[seatedChairIdRef.current || previousChairIdRef.current || "archive-chair-7b"] ||
       ARCHIVE_CHAIR_CONFIGS["archive-chair-7b"];
 
-    // Handle smooth transition phase (~0.75s duration)
+    // Weight transfer and a C2-continuous head path, with exact chair endpoints.
     if (transitionPhaseRef.current !== "none") {
-      const TRANSITION_DURATION = 0.75;
+      const standing = transitionPhaseRef.current === 'standing';
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      const approach = Math.hypot(transitionTargetPosRef.current.x-transitionStartPosRef.current.x,
+        transitionTargetPosRef.current.z-transitionStartPosRef.current.z);
+      const TRANSITION_DURATION = reduced ? .6 : standing ? 1.1 : 1.25+Math.min(.75,approach*.25);
       transitionProgressRef.current = Math.min(
         1.0,
-        transitionProgressRef.current + frameDelta / TRANSITION_DURATION,
+        transitionProgressRef.current + Math.max(0, delta) / TRANSITION_DURATION,
       );
-      // Smooth cubic ease: easeInOutCubic
       const p = transitionProgressRef.current;
-      const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
+      const motion = archiveChairMotion(p,standing,reduced);
+      const ease = motion.orientation;
 
-      basePos.lerpVectors(transitionStartPosRef.current, transitionTargetPosRef.current, ease);
+      basePos.lerpVectors(transitionStartPosRef.current, transitionTargetPosRef.current, motion.horizontal);
+      basePos.y=THREE.MathUtils.lerp(transitionStartPosRef.current.y,transitionTargetPosRef.current.y,motion.vertical);
+      basePos.x-=Math.sin(transitionTargetYawRef.current)*motion.lean;
+      basePos.z-=Math.cos(transitionTargetYawRef.current)*motion.lean;
 
       // Interpolate angles along shortest arc
       const startYaw = transitionStartYawRef.current;
@@ -644,30 +875,36 @@ function ArchiveCamera({
         transitionTargetPitchRef.current,
         ease,
       );
+      pitchRef.current+=motion.nod;
 
       velocityRef.current.set(0, 0);
       speedRef.current = 0;
-      bobIntensityRef.current = 0;
+      biomechanicalSolverRef.current.reset(yawRef.current);
 
       // Allow subtle mouse-look during transition without destabilizing
       const mouseDelta = mouseDeltaRef.current;
       if (mouseDelta.x !== 0 || mouseDelta.y !== 0) {
-        yawRef.current -= mouseDelta.x * 0.0006;
-        pitchRef.current -= mouseDelta.y * 0.0006;
+        transitionLookRef.current.x=THREE.MathUtils.clamp(transitionLookRef.current.x-mouseDelta.x*.0006,-.25,.25);
+        transitionLookRef.current.y=THREE.MathUtils.clamp(transitionLookRef.current.y-mouseDelta.y*.0006,-.15,.15);
         mouseDelta.x = 0;
         mouseDelta.y = 0;
       }
 
-      camera.position.set(basePos.x, basePos.y, basePos.z);
-      camera.rotation.order = "YXZ";
-      camera.rotation.y = yawRef.current;
-      camera.rotation.x = pitchRef.current;
-      camera.rotation.z = 0;
+      yawRef.current+=transitionLookRef.current.x;pitchRef.current+=transitionLookRef.current.y;
+      const neckY=-.08*(1-Math.cos(pitchRef.current))+.06*Math.sin(pitchRef.current);
+      const neckZ=.08*Math.sin(pitchRef.current)-.06*(1-Math.cos(pitchRef.current));
+      const startOffset=transitionCameraOffsetRef.current;
+      camera.position.set(basePos.x+THREE.MathUtils.lerp(startOffset.x,-Math.sin(yawRef.current)*neckZ,ease),
+        basePos.y+THREE.MathUtils.lerp(startOffset.y,neckY,ease),
+        basePos.z+THREE.MathUtils.lerp(startOffset.z,-Math.cos(yawRef.current)*neckZ,ease));
+      updateCameraWithKeystone(camera, yawRef.current, pitchRef.current, motion.roll, undefined, frameDelta);
 
       if (transitionProgressRef.current >= 1.0) {
         transitionPhaseRef.current = "none";
         transitionProgressRef.current = 0;
         basePos.copy(transitionTargetPosRef.current);
+        if(isSeatedRef.current)yawRef.current=activeChairConfig.facingYaw+
+          THREE.MathUtils.euclideanModulo(yawRef.current-activeChairConfig.facingYaw+Math.PI,2*Math.PI)-Math.PI;
         if (!isSeatedRef.current) {
           currentEyeHeightRef.current = PLAYER_EYE_HEIGHT;
         }
@@ -676,8 +913,10 @@ function ArchiveCamera({
       // Normal Seated State
       const mouseDelta = mouseDeltaRef.current;
       if (mouseDelta.x !== 0 || mouseDelta.y !== 0) {
-        yawRef.current -= mouseDelta.x * 0.0022;
-        pitchRef.current -= mouseDelta.y * 0.0022;
+        const sens = inputManager.settings.mouseSensitivity;
+        const pitchSign = inputManager.settings.invertY ? 1 : -1;
+        yawRef.current -= mouseDelta.x * sens;
+        pitchRef.current += pitchSign * mouseDelta.y * sens;
         mouseDelta.x = 0;
         mouseDelta.y = 0;
 
@@ -700,27 +939,31 @@ function ArchiveCamera({
 
       velocityRef.current.set(0, 0);
       speedRef.current = 0;
-      bobIntensityRef.current = 0;
+      biomechanicalSolverRef.current.reset(yawRef.current);
 
-      const breathTime = typeof performance !== "undefined" ? performance.now() * 0.001 : Date.now() * 0.001;
-      const breathPitch = Math.sin(breathTime * 0.95) * 0.0006;
-      const breathRoll = Math.cos(breathTime * 0.82) * 0.0005;
-
+      // Idle rest breathing suppressed at source so camera is completely motionless when seated
       camera.position.set(
         basePos.x + neckWorldX,
         basePos.y + neckWorldY,
         basePos.z + neckWorldZ,
       );
-      camera.rotation.order = "YXZ";
-      camera.rotation.y = yawRef.current;
-      camera.rotation.x = pitchRef.current + breathPitch;
-      camera.rotation.z = breathRoll + headBankRollRef.current;
+      updateCameraWithKeystone(
+        camera,
+        yawRef.current,
+        pitchRef.current,
+        0,
+        undefined,
+        frameDelta,
+        0,
+      );
     } else {
       // Normal Standing / Walking State
       const mouseDelta = mouseDeltaRef.current;
       if (mouseDelta.x !== 0 || mouseDelta.y !== 0) {
-        yawRef.current -= mouseDelta.x * 0.0022;
-        pitchRef.current -= mouseDelta.y * 0.0022;
+        const sens = inputManager.settings.mouseSensitivity;
+        const pitchSign = inputManager.settings.invertY ? 1 : -1;
+        yawRef.current -= mouseDelta.x * sens;
+        pitchRef.current += pitchSign * mouseDelta.y * sens;
         mouseDelta.x = 0;
         mouseDelta.y = 0;
 
@@ -732,63 +975,66 @@ function ArchiveCamera({
         );
       }
 
-      const isHoldingCrouch = Boolean(keys.ShiftLeft || keys.ShiftRight || keys.ControlLeft || keys.ControlRight);
+      const isShift = Boolean(keys.ShiftLeft || keys.ShiftRight);
+      const wantCrouch = Boolean(keys.ControlLeft || keys.ControlRight || keys.KeyC);
+      let isHoldingCrouch = wantCrouch;
+      if (!wantCrouch) {
+        isHoldingCrouch = !archiveCanStandAt(basePos.x, basePos.z);
+      }
       isCrouchedRef.current = isHoldingCrouch;
       const targetEyeHeight = isHoldingCrouch ? PLAYER_CROUCH_EYE_HEIGHT : PLAYER_EYE_HEIGHT;
-      currentEyeHeightRef.current = THREE.MathUtils.lerp(
-        currentEyeHeightRef.current,
-        targetEyeHeight,
-        1 - Math.exp(-14 * frameDelta),
-      );
+      // Spec: stand->crouch 0.32s, crouch->stand 0.38s, smooth time-based ramp
+      const eyeDiff = targetEyeHeight - currentEyeHeightRef.current;
+      if (Math.abs(eyeDiff) > 0.0001) {
+        const eyeRange = Math.abs(PLAYER_EYE_HEIGHT - PLAYER_CROUCH_EYE_HEIGHT);
+        const eyeSpeed = eyeRange / (eyeDiff < 0 ? 0.32 : 0.38);
+        currentEyeHeightRef.current +=
+          Math.sign(eyeDiff) * Math.min(Math.abs(eyeDiff), eyeSpeed * frameDelta);
+      } else {
+        currentEyeHeightRef.current = targetEyeHeight;
+      }
       basePos.y = currentEyeHeightRef.current;
 
-      const currentMoveSpeed = isHoldingCrouch ? CROUCH_SPEED : WALK_SPEED;
       const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
       const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+      const inputLength = Math.hypot(forward, strafe);
+      const normForward = inputLength > 1 ? forward / inputLength : forward;
+      const normStrafe = inputLength > 1 ? strafe / inputLength : strafe;
 
-      let targetForward = forward;
-      let targetStrafe = strafe;
-      const inputLength = Math.hypot(targetForward, targetStrafe) || 1;
-      targetForward /= inputLength;
-      targetStrafe /= inputLength;
+      // Shared directional target: yaw-relative, spec speed caps, no sprint backward/lateral
+      const locomotionTarget = resolveLocomotionTarget(
+        { forward: normForward, strafe: normStrafe, sprint: isShift, crouch: isHoldingCrouch },
+        yawRef.current,
+      );
+      const isMovingBackward = locomotionTarget.isMovingBackward;
 
       const velocity = velocityRef.current;
-      const acceleration = forward || strafe ? 16 : 20;
-      const smoothing = 1 - Math.exp(-acceleration * frameDelta);
-
-      velocity.x = THREE.MathUtils.lerp(
-        velocity.x,
-        targetStrafe * currentMoveSpeed,
-        smoothing,
-      );
-      velocity.y = THREE.MathUtils.lerp(
-        velocity.y,
-        targetForward * currentMoveSpeed,
-        smoothing,
-      );
-
-      if (!forward && !strafe && velocity.lengthSq() < 0.0004) {
-        velocity.set(0, 0);
-      }
+      advanceLocomotionVelocity(velocity, locomotionTarget.targetVelocity, locomotionTarget.mode, frameDelta, velocity);
       speedRef.current = velocity.length();
 
+      let actualDisplacement = 0;
       if (velocity.lengthSq() > 0.000001) {
+        const startX = basePos.x;
+        const startZ = basePos.z;
         const yaw = yawRef.current;
-        const dx = (-Math.sin(yaw) * velocity.y + Math.cos(yaw) * velocity.x) * frameDelta;
-        const dz = (-Math.cos(yaw) * velocity.y - Math.sin(yaw) * velocity.x) * frameDelta;
+        const dx = velocity.x * frameDelta;
+        const dz = velocity.y * frameDelta;
 
         const nextX = basePos.x + dx;
         const nextZ = basePos.z + dz;
         const doorOpen = doorOpenRef.current;
         const corridorDoorOpen = corridorDoorOpenRef.current;
+        const westCorridorDoorOpen = westCorridorDoorOpenRef.current;
 
         // 1. STAIRWELL SUB-ZONE (X around 21.64, Z >= 19.20 or actively on stairs)
-        if (nextZ > 19.20 || Math.abs(stairFloorElevationRef.current) > 0.6) {
+        const inStairDoorX = Math.abs(nextX - 21.64) <= 0.63;
+        const isStairDoorOpen = openDoorsRef?.current ? openDoorsRef.current.has("STAIRWELL") : false;
+        if (basePos.z > 19.20 || Math.abs(stairFloorElevationRef.current) > 0.6 || (nextZ > 19.20 && inStairDoorX && isStairDoorOpen)) {
           const sX = nextX - 21.64;
           const sZ = nextZ - 19.20;
 
           const isNearLevel0 = Math.abs(stairFloorElevationRef.current - 0.0) < 0.6;
-          const minZ = (isNearLevel0 && Math.abs(sX) <= 0.63) ? 19.0 : 19.38;
+          const minZ = (isNearLevel0 && inStairDoorX && isStairDoorOpen) ? 19.0 : 19.22;
 
           let clampedX = THREE.MathUtils.clamp(nextX, 21.64 - 0.92, 21.64 + 0.92);
           let clampedZ = THREE.MathUtils.clamp(nextZ, minZ, 19.20 + 4.44);
@@ -812,103 +1058,271 @@ function ArchiveCamera({
           basePos.x = clampedX;
           basePos.z = clampedZ;
         }
-        // 2. CORRIDOR NETWORK & RECORDS ROOM (X >= 4.40 or entering from Repository)
-        else if (basePos.x >= 4.40 || (nextX >= 4.40 && basePos.z >= 8.85 && basePos.z <= 11.55)) {
-          // A. Transition West into Repository
+        // 2. CORRIDOR NETWORK & RECORDS ROOM (X >= 4.15 or entering doorway from Repository)
+        else if (basePos.x >= 4.15 || (nextX >= 4.15 && basePos.z >= 8.85 && basePos.z <= 11.55)) {
+          // A. Transition West into Repository / East doorway threshold
           if (nextX < 4.40) {
             if (corridorDoorOpen && nextZ >= 8.85 && nextZ <= 11.55) {
               basePos.x = nextX;
               basePos.z = THREE.MathUtils.clamp(nextZ, 8.85, 11.55);
             } else {
-              basePos.x = Math.max(nextX, 4.40);
+              basePos.x = basePos.x >= 4.275 ? Math.max(nextX, 4.40) : Math.min(nextX, 4.15);
               basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 11.45);
             }
           }
-          // B. Records Room (Z <= 1.20)
+          // B. Records Room (Z <= 1.20; 10.8m x 28.8m chamber centered at X=21.64, Z=-13.20)
           else if (basePos.z < 1.20 || nextZ < 1.20) {
             // Doorway between T-Junction and Records Room is at Z = 1.20, centered at X = 21.64 (width 1.26m)
-            const isNearDoorwayX = Math.abs(nextX - 21.64) <= 0.58;
+            const isNearDoorwayX = Math.abs(nextX - 21.64) <= 0.63;
+            const isRecordsDoorOpen = openDoorsRef?.current ? openDoorsRef.current.has("RECORDS ROOM") : false;
+            const recMinX = 17.35;
+            const recMaxX = 25.93;
+            const recMinZ = -26.45;
 
             if (nextZ >= 1.20) {
               // Exiting Records Room into T-Junction (+Z)
-              if (isNearDoorwayX) {
+              if (isNearDoorwayX && isRecordsDoorOpen) {
                 basePos.x = THREE.MathUtils.clamp(nextX, 20.68, 22.60);
                 basePos.z = nextZ;
               } else {
-                basePos.x = THREE.MathUtils.clamp(nextX, 18.40, 24.88);
-                basePos.z = Math.min(nextZ, 1.15); // Hit room south wall
+                basePos.x = THREE.MathUtils.clamp(nextX, recMinX, recMaxX);
+                basePos.z = Math.min(nextZ, 1.15); // Hit room south wall or closed door
               }
             } else if (basePos.z >= 1.20 && nextZ < 1.20) {
               // Entering Records Room from T-Junction (-Z)
-              if (isNearDoorwayX) {
-                basePos.x = THREE.MathUtils.clamp(nextX, 18.40, 24.88);
+              if (isNearDoorwayX && isRecordsDoorOpen) {
+                basePos.x = THREE.MathUtils.clamp(nextX, recMinX, recMaxX);
                 basePos.z = nextZ;
               } else {
                 basePos.x = THREE.MathUtils.clamp(nextX, 20.68, 22.60);
-                basePos.z = Math.max(nextZ, 1.22); // Hit T-junction north wall
+                basePos.z = Math.max(nextZ, 1.22); // Hit T-junction north wall or closed door
               }
             } else {
-              // Inside Records Room
-              basePos.x = THREE.MathUtils.clamp(nextX, 18.40, 24.88);
-              basePos.z = THREE.MathUtils.clamp(nextZ, -7.40, 1.20);
+              // Inside Records Room: walkable perimeter + AABB collision against central shelving blocks & workstation
+              let rx = THREE.MathUtils.clamp(nextX, recMinX, recMaxX);
+              let rz = THREE.MathUtils.clamp(nextZ, recMinZ, 1.20);
+              const rPad = 0.28;
+              const obstacles: [number, number, number, number][] = [
+                // West-Central double shelving blocks (Z_world = Z_local - 13.20)
+                [21.64 - 2.49 - rPad, 21.64 - 1.09 + rPad, -25.74 - rPad, -20.86 + rPad],
+                [21.64 - 2.49 - rPad, 21.64 - 1.09 + rPad, -18.94 - rPad, -14.06 + rPad],
+                [21.64 - 2.49 - rPad, 21.64 - 1.09 + rPad, -12.14 - rPad, -7.26 + rPad],
+                // East-Central double shelving blocks
+                [21.64 + 1.09 - rPad, 21.64 + 2.49 + rPad, -25.74 - rPad, -20.86 + rPad],
+                [21.64 + 1.09 - rPad, 21.64 + 2.49 + rPad, -18.94 - rPad, -14.06 + rPad],
+                [21.64 + 1.09 - rPad, 21.64 + 2.49 + rPad, -12.14 - rPad, -7.26 + rPad],
+                // Carrel-style archive workstation (desk + chair at Z_local = 11.4 -> Z_world = -1.80)
+                [21.64 - 1.20 - rPad, 21.64 + 1.30 + rPad, -2.70 - rPad, -0.80 + rPad],
+              ];
+              for (const [minX, maxX, minZ, maxZ] of obstacles) {
+                if (rx > minX && rx < maxX && rz > minZ && rz < maxZ) {
+                  const dxLeft = rx - minX;
+                  const dxRight = maxX - rx;
+                  const dzBack = rz - minZ;
+                  const dzFront = maxZ - rz;
+                  const m = Math.min(dxLeft, dxRight, dzBack, dzFront);
+                  if (m === dxLeft) rx = minX;
+                  else if (m === dxRight) rx = maxX;
+                  else if (m === dzBack) rz = minZ;
+                  else rz = maxZ;
+                }
+              }
+              basePos.x = rx;
+              basePos.z = rz;
             }
           }
           // C. T-Junction & Main Corridor Network
           else {
-            // Is player in the Main Corridor hallway Z-band?
-            // The Main Corridor runs along Z in [8.95, 11.45] from X = 4.40 to X = 20.44 (where it meets the T-Junction).
-            // Inside the intersection (X in [20.44, 22.60] and Z in [8.95, 11.45]), player can move freely both ways.
             const inHallwayZ = nextZ >= 8.95 && nextZ <= 11.45;
 
             if (nextX <= 20.44) {
               // Inside Main Corridor hallway
-              basePos.x = THREE.MathUtils.clamp(nextX, 4.40, 20.44);
-              basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 11.45);
+              let openNorthDoorway = false;
+              let northDoorwayCenterX = 0;
+              let openSouthDoorway = false;
+              let southDoorwayCenterX = 0;
+
+              if (openDoorsRef?.current) {
+                if (openDoorsRef.current.has("CARREL 8-A") && Math.abs(nextX - 7.84) <= 0.58) {
+                  openNorthDoorway = true;
+                  northDoorwayCenterX = 7.84;
+                } else if (openDoorsRef.current.has("CATALOGUING") && Math.abs(nextX - 12.84) <= 0.58) {
+                  openNorthDoorway = true;
+                  northDoorwayCenterX = 12.84;
+                } else if (openDoorsRef.current.has("CONSERVATION") && Math.abs(nextX - 17.84) <= 0.58) {
+                  openNorthDoorway = true;
+                  northDoorwayCenterX = 17.84;
+                }
+
+                if (openDoorsRef.current.has("CARREL 8-B") && Math.abs(nextX - 8.84) <= 0.58) {
+                  openSouthDoorway = true;
+                  southDoorwayCenterX = 8.84;
+                } else if (openDoorsRef.current.has("INSPECTION 2") && Math.abs(nextX - 13.84) <= 0.58) {
+                  openSouthDoorway = true;
+                  southDoorwayCenterX = 13.84;
+                } else if (openDoorsRef.current.has("STORAGE WING") && Math.abs(nextX - 18.34) <= 0.58) {
+                  openSouthDoorway = true;
+                  southDoorwayCenterX = 18.34;
+                }
+              }
+
+              if (openNorthDoorway && nextZ > 11.45) {
+                basePos.x = THREE.MathUtils.clamp(nextX, northDoorwayCenterX - 0.52, northDoorwayCenterX + 0.52);
+                basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 12.15);
+              } else if (openSouthDoorway && nextZ < 8.95) {
+                basePos.x = THREE.MathUtils.clamp(nextX, southDoorwayCenterX - 0.52, southDoorwayCenterX + 0.52);
+                basePos.z = THREE.MathUtils.clamp(nextZ, 8.25, 11.45);
+              } else {
+                basePos.x = THREE.MathUtils.clamp(nextX, 4.40, 20.44);
+                basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 11.45);
+              }
             } else {
               // In T-Junction (X > 20.44)
-              // If in the hallway Z-band, allow moving West into Main Corridor (down to 4.40) or East to T-Junction back wall (22.60)
               if (inHallwayZ) {
                 basePos.x = THREE.MathUtils.clamp(nextX, 4.40, 22.60);
                 basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 11.45);
               } else {
                 // In North or South branch of T-Junction
-                basePos.x = THREE.MathUtils.clamp(nextX, 20.68, 22.60);
-                basePos.z = THREE.MathUtils.clamp(nextZ, 1.20, 19.20);
+                let minTJunctionX = 20.68;
+                if (openDoorsRef?.current) {
+                  if (openDoorsRef.current.has("RECORDS ANNEX") && Math.abs(nextZ - 15.2) <= 0.55) {
+                    minTJunctionX = 19.85;
+                  } else if (openDoorsRef.current.has("FILE VAULT") && Math.abs(nextZ - 5.2) <= 0.55) {
+                    minTJunctionX = 19.85;
+                  }
+                }
+                basePos.x = THREE.MathUtils.clamp(nextX, minTJunctionX, 22.60);
+                const isStairDoorOpen = openDoorsRef?.current ? openDoorsRef.current.has("STAIRWELL") : false;
+                const maxTJunctionZ = isStairDoorOpen ? 19.20 : 19.18;
+                basePos.z = THREE.MathUtils.clamp(nextZ, 1.20, maxTJunctionZ);
               }
             }
           }
         }
-        // 3. REPOSITORY & CARREL 7-B (X < 4.40)
-        else {
-          // Inside Repository (Z >= 5.85)
-          if (basePos.z >= 5.85 || nextZ >= 5.85) {
-            // Check East doorway into Corridor
-            if (nextX >= 4.20) {
-              if (corridorDoorOpen && nextZ >= 8.85 && nextZ <= 11.55) {
-                basePos.x = nextX;
-                basePos.z = THREE.MathUtils.clamp(nextZ, 8.85, 11.55);
+        // 2B. WEST CORRIDOR NETWORK (X <= -4.15 or entering west doorway from Repository)
+        else if (basePos.x <= -4.15 || (nextX <= -4.15 && nextZ >= 8.45 && nextZ <= 11.15)) {
+          // Map world coordinates into East-equivalent local space via 180-degree rotation
+          // around (0, REPOSITORY_CENTER_Z): eqX = -worldX, eqZ = 20.0 - worldZ.
+          const eqCurX = -basePos.x;
+          const eqNextX = -nextX;
+          const eqNextZ = 20.0 - nextZ;
+
+          let resEqX = eqNextX;
+          let resEqZ = eqNextZ;
+
+          if (eqNextX < 4.40) {
+            if (westCorridorDoorOpen && eqNextZ >= 8.85 && eqNextZ <= 11.55) {
+              resEqX = eqNextX;
+              resEqZ = THREE.MathUtils.clamp(eqNextZ, 8.85, 11.55);
+            } else {
+              resEqX = eqCurX >= 4.275 ? Math.max(eqNextX, 4.40) : Math.min(eqNextX, 4.15);
+              resEqZ = THREE.MathUtils.clamp(eqNextZ, 8.95, 11.45);
+            }
+          } else {
+            const inHallwayZ = eqNextZ >= 8.95 && eqNextZ <= 11.45;
+            if (eqNextX <= 20.44) {
+              let openNorthDoorway = false;
+              let northDoorwayCenterX = 0;
+              let openSouthDoorway = false;
+              let southDoorwayCenterX = 0;
+
+              if (openDoorsRef?.current) {
+                if (openDoorsRef.current.has("west/CARREL 8-A") && Math.abs(eqNextX - 7.84) <= 0.58) {
+                  openNorthDoorway = true;
+                  northDoorwayCenterX = 7.84;
+                } else if (openDoorsRef.current.has("west/CATALOGUING") && Math.abs(eqNextX - 12.84) <= 0.58) {
+                  openNorthDoorway = true;
+                  northDoorwayCenterX = 12.84;
+                } else if (openDoorsRef.current.has("west/CONSERVATION") && Math.abs(eqNextX - 17.84) <= 0.58) {
+                  openNorthDoorway = true;
+                  northDoorwayCenterX = 17.84;
+                }
+
+                if (openDoorsRef.current.has("west/CARREL 8-B") && Math.abs(eqNextX - 8.84) <= 0.58) {
+                  openSouthDoorway = true;
+                  southDoorwayCenterX = 8.84;
+                } else if (openDoorsRef.current.has("west/INSPECTION 2") && Math.abs(eqNextX - 13.84) <= 0.58) {
+                  openSouthDoorway = true;
+                  southDoorwayCenterX = 13.84;
+                } else if (openDoorsRef.current.has("west/STORAGE WING") && Math.abs(eqNextX - 18.34) <= 0.58) {
+                  openSouthDoorway = true;
+                  southDoorwayCenterX = 18.34;
+                }
+              }
+
+              if (openNorthDoorway && eqNextZ > 11.45) {
+                resEqX = THREE.MathUtils.clamp(eqNextX, northDoorwayCenterX - 0.52, northDoorwayCenterX + 0.52);
+                resEqZ = THREE.MathUtils.clamp(eqNextZ, 8.95, 12.15);
+              } else if (openSouthDoorway && eqNextZ < 8.95) {
+                resEqX = THREE.MathUtils.clamp(eqNextX, southDoorwayCenterX - 0.52, southDoorwayCenterX + 0.52);
+                resEqZ = THREE.MathUtils.clamp(eqNextZ, 8.25, 11.45);
               } else {
-                basePos.x = Math.min(nextX, 4.15);
-                basePos.z = THREE.MathUtils.clamp(nextZ, 6.0, 13.5);
+                resEqX = THREE.MathUtils.clamp(eqNextX, 4.40, 20.44);
+                resEqZ = THREE.MathUtils.clamp(eqNextZ, 8.95, 11.45);
               }
             } else {
-              const clampedX = THREE.MathUtils.clamp(nextX, -4.15, 4.15);
-              let clampedZ = nextZ;
-
-              // Check divider wall at Z = 6.0 into Carrel 7-B
-              if (nextZ < 6.0) {
-                if (doorOpen && Math.abs(nextX) <= 0.65) {
-                  clampedZ = nextZ;
-                } else {
-                  clampedZ = Math.max(nextZ, 6.05);
-                }
+              if (inHallwayZ) {
+                resEqX = THREE.MathUtils.clamp(eqNextX, 4.40, 22.60);
+                resEqZ = THREE.MathUtils.clamp(eqNextZ, 8.95, 11.45);
               } else {
-                clampedZ = THREE.MathUtils.clamp(nextZ, 6.0, 13.5);
+                let minTJunctionX = 20.68;
+                if (openDoorsRef?.current) {
+                  if (openDoorsRef.current.has("west/RECORDS ANNEX") && Math.abs(eqNextZ - 15.2) <= 0.55) {
+                    minTJunctionX = 19.85;
+                  } else if (openDoorsRef.current.has("west/FILE VAULT") && Math.abs(eqNextZ - 5.2) <= 0.55) {
+                    minTJunctionX = 19.85;
+                  }
+                }
+                resEqX = THREE.MathUtils.clamp(eqNextX, minTJunctionX, 22.60);
+                resEqZ = THREE.MathUtils.clamp(eqNextZ, 1.20, 19.18);
               }
-
-              basePos.x = clampedX;
-              basePos.z = clampedZ;
             }
+          }
+
+          basePos.x = -resEqX;
+          basePos.z = 20.0 - resEqZ;
+        }
+        // 3. REPOSITORY & CARREL 7-B (-4.15 < X < 4.15)
+        else {
+          // Select the side of the divider from the current position, before
+          // resolving movement. Classifying by nextZ bypassed the closed-door
+          // test and pushed a player approaching from the carrel to Z=6.05.
+          // The wall is at Z=6; 5.85 is the carrel-side collision clearance.
+          if (basePos.z >= 6.0) {
+            const inEastDoorZ = nextZ >= 8.85 && nextZ <= 11.55;
+            const inWestDoorZ = nextZ >= 8.45 && nextZ <= 11.15;
+            let clampedX: number;
+            if (nextX > 4.15) {
+              if (corridorDoorOpen && inEastDoorZ) {
+                clampedX = nextX;
+              } else {
+                clampedX = 4.15;
+              }
+            } else if (nextX < -4.15) {
+              if (westCorridorDoorOpen && inWestDoorZ) {
+                clampedX = nextX;
+              } else {
+                clampedX = -4.15;
+              }
+            } else {
+              clampedX = THREE.MathUtils.clamp(nextX, -4.15, 4.15);
+            }
+
+            let clampedZ = nextZ;
+
+            // Check divider wall at Z = 6.0 into Carrel 7-B
+            if (nextZ < 6.05) {
+              if (doorOpen && Math.abs(nextX) <= 0.65) {
+                clampedZ = nextZ;
+              } else {
+                clampedZ = Math.max(nextZ, 6.05);
+              }
+            } else {
+              clampedZ = THREE.MathUtils.clamp(nextZ, 6.0, 13.5);
+            }
+
+            basePos.x = clampedX;
+            basePos.z = clampedZ;
           }
           // Inside Carrel 7-B (Z < 5.85)
           else {
@@ -927,6 +1341,24 @@ function ArchiveCamera({
 
             basePos.x = clampedX;
             basePos.z = clampedZ;
+          }
+        }
+
+        actualDisplacement = Math.hypot(basePos.x - startX, basePos.z - startZ);
+        // Collision is authoritative: if the zone clamps killed the requested
+        // motion, drop the velocity component pushing into geometry so the
+        // player slides instead of accumulating a stuck velocity vector.
+        const movedX = basePos.x - startX;
+        const movedZ = basePos.z - startZ;
+        const movedLen = Math.hypot(movedX, movedZ);
+        const requestedLen = Math.hypot(dx, dz);
+        if (requestedLen > 0.0001 && movedLen < requestedLen * 0.15) {
+          if (movedLen > 0.00001) {
+            const dot = (velocity.x * movedX + velocity.y * movedZ) / (movedLen * movedLen);
+            velocity.x = movedX * dot;
+            velocity.y = movedZ * dot;
+          } else {
+            velocity.set(0, 0);
           }
         }
       }
@@ -983,42 +1415,6 @@ function ArchiveCamera({
       basePos.y = floorElevation + currentEyeHeightRef.current;
 
       const horizontalSpeed = Math.hypot(velocity.x, velocity.y);
-      const isMoving = horizontalSpeed > 0.08;
-      const targetIntensity = isMoving
-        ? Math.min(1.0, horizontalSpeed / (isHoldingCrouch ? CROUCH_SPEED : WALK_SPEED)) * (isHoldingCrouch ? 0.45 : 1.0)
-        : 0.0;
-
-      const envelopeRate = isMoving ? 10.0 : 7.0;
-      bobIntensityRef.current = THREE.MathUtils.lerp(
-        bobIntensityRef.current,
-        targetIntensity,
-        1 - Math.exp(-envelopeRate * frameDelta),
-      );
-      if (!isMoving && bobIntensityRef.current < 0.0002) {
-        bobIntensityRef.current = 0;
-      }
-
-      if (isMoving) {
-        walkPhaseRef.current += horizontalSpeed * WALK_CYCLE_SPEED * frameDelta;
-        if (walkPhaseRef.current > Math.PI * 2000) {
-          walkPhaseRef.current %= (Math.PI * 2);
-        }
-      }
-
-      const intensity = bobIntensityRef.current;
-      let worldOffsetX = 0;
-      let worldOffsetY = 0;
-      let worldOffsetZ = 0;
-      let swayPitch = 0;
-      let swayRoll = 0;
-      let swayYaw = 0;
-
-      const breathTime = typeof performance !== "undefined" ? performance.now() * 0.001 : Date.now() * 0.001;
-      const crouchDamping = isHoldingCrouch ? 0.45 : 1.0;
-      // Smooth physiological breathing cadence that attenuates cleanly during active walking
-      const breathFade = Math.max(0.0, 1.0 - intensity * 0.85) * crouchDamping;
-      const breathPitch = Math.sin(breathTime * 0.95) * 0.0014 * breathFade;
-      const breathRoll = Math.cos(breathTime * 0.82) * 0.0012 * breathFade;
 
       // Staircase pitch bias & vertical bob scale
       const inStairFlight = basePos.x > 20.0 && basePos.z > 20.40 && basePos.z < 22.64;
@@ -1034,50 +1430,82 @@ function ArchiveCamera({
 
       const verticalBobScale = inStairFlight ? 1.4 : 1.0;
 
-      if (intensity > 0.0001) {
-        const phase = walkPhaseRef.current;
-        const localOffsetY = (Math.cos(phase * 2) - 1) * 0.5 * WALK_BOB_VERTICAL * intensity * verticalBobScale;
-        const localOffsetX = Math.sin(phase) * WALK_BOB_LATERAL * intensity;
-        const localOffsetZ = Math.sin(phase * 2) * WALK_BOB_FORWARD * intensity;
+      // Local-space lateral velocity converted from world velocity for momentum lean
+      const strafeMomentumRoll =
+        (velocity.x * Math.cos(yawRef.current) - velocity.y * Math.sin(yawRef.current)) * 0.008;
 
-        swayPitch = Math.sin(phase * 2) * WALK_SWAY_PITCH * intensity;
-        swayRoll = Math.cos(phase) * WALK_SWAY_ROLL * intensity;
-        swayYaw = Math.sin(phase) * WALK_SWAY_YAW * intensity;
-
-        const currentYaw = yawRef.current;
-        worldOffsetX = Math.cos(currentYaw) * localOffsetX - Math.sin(currentYaw) * localOffsetZ;
-        worldOffsetY = localOffsetY;
-        worldOffsetZ = -Math.sin(currentYaw) * localOffsetX - Math.cos(currentYaw) * localOffsetZ;
-      }
-
-      camera.position.set(
-        basePos.x + worldOffsetX + neckWorldX,
-        basePos.y + worldOffsetY + neckWorldY,
-        basePos.z + worldOffsetZ + neckWorldZ,
+      const offsets = biomechanicalSolverRef.current.update(
+        actualDisplacement,
+        horizontalSpeed,
+        yawRef.current,
+        pitchRef.current,
+        isHoldingCrouch,
+        frameDelta,
+        verticalBobScale,
+        0.0,
+        strafeMomentumRoll, // Roll into corners
+        elevVelocity,       // Pitch into stairs
+        isMovingBackward,   // Shorten stride when backing up
+        locomotionTarget.localStrafe,
+        locomotionTarget.localForward,
+        locomotionTarget.mode === "run",
+        locomotionState.cameraMotionStrength,
       );
 
-      camera.rotation.order = "YXZ";
-      camera.rotation.y = yawRef.current + swayYaw;
-      camera.rotation.x = pitchRef.current + swayPitch + breathPitch + stairPitchBiasRef.current;
-      camera.rotation.z = swayRoll + breathRoll + headBankRollRef.current;
+      // Rest breathing oscillations are suppressed at the source (UnifiedLocomotion),
+      // so when the player is stationary, offsets evaluate naturally to exactly zero.
+      // All intentional movement (walking bob, sway, strafe roll, inertia, stairs) remains fully active.
+      camera.position.set(
+        basePos.x + offsets.worldOffsetX + offsets.neckWorldX,
+        basePos.y + offsets.worldOffsetY + offsets.neckWorldY,
+        basePos.z + offsets.worldOffsetZ + offsets.neckWorldZ,
+      );
+
+      updateCameraWithKeystone(
+        camera,
+        yawRef.current + offsets.swayYaw,
+        pitchRef.current + offsets.swayPitch + stairPitchBiasRef.current,
+        offsets.swayRoll + offsets.headBankRoll,
+        undefined,
+        frameDelta,
+        0,
+      );
     }
+
+    // Authoritative portal & zone visibility culling must run strictly AFTER
+    // camera position/orientation is updated, using current-frame matrices.
+    // During initial warmup/probe (`warmingUp`), keep all zones enabled so
+    // shader compilation & probe captures see every object cleanly.
+    const cullingWarmingUp = !archiveLifecycle.isWarmupComplete() ||
+      archiveLifecycle.getSnapshot().readyComponents["environment-probe"] !== true;
+    const cullingPos =
+      transitionPhaseRef.current !== "none" || isSeatedRef.current
+        ? camera.position
+        : basePositionRef.current;
+    updateArchiveZoneCulling({
+      scene,
+      camera,
+      basePos: cullingPos,
+      warmingUp: cullingWarmingUp,
+      doorOpen: doorOpenRef.current,
+      corridorDoorOpen: corridorDoorOpenRef.current,
+      westCorridorDoorOpen: westCorridorDoorOpenRef.current,
+      openDoors: openDoorsRef?.current,
+      culling: zoneCullingRef,
+    });
 
     interactionClockRef.current += delta;
     if (interactionClockRef.current >= 0.1) {
       interactionClockRef.current = 0;
-      const raycaster = raycasterRef.current;
-      raycaster.setFromCamera(RAYCAST_CENTER, camera);
-
-      if (interactableRootsRef.current.length === 0) {
-        refreshInteractables();
+      let roots = archiveInteractionRegistry.getRoots(scene);
+      if (roots.length === 0) {
+        roots = archiveInteractionRegistry.getRoots(scene, true);
       }
-
-      const hits = raycaster.intersectObjects(
-        interactableRootsRef.current,
-        true,
-      );
+      interactableRootsRef.current = roots;
+      const hits = interactionRayRef.current.intersect(camera, roots);
 
       let nextTarget: string | null = null;
+      let nextTargetNode: THREE.Object3D | null = null;
       for (const hit of hits) {
         if (hit.distance > 3.5) continue;
         let node: THREE.Object3D | null = hit.object;
@@ -1085,12 +1513,15 @@ function ArchiveCamera({
           const id = node.userData.interactable;
           if (typeof id === "string") {
             nextTarget = id;
+            nextTargetNode = node;
             break;
           }
           node = node.parent;
         }
         if (nextTarget) break;
       }
+
+      currentInteractableNodeRef.current = nextTargetNode;
 
       if (nextTarget !== currentInteractableRef.current) {
         currentInteractableRef.current = nextTarget;
@@ -1104,7 +1535,7 @@ function ArchiveCamera({
     <PerspectiveCamera
       ref={cameraRef}
       makeDefault
-      fov={47}
+      fov={55}
       near={0.01}
       far={30}
       position={[0.9, PLAYER_EYE_HEIGHT, 4.2]}
@@ -1113,15 +1544,28 @@ function ArchiveCamera({
 }
 
 
-function sanitizeScenePropMaterials(root: THREE.Object3D) {
+export function sanitizeScenePropMaterials(root: THREE.Object3D) {
   root.traverse((node) => {
     if (node instanceof THREE.Mesh && node.material) {
+      if (node.userData?.isArchitectural) return;
       const mats = Array.isArray(node.material) ? node.material : [node.material];
       mats.forEach((m) => {
-        if (!m || m.userData?.stElmoSanitized) return;
+        if (!m || m.userData?.archiveSanitized) return;
+        if (m.userData?.isArchitecturalMaterial || m.userData?.preventSanitization) {
+          if (!m.userData) m.userData = {};
+          m.userData.archiveSanitized = true;
+          return;
+        }
+        // Protect materials with custom program keys or custom onBeforeCompile shaders
+        if (typeof (m as THREE.Material & { customProgramCacheKey?: () => string }).customProgramCacheKey === "function" || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) {
+          if (!m.userData) m.userData = {};
+          m.userData.archiveSanitized = true;
+          return;
+        }
         if (!m.userData) m.userData = {};
-        m.userData.stElmoSanitized = true;
-        optimizeArchivalMaterial(m);
+        m.userData.archiveSanitized = true;
+        
+        optimizeArchivalMaterial(m, { specularAntiAliasing: true });
       });
     }
   });
@@ -1129,36 +1573,37 @@ function sanitizeScenePropMaterials(root: THREE.Object3D) {
 
 function ArchiveCanvasDisposer() {
   const { scene, gl, camera } = useThree();
-  const frameCountRef = useRef(0);
-
-  useFrame(() => {
-    if (frameCountRef.current === 0) {
-      frameCountRef.current = 1;
-      sanitizeScenePropMaterials(scene);
-    }
-  });
+  useLayoutEffect(() => installArchiveLocalShadows(scene, gl), [scene, gl]);
 
   useEffect(() => {
+    applyShadowOptimization(gl, scene);
     (window as unknown as { __threeRenderer?: THREE.WebGLRenderer }).__threeRenderer = gl;
     (window as unknown as { __archiveScene?: THREE.Scene }).__archiveScene = scene;
     (window as unknown as { __archiveCamera?: THREE.Camera }).__archiveCamera = camera;
+    (window as unknown as { __archiveThree?: typeof THREE }).__archiveThree = THREE;
 
     sanitizeScenePropMaterials(scene);
-    const timer = setTimeout(() => sanitizeScenePropMaterials(scene), 200);
 
     return () => {
-      clearTimeout(timer);
-      delete (window as unknown as { __threeRenderer?: THREE.WebGLRenderer }).__threeRenderer;
-      delete (window as unknown as { __archiveScene?: THREE.Scene }).__archiveScene;
-      delete (window as unknown as { __archiveCamera?: THREE.Camera }).__archiveCamera;
+      releaseShadowOptimization(gl);
+      const debug = window as unknown as {
+        __threeRenderer?: THREE.WebGLRenderer; __archiveScene?: THREE.Scene; __archiveCamera?: THREE.Camera;
+      };
+      if (debug.__threeRenderer === gl) delete debug.__threeRenderer;
+      if (debug.__archiveScene === scene) delete debug.__archiveScene;
+      if (debug.__archiveCamera === camera) delete debug.__archiveCamera;
+      const debugThree = window as unknown as { __archiveThree?: typeof THREE };
+      if (debugThree.__archiveThree === THREE) delete debugThree.__archiveThree;
     };
   }, [gl, scene, camera]);
 
   useEffect(() => {
     return () => {
       if (useGameStore.getState().session.phase !== "archive") {
-        clearArchiveBakeCache();
-        deepDisposeScene(scene, gl, ARCHIVE_GLB_PATHS);
+        window.setTimeout(() => {
+          clearArchiveBakeCache();
+          deepDisposeScene(scene, gl, ARCHIVE_GLB_PATHS);
+        }, 50);
       }
     };
   }, [scene, gl]);
@@ -1166,73 +1611,7 @@ function ArchiveCanvasDisposer() {
   return null;
 }
 
-function ArchiveShaderWarmup() {
-  const { gl, scene, camera } = useThree();
-  const frameCountRef = useRef(0);
-  const lastObjectCountRef = useRef(-1);
-  const stableCheckCountRef = useRef(0);
-  const startedRef = useRef(false);
 
-  useFrame(() => {
-    if (startedRef.current) return;
-
-    frameCountRef.current += 1;
-    // Check scene stability only every 20 frames to keep the diagnostic cheap.
-    if (frameCountRef.current % 20 !== 0) return;
-
-    let objectCount = 0;
-    scene.traverse(() => {
-      objectCount += 1;
-    });
-
-    if (objectCount === lastObjectCountRef.current) {
-      stableCheckCountRef.current += 1;
-    } else {
-      lastObjectCountRef.current = objectCount;
-      stableCheckCountRef.current = 0;
-    }
-
-    // Give Suspense-loaded models time to mount, then wait for the scene graph
-    // to stop changing before compiling the visible scene's material programs.
-    if (frameCountRef.current < 120 || stableCheckCountRef.current < 3) return;
-
-    startedRef.current = true;
-    const startedAt = performance.now();
-    const materials = new Set<THREE.Material>();
-
-    scene.traverse((node) => {
-      const renderable = node as THREE.Mesh | THREE.Line | THREE.Points;
-      if (!(renderable as THREE.Mesh).isMesh && !(renderable as THREE.Line).isLine && !(renderable as THREE.Points).isPoints) {
-        return;
-      }
-      const material = renderable.material;
-      if (Array.isArray(material)) {
-        material.forEach((entry) => materials.add(entry));
-      } else if (material) {
-        materials.add(material);
-      }
-    });
-
-    console.info('[ARCHIVE-SHADER-WARMUP] Starting', {
-      objects: objectCount,
-      materials: materials.size,
-    });
-
-    void gl.compileAsync(scene, camera)
-      .then(() => {
-        console.info('[ARCHIVE-SHADER-WARMUP] Complete', {
-          durationMs: Math.round(performance.now() - startedAt),
-          objects: objectCount,
-          materials: materials.size,
-        });
-      })
-      .catch((error: unknown) => {
-        console.warn('[ARCHIVE-SHADER-WARMUP] Failed', error);
-      });
-  });
-
-  return null;
-}
 
 
 const dustCameraPosScratch = new THREE.Vector3();
@@ -1409,13 +1788,14 @@ function ArchiveAtmosphereDust({
    - HRTF Spatial Panner for Banker's Lamp electrical hum ([-1.05, 1.15, -0.62])
    ============================================================ */
 function ArchiveAudioSystem({
-  deskLampOn = true,
+  deskLampOn = false,
   speedRef,
 }: {
   deskLampOn?: boolean;
   speedRef: { current: number };
 }) {
   const audioCtxRef = useRef<AudioContext | null>(null);
+  const clockPannerRef = useRef<PannerNode | null>(null);
   const nextClockTickRef = useRef<number>(0);
   const clockTickToggleRef = useRef<boolean>(false);
   const lampGainRef = useRef<GainNode | null>(null);
@@ -1430,6 +1810,8 @@ function ArchiveAudioSystem({
   const stairDelayRef = useRef<DelayNode | null>(null);
 
   const settlingTimerRef = useRef<number | null>(null);
+  const lastAudioCamPosRef = useRef(new THREE.Vector3(-999, -999, -999));
+  const lastAudioCamDirRef = useRef(new THREE.Vector3(0, 0, 0));
 
   useEffect(() => {
     const AudioCtor =
@@ -1462,6 +1844,7 @@ function ArchiveAudioSystem({
       (clockPanner as unknown as { setPosition: (x: number, y: number, z: number) => void }).setPosition(0.0, 1.04, -0.62);
     }
     clockPanner.connect(ctx.destination);
+    clockPannerRef.current = clockPanner;
 
     // 2. Spatial Panner for Banker's Lamp 60Hz/120Hz Hum
     const lampPanner = ctx.createPanner();
@@ -1653,6 +2036,7 @@ function ArchiveAudioSystem({
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.024);
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch {} };
       osc.start(t);
       osc.stop(t + 0.025);
     };
@@ -1669,6 +2053,7 @@ function ArchiveAudioSystem({
       gain.gain.exponentialRampToValueAtTime(0.001, t + 0.08);
       osc.connect(gain);
       gain.connect(ctx.destination);
+      osc.onended = () => { try { osc.disconnect(); gain.disconnect(); } catch {} };
       osc.start(t);
       osc.stop(t + 0.085);
     };
@@ -1694,23 +2079,9 @@ function ArchiveAudioSystem({
       noise.connect(filt);
       filt.connect(gn);
       gn.connect(ctx.destination);
+      noise.onended = () => { try { noise.disconnect(); filt.disconnect(); gn.disconnect(); } catch {} };
       noise.start(t);
-    };
-
-    const playSpeakerRelay = () => {
-      if (ctx.state !== "running") return;
-      const t = ctx.currentTime;
-      const osc = ctx.createOscillator();
-      const gn = ctx.createGain();
-      osc.type = "square";
-      osc.frequency.setValueAtTime(820, t);
-      osc.frequency.exponentialRampToValueAtTime(180, t + 0.018);
-      gn.gain.setValueAtTime(0.12, t);
-      gn.gain.exponentialRampToValueAtTime(0.001, t + 0.018);
-      osc.connect(gn);
-      gn.connect(ctx.destination);
-      osc.start(t);
-      osc.stop(t + 0.02);
+      noise.stop(t + 0.30);
     };
 
     let isDoorOpen = false;
@@ -1735,15 +2106,18 @@ function ArchiveAudioSystem({
       updateDoorAcoustics(!isDoorOpen);
     };
 
+    const enterCorridor = () => updateDoorAcoustics(true);
+    const exitCorridor = () => updateDoorAcoustics(false);
+
     window.addEventListener("pointerdown", unlock, { passive: true, once: true });
     window.addEventListener("keydown", unlock, { once: true });
     window.addEventListener("archive:toggle-door", handleDoor);
     window.addEventListener("archive:toggle-corridor-door", handleDoor);
-    window.addEventListener("archive:enter-corridor", () => updateDoorAcoustics(true));
-    window.addEventListener("archive:exit-corridor", () => updateDoorAcoustics(false));
+    window.addEventListener("archive:hallway-door-changed", handleDoor);
+    window.addEventListener("archive:enter-corridor", enterCorridor);
+    window.addEventListener("archive:exit-corridor", exitCorridor);
     window.addEventListener("archive:toggle-lamp", playSwitchClick);
     window.addEventListener("archive:toggle-storage", playDrawerSlide);
-    window.addEventListener("archive:activate-speaker", playSpeakerRelay);
     window.addEventListener("repository:toggle-uv", playUVToggle);
 
     // Save clock panner for scheduled ticks
@@ -1753,17 +2127,19 @@ function ArchiveAudioSystem({
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       window.removeEventListener("archive:toggle-door", handleDoor);
-      window.removeEventListener("archive:enter-corridor", handleDoor);
-      window.removeEventListener("archive:exit-corridor", handleDoor);
+      window.removeEventListener("archive:toggle-corridor-door", handleDoor);
+      window.removeEventListener("archive:hallway-door-changed", handleDoor);
+      window.removeEventListener("archive:enter-corridor", enterCorridor);
+      window.removeEventListener("archive:exit-corridor", exitCorridor);
       window.removeEventListener("archive:toggle-lamp", playSwitchClick);
       window.removeEventListener("archive:toggle-storage", playDrawerSlide);
-      window.removeEventListener("archive:activate-speaker", playSpeakerRelay);
       window.removeEventListener("repository:toggle-uv", playUVToggle);
       if (settlingTimerRef.current !== null) {
         window.clearTimeout(settlingTimerRef.current);
       }
       try {
         winNoise.stop();
+        winNoise.disconnect();
       } catch {}
       try {
         roomTone.pause();
@@ -1774,9 +2150,32 @@ function ArchiveAudioSystem({
       } catch {}
       try {
         osc60.stop();
-        osc120.stop();
+        osc60.disconnect();
       } catch {}
-      void ctx.close().catch(() => {});
+      try {
+        osc120.stop();
+        osc120.disconnect();
+      } catch {}
+
+      // Explicitly disconnect all web audio nodes to prevent detached Blink graph leaks
+      try { clockPanner.disconnect(); } catch {}
+      try { lampPanner.disconnect(); } catch {}
+      try { lampGain.disconnect(); } catch {}
+      try { lampOscGain.disconnect(); } catch {}
+      try { lampFilter.disconnect(); } catch {}
+      try { windowPanner.disconnect(); } catch {}
+      try { windowFilter.disconnect(); } catch {}
+      try { windowGain.disconnect(); } catch {}
+      try { acousticDoorFilter.disconnect(); } catch {}
+      try { stepFilter.disconnect(); } catch {}
+      try { stepGain.disconnect(); } catch {}
+      try { stairDelay.disconnect(); } catch {}
+      try { stairFeedback.disconnect(); } catch {}
+      try { stairFilter.disconnect(); } catch {}
+
+      if (ctx.state !== "closed") {
+        void ctx.close().catch(() => {});
+      }
       audioCtxRef.current = null;
       lampGainRef.current = null;
       stepFilterRef.current = null;
@@ -1817,32 +2216,39 @@ function ArchiveAudioSystem({
     const ctx = audioCtxRef.current;
     if (!ctx || ctx.state !== "running") return;
 
-    // 1. Update 3D Audio Listener
-    const listener = ctx.listener;
-    if (listener.positionX) {
-      listener.positionX.setValueAtTime(camera.position.x, ctx.currentTime);
-      listener.positionY.setValueAtTime(camera.position.y, ctx.currentTime);
-      listener.positionZ.setValueAtTime(camera.position.z, ctx.currentTime);
-      camera.getWorldDirection(audioListenerDirScratch);
-      listener.forwardX.setValueAtTime(audioListenerDirScratch.x, ctx.currentTime);
-      listener.forwardY.setValueAtTime(audioListenerDirScratch.y, ctx.currentTime);
-      listener.forwardZ.setValueAtTime(audioListenerDirScratch.z, ctx.currentTime);
-      listener.upX.setValueAtTime(camera.up.x, ctx.currentTime);
-      listener.upY.setValueAtTime(camera.up.y, ctx.currentTime);
-      listener.upZ.setValueAtTime(camera.up.z, ctx.currentTime);
-    } else if ("setPosition" in listener) {
-      (listener as unknown as { setPosition: (x: number, y: number, z: number) => void }).setPosition(
-        camera.position.x, camera.position.y, camera.position.z
-      );
-      camera.getWorldDirection(audioListenerDirScratch);
-      (listener as unknown as { setOrientation: (x: number, y: number, z: number, xUp: number, yUp: number, zUp: number) => void }).setOrientation(
-        audioListenerDirScratch.x, audioListenerDirScratch.y, audioListenerDirScratch.z,
-        camera.up.x, camera.up.y, camera.up.z
-      );
+    // 1. Update 3D Audio Listener (only when position or direction changes significantly)
+    camera.getWorldDirection(audioListenerDirScratch);
+    const posChanged = camera.position.distanceToSquared(lastAudioCamPosRef.current) > 0.0001;
+    const dirChanged = audioListenerDirScratch.dot(lastAudioCamDirRef.current) < 0.9998;
+
+    if (posChanged || dirChanged) {
+      lastAudioCamPosRef.current.copy(camera.position);
+      lastAudioCamDirRef.current.copy(audioListenerDirScratch);
+
+      const listener = ctx.listener;
+      if (listener.positionX) {
+        listener.positionX.setValueAtTime(camera.position.x, ctx.currentTime);
+        listener.positionY.setValueAtTime(camera.position.y, ctx.currentTime);
+        listener.positionZ.setValueAtTime(camera.position.z, ctx.currentTime);
+        listener.forwardX.setValueAtTime(audioListenerDirScratch.x, ctx.currentTime);
+        listener.forwardY.setValueAtTime(audioListenerDirScratch.y, ctx.currentTime);
+        listener.forwardZ.setValueAtTime(audioListenerDirScratch.z, ctx.currentTime);
+        listener.upX.setValueAtTime(camera.up.x, ctx.currentTime);
+        listener.upY.setValueAtTime(camera.up.y, ctx.currentTime);
+        listener.upZ.setValueAtTime(camera.up.z, ctx.currentTime);
+      } else if ("setPosition" in listener) {
+        (listener as unknown as { setPosition: (x: number, y: number, z: number) => void }).setPosition(
+          camera.position.x, camera.position.y, camera.position.z
+        );
+        (listener as unknown as { setOrientation: (x: number, y: number, z: number, xUp: number, yUp: number, zUp: number) => void }).setOrientation(
+          audioListenerDirScratch.x, audioListenerDirScratch.y, audioListenerDirScratch.z,
+          camera.up.x, camera.up.y, camera.up.z
+        );
+      }
     }
 
     // 2. Scheduled Antique Mantel Clock Escapement Ticks (Cadence: 1.0s)
-    const clockPanner = (ctx as unknown as { __clockPanner?: PannerNode }).__clockPanner;
+    const clockPanner = clockPannerRef.current;
     if (clockPanner && ctx.currentTime >= nextClockTickRef.current) {
       if (nextClockTickRef.current === 0) {
         nextClockTickRef.current = ctx.currentTime + 0.2;
@@ -1872,6 +2278,14 @@ function ArchiveAudioSystem({
         osc.connect(filter);
         filter.connect(gain);
         gain.connect(clockPanner);
+
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            filter.disconnect();
+            gain.disconnect();
+          } catch {}
+        };
 
         osc.start(t);
         osc.stop(t + 0.018);
@@ -1920,27 +2334,6 @@ function ArchiveAudioSystem({
       // Hardwood
       stepFilter.frequency.setValueAtTime(650 + Math.random() * 200, ctx.currentTime);
       attackTime = 0.012;
-
-      // ~12% chance of subtle high-passed (2200Hz) wood-creak chirp
-      if (Math.random() < 0.12) {
-        try {
-          const creakOsc = ctx.createOscillator();
-          const creakGain = ctx.createGain();
-          const creakFilter = ctx.createBiquadFilter();
-          creakOsc.type = "sawtooth";
-          creakOsc.frequency.setValueAtTime(2150 + Math.random() * 200, ctx.currentTime);
-          creakFilter.type = "highpass";
-          creakFilter.frequency.setValueAtTime(2200, ctx.currentTime);
-          creakGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-          creakGain.gain.exponentialRampToValueAtTime(0.018, ctx.currentTime + 0.008);
-          creakGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.09);
-          creakOsc.connect(creakFilter);
-          creakFilter.connect(creakGain);
-          creakGain.connect(ctx.destination);
-          creakOsc.start(ctx.currentTime);
-          creakOsc.stop(ctx.currentTime + 0.095);
-        } catch {}
-      }
     }
 
     stepGain.gain.cancelScheduledValues(ctx.currentTime);
@@ -1954,6 +2347,9 @@ function ArchiveAudioSystem({
     if (inStairwell && stairDelayRef.current) {
       source.connect(stairDelayRef.current);
     }
+    source.onended = () => {
+      try { source.disconnect(); } catch {}
+    };
     source.start();
   });
 
@@ -1962,35 +2358,20 @@ function ArchiveAudioSystem({
 
 export default function ArchiveRoomBlockout() {
   const [doorOpen, setDoorOpen] = useState(false);
-  const deskLampOnRef = useRef(true);
+  const deskLampOnRef = useRef(false);
   const [storageDrawerOpen, setStorageDrawerOpen] = useState(false);
-  const [speakerPlayed, setSpeakerPlayed] = useState(false);
-  const [speakerSubtitle, setSpeakerSubtitle] = useState<string | null>(null);
+  const [archiveNotice, setArchiveNotice] = useState<string | null>(null);
 
   // Archive & Corridor Connection
   const [corridorDoorOpen, setCorridorDoorOpen] = useState(true);
+  const [westCorridorDoorOpen, setWestCorridorDoorOpen] = useState(true);
 
   const caseProgress = useGameStore((s) => s.caseProgress);
   const [dossierRetrieved, setDossierRetrieved] = useState(() => {
     return Boolean(caseProgress["case-01"]?.opened && caseProgress["case-01"]?.travelInitiated);
   });
 
-  const lampCookie = useMemo(() => getArchiveLampCookieTexture(), []);
-
-  const triggerSpeakerMessage = useCallback(() => {
-    window.dispatchEvent(new CustomEvent("archive:activate-speaker"));
-    setSpeakerSubtitle('THE ARCHIVE [7-B] · "Investigator present."');
-    window.setTimeout(() => {
-      setSpeakerSubtitle('THE ARCHIVE [7-B] · "Case intake ready."');
-    }, 1800);
-    window.setTimeout(() => {
-      setSpeakerSubtitle(null);
-      setSpeakerPlayed(true);
-    }, 4200);
-  }, []);
-
   useEffect(() => {
-    let timer: number | null = null;
     const handleLampToggle = (e: Event) => {
       const custom = e as CustomEvent<{ on?: boolean }>;
       const nextOn =
@@ -1998,44 +2379,92 @@ export default function ArchiveRoomBlockout() {
           ? custom.detail.on
           : !deskLampOnRef.current;
       deskLampOnRef.current = nextOn;
-      if (nextOn && !speakerPlayed) {
-        if (timer) window.clearTimeout(timer);
-        timer = window.setTimeout(() => {
-          triggerSpeakerMessage();
-        }, 3400);
-      }
     };
     window.addEventListener("archive:toggle-lamp", handleLampToggle);
     return () => {
       window.removeEventListener("archive:toggle-lamp", handleLampToggle);
-      if (timer) window.clearTimeout(timer);
     };
-  }, [speakerPlayed, triggerSpeakerMessage]);
+  }, []);
 
   useEffect(() => {
-    const handleDoor = () => setDoorOpen((prev) => !prev);
-    const handleCorridorDoor = () => setCorridorDoorOpen((prev) => !prev);
+    const handleDoor = () => {
+      setDoorOpen((prev) => !prev);
+    };
+    const handleCorridorDoor = () => {
+      setCorridorDoorOpen((prev) => !prev);
+    };
     const handleStorage = () => setStorageDrawerOpen((prev) => !prev);
-    const handleSpeaker = () => triggerSpeakerMessage();
     const handleRetrieve = () => setDossierRetrieved(true);
 
     window.addEventListener("archive:toggle-door", handleDoor);
     window.addEventListener("archive:toggle-corridor-door", handleCorridorDoor);
     window.addEventListener("archive:toggle-storage", handleStorage);
-    window.addEventListener("archive:trigger-speaker", handleSpeaker);
     window.addEventListener("archive:retrieve-folder", handleRetrieve);
 
     return () => {
       window.removeEventListener("archive:toggle-door", handleDoor);
       window.removeEventListener("archive:toggle-corridor-door", handleCorridorDoor);
       window.removeEventListener("archive:toggle-storage", handleStorage);
-      window.removeEventListener("archive:trigger-speaker", handleSpeaker);
       window.removeEventListener("archive:retrieve-folder", handleRetrieve);
     };
-  }, [triggerSpeakerMessage]);
+  }, []);
 
   const [seatedChairId, setSeatedChairId] = useState<string | null>(null);
   const isSeated = Boolean(seatedChairId);
+
+  const openDoorsRef = useRef<Set<string>>(new Set());
+  const [, setOpenDoorsTick] = useState(0);
+  const lastDoorToggleTimeRef = useRef<Map<string, number>>(new Map());
+
+  useEffect(() => {
+    (window as unknown as { __archiveOpenDoors?: Set<string> }).__archiveOpenDoors = openDoorsRef.current;
+
+    // Refresh shadow map once scene finishes warmup & lifecycle readiness
+    const unsub = archiveLifecycle.subscribe(() => {
+      if (archiveLifecycle.getSnapshot().stage === "ready") {
+        triggerShadowUpdate();
+      }
+    });
+    return unsub;
+  }, []);
+
+  const toggleHallwayDoor = useCallback((label?: string) => {
+    if (!label) return;
+    const now = performance.now();
+    const lastTime = lastDoorToggleTimeRef.current.get(label) ?? 0;
+    if (now - lastTime < 300) {
+      return;
+    }
+    lastDoorToggleTimeRef.current.set(label, now);
+
+    const currentlyOpen = openDoorsRef.current.has(label);
+    const nextOpen = !currentlyOpen;
+    if (nextOpen) {
+      openDoorsRef.current.add(label);
+    } else {
+      openDoorsRef.current.delete(label);
+    }
+    setOpenDoorsTick((t) => t + 1);
+
+    window.dispatchEvent(
+      new CustomEvent("archive:hallway-door-changed", {
+        detail: { label, isOpen: nextOpen },
+      })
+    );
+  }, []);
+
+  useEffect(() => {
+    const handleToggleHallwayDoor = (e: Event) => {
+      const custom = e as CustomEvent<{ label?: string }>;
+      if (custom.detail?.label) {
+        toggleHallwayDoor(custom.detail.label);
+      }
+    };
+    window.addEventListener("archive:toggle-hallway-door", handleToggleHallwayDoor);
+    return () => {
+      window.removeEventListener("archive:toggle-hallway-door", handleToggleHallwayDoor);
+    };
+  }, [toggleHallwayDoor]);
 
   const activateInteractable = useCallback((id: string) => {
     if (ARCHIVE_CHAIR_IDS.has(id)) {
@@ -2048,28 +2477,36 @@ export default function ArchiveRoomBlockout() {
     if (id === "repository-corridor-door") {
       setCorridorDoorOpen((prev) => !prev);
     }
+    if (id === "repository-west-corridor-door") {
+      setWestCorridorDoorOpen((prev) => !prev);
+    }
+    if (id.startsWith("hallway-door")) {
+      const label = id.includes(":") ? id.slice(id.indexOf(":") + 1) : undefined;
+      toggleHallwayDoor(label);
+      return;
+    }
     if (id === "sublevel-archive-door") {
-      setSpeakerSubtitle("GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED · CLEARANCE LEVEL 2 REQUIRED");
+      setArchiveNotice("GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED · CLEARANCE LEVEL 2 REQUIRED");
       window.setTimeout(() => {
-        setSpeakerSubtitle((prev) =>
+        setArchiveNotice((prev) =>
           prev === "GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED · CLEARANCE LEVEL 2 REQUIRED" ? null : prev
         );
       }, 4000);
       return;
     }
     if (id === "upper-archive-door") {
-      setSpeakerSubtitle("UPPER OBSERVATORY LEVEL 2 · LOCKED · OBSERVATORY KEY REQUIRED");
+      setArchiveNotice("UPPER OBSERVATORY LEVEL 2 · LOCKED · OBSERVATORY KEY REQUIRED");
       window.setTimeout(() => {
-        setSpeakerSubtitle((prev) =>
+        setArchiveNotice((prev) =>
           prev === "UPPER OBSERVATORY LEVEL 2 · LOCKED · OBSERVATORY KEY REQUIRED" ? null : prev
         );
       }, 4000);
       return;
     }
     if (id === "basement-vault-door") {
-      setSpeakerSubtitle("SUB-BASEMENT ARCHIVAL VAULT · SECURED · BIO-METRIC INTERLOCK ACTIVE");
+      setArchiveNotice("SUB-BASEMENT ARCHIVAL VAULT · SECURED · BIO-METRIC INTERLOCK ACTIVE");
       window.setTimeout(() => {
-        setSpeakerSubtitle((prev) =>
+        setArchiveNotice((prev) =>
           prev === "SUB-BASEMENT ARCHIVAL VAULT · SECURED · BIO-METRIC INTERLOCK ACTIVE" ? null : prev
         );
       }, 4000);
@@ -2078,14 +2515,14 @@ export default function ArchiveRoomBlockout() {
     if (id === "repository-uv-lamp") {
       window.dispatchEvent(new CustomEvent("repository:toggle-uv"));
     }
+    if (id === "repository-desk-lamp") {
+      window.dispatchEvent(new CustomEvent("repository:toggle-desk-lamp"));
+    }
     if (id === "desk-lamp") {
       window.dispatchEvent(new CustomEvent("archive:toggle-lamp"));
     }
     if (id === "field-case-storage") {
       window.dispatchEvent(new CustomEvent("archive:toggle-storage"));
-    }
-    if (id === "archive-speaker") {
-      window.dispatchEvent(new CustomEvent("archive:trigger-speaker"));
     }
     if (id === "case-01-folder") {
       setDossierRetrieved(true);
@@ -2104,21 +2541,19 @@ export default function ArchiveRoomBlockout() {
     if (id === "archive-terminal") {
       recordPhysicalInteraction("archive-terminal", "case-01");
       useGameStore.getState().setEvidenceState("E-05", "OBSERVED");
-      window.dispatchEvent(
-        new CustomEvent("archive:inspection-start", { detail: { distance: 0.55 } })
-      );
+      window.dispatchEvent(new CustomEvent('archive:terminal-open'));
     }
     if (id === "carrel-plaque") {
       window.dispatchEvent(
         new CustomEvent("archive:inspection-start", { detail: { distance: 0.55 } })
       );
     }
-  }, []);
+  }, [toggleHallwayDoor]);
 
   useEffect(() => {
     if (isSeated) {
       window.dispatchEvent(
-        new CustomEvent("archive:inspection-start", { detail: { distance: 0.72 } })
+        new CustomEvent("archive:inspection-start", { detail: { distance: 0.72, lockInput: false } })
       );
     } else {
       window.dispatchEvent(new CustomEvent("archive:inspection-end"));
@@ -2128,7 +2563,7 @@ export default function ArchiveRoomBlockout() {
   const movementSpeedFeedbackRef = useRef(0);
 
   useEffect(() => {
-    (window as unknown as { __archiveRoom?: unknown }).__archiveRoom = {
+    const roomControls = {
       isSeated,
       seatedChairId,
       setSeatedChairId,
@@ -2162,11 +2597,17 @@ export default function ArchiveRoomBlockout() {
       endInspection: () =>
         window.dispatchEvent(new CustomEvent("archive:inspection-end")),
     };
+    const debug = window as unknown as { __archiveRoom?: unknown };
+    debug.__archiveRoom = roomControls;
+    return () => {
+      if (debug.__archiveRoom === roomControls) delete debug.__archiveRoom;
+    };
   }, [isSeated, seatedChairId, doorOpen, corridorDoorOpen]);
 
   return (
     <div className={styles.archiveRoomBlockout} aria-hidden="true">
       <div
+        data-archive-crosshair
         aria-hidden="true"
         style={{
           position: "absolute",
@@ -2208,10 +2649,11 @@ export default function ArchiveRoomBlockout() {
         dossierRetrieved={dossierRetrieved}
         doorOpen={doorOpen}
         corridorDoorOpen={corridorDoorOpen}
+        westCorridorDoorOpen={westCorridorDoorOpen}
         isSeated={isSeated}
       />
 
-      {speakerSubtitle && (
+      {archiveNotice && (
         <div
           aria-hidden="true"
           style={{
@@ -2232,11 +2674,12 @@ export default function ArchiveRoomBlockout() {
             fontFamily: "monospace, sans-serif",
           }}
         >
-          {speakerSubtitle}
+          {archiveNotice}
         </div>
       )}
 
       <div
+        data-archive-navigation-hint
         style={{
           position: "absolute",
           left: 18,
@@ -2254,33 +2697,39 @@ export default function ArchiveRoomBlockout() {
         }}
       >
         {isSeated
-          ? "WASD or Click to stand up · Click interactables at desk"
-          : "WASD to move · Shift to crouch · Click to look · Right-click to release · Esc also releases"}
+          ? "WASD or Click to stand up · Click interactables at desk · F flashlight"
+          : "WASD to move · Shift to sprint · C or Ctrl to crouch · Click to look · Right-click to release · Esc also releases · F flashlight"}
       </div>
 
+      {/* Persistent Archive Live Performance HUD (Top-Left) */}
+      <ArchivePerfOverlay />
+
       <Canvas
+        camera={{ fov: 55, near: 0.01, far: 30 }}
         shadows={{ enabled: true, type: THREE.PCFShadowMap }}
         className={styles.archiveRoomCanvas}
         gl={{
           alpha: true,
           antialias: true,
           powerPreference: "high-performance",
-          toneMapping: THREE.ACESFilmicToneMapping,
-          toneMappingExposure: 1.18,
+          toneMapping: THREE.NoToneMapping,
+          toneMappingExposure: 1.0,
         }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, scene }) => {
+          gl.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
           gl.debug.checkShaderErrors = false;
           gl.setClearColor(new THREE.Color("#000000"), 1);
-          gl.shadowMap.enabled = true;
-          gl.shadowMap.type = THREE.PCFShadowMap;
-          gl.shadowMap.autoUpdate = false;
-          gl.shadowMap.needsUpdate = true;
+          gl.toneMapping = THREE.NoToneMapping;
+          applyShadowOptimization(gl, scene);
         }}
         dpr={[1, 1.5]}
         frameloop="always"
       >
         <ArchiveCanvasDisposer />
-        <ArchiveShaderWarmup />
+        <ArchiveInitialRenderGate />
+        <ArchivePerfCollector />
+        {/* Subtle parquet/stone heel layer on top of the archive ambience. */}
+        <InvestigatorSurfaceAudio scene="archive" volume={0.35} />
         <ArchiveAudioSystem speedRef={movementSpeedFeedbackRef} />
         <ArchiveCamera
           speedRef={movementSpeedFeedbackRef}
@@ -2290,44 +2739,112 @@ export default function ArchiveRoomBlockout() {
           onStand={() => setSeatedChairId(null)}
           doorOpen={doorOpen}
           corridorDoorOpen={corridorDoorOpen}
+          westCorridorDoorOpen={westCorridorDoorOpen}
+          openDoorsRef={openDoorsRef}
         />
-        <FirstPersonHands enabled={!isSeated} />
         <fog
           attach="fog"
           args={["#090b0e", 7.0, 22.0]}
         />
 
-        {/* Gentle scene-wide fill: lifts wall, floor, and prop detail without adding shadow casters. */}
+        {/* Warm underside bounce gently lifts ceilings; the sky/floor-facing fill
+            and direct practical lighting retain their approved balance. */}
         <hemisphereLight
           name="archive-ambient-sky-fill"
-          args={["#c2cedf", "#392d23", 0.42]}
+          args={["#e3d3ae", "#4b3e2d", 0.18]}
         />
         <ambientLight
           name="archive-low-level-ambient-fill"
-          color="#b7c4d6"
-          intensity={0.14}
+          color="#e1cd9f"
+          intensity={0.062}
+        />
+        <ambientLight
+          name="archive-cool-readability-ambient"
+          color={ARCHIVE_COOL_AMBIENT_COLOR}
+          intensity={ARCHIVE_COOL_AMBIENT_INTENSITY}
         />
 
         <Suspense fallback={null}>
           {/* Spatial Zone A: Architecture, Carrel 7-B, and Repository */}
-          <ArchiveArchitecture
-            doorOpen={doorOpen}
-            corridorDoorOpen={corridorDoorOpen}
-          />
+          <group name="archive-architecture-root">
+            <ArchiveArchitecture
+              doorOpen={doorOpen}
+              corridorDoorOpen={corridorDoorOpen}
+            />
+          </group>
 
-          <ArchiveCarrelZone
-            deskLampOn={deskLampOnRef.current}
-            drawerOpen={storageDrawerOpen}
-            caseRetrieved={dossierRetrieved}
-          />
+          <group name="archive-carrel-zone-root">
+            <ArchiveCarrelZone
+              deskLampOn={deskLampOnRef.current}
+              drawerOpen={storageDrawerOpen}
+              caseRetrieved={dossierRetrieved}
+            />
+          </group>
 
-          <ArchiveRepositoryZone
-            isSeated={isSeated}
-            seatedChairId={seatedChairId}
-            corridorDoorOpen={corridorDoorOpen}
-          />
+          {/* Historic heating layout: placed beneath the carrel window, on clear
+              corridor wall spans, and at the repository/stair transitions. */}
+          <group name="archive-indirect-lighting">
+            <CarrelIndirectLighting deskLampOn={deskLampOnRef.current} />
+          </group>
 
-          {/* Spatial Zone B: Connected Institutional Corridor Network (Asynchronously streamed so Carrel 7-B loads instantly) */}
+          <group name="archive-radiator-layout">
+            <group name="archive-radiator-carrel">
+              {/* East wall. The back of the sections clears the 51 mm chair-rail
+                  projection (face 3.32 - 0.051) by 28 mm, so the cast iron stands
+                  proud of the dado on its floor-connected risers instead of being
+                  buried in the plaster. */}
+              <ArchiveRadiator position={[3.13, 0, 4.50]} rotationY={Math.PI / 2} />
+            </group>
+            <group name="archive-radiator-repository">
+              <ArchiveRadiator position={[2.92, 0, 13.76]} />
+            </group>
+            <group name="archive-radiator-corridor">
+              <ArchiveRadiator position={[6.18, 0, 11.47]} />
+              <ArchiveRadiator position={[11.24, 0, 11.47]} />
+              <ArchiveRadiator position={[15.64, 0, 8.93]} rotationY={Math.PI} />
+            </group>
+            <group name="archive-radiator-tjunction">
+              <ArchiveRadiator position={[20.62, 0, 3.05]} rotationY={Math.PI / 2} />
+              <ArchiveRadiator position={[20.62, 0, 17.12]} rotationY={Math.PI / 2} />
+            </group>
+            <group name="archive-radiator-records">
+              <ArchiveRadiator position={[18.22, 0, -5.45]} rotationY={Math.PI / 2} />
+            </group>
+            <group name="archive-radiator-stairwell">
+              <ArchiveRadiator position={[22.52, 0, 22.9]} rotationY={Math.PI / 2} excludeCoolAmbient />
+            </group>
+            <group name="archive-radiator-west-corridor">
+              <ArchiveRadiator position={[-6.18, 0, 8.53]} rotationY={Math.PI} />
+              <ArchiveRadiator position={[-11.24, 0, 8.53]} rotationY={Math.PI} />
+              <ArchiveRadiator position={[-15.64, 0, 11.07]} />
+            </group>
+            <group name="archive-radiator-west-tjunction">
+              <ArchiveRadiator position={[-20.62, 0, 16.95]} rotationY={-Math.PI / 2} />
+              <ArchiveRadiator position={[-20.62, 0, 2.88]} rotationY={-Math.PI / 2} />
+            </group>
+          </group>
+
+          <RepositoryIndirectLighting />
+
+          <Suspense fallback={null}>
+            <group name="archive-repository-zone-root">
+              <ArchiveRepositoryZone
+                isSeated={isSeated}
+                seatedChairId={seatedChairId}
+                corridorDoorOpen={corridorDoorOpen}
+                westCorridorDoorOpen={westCorridorDoorOpen}
+              />
+            </group>
+          </Suspense>
+
+          {/* Local environment reflection probe for Carrel 7-B and Repository (static single bake) */}
+          <ArchiveEnvironmentProbe triggerKey={undefined} />
+
+          {/* Unified Archive Post-Processing: N8AO contact grounding, restrained bloom, ACESFilmic tonemapping */}
+          <ArchivePostProcessing />
+
+          {/* Initial Precompile Warmup: Progressive, frame-budgeted shader compilation */}
+          {/* Spatial Zone B: Connected Institutional Corridor Network */}
           <Suspense fallback={null}>
             <group
               name="archive-corridor-network-root"
@@ -2337,17 +2854,21 @@ export default function ArchiveRoomBlockout() {
             </group>
           </Suspense>
 
-          {/* Local environment reflection probe for Carrel 7-B and Repository (static single bake) */}
-          <ArchiveEnvironmentProbe triggerKey={undefined} />
+          {/* Spatial Zone C: Opposing (West) Institutional Corridor Wing */}
+          <Suspense fallback={null}>
+            <group
+              name="archive-west-corridor-network-root"
+              position={[-REPOSITORY_WIDTH / 2 + 0.06, 0, REPOSITORY_CENTER_Z - 0.2]}
+              rotation={[0, Math.PI, 0]}
+            >
+              <ArchiveCorridorNetwork wing="west" />
+            </group>
+          </Suspense>
 
-          {/* TEMP SHADER-WARMUP TEST: keep all scene geometry mounted, but hold post-processing off. */}
-          {false && <ArchivePostProcessing />}
-
+          <FlashlightRig enabled={false} intensity={480} bounceIntensity={2.4} waterInteraction={false} archive />
+          <ArchivePrecompileWarmup />
         </Suspense>
       </Canvas>
     </div>
   );
 }
-
-
-

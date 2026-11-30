@@ -1,0 +1,1422 @@
+{
+  "mat_chains": {
+    "MI_WI_Hair_S_Messy_Hair_Cards": [
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair_Cards.MI_WI_Hair_S_Messy_Hair_Cards",
+        "class": "MaterialInstanceConstant",
+        "tex": {
+          "HighlightsMask": "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin"
+        },
+        "scalar": {},
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Cards.MI_Hair_Cards",
+        "class": "MaterialInstanceConstant",
+        "tex": {},
+        "scalar": {
+          "OpacityFar": 2.0,
+          "OpacityNear": 2.0,
+          "OpacityPowFar": 0.5,
+          "OpacityPowNear": 0.5,
+          "PixelDepthOffset": 1.0,
+          "Scraggle": -0.05000000074505806,
+          "RefractionDepthBias": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+        "class": "MaterialInstanceConstant",
+        "tex": {},
+        "scalar": {
+          "Desat": 0.10000000149011612,
+          "hairMelanin": 0.800000011920929,
+          "HairRoughness": 0.3700000047683716,
+          "MelaninVariationFine": 0.699999988079071,
+          "MelaninVariationRough": 0.4000000059604645,
+          "RoughnessVariation": 0.3499999940395355,
+          "Spec0": 0.44999998807907104,
+          "Spec1": 0.75,
+          "SpecEdge": 0.5,
+          "SpecFront": 0.5,
+          "WhiteAmount": 0.0,
+          "HighlightsMelaninVariationFine": 0.699999988079071,
+          "HighlightsMelaninVariationRough": 0.4000000059604645,
+          "OmbreMelaninVariationFine": 0.699999988079071,
+          "OmbreMelaninVariationRough": 0.4000000059604645,
+          "RegionMelaninVariationFine": 0.699999988079071,
+          "RegionMelaninVariationRough": 0.4000000059604645,
+          "Scraggle": 0.15000000596046448,
+          "RefractionDepthBias": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_hair_v4.M_hair_v4",
+        "class": "Material",
+        "blend_mode": "<BlendMode.BLEND_MASKED: 1>",
+        "shading_model": "<MaterialShadingModel.MSM_FROM_MATERIAL_EXPRESSION: 14>",
+        "nodes": [
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Intensity",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessOverall",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "IntensityFillLight",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "fillLightSaturation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessFill",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005"
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "TangentNoiseTiling",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "FillVector",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "LightDirection",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionHairAttributes",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005"
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Scraggle",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessVariation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationFine",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairMelanin",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HairRoughness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairRedness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RedVariation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Spec0",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Spec1",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "PixelDepthOffset",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "SpecEdge",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "SpecFront",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionStaticBoolParameter",
+            "parameter_name": "IsHelmet",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationRough",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "rotation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "hairDye",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionHairColor",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HighlightsRootDistance",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "WhiteAmount",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionStaticBoolParameter",
+            "parameter_name": "ColorMask",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Black_Linear.T_Black_Linear"
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "PaintColor",
+            "desc": ""
+          }
+        ]
+      }
+    ],
+    "MI_WI_Hair_S_Messy_Hair_Helmet": [
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair_Helmet.MI_WI_Hair_S_Messy_Hair_Helmet",
+        "class": "MaterialInstanceConstant",
+        "tex": {
+          "HighlightsMask": "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin"
+        },
+        "scalar": {},
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet",
+        "class": "MaterialInstanceConstant",
+        "tex": {},
+        "scalar": {
+          "Spec0": 0.5,
+          "Spec1": 1.0,
+          "RefractionDepthBias": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+        "class": "MaterialInstanceConstant",
+        "tex": {},
+        "scalar": {
+          "Desat": 0.10000000149011612,
+          "hairMelanin": 0.800000011920929,
+          "HairRoughness": 0.3700000047683716,
+          "MelaninVariationFine": 0.699999988079071,
+          "MelaninVariationRough": 0.4000000059604645,
+          "RoughnessVariation": 0.3499999940395355,
+          "Spec0": 0.44999998807907104,
+          "Spec1": 0.75,
+          "SpecEdge": 0.5,
+          "SpecFront": 0.5,
+          "WhiteAmount": 0.0,
+          "HighlightsMelaninVariationFine": 0.699999988079071,
+          "HighlightsMelaninVariationRough": 0.4000000059604645,
+          "OmbreMelaninVariationFine": 0.699999988079071,
+          "OmbreMelaninVariationRough": 0.4000000059604645,
+          "RegionMelaninVariationFine": 0.699999988079071,
+          "RegionMelaninVariationRough": 0.4000000059604645,
+          "Scraggle": 0.15000000596046448,
+          "RefractionDepthBias": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_hair_v4.M_hair_v4",
+        "class": "Material",
+        "blend_mode": "<BlendMode.BLEND_MASKED: 1>",
+        "shading_model": "<MaterialShadingModel.MSM_FROM_MATERIAL_EXPRESSION: 14>",
+        "nodes": [
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Intensity",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessOverall",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "IntensityFillLight",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "fillLightSaturation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessFill",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005"
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "TangentNoiseTiling",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "FillVector",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "LightDirection",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionHairAttributes",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005"
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Scraggle",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessVariation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationFine",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairMelanin",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HairRoughness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairRedness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RedVariation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Spec0",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Spec1",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "PixelDepthOffset",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "SpecEdge",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "SpecFront",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionStaticBoolParameter",
+            "parameter_name": "IsHelmet",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationRough",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "rotation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "hairDye",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionHairColor",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HighlightsRootDistance",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "WhiteAmount",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionStaticBoolParameter",
+            "parameter_name": "ColorMask",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Black_Linear.T_Black_Linear"
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "PaintColor",
+            "desc": ""
+          }
+        ]
+      }
+    ],
+    "MI_WI_Eyebrows_M_Dense_Facial_Hair": [
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyebrows_M_Dense_Facial_Hair.MI_WI_Eyebrows_M_Dense_Facial_Hair",
+        "class": "MaterialInstanceConstant",
+        "tex": {
+          "HighlightsMask": null
+        },
+        "scalar": {
+          "HighlightsRootDistance": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Facial_Hair.MI_Facial_Hair",
+        "class": "MaterialInstanceConstant",
+        "tex": {},
+        "scalar": {
+          "Desat": 0.10000000149011612,
+          "hairMelanin": 0.800000011920929,
+          "HairRoughness": 0.3700000047683716,
+          "MelaninVariationFine": 0.699999988079071,
+          "MelaninVariationRough": 0.4000000059604645,
+          "OpacityFar": 0.4000000059604645,
+          "OpacityNear": 0.800000011920929,
+          "OpacityPowFar": 0.5,
+          "OpacityPowNear": 0.5,
+          "PixelDepthOffset": 1.0,
+          "RootFade": 0.699999988079071,
+          "RefractionDepthBias": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_Facial_Hair.M_Facial_Hair",
+        "class": "Material",
+        "blend_mode": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+        "shading_model": "<MaterialShadingModel.MSM_FROM_MATERIAL_EXPRESSION: 14>",
+        "nodes": [
+          {
+            "type": "MaterialExpressionHairAttributes",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "PixelDepthOffset",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Intensity",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "IntensityFillLight",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "fillLightSaturation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessFillLight",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005"
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "TangentNoiseTiling",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "FillVector",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "LightDirection",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HairRoughness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessOverall",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionHairColor",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HighlightsRootDistance",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "WhiteAmount",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionStaticBoolParameter",
+            "parameter_name": "ColorMask",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Black_Linear.T_Black_Linear"
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "PaintColor",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationFine",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairMelanin",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairRedness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RedVariation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationRough",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "hairDye",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RootFade",
+            "desc": ""
+          }
+        ]
+      }
+    ],
+    "MI_WI_Beard_S_Curly_Hair_Cards": [
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair_Cards.MI_WI_Beard_S_Curly_Hair_Cards",
+        "class": "MaterialInstanceConstant",
+        "tex": {
+          "HighlightsMask": null
+        },
+        "scalar": {
+          "HighlightsRootDistance": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Cards.MI_Hair_Cards",
+        "class": "MaterialInstanceConstant",
+        "tex": {},
+        "scalar": {
+          "OpacityFar": 2.0,
+          "OpacityNear": 2.0,
+          "OpacityPowFar": 0.5,
+          "OpacityPowNear": 0.5,
+          "PixelDepthOffset": 1.0,
+          "Scraggle": -0.05000000074505806,
+          "RefractionDepthBias": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+        "class": "MaterialInstanceConstant",
+        "tex": {},
+        "scalar": {
+          "Desat": 0.10000000149011612,
+          "hairMelanin": 0.800000011920929,
+          "HairRoughness": 0.3700000047683716,
+          "MelaninVariationFine": 0.699999988079071,
+          "MelaninVariationRough": 0.4000000059604645,
+          "RoughnessVariation": 0.3499999940395355,
+          "Spec0": 0.44999998807907104,
+          "Spec1": 0.75,
+          "SpecEdge": 0.5,
+          "SpecFront": 0.5,
+          "WhiteAmount": 0.0,
+          "HighlightsMelaninVariationFine": 0.699999988079071,
+          "HighlightsMelaninVariationRough": 0.4000000059604645,
+          "OmbreMelaninVariationFine": 0.699999988079071,
+          "OmbreMelaninVariationRough": 0.4000000059604645,
+          "RegionMelaninVariationFine": 0.699999988079071,
+          "RegionMelaninVariationRough": 0.4000000059604645,
+          "Scraggle": 0.15000000596046448,
+          "RefractionDepthBias": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_hair_v4.M_hair_v4",
+        "class": "Material",
+        "blend_mode": "<BlendMode.BLEND_MASKED: 1>",
+        "shading_model": "<MaterialShadingModel.MSM_FROM_MATERIAL_EXPRESSION: 14>",
+        "nodes": [
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Intensity",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessOverall",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "IntensityFillLight",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "fillLightSaturation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessFill",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005"
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "TangentNoiseTiling",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "FillVector",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "LightDirection",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionHairAttributes",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005"
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Scraggle",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessVariation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationFine",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairMelanin",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HairRoughness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairRedness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RedVariation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Spec0",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Spec1",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "PixelDepthOffset",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "SpecEdge",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "SpecFront",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionStaticBoolParameter",
+            "parameter_name": "IsHelmet",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationRough",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "rotation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "hairDye",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionHairColor",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HighlightsRootDistance",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "WhiteAmount",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionStaticBoolParameter",
+            "parameter_name": "ColorMask",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Black_Linear.T_Black_Linear"
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "PaintColor",
+            "desc": ""
+          }
+        ]
+      }
+    ],
+    "MI_WI_Mustache_S_Horseshoe_Facial_Hair": [
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Facial_Hair.MI_WI_Mustache_S_Horseshoe_Facial_Hair",
+        "class": "MaterialInstanceConstant",
+        "tex": {
+          "HighlightsMask": null
+        },
+        "scalar": {
+          "HighlightsRootDistance": 0.0,
+          "WhiteAmount": 0.4000000059604645,
+          "hairMelanin": 0.8999999761581421
+        },
+        "vec": {
+          "hairDye": [
+            1.0,
+            1.0,
+            1.0,
+            1.0
+          ]
+        }
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Facial_Hair.MI_Facial_Hair",
+        "class": "MaterialInstanceConstant",
+        "tex": {},
+        "scalar": {
+          "Desat": 0.10000000149011612,
+          "hairMelanin": 0.800000011920929,
+          "HairRoughness": 0.3700000047683716,
+          "MelaninVariationFine": 0.699999988079071,
+          "MelaninVariationRough": 0.4000000059604645,
+          "OpacityFar": 0.4000000059604645,
+          "OpacityNear": 0.800000011920929,
+          "OpacityPowFar": 0.5,
+          "OpacityPowNear": 0.5,
+          "PixelDepthOffset": 1.0,
+          "RootFade": 0.699999988079071,
+          "RefractionDepthBias": 0.0
+        },
+        "vec": {}
+      },
+      {
+        "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_Facial_Hair.M_Facial_Hair",
+        "class": "Material",
+        "blend_mode": "<BlendMode.BLEND_TRANSLUCENT: 2>",
+        "shading_model": "<MaterialShadingModel.MSM_FROM_MATERIAL_EXPRESSION: 14>",
+        "nodes": [
+          {
+            "type": "MaterialExpressionHairAttributes",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "PixelDepthOffset",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "Intensity",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "IntensityFillLight",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "fillLightSaturation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessFillLight",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005"
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "TangentNoiseTiling",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "FillVector",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "LightDirection",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowNear",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "OpacityPowFar",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HairRoughness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RoughnessOverall",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionHairColor",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "HighlightsRootDistance",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "WhiteAmount",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionStaticBoolParameter",
+            "parameter_name": "ColorMask",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionTextureSample",
+            "desc": "",
+            "texture": "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Black_Linear.T_Black_Linear"
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "PaintColor",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationFine",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairMelanin",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "hairRedness",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RedVariation",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "MelaninVariationRough",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionVectorParameter",
+            "parameter_name": "hairDye",
+            "desc": ""
+          },
+          {
+            "type": "MaterialExpressionScalarParameter",
+            "parameter_name": "RootFade",
+            "desc": ""
+          }
+        ]
+      }
+    ]
+  },
+  "mi_params": {},
+  "auto_funcs": [
+    {
+      "AutomationLibrary": [
+        "acquire_editor_element_handle",
+        "add_expected_log_error",
+        "add_expected_log_message",
+        "add_expected_plain_log_error",
+        "add_expected_plain_log_message",
+        "add_test_error",
+        "add_test_info",
+        "add_test_telemetry_data",
+        "add_test_warning",
+        "are_automated_tests_running",
+        "automation_wait_for_loading",
+        "call_method",
+        "cast",
+        "compare_image_against_reference",
+        "disable_stat_group",
+        "enable_stat_group",
+        "finish_loading_before_screenshot",
+        "get_class",
+        "get_default_object",
+        "get_default_screenshot_options_for_gameplay",
+        "get_default_screenshot_options_for_rendering",
+        "get_editor_active_viewport_view_mode",
+        "get_editor_active_viewport_wireframe_opacity",
+        "get_editor_property",
+        "get_fname",
+        "get_full_name",
+        "get_name",
+        "get_outer",
+        "get_outermost",
+        "get_package",
+        "get_path_name",
+        "get_stat_call_count",
+        "get_stat_exc_average",
+        "get_stat_exc_max",
+        "get_stat_inc_average",
+        "get_stat_inc_max",
+        "get_typed_outer",
+        "get_world",
+        "is_editor_property_overridden",
+        "is_package_external",
+        "modify",
+        "rename",
+        "reset_editor_property",
+        "set_editor_active_viewport_view_mode",
+        "set_editor_active_viewport_wireframe_opacity",
+        "set_editor_properties",
+        "set_editor_property",
+        "set_editor_viewport_view_mode",
+        "set_editor_viewport_visualize_buffer",
+        "set_scalability_quality_level_relative_to_max",
+        "set_scalability_quality_to_epic",
+        "set_scalability_quality_to_low",
+        "set_test_telemetry_storage",
+        "static_class",
+        "take_automation_screenshot",
+        "take_automation_screenshot_at_camera",
+        "take_automation_screenshot_of_ui",
+        "take_high_res_screenshot"
+      ]
+    },
+    {
+      "MaterialEditingLibrary": [
+        "acquire_editor_element_handle",
+        "call_method",
+        "cast",
+        "clear_all_material_instance_parameters",
+        "connect_material_expressions",
+        "connect_material_property",
+        "create_material_expression",
+        "create_material_expression_in_function",
+        "delete_all_material_expressions",
+        "delete_all_material_expressions_in_function",
+        "delete_material_expression",
+        "delete_material_expression_in_function",
+        "delete_unused_expressions",
+        "disconnect_material_expressions",
+        "disconnect_material_property",
+        "duplicate_material_expression",
+        "get_child_instances",
+        "get_class",
+        "get_default_object",
+        "get_editor_property",
+        "get_fname",
+        "get_full_name",
+        "get_input_node_output_name_for_material_expression",
+        "get_inputs_for_material_expression",
+        "get_inputs_for_material_function_expression",
+        "get_material_default_scalar_parameter_value",
+        "get_material_default_static_switch_parameter_value",
+        "get_material_default_texture_parameter_value",
+        "get_material_default_vector_parameter_value",
+        "get_material_expression_input_names",
+        "get_material_expression_input_types",
+        "get_material_expression_node_position",
+        "get_material_expression_output_names",
+        "get_material_expressions",
+        "get_material_function_expressions",
+        "get_material_instance_runtime_virtual_texture_parameter_value",
+        "get_material_instance_scalar_parameter_value",
+        "get_material_instance_sparse_volume_texture_parameter_value",
+        "get_material_instance_static_switch_parameter_value",
+        "get_material_instance_texture_parameter_value",
+        "get_material_instance_vector_parameter_value",
+        "get_material_property_input_node",
+        "get_material_property_input_node_output_name",
+        "get_material_selected_nodes",
+        "get_material_used_textures",
+        "get_materials_referencing_function",
+        "get_name",
+        "get_nanite_override_material",
+        "get_num_material_expressions",
+        "get_num_material_expressions_in_function",
+        "get_num_shader_types",
+        "get_outer",
+        "get_outermost",
+        "get_package",
+        "get_path_name",
+        "get_scalar_parameter_names",
+        "get_scalar_parameter_source",
+        "get_static_switch_parameter_names",
+        "get_static_switch_parameter_source",
+        "get_statistics",
+        "get_texture_parameter_names",
+        "get_texture_parameter_source",
+        "get_typed_outer",
+        "get_used_textures",
+        "get_vector_parameter_names",
+        "get_vector_parameter_source",
+        "get_world",
+        "has_material_usage",
+        "has_material_usage_override",
+        "is_editor_property_overridden",
+        "is_material_instance_parameter_overridden",
+        "is_package_external",
+        "layout_material_expressions",
+        "layout_material_function_expressions",
+        "list_shaders",
+        "modify",
+        "recompile_material",
+        "refresh_material_editor",
+        "refresh_material_function_editor",
+        "refresh_material_instance_editor",
+        "rename",
+        "rename_material_function_parameter_group",
+        "rename_material_parameter_group",
+        "reset_editor_property",
+        "set_base_material_usage",
+        "set_editor_properties",
+        "set_editor_property",
+        "set_material_instance_parameter_override",
+        "set_material_instance_parent",
+        "set_material_instance_runtime_virtual_texture_parameter_value",
+        "set_material_instance_scalar_parameter_value",
+        "set_material_instance_sparse_volume_texture_parameter_value",
+        "set_material_instance_static_switch_parameter_value",
+        "set_material_instance_texture_parameter_value",
+        "set_material_instance_vector_parameter_value",
+        "set_material_usage",
+        "set_material_usage_override",
+        "static_class",
+        "update_material_function",
+        "update_material_instance"
+      ]
+    },
+    {
+      "LevelEditorSubsystem": [
+        "acquire_editor_element_handle",
+        "build_light_maps",
+        "call_method",
+        "cast",
+        "delete_actor_folder",
+        "editor_get_game_view",
+        "editor_invalidate_viewports",
+        "editor_play_simulate",
+        "editor_request_begin_play",
+        "editor_request_end_play",
+        "editor_set_game_view",
+        "editor_set_viewport_realtime",
+        "eject_pilot_level_actor",
+        "get_active_viewport_config_key",
+        "get_allows_cinematic_control",
+        "get_class",
+        "get_current_level",
+        "get_default_object",
+        "get_editor_property",
+        "get_exact_camera_view",
+        "get_fname",
+        "get_full_name",
+        "get_level_viewport_camera_info",
+        "get_level_viewport_fov",
+        "get_name",
+        "get_outer",
+        "get_outermost",
+        "get_package",
+        "get_path_name",
+        "get_pilot_level_actor",
+        "get_selection_set",
+        "get_typed_outer",
+        "get_viewport_config_keys",
+        "get_world",
+        "is_editor_property_overridden",
+        "is_in_play_in_editor",
+        "is_package_external",
+        "load_level",
+        "modify",
+        "new_level",
+        "new_level_from_template",
+        "on_editor_camera_moved",
+        "on_map_changed",
+        "on_map_opened",
+        "on_post_save_world",
+        "on_pre_save_world",
+        "pilot_level_actor",
+        "rename",
+        "reset_editor_property",
+        "save_all_dirty_levels",
+        "save_current_level",
+        "set_allows_cinematic_control",
+        "set_current_level_by_name",
+        "set_editor_properties",
+        "set_editor_property",
+        "set_exact_camera_view",
+        "set_level_viewport_camera_info",
+        "set_level_viewport_fov",
+        "static_class"
+      ]
+    },
+    {
+      "UnrealEditorSubsystem": [
+        "acquire_editor_element_handle",
+        "call_method",
+        "cast",
+        "get_class",
+        "get_default_object",
+        "get_editor_property",
+        "get_editor_world",
+        "get_fname",
+        "get_full_name",
+        "get_game_world",
+        "get_level_viewport_camera_info",
+        "get_level_viewport_size",
+        "get_name",
+        "get_outer",
+        "get_outermost",
+        "get_package",
+        "get_path_name",
+        "get_typed_outer",
+        "get_world",
+        "is_editor_property_overridden",
+        "is_package_external",
+        "modify",
+        "rename",
+        "reset_editor_property",
+        "screen_to_world",
+        "set_editor_properties",
+        "set_editor_property",
+        "set_level_viewport_camera_info",
+        "static_class",
+        "world_to_screen"
+      ]
+    },
+    {
+      "AssetRegistryHelpers": [
+        "acquire_editor_element_handle",
+        "asset_has_editor_only_data",
+        "call_method",
+        "cast",
+        "create_asset_data",
+        "find_asset_native_class",
+        "get_asset",
+        "get_asset_registry",
+        "get_blueprint_assets",
+        "get_class",
+        "get_default_object",
+        "get_derived_class_asset_data",
+        "get_editor_property",
+        "get_export_text_name",
+        "get_fname",
+        "get_full_name",
+        "get_name",
+        "get_outer",
+        "get_outermost",
+        "get_package",
+        "get_path_name",
+        "get_tag_value",
+        "get_typed_outer",
+        "get_world",
+        "is_asset_cooked",
+        "is_asset_loaded",
+        "is_editor_property_overridden",
+        "is_package_external",
+        "is_redirector",
+        "is_u_asset",
+        "is_valid",
+        "modify",
+        "rename",
+        "reset_editor_property",
+        "set_editor_properties",
+        "set_editor_property",
+        "set_filter_tags_and_values",
+        "sort_by_asset_name",
+        "sort_by_predicate",
+        "static_class",
+        "to_soft_object_path"
+      ]
+    }
+  ]
+}

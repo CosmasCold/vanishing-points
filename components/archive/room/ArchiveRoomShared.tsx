@@ -4,7 +4,10 @@ import React, { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { clearFlowerLampTemplate } from "../corridor/ArchiveCorridorNetwork";
-import { clearSharedTextureCache } from "@/lib/sharedTextureCache";
+import { clearSharedTextureCache, getSharedTexture } from "@/lib/sharedTextureCache";
+import { applyArchiveWoodFinish } from "./ArchiveWoodFinish";
+import { isArchiveBoundsWithinDepth } from "./ArchiveVisibility";
+import { applyPhysicalMaterialFinish } from "@/components/shared/PhysicalMaterialFinish";
 
 /* ============================================================
    ARCHIVE ROOM & REPOSITORY SPATIAL DIMENSIONS & METRICS
@@ -129,6 +132,293 @@ export const REPOSITORY_RIGHT_DOOR_CENTER_Z = REPOSITORY_CENTER_Z + 0.2;
 export const STATIC_ASSET_BAKE_CACHE = new Map<string, THREE.Group>();
 export const DESK_DRESSING_TEMPLATE_CACHE = new Map<string, THREE.Group>();
 export const REPOSITORY_SHELF_PROP_TEMPLATE_CACHE = new Map<string, THREE.Group>();
+export const CANONICAL_MATERIAL_CACHE = new Map<string, THREE.Material>();
+
+export function clearCanonicalMaterialCache() {
+  CANONICAL_MATERIAL_CACHE.forEach((mat) => mat.dispose());
+  CANONICAL_MATERIAL_CACHE.clear();
+}
+
+export function getSharedArchiveMaterial<T extends THREE.Material = THREE.Material>(
+  id: string,
+  factory: () => T,
+): T {
+  let mat = CANONICAL_MATERIAL_CACHE.get(id);
+  if (!mat) {
+    mat = factory();
+    mat.name = id;
+    CANONICAL_MATERIAL_CACHE.set(id, mat);
+  }
+  return mat as T;
+}
+
+export function deduplicateGLTFMaterial(
+  sourceMat: THREE.Material,
+  uniquePrefix: string,
+  enhancer?: (std: THREE.MeshStandardMaterial) => void,
+): THREE.Material {
+  if (!sourceMat) return sourceMat;
+  const cacheKey = `${uniquePrefix}:${sourceMat.uuid}`;
+  const existing = CANONICAL_MATERIAL_CACHE.get(cacheKey);
+  if (existing) {
+    return existing;
+  }
+  const material = cloneArchiveMaterial(sourceMat, uniquePrefix);
+  if (material instanceof THREE.MeshStandardMaterial) {
+    optimizeArchivalMaterial(material);
+    enhancer?.(material);
+  }
+  CANONICAL_MATERIAL_CACHE.set(cacheKey, material);
+  return material;
+}
+
+/** Share a recipe-specific clone, never mutate the loader's source material. */
+export function cloneArchiveMaterial<T extends THREE.Material>(source: T, recipe: string): T {
+  const key = `${recipe}:${source.uuid}`;
+  let clone = CANONICAL_MATERIAL_CACHE.get(key);
+  if (!clone) {
+    clone = source.clone();
+    clone.onBeforeCompile = source.onBeforeCompile;
+    if (Object.prototype.hasOwnProperty.call(source, "customProgramCacheKey")) {
+      clone.customProgramCacheKey = source.customProgramCacheKey;
+    }
+    CANONICAL_MATERIAL_CACHE.set(key, clone);
+  }
+  return clone as T;
+}
+
+export function getSharedVictorianWoodMaterial(): THREE.MeshPhysicalMaterial {
+  return getSharedArchiveMaterial("archive-canonical-victorian-wood", () => {
+    const diff = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 8,
+      },
+    );
+    const nor = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 8,
+      },
+    );
+    const arm = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        anisotropy: 8,
+      },
+    );
+    // Varnished Victorian joinery: a dielectric base (metalness 0) under a
+    // thin clearcoat film. The coat adds the narrow, view-dependent collar
+    // that varnish produces without touching the grain or the authored colour.
+    const mat = new THREE.MeshPhysicalMaterial({
+      map: diff,
+      normalMap: nor,
+      roughnessMap: arm,
+      color: new THREE.Color("#c49268"),
+      roughness: 0.42,
+      metalness: 0.0,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      clearcoat: 0.08,
+      clearcoatRoughness: 0.46,
+      envMapIntensity: 0.65,
+      specularIntensity: 0.5,
+    });
+    mat.userData.archiveVarnishedWood = true;
+    optimizeArchivalMaterial(mat, {
+      anisotropy: 8,
+      roughness: 0.42,
+      metalness: 0.0,
+      normalScale: 0.55,
+    });
+    applyArchiveWoodFinish(mat, "panel", "victorian-joinery");
+    return mat;
+  });
+}
+
+export function getSharedArchivalPaperMaterial(): THREE.MeshStandardMaterial {
+  return getSharedArchiveMaterial("archive-canonical-archival-paper", () => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#c1b69b"),
+      roughness: 0.94,
+      metalness: 0.0,
+    });
+    optimizeArchivalMaterial(mat, {
+      roughness: 0.94,
+      metalness: 0.0,
+      anisotropy: 4,
+    });
+    return mat;
+  });
+}
+
+export function getSharedArchivalBrassMaterial(): THREE.MeshStandardMaterial {
+  return getSharedArchiveMaterial("archive-canonical-archival-brass", () => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#d4af37"),
+      roughness: 0.28,
+      metalness: 0.90,
+    });
+    optimizeArchivalMaterial(mat, {
+      roughness: 0.28,
+      metalness: 0.90,
+      anisotropy: 8,
+    });
+    return mat;
+  });
+}
+
+export function getSharedArchivalDarkMetalMaterial(): THREE.MeshStandardMaterial {
+  return getSharedArchiveMaterial("archive-canonical-dark-metal", () => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#22201e"),
+      roughness: 0.60,
+      metalness: 0.72,
+    });
+    optimizeArchivalMaterial(mat, {
+      roughness: 0.60,
+      metalness: 0.72,
+      anisotropy: 8,
+    });
+    return mat;
+  });
+}
+
+export function getSharedArchivalGlassMaterial(): THREE.MeshStandardMaterial {
+  return getSharedArchiveMaterial("archive-canonical-archival-glass", () => {
+    return new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#d8e2eb"),
+      transparent: true,
+      opacity: 0.25,
+      roughness: 0.08,
+      metalness: 0.05,
+      depthWrite: false,
+    });
+  });
+}
+
+export function getSharedArchivalClothMaterial(): THREE.MeshStandardMaterial {
+  return getSharedArchiveMaterial("archive-canonical-archival-cloth", () => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#5e2420"),
+      roughness: 0.90,
+      metalness: 0.0,
+    });
+    optimizeArchivalMaterial(mat, {
+      roughness: 0.90,
+      metalness: 0.0,
+      anisotropy: 8,
+    });
+    return mat;
+  });
+}
+
+export interface BatchedGeometryEntry {
+  geometry: THREE.BufferGeometry;
+  matrix: THREE.Matrix4;
+}
+
+export function createCanonicalBatchedMesh(
+  entries: BatchedGeometryEntry[],
+  material: THREE.Material,
+  name = "ArchiveBatchedMesh",
+): THREE.BatchedMesh {
+  let totalVerts = 0;
+  let totalIndices = 0;
+  const count = entries.length;
+
+  entries.forEach(({ geometry }) => {
+    if (!geometry.index) {
+      const vCount = geometry.attributes.position.count;
+      const indices = new (vCount > 65535 ? Uint32Array : Uint16Array)(vCount);
+      for (let i = 0; i < vCount; i++) indices[i] = i;
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+    }
+    if (!geometry.attributes.normal) {
+      geometry.computeVertexNormals();
+    }
+    totalVerts += geometry.attributes.position.count;
+    totalIndices += geometry.index ? geometry.index.count : 0;
+  });
+
+  const batchedMesh = new THREE.BatchedMesh(
+    Math.max(count, 1),
+    Math.max(totalVerts + 100, 1000),
+    Math.max(totalIndices + 100, 2000),
+    material,
+  );
+  batchedMesh.name = name;
+
+  entries.forEach(({ geometry, matrix }) => {
+    const geomId = batchedMesh.addGeometry(geometry);
+    const instId = batchedMesh.addInstance(geomId);
+    batchedMesh.setMatrixAt(instId, matrix);
+  });
+
+  batchedMesh.matrixAutoUpdate = false;
+  batchedMesh.castShadow = true;
+  batchedMesh.receiveShadow = true;
+  batchedMesh.computeBoundingBox();
+  batchedMesh.computeBoundingSphere();
+  batchedMesh.optimize();
+
+  return batchedMesh;
+}
+
+export function ArchiveDistanceCull({
+  children,
+  name,
+}: {
+  children: React.ReactNode;
+  name?: string;
+}) {
+  const groupRef = useRef<THREE.Group>(null);
+  const bounds = useMemo(() => new THREE.Box3(), []);
+  const frustum = useMemo(() => new THREE.Frustum(), []);
+  const frameCountRef = useRef(0);
+
+  useFrame(({ camera }) => {
+    frameCountRef.current++;
+    if (frameCountRef.current % 6 !== 0) return;
+    if (!groupRef.current) return;
+
+    if (bounds.isEmpty()) {
+      groupRef.current.updateWorldMatrix(true, true);
+      bounds.setFromObject(groupRef.current);
+    }
+    const shouldBeVisible = isArchiveBoundsWithinDepth(bounds, camera, frustum);
+    if (groupRef.current.visible !== shouldBeVisible) {
+      groupRef.current.visible = shouldBeVisible;
+    }
+  });
+
+  return (
+    <group ref={groupRef} name={name}>
+      {children}
+    </group>
+  );
+}
+
+export function clearRepositoryShelfPropCache() {
+  REPOSITORY_SHELF_PROP_TEMPLATE_CACHE.forEach((group) => {
+    group.traverse((child) => {
+      if (child instanceof THREE.Mesh) {
+        if (child.geometry?.userData?.isOwnedMergedGeometry) {
+          child.geometry.dispose();
+        }
+      }
+    });
+  });
+  REPOSITORY_SHELF_PROP_TEMPLATE_CACHE.clear();
+}
 
 export function clearArchiveBakeCache() {
   STATIC_ASSET_BAKE_CACHE.forEach((group) => {
@@ -145,9 +435,10 @@ export function clearArchiveBakeCache() {
   });
   STATIC_ASSET_BAKE_CACHE.clear();
   DESK_DRESSING_TEMPLATE_CACHE.clear();
-  REPOSITORY_SHELF_PROP_TEMPLATE_CACHE.clear();
+  clearCanonicalMaterialCache();
+  clearRepositoryShelfPropCache();
   clearFlowerLampTemplate();
-  clearSharedTextureCache();
+  clearSharedTextureCache(false);
 }
 
 export const ARCHIVE_GLB_PATHS = [
@@ -280,6 +571,11 @@ export function optimizeArchivalMaterial(
   const std = material as THREE.MeshStandardMaterial;
   if (!std.isMeshStandardMaterial) return;
 
+  // Protect architectural and custom-authored materials from being overwritten
+  if (std.userData?.isArchitecturalMaterial || std.userData?.preventSanitization) {
+    return;
+  }
+
   const aniso = Math.min(options?.anisotropy ?? 4, 8);
   const optimizeTex = (tex: THREE.Texture | null) => {
     if (!tex) return;
@@ -321,25 +617,6 @@ export function optimizeArchivalMaterial(
 
   const physical = material as THREE.MeshPhysicalMaterial;
   if (physical.isMeshPhysicalMaterial) {
-    let stripped = false;
-    const matName = (material.name || "").toLowerCase();
-    const isTransmissiveGlassProp =
-      matName.includes("bottle") ||
-      matName.includes("flask") ||
-      matName.includes("inkwell") ||
-      matName.includes("magnify") ||
-      matName.includes("lens");
-
-    if (
-      !isTransmissiveGlassProp &&
-      (physical.transmission > 0 || (physical.thickness ?? 0) > 0)
-    ) {
-      physical.transmission = 0;
-      physical.thickness = 0;
-      physical.roughness = Math.max(physical.roughness, 0.35);
-      stripped = true;
-    }
-
     if (options?.clearcoat !== undefined) {
       physical.clearcoat = options.clearcoat;
     }
@@ -347,26 +624,13 @@ export function optimizeArchivalMaterial(
       physical.clearcoatRoughness = options.clearcoatRoughness;
     }
 
-    if (stripped) {
-      physical.needsUpdate = true;
-    }
   }
 
   if (options?.specularAntiAliasing) {
-    const prevCompile = std.onBeforeCompile;
-    std.onBeforeCompile = (shader, renderer) => {
-      prevCompile?.(shader, renderer);
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "material.roughness += geometryRoughness;",
-        `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
-        vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
-        float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
-        geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
-        #endif
-        material.roughness += geometryRoughness;`
-      );
-    };
-    std.customProgramCacheKey = () => (std.name || "archival") + "-spec-aa-v2";
+    applyPhysicalMaterialFinish(std);
+  } else if (!Object.prototype.hasOwnProperty.call(std, "customProgramCacheKey")) {
+    // Standard materials without custom shader injection do not override customProgramCacheKey,
+    // allowing Three.js to deduplicate and share WebGLPrograms across identical materials.
   }
 }
 
@@ -432,13 +696,52 @@ export function applyArchiveUvTransform(
     previousOnBeforeCompile(shader, renderer);
   };
 
-  material.customProgramCacheKey = () => programKey;
+  const hasOwn = Object.prototype.hasOwnProperty.call(material, "customProgramCacheKey");
+  const previousCacheKey = hasOwn ? (material as any).customProgramCacheKey : null;
+
+  material.customProgramCacheKey = () => {
+    let baseKey = "";
+    if (typeof previousCacheKey === "function") {
+      try {
+        baseKey = previousCacheKey.call(material);
+      } catch {}
+    }
+    return baseKey ? `${baseKey}-${programKey}` : programKey;
+  };
+
   return material;
 }
 
 /* ============================================================
    SHARED REUSABLE DECALS & CORONAS
    ============================================================ */
+
+const contactShadowTextureCache = { current: null as THREE.CanvasTexture | null };
+
+function createContactShadowTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  if (contactShadowTextureCache.current) return contactShadowTextureCache.current;
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
+  grad.addColorStop(0, "rgba(0, 0, 0, 1.0)");
+  grad.addColorStop(0.32, "rgba(0, 0, 0, 0.82)");
+  grad.addColorStop(0.68, "rgba(0, 0, 0, 0.28)");
+  grad.addColorStop(1, "rgba(0, 0, 0, 0.0)");
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.generateMipmaps = false;
+  tex.minFilter = THREE.LinearFilter;
+  contactShadowTextureCache.current = tex;
+  return tex;
+}
 
 export function ContactShadowDecal({
   position,
@@ -449,28 +752,22 @@ export function ContactShadowDecal({
   scale?: [number, number];
   opacity?: number;
 }) {
-  const texture = useMemo(() => {
-    if (typeof document === "undefined") return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 128;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
+  const [texture, setTexture] = React.useState<THREE.CanvasTexture | null>(contactShadowTextureCache.current);
 
-    const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 62);
-    grad.addColorStop(0, "rgba(0, 0, 0, 1.0)");
-    grad.addColorStop(0.32, "rgba(0, 0, 0, 0.82)");
-    grad.addColorStop(0.68, "rgba(0, 0, 0, 0.28)");
-    grad.addColorStop(1, "rgba(0, 0, 0, 0.0)");
-
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 128, 128);
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.generateMipmaps = false;
-    tex.minFilter = THREE.LinearFilter;
-    return tex;
-  }, []);
+  React.useEffect(() => {
+    if (texture) return;
+    const defer = (fn: () => void) => {
+      if (typeof (window as any).requestIdleCallback === "function") {
+        (window as any).requestIdleCallback(fn, { timeout: 50 });
+      } else {
+        setTimeout(fn, 0);
+      }
+    };
+    defer(() => {
+      const tex = createContactShadowTexture();
+      if (tex) setTexture(tex);
+    });
+  }, [texture]);
 
   if (!texture) return null;
 
@@ -492,6 +789,32 @@ export function ContactShadowDecal({
   );
 }
 
+const halationCoronaTextureCache = { current: null as THREE.CanvasTexture | null };
+
+function createHalationCoronaTexture(): THREE.CanvasTexture | null {
+  if (typeof document === "undefined") return null;
+  if (halationCoronaTextureCache.current) return halationCoronaTextureCache.current;
+  const canvas = document.createElement("canvas");
+  canvas.width = 128;
+  canvas.height = 128;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return null;
+
+  const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
+  grad.addColorStop(0.18, "rgba(255, 240, 200, 0.82)");
+  grad.addColorStop(0.42, "rgba(255, 180, 100, 0.42)");
+  grad.addColorStop(0.72, "rgba(255, 120, 50, 0.14)");
+  grad.addColorStop(1.0, "rgba(255, 80, 20, 0.0)");
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 128, 128);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  halationCoronaTextureCache.current = tex;
+  return tex;
+}
+
 export function HalationCorona({
   position,
   scale = [0.75, 0.75],
@@ -505,27 +828,22 @@ export function HalationCorona({
   intensity?: number;
   visible?: boolean;
 }) {
-  const texture = useMemo(() => {
-    if (typeof document === "undefined") return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = 128;
-    canvas.height = 128;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
+  const [texture, setTexture] = React.useState<THREE.CanvasTexture | null>(halationCoronaTextureCache.current);
 
-    const grad = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-    grad.addColorStop(0.0, "rgba(255, 255, 255, 1.0)");
-    grad.addColorStop(0.18, "rgba(255, 240, 200, 0.82)");
-    grad.addColorStop(0.42, "rgba(255, 180, 100, 0.42)");
-    grad.addColorStop(0.72, "rgba(255, 120, 50, 0.14)");
-    grad.addColorStop(1.0, "rgba(255, 80, 20, 0.0)");
-
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 128, 128);
-
-    const tex = new THREE.CanvasTexture(canvas);
-    return tex;
-  }, []);
+  React.useEffect(() => {
+    if (texture) return;
+    const defer = (fn: () => void) => {
+      if (typeof (window as any).requestIdleCallback === "function") {
+        (window as any).requestIdleCallback(fn, { timeout: 50 });
+      } else {
+        setTimeout(fn, 0);
+      }
+    };
+    defer(() => {
+      const tex = createHalationCoronaTexture();
+      if (tex) setTexture(tex);
+    });
+  }, [texture]);
 
   const meshRef = useRef<THREE.Mesh>(null);
   const { camera } = useThree();
@@ -679,4 +997,3 @@ export interface ArchiveRoomBlockoutProps {
   corridorDoorOpen?: boolean;
   caseRetrieved?: boolean;
 }
-

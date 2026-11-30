@@ -1,0 +1,57 @@
+"use client";
+
+import { useLayoutEffect } from "react";
+import { useThree } from "@react-three/fiber";
+import { stElmoLifecycle } from "./StElmoLifecycleStore";
+
+/**
+ * St. Elmo Initial Render Gate
+ * 
+ * Modeled on the Archive's proven render gate:
+ * While the loading screen covers the viewport, prevent the main camera from
+ * submitting uncompiled frames to the screen, which would synchronously stall
+ * the main thread on shader linking and program uniform reflection.
+ *
+ * Background compiles, shadow cameras, offscreen render targets, and initialization
+ * passes continue unhindered. Once stElmoLifecycle.isPlayableReady(), the gate
+ * automatically removes itself.
+ */
+export default function StElmoInitialRenderGate() {
+  const { gl, scene, camera: mainCamera } = useThree();
+
+  useLayoutEffect(() => {
+    const originalRender = gl.render;
+
+    const isPrepared = () => stElmoLifecycle.isPlayableReady();
+
+    const gatedRender: typeof gl.render = function (object, camera) {
+      // Allow shadow cameras, offscreen passes, or non-main cameras to render freely.
+      // Gate only the primary scene draw to the screen before warmup completes.
+      if (object === scene && camera === mainCamera && !isPrepared()) {
+        return;
+      }
+      originalRender.call(gl, object, camera);
+    };
+
+    const restore = () => {
+      if (gl.render === gatedRender) {
+        gl.render = originalRender;
+      }
+    };
+
+    gl.render = gatedRender;
+
+    const unsubscribe = stElmoLifecycle.subscribe(() => {
+      if (isPrepared()) {
+        restore();
+      }
+    });
+
+    return () => {
+      unsubscribe();
+      restore();
+    };
+  }, [gl, scene, mainCamera]);
+
+  return null;
+}

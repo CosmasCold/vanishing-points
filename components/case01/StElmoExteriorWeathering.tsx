@@ -1,6 +1,11 @@
 "use client";
+import { COHERENT_WIND_GLSL } from "@/lib/cinematics/windField";
+import { applyWetPBRToMaterial } from "./WetSurfaceModifier";
 
-import { useEffect, useRef, useCallback } from "react";
+
+
+import React, { useRef, useCallback, useEffect } from "react";
+import { globalWindUniform } from "../../hooks/useGlobalWind";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 
@@ -9,11 +14,9 @@ import { useFrame, useThree } from "@react-three/fiber";
  *
  * Implements the Oregon downpour condensation pass:
  * - Traverses all exterior meshes across the station grounds
- * - Applies hard, wet reflections (roughness: 0.10 - 0.18)
- * - Imparts organic oily sheen (metalness: 0.12 - 0.16)
- * - Deep absorptive water saturation & darkening (color multiplier: 0.40 - 0.45)
- * - Drenches Keeper's House timber siding & shingles, Lighthouse plaster tower, and forest shed
- * - Sea-salt rust override for railings, pipes, and metal hardware (matte rust contrasting against wet glossy metal)
+ * - Composes the idempotent wet response after authored overlays and wind.
+ * - Preserves source albedo, metal identity, normal strength and texture maps.
+ * - Leaves bespoke house/moss shaders and authored rust/glass under their owners.
  * - Vertex wind sway displacement for foliage and canopies
  * - Strict exclusions: interior rooms, parlor wallpaper, flashlight cone, sky, and ocean.
  */
@@ -78,8 +81,14 @@ function isManagedVegetationInstance(object: THREE.Object3D): boolean {
  * Shared uniform dictionary synchronized across all visual materials
  * and customDepthMaterials in the scene.
  */
-export const sharedWindUniforms = {
-  uTime: { value: 0 },
+// Global wind uniform imported from useGlobalWind hook.
+// Uniform name in shaders remains `uTime`.
+// No per-material sharedWindUniforms needed.
+// Uniform name in shaders remains uTime for compatibility
+// No per-material sharedWindUniforms needed; shaders will reference globalWindUniform directly
+
+
+export const windUniforms = {
   uWindSpeed: { value: 0.85 },
   uWindStrength: { value: 0.15 },
   uExteriorWindTime: { value: 0 },
@@ -106,10 +115,8 @@ export function applyExteriorWindToMaterial(
     if (originalOnBeforeCompile) originalOnBeforeCompile.call(material, shader, renderer);
     if (shader.vertexShader.includes(WIND_LAYER_MARKER)) return;
 
-    // UNIFORM SYNCHRONIZATION: Share exact same uniform references
-    shader.uniforms.uTime = sharedWindUniforms.uTime;
-    shader.uniforms.uExteriorWindTime = sharedWindUniforms.uTime;
-    shader.uniforms.uWindSpeed = sharedWindUniforms.uWindSpeed;
+    // UNIFORM SYNCHRONIZATION
+    shader.uniforms.uTime = globalWindUniform;
     shader.uniforms.uWindStrength = { value: swayStrength };
 
     shader.vertexShader = shader.vertexShader.replace(
@@ -129,6 +136,7 @@ export function applyExteriorWindToMaterial(
       uniform float uExteriorWindTime;
       uniform float uWindStrength;
       #endif
+      ${COHERENT_WIND_GLSL}
       void main() {
       `
     );
@@ -151,7 +159,7 @@ export function applyExteriorWindToMaterial(
                          + sin(uTime * 2.2 + dot(position.xz, vec2(0.7, 0.5))) * 0.022;
         float dynamicDisp = tipFlutter * baseAnchor * clamp(uWindStrength * 2.0, 0.0, 1.0);
 
-        float totalDisp = (staticLean + dynamicDisp) * clamp(uWindStrength * 2.0, 0.4, 1.1);
+        float totalDisp = (staticLean + dynamicDisp) * clamp(uWindStrength * 2.0, 0.4, 1.1) * photographicWindGust(wp, uTime);
 
         transformed.x += stElmoWindDir.x * totalDisp;
         transformed.z += stElmoWindDir.y * totalDisp;
@@ -167,7 +175,7 @@ export function applyExteriorWindToMaterial(
         // Subtle high-frequency flutter
         float tipFlutter = sin(uTime * 2.0 + dot(position.xyz, vec3(0.4, 0.8, 0.3))) * 0.06;
 
-        float totalDisp = (heavyGroan + tipFlutter) * (uWindStrength * 0.4) * branchWeight;
+        float totalDisp = (heavyGroan + tipFlutter) * (uWindStrength * 0.4) * branchWeight * photographicWindGust(wp, uTime);
 
         transformed.x += stElmoWindDir.x * totalDisp;
         transformed.z += stElmoWindDir.y * totalDisp;
@@ -340,6 +348,8 @@ export function StElmoExteriorWeatheringPass() {
 
   const cloneWeatheringMaterial = useCallback((source: THREE.Material): THREE.Material => {
     const clone = source.clone();
+    if (source.onBeforeCompile) clone.onBeforeCompile = source.onBeforeCompile;
+    if (source.customProgramCacheKey) clone.customProgramCacheKey = source.customProgramCacheKey;
 
     // Material.clone() intentionally shares texture objects. This pass changes
     // texture sampling flags, so clone the standard PBR maps before configuring them.
@@ -371,6 +381,15 @@ export function StElmoExteriorWeatheringPass() {
     scene.traverse((node) => {
       if (!(node instanceof THREE.Mesh)) return;
       meshCount++;
+      let owner: THREE.Object3D | null = node;
+      let protectedHierarchy = false;
+      while (owner) {
+        if (owner.name === "investigator-flashlight-holder" || owner.userData.isInterior || owner.userData.stElmoInterior) {
+          protectedHierarchy = true; break;
+        }
+        owner = owner.parent;
+      }
+      if (protectedHierarchy) return;
 
       // Keep the vegetation manager's own wind-enabled instanced materials intact.
       // This is intentionally narrower than a generic foliage exclusion: the
@@ -512,53 +531,6 @@ export function StElmoExteriorWeatheringPass() {
         const isStd = mat instanceof THREE.MeshStandardMaterial || mat instanceof THREE.MeshPhysicalMaterial;
         if (!isStd) continue;
 
-        // Check ancestor hierarchy for architecture grouping
-        let currentObj: THREE.Object3D | null = node;
-        let isHouseHierarchy = false;
-        let isShedHierarchy = false;
-        let isLighthouseHierarchy = false;
-        while (currentObj) {
-          const curName = (currentObj.name || "").toLowerCase();
-          const kind = (currentObj.userData?.stElmoAssetKind || "").toString().toLowerCase();
-          if (curName.includes("house") || kind === "house") isHouseHierarchy = true;
-          if (curName.includes("shed") || kind === "shed") isShedHierarchy = true;
-          if (curName.includes("lighthouse") || kind === "lighthouse") isLighthouseHierarchy = true;
-          currentObj = currentObj.parent;
-        }
-
-        // Classify architecture (House, Lighthouse, Shed)
-        const isHouseExterior =
-          isHouseHierarchy ||
-          nodeName.includes("house") ||
-          nodeName.includes("siding") ||
-          nodeName.includes("shingle") ||
-          nodeName.includes("roof") ||
-          nodeName.includes("porch") ||
-          nodeName.includes("window") ||
-          nodeName.includes("door") ||
-          matName.includes("siding") ||
-          matName.includes("roof") ||
-          matName.includes("plank") ||
-          matName.includes("porche") ||
-          matName.includes("outerwall") ||
-          matName.includes("corniche");
-
-        const isLighthouse =
-          isLighthouseHierarchy ||
-          nodeName.includes("lighthouse") ||
-          matName.includes("lighthouse") ||
-          nodeName.includes("tower") ||
-          nodeName.includes("balcony") ||
-          nodeName.includes("lantern") ||
-          matName.includes("plaster") ||
-          matName.includes("brick");
-
-        const isShed =
-          isShedHierarchy ||
-          nodeName.includes("shed") ||
-          nodeName.includes("cart") ||
-          nodeName.includes("observation") ||
-          nodeName.includes("hut");
 
         const isFoliage =
           mat.userData.isFoliage ||
@@ -578,41 +550,6 @@ export function StElmoExteriorWeatheringPass() {
           (nodeName.includes("tree") && !isFoliage)) &&
           !isFoliage;
 
-        const isRock =
-          mat.userData.stElmoExteriorRock ||
-          matName.includes("rock") ||
-          matName.includes("cliff") ||
-          matName.includes("boulder") ||
-          matName.includes("basalt") ||
-          matName.includes("stone") ||
-          nodeName.includes("rock") ||
-          nodeName.includes("cliff") ||
-          nodeName.includes("boulder");
-
-        const isMetal =
-          matName.includes("metal") ||
-          matName.includes("iron") ||
-          matName.includes("gear") ||
-          matName.includes("rust") ||
-          nodeName.includes("gear") ||
-          nodeName.includes("rail");
-
-        const isGround =
-          nodeName.includes("terrain") ||
-          nodeName.includes("ground") ||
-          nodeName.includes("soil") ||
-          nodeName.includes("trail") ||
-          nodeName.includes("path") ||
-          nodeName.includes("dirt") ||
-          nodeName.includes("grass") ||
-          nodeName.includes("litter") ||
-          nodeName.includes("mud") ||
-          matName.includes("terrain") ||
-          matName.includes("ground") ||
-          matName.includes("grass") ||
-          matName.includes("soil") ||
-          matName.includes("trail") ||
-          matName.includes("path");
 
         // Check for puddles & damp margins
         const isPuddle =
@@ -633,14 +570,15 @@ export function StElmoExteriorWeatheringPass() {
               mat.ior = 1.333;
             }
           } else {
-            // Puddle water pool: mirror-reflective standing rainwater
-            mat.roughness = 0.02;
-            mat.metalness = 0.02;
+            // Puddle water pool: physically sensible standing rainwater with restrained specular response
+            mat.roughness = 0.14;
+            mat.metalness = 0.0;
             if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 1.0;
-              mat.clearcoatRoughness = 0.01;
+              mat.clearcoat = 0.45;
+              mat.clearcoatRoughness = 0.12;
               mat.ior = 1.333;
-              mat.reflectivity = 1.0;
+              mat.reflectivity = 0.5;
+              mat.envMapIntensity = 0.2;
             }
           }
           mat.userData.stElmoGlobalDownpourApplied = true;
@@ -648,131 +586,12 @@ export function StElmoExteriorWeatheringPass() {
           continue;
         }
 
-        // Apply Oregon downpour condensation & weathering (roughness strictly >= 0.22 with clearcoat 0.90 / clearcoatRoughness 0.18)
-        if (isLighthouse) {
-          // Lighthouse tower and lantern: wet rain downpour reflections across entire 30m structure
-          mat.roughness = 0.34;
-          mat.metalness = 0.02;
-          if (mat instanceof THREE.MeshPhysicalMaterial) {
-            mat.clearcoat = 0.42;
-            mat.clearcoatRoughness = 0.34;
-            mat.ior = 1.333;
-            mat.reflectivity = 0.48;
-          }
-          if (mat.color) mat.color.multiplyScalar(0.70);
-        } else if (isHouseExterior || isShed) {
-          // Architecture: thoroughly drenched in downpour (broad rain sheen, wet wood & masonry)
-          mat.roughness = 0.34;
-          mat.metalness = 0.02;
-          if (mat instanceof THREE.MeshPhysicalMaterial) {
-            mat.clearcoat = 0.42;
-            mat.clearcoatRoughness = 0.34;
-            mat.ior = 1.333;
-            mat.reflectivity = 0.48;
-          }
-          // Keeper's House already has its own coastal fade, damp breakup, and moss shader.
-          // Avoid applying a second near-black albedo multiplier over those layers.
-          if (mat.color) mat.color.multiplyScalar(isHouseHierarchy ? 0.78 : 0.62);
-        } else if (isGround) {
-          // Ground and forest floor: rain-soaked wet mud, soil & grass with broad specular water gleam
-          mat.roughness = 0.26;
-          mat.metalness = 0.10;
-          if (mat.normalScale) mat.normalScale.set(0.50, 0.50);
-          if (mat instanceof THREE.MeshPhysicalMaterial) {
-            mat.clearcoat = 0.80;
-            mat.clearcoatRoughness = 0.20;
-            mat.ior = 1.333;
-            mat.reflectivity = 0.88;
-          }
-          if (mat.color) mat.color.multiplyScalar(0.70);
-        } else if (isRock) {
-          // Rock: dark glistening wet basalt & coastal cliffs
-          mat.roughness = 0.26;
-          mat.metalness = 0.14;
-          if (mat.normalScale) mat.normalScale.set(0.50, 0.50);
-          if (mat instanceof THREE.MeshPhysicalMaterial) {
-            mat.clearcoat = 0.80;
-            mat.clearcoatRoughness = 0.20;
-            mat.ior = 1.333;
-            mat.reflectivity = 0.88;
-          }
-          if (mat.color) mat.color.multiplyScalar(0.40);
-        } else if (isMetal) {
-          // Railings / pipes / hardware: contrasting rust override
-          const isRusted = matName.includes("rust") || nodeName.includes("rust");
-          if (isRusted) {
-            mat.roughness = 0.85; // Rough sea-salt corrosion
-            mat.metalness = 0.05;
-          } else {
-            mat.roughness = 0.24; // Wet glossy metal
-            mat.metalness = 0.70;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 0.80;
-              mat.clearcoatRoughness = 0.20;
-            }
-          }
-          if (mat.color) mat.color.multiplyScalar(0.48);
-        } else if (isFoliage) {
-          // Foliage: distinct treatment for evergreen fir needles vs leafy ferns/shrubs
-          const isCanopyNeedle =
-            Boolean(mat.userData.stElmoCoastalTree) ||
-            matName.includes("needle") ||
-            matName.includes("leave") ||
-            nodeName.includes("leave") ||
-            nodeName.includes("canopy");
-
-          if (isCanopyNeedle) {
-            // Evergreen needles: matte rain-soaked foliage (roughness 0.55 - 0.65, zero metalness, zero clearcoat)
-            mat.roughness = 0.60;
-            mat.metalness = 0.0;
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 0.0;
-            }
-            if (mat.color) {
-              mat.color.set("#142417");
-            }
-          } else {
-            // Understory ferns and salal bushes: broad specular clearcoat
-            mat.roughness = 0.26;
-            mat.metalness = 0.04;
-            if (mat.normalScale) mat.normalScale.set(0.40, 0.40);
-            if (mat instanceof THREE.MeshPhysicalMaterial) {
-              mat.clearcoat = 0.80;
-              mat.clearcoatRoughness = 0.20;
-              mat.ior = 1.333;
-              mat.reflectivity = 0.85;
-            }
-            if (!mat.userData.stElmoUnderstoryFoliage && mat.color) {
-              mat.color.multiplyScalar(0.78);
-            }
-          }
-          applyExteriorWindToMaterial(mat, 0.08);
-        } else if (isTreeTrunk) {
-          // Tree trunks: rain-soaked wet bark - dark saturated absorptive peat, porous wood (roughness 0.42, clearcoat 0.12)
-          mat.roughness = 0.42;
-          mat.metalness = 0.02;
-          if (mat.normalScale) mat.normalScale.set(0.65, 0.65);
-          if (mat instanceof THREE.MeshPhysicalMaterial) {
-            mat.clearcoat = 0.12;
-            mat.clearcoatRoughness = 0.45;
-            mat.ior = 1.333;
-            mat.reflectivity = 0.50;
-          }
-          if (mat.color) {
-            mat.color.setHex(0x18100a);
-          }
-          mat.userData.stElmoWindApplied = true; // Trunks stay 100% still
-        } else {
-          // General exterior surfaces
-          mat.roughness = 0.26;
-          mat.metalness = 0.08;
-          if (mat.normalScale) mat.normalScale.set(0.50, 0.50);
-          if (mat instanceof THREE.MeshPhysicalMaterial) {
-            mat.clearcoat = 0.80;
-            mat.clearcoatRoughness = 0.20;
-          }
-          if (mat.color) mat.color.multiplyScalar(0.55);
-        }
+        // One wetness owner composes after the existing overlays and wind.
+        // Never replace albedo, metalness, normal strength or authored maps with
+        // a uniform 'wet' material recipe. The shared patch is idempotent.
+        if (isFoliage) applyExteriorWindToMaterial(mat, 0.08);
+        if (isTreeTrunk) mat.userData.stElmoWindApplied = true;
+        applyWetPBRToMaterial(mat, { absorptionFactor: 0.74, rippleStrength: 0.025 });
 
         // Enforce trilinear mipmapping & linear filtering across all textures
         const standardMaterial =
@@ -919,11 +738,12 @@ export function StElmoExteriorWeatheringPass() {
     };
   }, [applyDownpourCondensation]);
 
-  // Constant-time O(1) uniform update: all materials and customDepthMaterials reference sharedWindUniforms directly
+ // Constant-time O(1) uniform update: all materials and customDepthMaterials reference windUniforms directly
   useFrame((_, delta) => {
     timeRef.current += delta;
-    sharedWindUniforms.uTime.value = timeRef.current;
-    sharedWindUniforms.uExteriorWindTime.value = timeRef.current;
+    windUniforms.uWindSpeed.value = 0.85;
+    windUniforms.uWindStrength.value = 0.15;
+    windUniforms.uExteriorWindTime.value = timeRef.current;
   });
 
   return null;

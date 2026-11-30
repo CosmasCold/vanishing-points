@@ -1,36 +1,57 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Vanishing Points
 
-## Getting Started
+First-person investigative exploration across a growing set of real-world
+abandoned sites, connected by the Archive hub.
 
-First, run the development server:
+- **Stack:** Next.js (App Router) · React 19 · React Three Fiber · three.js · Zustand
+- **Entry point:** `app/page.tsx` → `components/shell/GameShell.tsx`
+- **Hub:** `components/archive/` · **Cases:** `components/caseNN/` · **Shared systems:** `components/shared/`
+
+## Run
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://127.0.0.1:3000
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+`predev`/`prebuild` patch the bundled drei `Html` component and `postinstall`
+applies the fiber loop patch — both via `scripts/maintenance/`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Verify
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npx tsc --noEmit -p tsconfig.json
+npm test                                       # unit/harness tests (node --test)
+npm run verify:movement                        # locomotion model
+npm run verify:advanced                        # traversal: mantle/vault/stairs
+npm run verify:terrain                         # terrain collision solver
+npm run verify:expedition                      # expedition lifecycle
+npm run verify:survey                          # survey mapping
+node --import ./scripts/verification/resolve-ts.mjs scripts/verification/verify-adapters.mjs    # needs dev server
+```
 
-## Learn More
+## Documentation
 
-To learn more about Next.js, take a look at the following resources:
+| Document | Contents |
+| --- | --- |
+| [`AGENTS.md`](AGENTS.md) | Rules for coding agents: authoritative systems, boundaries, checks |
+| [`docs/architecture/`](docs/architecture/README.md) | Repository layout, gameplay systems, rendering, assets, verification |
+| [`docs/cases/`](docs/cases/) | Per-case architectural research, plans and reports |
+| [`docs/performance/`](docs/performance/README.md) | Performance baseline and recovery history |
+| [`docs/reports/`](docs/reports/) | Audits and cleanup manifests |
+| [`docs/references/`](docs/references/) | Source imagery used to author environments |
+| [`docs/ASSET_ATTRIBUTIONS.txt`](docs/ASSET_ATTRIBUTIONS.txt) | Third-party asset licensing |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Repository map
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```
+app/ components/ lib/ stores/ data/ hooks/ types/   application source
+public/                                             runtime assets (LFS)
+raw_assets/ blender/ characters/                    asset sources (LFS)
+scripts/                                            tooling (see scripts/README.md)
+docs/                                               documentation and evidence
+artifacts/                                          generated captures and logs
+```
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Large binaries are stored with Git LFS; see `docs/architecture/assets-and-lfs.md`.

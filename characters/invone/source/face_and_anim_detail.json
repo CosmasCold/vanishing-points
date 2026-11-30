@@ -1,0 +1,512 @@
+{
+  "face_slots": [
+    {
+      "idx": 0,
+      "name": "MI_Face_Skin_Baked_LOD0_VT_SKM_InvOne_FaceMesh",
+      "polys": 48004,
+      "tris": 48004,
+      "verts": 24414,
+      "uv_min": [
+        0.002848000032827258,
+        0.007812976837158203
+      ],
+      "uv_max": [
+        0.9971519708633423,
+        0.9921879768371582
+      ],
+      "co_min": [
+        -0.20009754598140717,
+        -0.16155943274497986,
+        1.5509012937545776
+      ],
+      "co_max": [
+        0.20039090514183044,
+        0.12343837320804596,
+        1.9393761157989502
+      ]
+    },
+    {
+      "idx": 1,
+      "name": "MI_Teeth_Baked",
+      "polys": 8350,
+      "tris": 8350,
+      "verts": 4613,
+      "uv_min": [
+        0.0071000000461936,
+        0.021917998790740967
+      ],
+      "uv_max": [
+        0.9931949973106384,
+        0.9885990023612976
+      ],
+      "co_min": [
+        -0.03933878242969513,
+        -0.1255912035703659,
+        1.7183376550674438
+      ],
+      "co_max": [
+        0.03778214380145073,
+        -0.04480333998799324,
+        1.776060700416565
+      ]
+    },
+    {
+      "idx": 2,
+      "name": "M_Hide",
+      "polys": 1580,
+      "tris": 1580,
+      "verts": 1046,
+      "uv_min": [
+        0.007915000431239605,
+        0.01624298095703125
+      ],
+      "uv_max": [
+        0.6725190281867981,
+        0.6345059871673584
+      ],
+      "co_min": [
+        -0.05085443705320358,
+        -0.1254706084728241,
+        1.7397656440734863
+      ],
+      "co_max": [
+        0.0496494323015213,
+        -0.07555477321147919,
+        1.8324816226959229
+      ]
+    },
+    {
+      "idx": 3,
+      "name": "MI_EyeL_Baked_SKM_InvOne_FaceMesh",
+      "polys": 1536,
+      "tris": 1536,
+      "verts": 802,
+      "uv_min": [
+        0.00952600035816431,
+        0.00952601432800293
+      ],
+      "uv_max": [
+        0.9904739856719971,
+        0.9904739856719971
+      ],
+      "co_min": [
+        0.01791340485215187,
+        -0.1205609068274498,
+        1.8131097555160522
+      ],
+      "co_max": [
+        0.047721900045871735,
+        -0.0904017761349678,
+        1.8427462577819824
+      ]
+    },
+    {
+      "idx": 4,
+      "name": "MI_EyeR_Baked_SKM_InvOne_FaceMesh",
+      "polys": 1536,
+      "tris": 1536,
+      "verts": 802,
+      "uv_min": [
+        0.00952600035816431,
+        0.00952601432800293
+      ],
+      "uv_max": [
+        0.9904739856719971,
+        0.9904739856719971
+      ],
+      "co_min": [
+        -0.04890590161085129,
+        -0.1196889653801918,
+        1.812073826789856
+      ],
+      "co_max": [
+        -0.019524356350302696,
+        -0.09010669589042664,
+        1.8413602113723755
+      ]
+    },
+    {
+      "idx": 5,
+      "name": "MI_Face_EyeShell",
+      "polys": 980,
+      "tris": 980,
+      "verts": 560,
+      "uv_min": [
+        0.00976799987256527,
+        0.0010660290718078613
+      ],
+      "uv_max": [
+        0.9917150139808655,
+        0.9907739758491516
+      ],
+      "co_min": [
+        -0.04938754066824913,
+        -0.12188849598169327,
+        1.8191869258880615
+      ],
+      "co_max": [
+        0.048456426709890366,
+        -0.11031777411699295,
+        1.8310680389404297
+      ]
+    },
+    {
+      "idx": 6,
+      "name": "MI_Face_Eyelashes_SKM_InvOne_FaceMesh",
+      "polys": 1722,
+      "tris": 1722,
+      "verts": 2144,
+      "uv_min": [
+        0.0029174089431762695,
+        0.0038878917694091797
+      ],
+      "uv_max": [
+        0.9963482618331909,
+        0.9400832653045654
+      ],
+      "co_min": [
+        -0.05621026083827019,
+        -0.1328115612268448,
+        1.8137328624725342
+      ],
+      "co_max": [
+        0.05629053711891174,
+        -0.10790731012821198,
+        1.8365068435668945
+      ]
+    },
+    {
+      "idx": 7,
+      "name": "MI_Face_LacrimalFluid",
+      "polys": 386,
+      "tris": 386,
+      "verts": 276,
+      "uv_min": [
+        0.1335269957780838,
+        0.0047209858894348145
+      ],
+      "uv_max": [
+        0.4831030070781708,
+        0.9966890215873718
+      ],
+      "co_min": [
+        -0.048674408346414566,
+        -0.12090276926755905,
+        1.819855809211731
+      ],
+      "co_max": [
+        0.047850724309682846,
+        -0.11028528213500977,
+        1.830947756767273
+      ]
+    }
+  ],
+  "face_shape_key_sample": [
+    "Basis",
+    "target_0",
+    "target_1",
+    "target_2",
+    "target_3",
+    "target_4",
+    "target_5",
+    "target_6",
+    "target_7",
+    "target_8"
+  ],
+  "outfit_bones": {
+    "SkeletalMesh_InvOne_Outfits.glb": {
+      "mesh_name": "InvOne_Outfits.001",
+      "verts": 5919,
+      "tris": 10366,
+      "zero_w": 0,
+      "used_vgroups_count": 58,
+      "used_not_in_body": [],
+      "arm_not_in_body": [
+        "Root"
+      ]
+    },
+    "SkeletalMesh1_InvOne_Outfits_2.glb": {
+      "mesh_name": "InvOne_Outfits_2.001",
+      "verts": 13734,
+      "tris": 25808,
+      "zero_w": 0,
+      "used_vgroups_count": 192,
+      "used_not_in_body": [],
+      "arm_not_in_body": [
+        "Root"
+      ]
+    },
+    "SkeletalMesh2_InvOne_Outfits_3.glb": {
+      "mesh_name": "InvOne_Outfits_3.001",
+      "verts": 6654,
+      "tris": 11680,
+      "zero_w": 0,
+      "used_vgroups_count": 34,
+      "used_not_in_body": [],
+      "arm_not_in_body": [
+        "Root"
+      ]
+    },
+    "SkeletalMesh3_InvOne_Outfits_4.glb": {
+      "mesh_name": "InvOne_Outfits_4.001",
+      "verts": 13130,
+      "tris": 23358,
+      "zero_w": 0,
+      "used_vgroups_count": 37,
+      "used_not_in_body": [],
+      "arm_not_in_body": [
+        "Root"
+      ]
+    }
+  },
+  "anim_glbs": {
+    "InvOne_Face_Idle.glb": {
+      "size": 100756148,
+      "arm_bones": 875,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Face_Idle_0",
+          "range": [
+            0.0,
+            1087.5999755859375
+          ],
+          "fcurves": 8750
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Face.001",
+          "sk": 0
+        }
+      ]
+    },
+    "InvOne_Idle.glb": {
+      "size": 10063800,
+      "arm_bones": 342,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Idle_0",
+          "range": [
+            0.0,
+            240.0
+          ],
+          "fcurves": 3420
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Body.001",
+          "sk": 0
+        }
+      ]
+    },
+    "InvOne_Run_Bwd.glb": {
+      "size": 7009812,
+      "arm_bones": 342,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Run_Bwd_0",
+          "range": [
+            0.0,
+            61.599998474121094
+          ],
+          "fcurves": 3420
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Body.001",
+          "sk": 0
+        }
+      ]
+    },
+    "InvOne_Run_Fwd.glb": {
+      "size": 6982412,
+      "arm_bones": 342,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Run_Fwd_0",
+          "range": [
+            0.0,
+            60.0
+          ],
+          "fcurves": 3420
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Body.001",
+          "sk": 0
+        }
+      ]
+    },
+    "InvOne_Walk_Bwd.glb": {
+      "size": 7613988,
+      "arm_bones": 342,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Walk_Bwd_0",
+          "range": [
+            0.0,
+            96.80000305175781
+          ],
+          "fcurves": 3420
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Body.001",
+          "sk": 0
+        }
+      ]
+    },
+    "InvOne_Walk_Fwd.glb": {
+      "size": 7600288,
+      "arm_bones": 342,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Walk_Fwd_0",
+          "range": [
+            0.0,
+            96.0
+          ],
+          "fcurves": 3420
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Body.001",
+          "sk": 0
+        }
+      ]
+    },
+    "InvOne_Walk_Left.glb": {
+      "size": 7586608,
+      "arm_bones": 342,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Walk_Left_0",
+          "range": [
+            0.0,
+            95.19999694824219
+          ],
+          "fcurves": 3420
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Body.001",
+          "sk": 0
+        }
+      ]
+    },
+    "InvOne_Walk_Start.glb": {
+      "size": 7270696,
+      "arm_bones": 342,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Walk_Start_0",
+          "range": [
+            0.0,
+            76.80000305175781
+          ],
+          "fcurves": 3420
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Body.001",
+          "sk": 0
+        }
+      ]
+    },
+    "InvOne_Walk_Stop.glb": {
+      "size": 6571440,
+      "arm_bones": 342,
+      "arm_root": [
+        "root"
+      ],
+      "actions": [
+        {
+          "name": "InvOne_Walk_Stop_0",
+          "range": [
+            0.0,
+            36.0
+          ],
+          "fcurves": 3420
+        }
+      ],
+      "meshes": [
+        {
+          "name": "SKM_Body.001",
+          "sk": 0
+        }
+      ]
+    }
+  },
+  "eye_and_teeth_uvs": {},
+  "face_shape_key_count": 858,
+  "face_bones_count": 875,
+  "face_root_bones": [
+    "root"
+  ],
+  "body_bones_count": 342,
+  "face_in_body_overlap": 32,
+  "body_not_in_face": [
+    "ankle_bck_l",
+    "ankle_bck_r",
+    "ankle_fwd_l",
+    "ankle_fwd_r",
+    "ball_l",
+    "ball_r",
+    "bigtoe_01_l",
+    "bigtoe_01_r",
+    "bigtoe_02_l",
+    "bigtoe_02_r",
+    "calf_correctiveRoot_l",
+    "calf_correctiveRoot_r",
+    "calf_kneeBack_l",
+    "calf_kneeBack_r",
+    "calf_knee_l",
+    "calf_knee_r",
+    "calf_l",
+    "calf_r",
+    "calf_twistCor_02_l",
+    "calf_twistCor_02_r",
+    "calf_twist_01_l",
+    "calf_twist_01_r",
+    "calf_twist_02_l",
+    "calf_twist_02_r",
+    "foot_l",
+    "foot_r",
+    "hand_l",
+    "hand_r",
+    "index_01_bulge_l",
+    "index_01_bulge_r"
+  ],
+  "body_not_in_face_count": 310
+}

@@ -298,12 +298,11 @@ export function makeDryBranchPlacements(
 
   // E. Broad woodland floor scatter to fill clean gaps (Target total ~350)
   const targetTotal = 350;
-  let attempts = 0;
-  while (branches.length < targetTotal && attempts < 2500) {
-    attempts++;
-    const bx = -118 + rng() * 236;
-    const bz = -138 + rng() * 135;
-    if (isInsideExclusion(bx, bz, 0.4)) continue;
+  let attempts = 0;    while (branches.length < targetTotal && attempts < 2500) {
+      attempts++;
+      const bx = -118 + rng() * 236;
+      const bz = -138 + rng() * 135;
+      if (isInsideExclusion(bx, bz, 0.4)) continue;
 
     branches.push({
       x: bx,
@@ -375,13 +374,14 @@ export default function StElmoDeadwood({
 
   useEffect(() => {
     return () => {
-      branchDiffuse.dispose();
-      branchNormal.dispose();
-      stumpDiffuse.dispose();
-      stumpNormal.dispose();
+      if (ownedTextures) {
+        ownedTextures.branchDiffuse?.dispose();
+        ownedTextures.branchNormal?.dispose();
+        ownedTextures.stumpDiffuse?.dispose();
+        ownedTextures.stumpNormal?.dispose();
+      }
     };
-  }, [branchDiffuse, branchNormal, stumpDiffuse, stumpNormal]);
-
+  }, [ownedTextures]);
 
   const trunkPlacements = useMemo(() => makeDeadwoodTrunkPlacements(), []);
   const stumpPlacements = useMemo(() => makeTreeStumpPlacements(), []);
@@ -406,6 +406,8 @@ export default function StElmoDeadwood({
     // Prepare geometries with base at Y = 0
     const geometries = meshes.map((m) => {
       const g = m.geometry.clone();
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (g as any).stElmoOwnedByDeadwood = true;
       g.computeBoundingBox();
       const minY = g.boundingBox ? g.boundingBox.min.y : 0;
       g.translate(0, -minY, 0);
@@ -433,28 +435,50 @@ export default function StElmoDeadwood({
     branchMat.roughness = 0.88;
     branchMat.metalness = 0.02;
 
+    const DEADWOOD_CHUNK_SIZE = 35;
+
     for (let v = 0; v < 3; v++) {
       const items = branchPlacements.filter((b) => b.variant === v);
-      const inst = new THREE.InstancedMesh(geometries[v], branchMat, items.length);
-      inst.name = `st-elmo-dry-branch-var-${v}`;
-      inst.castShadow = true;
-      inst.receiveShadow = true;
-      inst.customDepthMaterial = sharedStaticDepthMaterial;
+      if (!items.length) continue;
 
-      items.forEach((p, idx) => {
-        // Variable burial into needle litter / hummocks
-        const y = stElmoTerrainHeight(p.x, p.z) - (p.burial ?? 0.015);
-        pos.set(p.x, y, p.z);
-        euler.set(p.pitch, p.yaw, p.roll);
-        quat.setFromEuler(euler);
-        sca.set(p.scale, p.scale, p.scale);
-        mat4.compose(pos, quat, sca);
-        inst.setMatrixAt(idx, mat4);
-      });
+      const chunkMap = new Map<string, typeof items>();
+      for (let i = 0; i < items.length; i++) {
+        const p = items[i];
+        const key = `${Math.floor(p.x / DEADWOOD_CHUNK_SIZE)}_${Math.floor(p.z / DEADWOOD_CHUNK_SIZE)}`;
+        let list = chunkMap.get(key);
+        if (!list) {
+          list = [];
+          chunkMap.set(key, list);
+        }
+        list.push(p);
+      }
 
-      inst.instanceMatrix.needsUpdate = true;
-      inst.computeBoundingSphere();
-      result.push(inst);
+      for (const [chunkKey, chunkItems] of chunkMap.entries()) {
+        const inst = new THREE.InstancedMesh(geometries[v], branchMat, chunkItems.length);
+        inst.name = `st-elmo-dry-branch-var-${v}-c${chunkKey}`;
+        inst.castShadow = false;
+        inst.receiveShadow = true;
+        inst.frustumCulled = true;
+        inst.customDepthMaterial = sharedStaticDepthMaterial;
+
+        chunkItems.forEach((p, idx) => {
+          // Variable burial into needle litter / hummocks
+          const y = stElmoTerrainHeight(p.x, p.z) - (p.burial ?? 0.015);
+          pos.set(p.x, y, p.z);
+          euler.set(p.pitch, p.yaw, p.roll);
+          quat.setFromEuler(euler);
+          sca.set(p.scale, p.scale, p.scale);
+          mat4.compose(pos, quat, sca);
+          inst.setMatrixAt(idx, mat4);
+        });
+
+        inst.instanceMatrix.needsUpdate = true;
+        inst.computeBoundingBox();
+        inst.computeBoundingSphere();
+        // Static deadwood branches: pin to VRAM.
+        inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        result.push(inst);
+      }
     }
 
     return result;
@@ -478,8 +502,8 @@ export default function StElmoDeadwood({
 
     if (!sourceMesh) return [];
 
-    const sm = sourceMesh as THREE.Mesh;
-    const geom = sm.geometry.clone();
+    const sm = sourceMesh as THREE.Mesh;      const geom = sm.geometry.clone();
+    geom.stElmoOwnedByDeadwood = true;
     geom.computeBoundingBox();
 
     const minY = geom.boundingBox?.min.y ?? 0;
@@ -562,83 +586,103 @@ export default function StElmoDeadwood({
     const sca = new THREE.Vector3();
     const euler = new THREE.Euler();
 
+    const DEADWOOD_CHUNK_SIZE = 35;
+
     tierConfigs.forEach((cfg, tierIndex) => {
       const items = tierPlacements[tierIndex];
       if (!items.length) return;
 
-      const inst = new THREE.InstancedMesh(
-        geom,
-        tierMaterials[tierIndex],
-        items.length,
-      );
+      const chunkMap = new Map<string, typeof items>();
+      for (let i = 0; i < items.length; i++) {
+        const p = items[i];
+        const key = `${Math.floor(p.x / DEADWOOD_CHUNK_SIZE)}_${Math.floor(p.z / DEADWOOD_CHUNK_SIZE)}`;
+        let list = chunkMap.get(key);
+        if (!list) {
+          list = [];
+          chunkMap.set(key, list);
+        }
+        list.push(p);
+      }
 
-      inst.name = `st-elmo-tree-stump-tier-${tierIndex}`;
-      inst.castShadow = true;
-      inst.receiveShadow = true;
-      inst.customDepthMaterial = sharedStaticDepthMaterial;
-
-      items.forEach((placement, index) => {
-        const s = placement.scale;
-
-        // Sample a small footprint rather than using only the center point.
-        // This keeps the base buried on slopes instead of visibly hovering.
-        const radius = 0.35 * s;
-        const centerY = stElmoTerrainHeight(placement.x, placement.z);
-        const eastY = stElmoTerrainHeight(
-          placement.x + radius,
-          placement.z,
-        );
-        const westY = stElmoTerrainHeight(
-          placement.x - radius,
-          placement.z,
-        );
-        const northY = stElmoTerrainHeight(
-          placement.x,
-          placement.z + radius,
-        );
-        const southY = stElmoTerrainHeight(
-          placement.x,
-          placement.z - radius,
+      for (const [chunkKey, chunkItems] of chunkMap.entries()) {
+        const inst = new THREE.InstancedMesh(
+          geom,
+          tierMaterials[tierIndex],
+          chunkItems.length,
         );
 
-        const lowestTerrainY = Math.min(
-          centerY,
-          eastY,
-          westY,
-          northY,
-          southY,
-        );
+        inst.name = `st-elmo-tree-stump-tier-${tierIndex}-c${chunkKey}`;
+        inst.castShadow = false;
+        inst.receiveShadow = true;
+        inst.frustumCulled = true;
+        inst.customDepthMaterial = sharedStaticDepthMaterial;
 
-        const totalHeight = stumpHeight * s;
-        const targetDepth = totalHeight * cfg.embedRatio;
+        chunkItems.forEach((placement, index) => {
+          const s = placement.scale;
 
-        // Keep approximately 8-18% of the stump's vertical extent buried.
-        const candidateY = Math.min(
-          centerY - targetDepth,
-          lowestTerrainY - 0.012 * s,
-        );
-        // Seat the stump into the actual forest floor instead of leaving a
-        // clean cylindrical foot on top of it. The visible stump should lose
-        // roughly 20-28% of its lower height into litter/soil.
-        const minY = centerY - totalHeight * 0.28;
-        const maxY = centerY - totalHeight * 0.20;
-        const finalY = Math.min(Math.max(candidateY, minY), maxY);
+          // Sample a small footprint rather than using only the center point.
+          // This keeps the base buried on slopes instead of visibly hovering.
+          const radius = 0.35 * s;
+          const centerY = stElmoTerrainHeight(placement.x, placement.z);
+          const eastY = stElmoTerrainHeight(
+            placement.x + radius,
+            placement.z,
+          );
+          const westY = stElmoTerrainHeight(
+            placement.x - radius,
+            placement.z,
+          );
+          const northY = stElmoTerrainHeight(
+            placement.x,
+            placement.z + radius,
+          );
+          const southY = stElmoTerrainHeight(
+            placement.x,
+            placement.z - radius,
+          );
 
-        pos.set(placement.x, finalY, placement.z);
-        euler.set(
-          placement.pitch,
-          placement.yaw,
-          placement.roll,
-        );
-        quat.setFromEuler(euler);
-        sca.setScalar(s);
-        mat4.compose(pos, quat, sca);
-        inst.setMatrixAt(index, mat4);
-      });
+          const lowestTerrainY = Math.min(
+            centerY,
+            eastY,
+            westY,
+            northY,
+            southY,
+          );
 
-      inst.instanceMatrix.needsUpdate = true;
-      inst.computeBoundingSphere();
-      result.push(inst);
+          const totalHeight = stumpHeight * s;
+          const targetDepth = totalHeight * cfg.embedRatio;
+
+          // Keep approximately 8-18% of the stump's vertical extent buried.
+          const candidateY = Math.min(
+            centerY - targetDepth,
+            lowestTerrainY - 0.012 * s,
+          );
+          // Seat the stump into the actual forest floor instead of leaving a
+          // clean cylindrical foot on top of it. The visible stump should lose
+          // roughly 20-28% of its lower height into litter/soil.
+          const minY = centerY - totalHeight * 0.28;
+          const maxY = centerY - totalHeight * 0.20;
+          const finalY = Math.min(Math.max(candidateY, minY), maxY);
+
+          pos.set(placement.x, finalY, placement.z);
+          euler.set(
+            placement.pitch,
+            placement.yaw,
+            placement.roll,
+          );
+          quat.setFromEuler(euler);
+          sca.setScalar(s);
+          mat4.compose(pos, quat, sca);
+          inst.setMatrixAt(index, mat4);
+        });
+
+        inst.instanceMatrix.needsUpdate = true;
+        inst.computeBoundingBox();
+        inst.computeBoundingSphere();
+        // Static stump instances: pin to VRAM.
+        inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+        result.push(inst);
+      }
     });
 
     return result;
@@ -655,7 +699,8 @@ export default function StElmoDeadwood({
     const soilGeos: THREE.BufferGeometry[] = [];
     const mossGeos: THREE.BufferGeometry[] = [];
 
-    const source = forestFloorMaterial?.clone() ?? new THREE.MeshStandardMaterial({
+    const sourceMaterial = forestFloorMaterial?.clone() ?? null;
+    const source = sourceMaterial ?? new THREE.MeshStandardMaterial({
       color: "#3b3026",
       roughness: 1,
       metalness: 0,
@@ -663,7 +708,8 @@ export default function StElmoDeadwood({
     source.color.multiplyScalar(0.52);
     source.roughness = 1;
 
-    const moss = forestFloorMaterial?.clone() ?? new THREE.MeshStandardMaterial({
+    const mossMaterial = forestFloorMaterial?.clone() ?? null;
+    const moss = mossMaterial ?? new THREE.MeshStandardMaterial({
       color: "#263a2b",
       roughness: 1,
       metalness: 0,
@@ -703,7 +749,7 @@ export default function StElmoDeadwood({
       soilGeos.push(geometry);
 
       if (index % 2 === 0) {
-        const mossGeometry = geometry.clone();
+        const mossGeometry = geometry.clone();        mossGeometry.stElmoOwnedByDeadwood = true;
         mossGeometry.scale(0.76, 0.76, 0.76);
         mossGeos.push(mossGeometry);
       }
@@ -712,6 +758,7 @@ export default function StElmoDeadwood({
     const result: THREE.Mesh[] = [];
     if (soilGeos.length > 0) {
       const mergedSoil = mergeGeometries(soilGeos, false);
+      mergedSoil.stElmoOwnedByDeadwood = true;
       const soilMesh = new THREE.Mesh(mergedSoil, source);
       soilMesh.name = "st-elmo-stump-ground-blend-merged";
       soilMesh.receiveShadow = true;
@@ -721,6 +768,7 @@ export default function StElmoDeadwood({
 
     if (mossGeos.length > 0) {
       const mergedMoss = mergeGeometries(mossGeos, false);
+      mergedMoss.stElmoOwnedByDeadwood = true;
       const mossMesh = new THREE.Mesh(mergedMoss, moss);
       mossMesh.name = "st-elmo-stump-moss-collar-merged";
       mossMesh.receiveShadow = true;
@@ -735,27 +783,37 @@ export default function StElmoDeadwood({
   // Shared GLTF resources and the shared depth material are never disposed.
   useEffect(() => {
     return () => {
-      branchMeshes.forEach((mesh) => mesh.geometry.dispose());
+      // Dispose branch geometries and the shared branch material.
+      for (const mesh of branchMeshes) {
+        if (mesh.geometry?.stElmoOwnedByDeadwood) mesh.geometry.dispose();
+      }
       const branchMaterial = branchMeshes[0]?.material;
       if (branchMaterial instanceof THREE.Material) branchMaterial.dispose();
 
-      stumpMeshes.forEach((mesh) => {
-        const material = mesh.material;
-        if (material instanceof THREE.Material) {
-          material.dispose();
-        } else if (Array.isArray(material)) {
-          material.forEach((mat) => mat?.dispose());
+      // Dispose stump geometries (shared) and tier materials.
+      for (const mesh of stumpMeshes) {
+        if (mesh.geometry?.stElmoOwnedByDeadwood) {
+          mesh.geometry.dispose();
         }
-      });
-      if (stumpMeshes.length > 0) stumpMeshes[0].geometry.dispose();
+        const mat = mesh.material;
+        if (mat instanceof THREE.Material) mat.dispose();
+        else if (Array.isArray(mat)) mat.forEach((m) => m?.dispose());
+      }
 
-      stumpBlend.forEach((mesh) => {
-        mesh.geometry.dispose();
-        const material = mesh.material;
-        if (material instanceof THREE.Material) material.dispose();
-      });
+      // Dispose stump blend meshes (soil + moss collar).
+      for (const mesh of stumpBlend) {
+        if (mesh.geometry?.stElmoOwnedByDeadwood) mesh.geometry.dispose();
+        const mat = mesh.material;
+        if (mat instanceof THREE.Material) mat.dispose();
+      }
+
+      // Dispose owned textures.
+      if (branchDiffuse) branchDiffuse.dispose();
+      if (branchNormal) branchNormal.dispose();
+      if (stumpDiffuse) stumpDiffuse.dispose();
+      if (stumpNormal) stumpNormal.dispose();
     };
-  }, [branchMeshes, stumpMeshes, stumpBlend]);
+  }, [branchMeshes, stumpMeshes, stumpBlend, branchDiffuse, branchNormal, stumpDiffuse, stumpNormal]);
 
   // Validation logger
   useEffect(() => {

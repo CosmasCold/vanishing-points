@@ -56,3 +56,4 @@
 /public/textures/case01/forest-floor/forest_floor_albedo.png filter=lfs diff=lfs merge=lfs -text
 /public/textures/case01/patchy-meadow1/patchy-meadow1_albedo.png filter=lfs diff=lfs merge=lfs -text
 /public/textures/case01/patchy-meadow1/patchy-meadow1_normal-ogl.png filter=lfs diff=lfs merge=lfs -text
+*.hdr filter=lfs diff=lfs merge=lfs -text

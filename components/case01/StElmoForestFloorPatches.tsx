@@ -504,9 +504,13 @@ gl_FragColor.a *= vPatchAlpha;`,
     return mat;
   }, [diff, nor]);
 
-  const mergedGeometry = useMemo(() => {
+  const regionalGeometries = useMemo(() => {
     const patchDefs = generatePatchDefinitions();
-    const subGeos: THREE.BufferGeometry[] = [];
+    const groups: Record<"south" | "mid" | "north", THREE.BufferGeometry[]> = {
+      south: [],
+      mid: [],
+      north: [],
+    };
 
     for (const p of patchDefs) {
       const geo = createOrganicPatchGeometry(
@@ -522,23 +526,37 @@ gl_FragColor.a *= vPatchAlpha;`,
         p.collarAngle ?? 0,
         p.collarSpan ?? Math.PI * 2,
       );
-      subGeos.push(geo);
+      if (p.z < -65) groups.south.push(geo);
+      else if (p.z < -15) groups.mid.push(geo);
+      else groups.north.push(geo);
     }
 
-    const merged = mergeGeometries(subGeos, false);
-    // Dispose individual subGeometries
-    subGeos.forEach((g) => g.dispose());
-    return merged;
+    const result: THREE.BufferGeometry[] = [];
+    (["south", "mid", "north"] as const).forEach((key) => {
+      const subGeos = groups[key];
+      if (subGeos.length > 0) {
+        const merged = mergeGeometries(subGeos, false);
+        merged.computeBoundingSphere();
+        subGeos.forEach((g) => g.dispose());
+        result.push(merged);
+      }
+    });
+
+    return result;
   }, []);
 
   return (
     <group name="st-elmo-forest-floor-patches-organic">
-      <mesh
-        geometry={mergedGeometry}
-        material={patchMaterial}
-        renderOrder={1}
-        receiveShadow
-      />
+      {regionalGeometries.map((geo, idx) => (
+        <mesh
+          key={idx}
+          geometry={geo}
+          material={patchMaterial}
+          renderOrder={1}
+          receiveShadow
+          frustumCulled={true}
+        />
+      ))}
     </group>
   );
 }

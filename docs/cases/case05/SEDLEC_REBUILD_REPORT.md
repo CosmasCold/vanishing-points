@@ -1,0 +1,44 @@
+# Sedlec case 05 reconstruction — 2013 target
+
+This is an implementation and evidence log, **not** a conservation survey or a claim of completed photogrammetric accuracy. Git baseline before this pass: `1a946cd`; the checkout was already extensively dirty and the case 05 tree was untracked. No unrelated changes were reset or committed.
+
+## Sources and confidence
+
+| Claim / input | Status | Basis |
+| --- | --- | --- |
+| Two-level cemetery church, ossuary below upper chapel, Santini alterations | VERIFIED | [Sedlec official history](https://www.sedlec.info/en/ossuary/history/), [official building page](https://www.sedlec.info/en/ossuary/) |
+| Distinct pale west vestibule, paired west shafts and dark lantern spires, steep roof and buttresses | VERIFIED visually | [Dated 2010 exterior](https://commons.wikimedia.org/wiki/File:Sedlec_Ossuary_-_All_Saints_church_(exterior).jpg), [Wikimedia exterior collection](https://commons.wikimedia.org/wiki/Category:Sedlec_Ossuary_-_Exterior), user-supplied four exterior photographs |
+| Three-by-three bay pattern, west entrance and stair placement | DERIVED from unscaled plan | [Published chapel plan](https://commons.wikimedia.org/wiki/File:P%C5%AFdorys_Kostnice,_Sedlec.jpg). The image has no survey scale; it must not be cited as metre evidence. |
+| Main exterior footprint about 24.05 × 23.83 m and west projection about 7.55 × 6.2 m | DERIVED | Registered church outline in [site-survey.json](../../public/data/sedlec/site-survey.json), from a **modern** OpenStreetMap snapshot. This locates an outline, not the interior wall faces or 2013 fabric. |
+| 2013 paths and broad context | DERIVED | ČÚZK 2013 orthophoto in [orthophoto-2013.png](../../public/objects/sedlec/site/orthophoto-2013.png); modern ČÚZK DMR/DMP sampled terrain in the survey data. |
+| Interior clear span 20.9 × 20.7 m, lower vault and upper-floor heights, 17 descent risers, upper side stair, roof and spire heights | ESTIMATED | Plan proportions and multi-angle photo matching. No accessible measured architectural section or independent metre scale was found. The 2025 official repair notes that the earlier principal descent was constructed in the 1970s and removed in 2025; a 2013 version belongs in this target. [Official repair notes](https://www.sedlec.info/en/ossuary/repair/). |
+| Exact grave epitaphs, tree species, masonry textures and window tracery | UNKNOWN | No fabricated inscriptions or species claims were introduced. Twelve grave centres are an orthophoto subset; thirteen second-row positions are explicitly photo-estimated, not individual survey records. |
+
+The large 92 × 29 m dimensions found in some Sedlec searches belong to the **Cathedral of the Assumption**, not this cemetery church; they were explicitly excluded.
+
+## Geometry and integration
+
+- [sedlecCanonicalPlan.ts](../../components/case05/sedlecCanonicalPlan.ts) is the shared metre datum: ossuary floor `Y=0`, cemetery ground near west entrance `Y≈2.89`, upper floor `Y≈5.65`, east `+X`, north `-Z`. Only the horizontal building outline is map-derived; vertical dimensions are estimates.
+- [SedlecRebuiltArchitecture.tsx](../../components/case05/SedlecRebuiltArchitecture.tsx) replaces the mounted former blockout with a nine-bay rib-vaulted lower church, four piers, a raised upper stone chapel, eastern lower roof volume, west Baroque gable, paired west lantern shafts, ridge lantern, pale west vestibule, leaded openings, 2013-era descent and an external side ascent. Its architectural materials are batched by finish and use world-space weathering. The interior and exterior share the same coordinate system. The geometry does not yet reproduce every historic carving, exact roof junction or stone joint.
+- [sedlecLayout.ts](../../components/case05/sedlecLayout.ts) now gives cemetery, lower entrance, side stair, upper landing and chapel continuous walkable height functions and collision. Bone pyramid, pier, memorial, boundary-wall and tree collision remain active. [sedlecAssemblies.ts](../../components/case05/sedlecAssemblies.ts) moves the existing four pyramid and wall-bone assemblies into the enlarged bays; the existing skull and chandelier assets are reused, not comprehensively re-sculpted.
+- [SedlecGrounds.tsx](../../components/case05/SedlecGrounds.tsx) uses the registered enclosure trace, keeps a west gate clear and adds a paved arrival path. [SedlecVegetation.tsx](../../components/case05/SedlecVegetation.tsx) adds four batched deciduous tree volumes at estimated 2013 locations. [SedlecCemetery.tsx](../../components/case05/SedlecCemetery.tsx) now contains twelve traced plots and thirteen marked photo-estimated second-row plots, with varied stone forms. Neighboring buildings are still low-detail survey shells.
+- [SedlecEnvironment.tsx](../../components/case05/SedlecEnvironment.tsx) mounts only the new architecture, site, graves, enclosure, vegetation and existing bonework. The earlier architectural module is retained on disk but not rendered, so old and new exterior walls are not stacked. Shared camera, movement engine, flashlight, postprocessing and Archive route remain in use; diagnostic-only photo FOV adjustment is isolated to case 05.
+
+## Photo-matching views
+
+The neutral `sedlecInspection` light is for comparison; default gameplay remains night. The browser verifier uses 1440 × 900 pixels, a ground-level player camera and estimated reference bearings. FOVs are 48° (A), 52° (B), 49° (C), and 55° (D). These are **approximated**, not calibrated from camera metadata.
+
+| View | Capture | Comparison to supplied photos |
+| --- | --- | --- |
+| A — west entrance | [A_front.png](./screenshots/rebuild/A_front.png) | Pale west face, upper pointed window, recessed lower door, low side walls and paired western shafts are present. Door/stone trim and gable sculpture remain simplified. |
+| B — west/south three-quarter | [B_three_quarter.png](./screenshots/rebuild/B_three_quarter.png) | Relationship of the lower vestibule and taller stone body, buttresses, stair and roof tiers is readable. The side-wall bay count and roof connection need a measured elevation to confirm. |
+| C — south elevation | [C_side.png](./screenshots/rebuild/C_side.png) | Pointed openings, deep buttresses, low masonry with oculi and lower eastern roof are visible. Window tracery and buttress termination remain schematic. |
+| D — cemetery context | [D_cemetery.png](./screenshots/rebuild/D_cemetery.png) | Enclosure, grave subset and vegetation place the church in a cemetery, but not a complete grave inventory or botanical reconstruction. |
+
+## Verification and open work
+
+[sedlec-layout.test.mjs](../../scripts/performance/sedlec-layout.test.mjs) checks the common footprint, height continuity, west descent/ascent, side stair, grave, enclosure and bone collisions: **7/7 passing**. The optimized production build and TypeScript check pass. [sedlec-rebuild-verify.mjs](../../scripts/performance/sedlec-rebuild-verify.mjs) captures all four views plus both interiors, walks the three routes using keyboard movement, checks Victorian-lamp Archive return, and records renderer statistics in [measurements.json](./screenshots/rebuild/measurements.json). All live route and Archive assertions passed on the production build. Screenshot renders are inspection evidence, not automatic image-difference passes.
+
+At 1440 × 900 in isolated headless Chromium, the production run recorded 249–250 calls and 3.61 million triangles in the frontal exterior view, and 158 calls/2.33 million triangles inside. Over 90 sampled frames each, exterior median frame/GPU times were **5.9/4.58 ms** (p95 8.1/4.60 ms); ossuary median frame/GPU times were **6.0/4.42 ms** (p95 7.8/4.58 ms). CPU geometry attributes total about **23.4 MB**, instancing attributes **6.6 MB**, and the uncompressed mipmapped texture estimate is **111.8 MB**, excluding composer and driver allocations. These are one host/run, not a 4 GB VRAM certification. Earlier development-server runs showed highly variable ~90 ms GPU samples, so production and development measurements must not be conflated. The console had no JavaScript errors, but existing Three.js clock and shader compiler warnings remain.
+
+The reconstruction is **not yet at conservation-grade or fully photorealistic fidelity**. Outstanding work includes measured architectural sections, detailed upper-chapel liturgical furnishings and glazing, historically precise roof intersections and sculptural profiles, grave-by-grave documentation, vegetation species/positions, and a calibrated image-overlap comparison against rectified 2010–2013 views. The retained bone installations and chandelier are visually substantial but were not comprehensively rebuilt from source images in this pass. Do not present their precise component counts as historical fact. Modern OSM/DMR footprints and elevations must not be mistaken for a 2013 measured survey.

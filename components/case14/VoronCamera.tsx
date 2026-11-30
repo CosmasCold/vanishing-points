@@ -1,0 +1,391 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { PerspectiveCamera } from "@react-three/drei";
+import * as THREE from "three";
+import { usePhysicalPresentation } from "../shared/PhysicalPresentation";
+import { PhysicalTraversal } from "../shared/PhysicalTraversal";
+
+import {
+  UNIFIED_LOCOMOTION,
+  BiomechanicalLocomotionSolver,
+  advanceLocomotionVelocity,
+  installLocomotionAbortHandlers,
+  locomotionState,
+  resolveLocomotionTarget,
+} from "../shared/UnifiedLocomotion";
+
+const _voronVel2 = new THREE.Vector2();
+import { updateCameraWithKeystone } from "../shared/ArchitecturalKeystoneProjection";
+import { inputManager } from "@/lib/input/InputManager";
+import FlashlightRig from "../shared/FlashlightRig";
+import {
+  VORON_LAMP_POSITION,
+  VORON_GATE,
+  VORON_SERVICE_GATE,
+  VORON_SPAWN,
+  voronFloorHeight,
+  resolveVoronCollision,
+  voronRegionName,
+} from "./voronLayout";
+
+export interface VoronCameraProps {
+  inputBlocked?: boolean;
+  onReturnToArchive?: () => void;
+  wicketOpen?: boolean;
+  onToggleWicket?: () => void;
+  serviceGateOpen?: boolean;
+  onToggleServiceGate?: () => void;
+  onLookModeChange?: (mode: "idle" | "locked" | "fallback") => void;
+  onPose?: (pose: { x: number; y: number; z: number; feetY: number; yaw: number; region: string }) => void;
+  spawnPoint?: { position: [number, number, number]; yaw: number; pitch?: number } | null;
+}
+
+export default function VoronCamera({
+  inputBlocked = false,
+  onReturnToArchive,
+  wicketOpen = false,
+  onToggleWicket,
+  serviceGateOpen = true,
+  onToggleServiceGate,
+  onLookModeChange,
+  onPose,
+  spawnPoint = {
+    position: [VORON_SPAWN.position[0], 1.7, VORON_SPAWN.position[2]],
+    yaw: VORON_SPAWN.yaw,
+    pitch: VORON_SPAWN.pitch,
+  },
+}: VoronCameraProps) {
+  const lastPosePublish = useRef(0);
+  const { camera, gl, scene } = useThree();
+  usePhysicalPresentation();
+  const physical = useRef(new PhysicalTraversal());
+  const keys = useRef<Record<string, boolean>>({});
+  const solver = useRef(new BiomechanicalLocomotionSolver());
+
+  const initPos = spawnPoint?.position ?? [0, 1.7, 238];
+  const pos = useRef(new THREE.Vector3(initPos[0], initPos[1], initPos[2]));
+  const feetY = useRef(voronFloorHeight(initPos[0], initPos[2], 0.5));
+  const yaw = useRef(spawnPoint?.yaw ?? 0);
+  const pitch = useRef(spawnPoint?.pitch ?? 0.02);
+  const velocity = useRef(new THREE.Vector3());
+
+  // Focus / pointer-lock loss must not leave stored movement input running.
+  useEffect(() =>
+    installLocomotionAbortHandlers({
+      clearInput: () => {
+        Object.keys(keys.current).forEach((key) => {
+          keys.current[key] = false;
+        });
+      },
+      velocity: velocity.current,
+      solver: solver.current,
+      yaw: () => yaw.current,
+    }),
+  );
+
+  useEffect(() => {
+    const api = {
+      pos,
+      feetY,
+      yaw,
+      pitch,
+      camera,
+      gl,
+      scene,
+      teleport: (x: number, y: number, z: number, yRot = 0, pRot = 0, floorOverride?: number) => {
+        pos.current.set(x, y, z);
+        feetY.current = floorOverride ?? voronFloorHeight(x, z, y);
+        yaw.current = yRot;
+        pitch.current = pRot;
+        velocity.current.set(0, 0, 0);
+      },
+      photo: (p: [number, number, number], target: [number, number, number], fov = 55) => {
+        const cam = new THREE.PerspectiveCamera(fov, 1440 / 900, 0.08, 1600);
+        cam.position.set(p[0], p[1], p[2]);
+        if (Math.abs(p[0] - target[0]) < 0.01 && Math.abs(p[2] - target[2]) < 0.01) cam.up.set(0, 0, -1);
+        cam.lookAt(target[0], target[1], target[2]);
+        cam.updateMatrixWorld(true);
+        gl.render(scene, cam);
+        return gl.domElement.toDataURL("image/png");
+      },
+      stats: () => ({
+        calls: gl.info.render.calls,
+        triangles: gl.info.render.triangles,
+        geometries: gl.info.memory.geometries,
+        textures: gl.info.memory.textures,
+        programs: gl.info.programs ? gl.info.programs.length : -1,
+        position: [pos.current.x, pos.current.y, pos.current.z],
+        feetY: feetY.current,
+        region: voronRegionName(pos.current.x, pos.current.z, feetY.current),
+        fov: (camera as THREE.PerspectiveCamera).fov,
+      }),
+      floorHeight: voronFloorHeight,
+      resolveCollision: resolveVoronCollision,
+    };
+    (window as unknown as Record<string, unknown>).__voronCamera = api;
+    return () => {
+      delete (window as unknown as Record<string, unknown>).__voronCamera;
+    };
+  }, [camera, gl, scene]);
+
+  useEffect(() => {
+    const dom = gl.domElement;
+    let wasLocked = document.pointerLockElement === dom;
+    let fallbackLook = false;
+    let previousMouse: { x: number; y: number } | null = null;
+
+    const onPointerDown = (e: PointerEvent) => {
+      if (inputBlocked || e.button !== 0) return;
+      fallbackLook = true;
+      previousMouse = { x: e.clientX, y: e.clientY };
+      dom.focus({ preventScroll: true });
+      onLookModeChange?.("fallback");
+      if (document.pointerLockElement !== dom) {
+        try {
+          inputManager.requestGameplayPointerLock(dom);
+        } catch {
+          // Browser-controlled tabs may reject pointer lock; canvas mouse look remains active.
+        }
+      }
+    };
+    const onLockChange = () => {
+      const isLocked = document.pointerLockElement === dom;
+      if (wasLocked && !isLocked) fallbackLook = false;
+      wasLocked = isLocked;
+      previousMouse = null;
+      onLookModeChange?.(isLocked ? "locked" : "idle");
+    };
+    const onPointerLockError = () => {
+      if (fallbackLook) onLookModeChange?.("fallback");
+    };
+    const onWindowPointerDown = (e: PointerEvent) => {
+      if (e.target === dom) return;
+      fallbackLook = false;
+      previousMouse = null;
+      if (document.pointerLockElement !== dom) onLookModeChange?.("idle");
+    };
+    const onMouseMove = (e: MouseEvent) => {
+      if (inputBlocked) return;
+      let dx = 0;
+      let dy = 0;
+      if (document.pointerLockElement === dom) {
+        dx = e.movementX;
+        dy = e.movementY;
+      } else if (fallbackLook) {
+        if (previousMouse) {
+          dx = e.movementX || e.clientX - previousMouse.x;
+          dy = e.movementY || e.clientY - previousMouse.y;
+        }
+        previousMouse = { x: e.clientX, y: e.clientY };
+      } else {
+        previousMouse = null;
+        return;
+      }
+      const sens = inputManager.settings.mouseSensitivity;
+      const pitchSign = inputManager.settings.invertY ? 1 : -1;
+      yaw.current -= dx * sens;
+      pitch.current += pitchSign * dy * sens;
+      pitch.current = Math.max(-UNIFIED_LOCOMOTION.MAX_PITCH_RAD, Math.min(UNIFIED_LOCOMOTION.MAX_PITCH_RAD, pitch.current));
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (inputManager.getContext() === "EXPLORATION") keys.current[e.code] = true;
+      if (e.code === "Escape") {
+        fallbackLook = false;
+        onLookModeChange?.("idle");
+      }
+      if (
+        !e.repeat &&
+        !inputBlocked &&
+        inputManager.settings.bindings.interact.includes(e.code) &&
+        inputManager.canDispatchGameplayInteraction()
+      ) {
+        const serviceDistance = Math.hypot(pos.current.x - (VORON_SERVICE_GATE.x0 + VORON_SERVICE_GATE.x1) / 2,
+          pos.current.z - VORON_SERVICE_GATE.z);
+        if (serviceDistance < 5.2) {
+          onToggleServiceGate?.();
+          return;
+        }
+        const wicketDistance = Math.hypot(pos.current.x - 6.7, pos.current.z - VORON_GATE.z);
+        if (wicketDistance < 2.6) {
+          onToggleWicket?.();
+          return;
+        }
+      }
+      if (
+        !e.repeat &&
+        !inputBlocked &&
+        inputManager.settings.bindings.interact.includes(e.code) &&
+        inputManager.canDispatchGameplayInteraction() &&
+        onReturnToArchive
+      ) {
+        const dist = Math.hypot(pos.current.x - VORON_LAMP_POSITION[0], pos.current.z - VORON_LAMP_POSITION[2]);
+        if (dist < 6.0) {
+          if (document.pointerLockElement === dom) document.exitPointerLock?.();
+          onReturnToArchive();
+        }
+      }
+    };
+    const onKeyUp = (e: KeyboardEvent) => {
+      keys.current[e.code] = false;
+    };
+
+    dom.tabIndex = 0;
+    inputManager.attachCanvas(dom);
+    inputManager.syncContextFromPointerLock();
+    dom.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("pointerlockchange", onLockChange);
+    document.addEventListener("pointerlockerror", onPointerLockError);
+    window.addEventListener("pointerdown", onWindowPointerDown, true);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("keyup", onKeyUp);
+    return () => {
+      dom.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("pointerlockchange", onLockChange);
+      document.removeEventListener("pointerlockerror", onPointerLockError);
+      window.removeEventListener("pointerdown", onWindowPointerDown, true);
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("keyup", onKeyUp);
+      inputManager.attachCanvas(null);
+      inputManager.clearAllInput();
+    };
+  }, [gl, inputBlocked, onReturnToArchive, onToggleWicket, onToggleServiceGate, onLookModeChange]);
+
+  useFrame((_, delta) => {
+    const dt = Math.min(delta, 0.05);
+    if (inputBlocked || !["EXPLORATION", "AWAITING_POINTER_LOCK"].includes(inputManager.getContext())) { velocity.current.set(0,0,0); return; }
+    // A suspended session (menu, survey, dossier) must not keep gliding.
+    if (inputBlocked) velocity.current.set(0, 0, 0);
+    const isRunning = Boolean(keys.current.ShiftLeft || keys.current.ShiftRight);
+    const isCrouching = Boolean(keys.current.ControlLeft || keys.current.KeyC);
+
+    let mx = 0;
+    let mz = 0;
+    if (!inputBlocked) {
+      if (keys.current.KeyW || keys.current.ArrowUp) mz -= 1;
+      if (keys.current.KeyS || keys.current.ArrowDown) mz += 1;
+      if (keys.current.KeyA || keys.current.ArrowLeft) mx -= 1;
+      if (keys.current.KeyD || keys.current.ArrowRight) mx += 1;
+    }
+
+    // Shared directional target: yaw-relative, spec speed caps, no sprint backward/lateral
+    const voronTarget = resolveLocomotionTarget(
+      { forward: -mz, strafe: mx, sprint: isRunning, crouch: isCrouching },
+      yaw.current,
+    );
+    const voronVel = _voronVel2.set(velocity.current.x, velocity.current.z);
+    physical.current.prepareTarget(voronTarget, voronVel);
+    advanceLocomotionVelocity(voronVel, voronTarget.targetVelocity, voronTarget.mode, dt, voronVel);
+    velocity.current.set(voronVel.x, 0, voronVel.y);
+
+    const prevX = pos.current.x;
+    const prevZ = pos.current.z;
+    pos.current.x += velocity.current.x * dt;
+    pos.current.z += velocity.current.z * dt;
+    resolveVoronCollision(pos.current, 0.34, feetY.current, wicketOpen, serviceGateOpen);
+
+    const physicalStep = physical.current.update({
+      caseId: "case-14", dt, x: pos.current.x, z: pos.current.z, feetY: feetY.current, yaw: yaw.current,
+      velocity: voronVel, target: voronTarget,
+      traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keys.current[code]),
+      sidleRequested: inputManager.settings.bindings.sidle.some(code => keys.current[code]),
+      probe: {
+        sample: (x, z) => ({ height: voronFloorHeight(x, z, feetY.current), solid: true }),
+        blocked: (x, z) => { const p = new THREE.Vector3(x, 0, z); resolveVoronCollision(p, 0.34, feetY.current, wicketOpen, serviceGateOpen); return Math.hypot(p.x-x, p.z-z) > 0.02; },
+      },
+    });
+    feetY.current = physicalStep.pose.y;
+    velocity.current.set(voronVel.x, 0, voronVel.y);
+    pos.current.x = physicalStep.pose.x; pos.current.z = physicalStep.pose.z;
+    pos.current.y += feetY.current - physicalStep.previousFeetY;
+
+    const eye = isCrouching ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING : UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
+    const targetEye = feetY.current + eye;
+    const voronEyeDiff = targetEye - pos.current.y;
+    if (Math.abs(voronEyeDiff) > 0.0001) {
+      const eyeRange = Math.abs(
+        UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING - UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING,
+      );
+      const eyeSpeed = eyeRange / (voronEyeDiff < 0 ? 0.32 : 0.38);
+      pos.current.y += Math.sign(voronEyeDiff) * Math.min(Math.abs(voronEyeDiff), eyeSpeed * dt);
+    } else {
+      pos.current.y = targetEye;
+    }
+
+    const horizontalSpeed = Math.hypot(velocity.current.x, velocity.current.z);
+    // Collision-resolved travel drives gait, bob and footsteps
+    const displacement = Math.hypot(pos.current.x - prevX, pos.current.z - prevZ);
+    const voronIntended = horizontalSpeed * dt;
+    if (voronIntended > 0.00001 && displacement < voronIntended * 0.15) {
+      if (displacement < 0.00001) {
+        velocity.current.set(0, 0, 0);
+      } else {
+        const dot =
+          (velocity.current.x * (pos.current.x - prevX) +
+            velocity.current.z * (pos.current.z - prevZ)) /
+          (displacement * displacement);
+        velocity.current.set(
+          (pos.current.x - prevX) * dot,
+          0,
+          (pos.current.z - prevZ) * dot,
+        );
+      }
+    }
+    const biomech = solver.current.update(
+      physicalStep.gaitActive ? displacement : 0,
+      physicalStep.gaitActive ? horizontalSpeed : 0,
+      yaw.current,
+      pitch.current,
+      isCrouching,
+      dt,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      voronTarget.isMovingBackward,
+      voronTarget.localStrafe,
+      voronTarget.localForward,
+      voronTarget.mode === "run",
+      locomotionState.cameraMotionStrength,
+    );
+
+    physical.current.present(biomech, yaw.current);
+    camera.position.set(
+      pos.current.x + biomech.worldOffsetX + biomech.neckWorldX,
+      pos.current.y + biomech.worldOffsetY + biomech.neckWorldY,
+      pos.current.z + biomech.worldOffsetZ + biomech.neckWorldZ,
+    );
+
+    // Survey state is UI data; reconciling the shell on every render frame is wasteful.
+    if (onPose && performance.now() - lastPosePublish.current >= 100) {
+      lastPosePublish.current = performance.now();
+      onPose({
+        x: pos.current.x,
+        y: pos.current.y,
+        z: pos.current.z,
+        feetY: feetY.current,
+        yaw: yaw.current,
+        region: voronRegionName(pos.current.x, pos.current.z, feetY.current),
+      });
+    }
+
+    updateCameraWithKeystone(
+      camera as THREE.PerspectiveCamera,
+      yaw.current + biomech.swayYaw,
+      pitch.current + biomech.swayPitch,
+      biomech.swayRoll + biomech.headBankRoll,
+      undefined,
+      dt,
+    );
+  });
+
+  return (
+    <>
+      <PerspectiveCamera makeDefault fov={55} near={0.08} far={1600} position={initPos} />
+      <FlashlightRig />
+    </>
+  );
+}

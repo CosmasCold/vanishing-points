@@ -2,7 +2,7 @@
 
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 
 interface CustomShaderUniforms {
@@ -109,19 +109,29 @@ export default function StormVegetation({
   }, [scene, material]);
 
 const tempTreeBasePos = new THREE.Vector3();
+  const baseYSetRef = useRef(false);
+  const lastWindIntensityRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    baseYSetRef.current = false;
+  }, [object]);
 
   useFrame((state) => {
     const uniforms = uniformsRef.current;
     if (!uniforms) return;
     uniforms.uTime.value = state.clock.getElapsedTime() * windSpeed;
-    uniforms.uWindIntensity.value = windIntensity;
+    if (lastWindIntensityRef.current !== windIntensity) {
+      uniforms.uWindIntensity.value = windIntensity;
+      lastWindIntensityRef.current = windIntensity;
+    }
 
     // The normalized tree's base is the root group's world-space Y. Using a
     // world-space height mask avoids relying on each GLB mesh's local origin.
-    if (rootRef.current) {
+    if (rootRef.current && !baseYSetRef.current) {
       rootRef.current.updateWorldMatrix(true, false);
       rootRef.current.getWorldPosition(tempTreeBasePos);
       uniforms.uTreeBaseY.value = tempTreeBasePos.y;
+      baseYSetRef.current = true;
     }
   });
 

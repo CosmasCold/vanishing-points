@@ -1,0 +1,18 @@
+{
+  "is_assembled": false,
+  "existing_assembly": "<Struct 'InstancedStruct' (0x000001D62E4F7A70) {}>",
+  "slot_selections": {
+    "Hair_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Eyebrows_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Beard_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Mustache_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Eyelashes_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Peachfuzz_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Outfits_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Top Garment_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Bottom Garment_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "SkeletalMesh_err": "get_slot_selection_data() takes no arguments (1 given)",
+    "Character_err": "get_slot_selection_data() takes no arguments (1 given)"
+  },
+  "instance_param_paths": []
+}

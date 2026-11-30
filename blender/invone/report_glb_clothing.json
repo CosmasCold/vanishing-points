@@ -1,0 +1,618 @@
+{
+  "jeans_mh.glb": {
+    "exists": true,
+    "meshes": [
+      {
+        "name": "Icosphere",
+        "verts": 42,
+        "tris": 80,
+        "dims": [
+          1.902,
+          2.0,
+          2.0
+        ],
+        "world_bbox": {
+          "min": [
+            -0.951,
+            -1.0,
+            -1.0
+          ],
+          "max": [
+            0.951,
+            1.0,
+            1.0
+          ]
+        },
+        "materials": [],
+        "vgroups": [],
+        "vgroups_count": 0,
+        "modifiers": [],
+        "parent": null
+      },
+      {
+        "name": "m_med_nrw_CombinedSkelMesh.001",
+        "verts": 44561,
+        "tris": 84676,
+        "dims": [
+          1.054,
+          0.388,
+          1.741
+        ],
+        "world_bbox": {
+          "min": [
+            -0.527,
+            -0.267,
+            -0.003
+          ],
+          "max": [
+            0.527,
+            0.122,
+            1.738
+          ]
+        },
+        "materials": [
+          "Material_0"
+        ],
+        "vgroups": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "spine_04",
+          "spine_05",
+          "neck_01"
+        ],
+        "vgroups_count": 342,
+        "modifiers": [
+          [
+            "ARMATURE",
+            "m_med_nrw_CombinedSkelMesh"
+          ]
+        ],
+        "parent": "m_med_nrw_CombinedSkelMesh"
+      }
+    ],
+    "armatures": [
+      {
+        "name": "m_med_nrw_CombinedSkelMesh",
+        "bones": 342,
+        "roots": [
+          "root"
+        ],
+        "matrix_world": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "sample_bones": {
+          "pelvis": [
+            -0.0,
+            -0.022,
+            0.914
+          ],
+          "head": [
+            0.0,
+            -0.009,
+            1.558
+          ],
+          "hand_l": [
+            0.456,
+            -0.151,
+            0.998
+          ],
+          "foot_l": [
+            0.136,
+            0.009,
+            0.079
+          ]
+        }
+      }
+    ],
+    "images": [],
+    "materials": [
+      "Material_0"
+    ]
+  },
+  "shirt_mh.glb": {
+    "exists": true,
+    "meshes": [
+      {
+        "name": "Icosphere",
+        "verts": 42,
+        "tris": 80,
+        "dims": [
+          1.902,
+          2.0,
+          2.0
+        ],
+        "world_bbox": {
+          "min": [
+            -0.951,
+            -1.0,
+            -1.0
+          ],
+          "max": [
+            0.951,
+            1.0,
+            1.0
+          ]
+        },
+        "materials": [],
+        "vgroups": [],
+        "vgroups_count": 0,
+        "modifiers": [],
+        "parent": null
+      },
+      {
+        "name": "SK_Shirt_04_MH_m_tal_nrw.001",
+        "verts": 11467,
+        "tris": 18857,
+        "dims": [
+          1.032,
+          0.342,
+          0.722
+        ],
+        "world_bbox": {
+          "min": [
+            -0.516,
+            -0.199,
+            0.861
+          ],
+          "max": [
+            0.515,
+            0.143,
+            1.583
+          ]
+        },
+        "materials": [
+          "Material_0"
+        ],
+        "vgroups": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "spine_04",
+          "spine_05",
+          "neck_01"
+        ],
+        "vgroups_count": 565,
+        "modifiers": [
+          [
+            "ARMATURE",
+            "SK_Shirt_04_MH_m_tal_nrw"
+          ]
+        ],
+        "parent": "SK_Shirt_04_MH_m_tal_nrw"
+      }
+    ],
+    "armatures": [
+      {
+        "name": "SK_Shirt_04_MH_m_tal_nrw",
+        "bones": 565,
+        "roots": [
+          "root"
+        ],
+        "matrix_world": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "sample_bones": {
+          "pelvis": [
+            -0.0,
+            -0.023,
+            0.959
+          ],
+          "head": [
+            0.0,
+            -0.007,
+            1.626
+          ],
+          "hand_l": [
+            0.478,
+            -0.157,
+            1.045
+          ],
+          "foot_l": [
+            0.141,
+            0.01,
+            0.082
+          ]
+        }
+      }
+    ],
+    "images": [],
+    "materials": [
+      "Material_0"
+    ]
+  },
+  "boots_mh.glb": {
+    "exists": true,
+    "meshes": [
+      {
+        "name": "Icosphere",
+        "verts": 42,
+        "tris": 80,
+        "dims": [
+          1.902,
+          2.0,
+          2.0
+        ],
+        "world_bbox": {
+          "min": [
+            -0.951,
+            -1.0,
+            -1.0
+          ],
+          "max": [
+            0.951,
+            1.0,
+            1.0
+          ]
+        },
+        "materials": [],
+        "vgroups": [],
+        "vgroups_count": 0,
+        "modifiers": [],
+        "parent": null
+      },
+      {
+        "name": "m_med_nrw_CombinedSkelMesh.001",
+        "verts": 44561,
+        "tris": 84676,
+        "dims": [
+          1.054,
+          0.388,
+          1.741
+        ],
+        "world_bbox": {
+          "min": [
+            -0.527,
+            -0.267,
+            -0.003
+          ],
+          "max": [
+            0.527,
+            0.122,
+            1.738
+          ]
+        },
+        "materials": [
+          "Material_0"
+        ],
+        "vgroups": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "spine_04",
+          "spine_05",
+          "neck_01"
+        ],
+        "vgroups_count": 342,
+        "modifiers": [
+          [
+            "ARMATURE",
+            "m_med_nrw_CombinedSkelMesh"
+          ]
+        ],
+        "parent": "m_med_nrw_CombinedSkelMesh"
+      }
+    ],
+    "armatures": [
+      {
+        "name": "m_med_nrw_CombinedSkelMesh",
+        "bones": 342,
+        "roots": [
+          "root"
+        ],
+        "matrix_world": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "sample_bones": {
+          "pelvis": [
+            -0.0,
+            -0.022,
+            0.914
+          ],
+          "head": [
+            0.0,
+            -0.009,
+            1.558
+          ],
+          "hand_l": [
+            0.456,
+            -0.151,
+            0.998
+          ],
+          "foot_l": [
+            0.136,
+            0.009,
+            0.079
+          ]
+        }
+      }
+    ],
+    "images": [],
+    "materials": [
+      "Material_0"
+    ]
+  },
+  "tee_mh.glb": {
+    "exists": true,
+    "meshes": [
+      {
+        "name": "Icosphere",
+        "verts": 42,
+        "tris": 80,
+        "dims": [
+          1.902,
+          2.0,
+          2.0
+        ],
+        "world_bbox": {
+          "min": [
+            -0.951,
+            -1.0,
+            -1.0
+          ],
+          "max": [
+            0.951,
+            1.0,
+            1.0
+          ]
+        },
+        "materials": [],
+        "vgroups": [],
+        "vgroups_count": 0,
+        "modifiers": [],
+        "parent": null
+      },
+      {
+        "name": "MH_SKM_Crew_Neck_T-Shirt.001",
+        "verts": 5919,
+        "tris": 10366,
+        "dims": [
+          0.673,
+          0.36,
+          0.684
+        ],
+        "world_bbox": {
+          "min": [
+            -0.337,
+            -0.186,
+            0.884
+          ],
+          "max": [
+            0.336,
+            0.175,
+            1.568
+          ]
+        },
+        "materials": [
+          "Material_0"
+        ],
+        "vgroups": [
+          "root",
+          "pelvis",
+          "spine_01",
+          "spine_02",
+          "spine_03",
+          "spine_04",
+          "spine_05",
+          "neck_01"
+        ],
+        "vgroups_count": 342,
+        "modifiers": [
+          [
+            "ARMATURE",
+            "MH_SKM_Crew_Neck_T-Shirt"
+          ]
+        ],
+        "parent": "MH_SKM_Crew_Neck_T-Shirt"
+      }
+    ],
+    "armatures": [
+      {
+        "name": "MH_SKM_Crew_Neck_T-Shirt",
+        "bones": 342,
+        "roots": [
+          "root"
+        ],
+        "matrix_world": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "sample_bones": {
+          "pelvis": [
+            0.0,
+            -0.021,
+            0.978
+          ],
+          "head": [
+            0.0,
+            0.003,
+            1.626
+          ],
+          "hand_l": [
+            0.504,
+            -0.146,
+            1.034
+          ],
+          "foot_l": [
+            0.134,
+            0.006,
+            0.092
+          ]
+        }
+      }
+    ],
+    "images": [],
+    "materials": [
+      "Material_0"
+    ]
+  },
+  "worker_jacket.glb": {
+    "exists": true,
+    "meshes": [
+      {
+        "name": "Icosphere",
+        "verts": 42,
+        "tris": 80,
+        "dims": [
+          1.902,
+          2.0,
+          2.0
+        ],
+        "world_bbox": {
+          "min": [
+            -0.951,
+            -1.0,
+            -1.0
+          ],
+          "max": [
+            0.951,
+            1.0,
+            1.0
+          ]
+        },
+        "materials": [],
+        "vgroups": [],
+        "vgroups_count": 0,
+        "modifiers": [],
+        "parent": null
+      },
+      {
+        "name": "worker_jacket.001",
+        "verts": 51359,
+        "tris": 82219,
+        "dims": [
+          1.033,
+          0.379,
+          0.62
+        ],
+        "world_bbox": {
+          "min": [
+            -0.522,
+            -0.239,
+            0.915
+          ],
+          "max": [
+            0.511,
+            0.14,
+            1.535
+          ]
+        },
+        "materials": [
+          "Material_0",
+          "Material_1"
+        ],
+        "vgroups": [
+          "Scene",
+          "worker_jacket",
+          "Plane"
+        ],
+        "vgroups_count": 3,
+        "modifiers": [
+          [
+            "ARMATURE",
+            "worker_jacket"
+          ]
+        ],
+        "parent": "worker_jacket"
+      }
+    ],
+    "armatures": [
+      {
+        "name": "worker_jacket",
+        "bones": 3,
+        "roots": [
+          "Scene"
+        ],
+        "matrix_world": [
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0,
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          1.0
+        ],
+        "sample_bones": {}
+      }
+    ],
+    "images": [],
+    "materials": [
+      "Material_0",
+      "Material_1"
+    ]
+  }
+}

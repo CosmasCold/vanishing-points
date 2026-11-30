@@ -1,0 +1,51 @@
+{
+  "selections": [
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6122F00) {selection: {slot_name: \"Mustache\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6122F00) {slot_name: \"Mustache\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6123500) {selection: {slot_name: \"Eyelashes\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6123500) {slot_name: \"Eyelashes\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6123D00) {selection: {slot_name: \"Beard\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6123D00) {slot_name: \"Beard\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6122F00) {selection: {slot_name: \"Eyebrows\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6122F00) {slot_name: \"Eyebrows\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6123500) {selection: {slot_name: \"Outfits\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6123500) {slot_name: \"Outfits\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6123D00) {selection: {slot_name: \"Peachfuzz\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6123D00) {slot_name: \"Peachfuzz\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6122F00) {selection: {slot_name: \"Hair\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6122F00) {slot_name: \"Hair\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6123500) {selection: {slot_name: \"Outfits\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6123500) {slot_name: \"Outfits\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6123D00) {selection: {slot_name: \"Outfits\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6123D00) {slot_name: \"Outfits\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6122F00) {selection: {slot_name: \"Outfits\", selected_item: {references_external_wardrobe_item: True}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6122F00) {slot_name: \"Outfits\", selected_item: {references_external_wardrobe_item: True}}>"
+    },
+    {
+      "raw": "<Struct 'MetaHumanPipelineSlotSelectionData' (0x000001C2D6123500) {selection: {slot_name: \"Character\", selected_item: {references_external_wardrobe_item: False}}}>",
+      "selection": "<Struct 'MetaHumanPipelineSlotSelection' (0x000001C2D6123500) {slot_name: \"Character\", selected_item: {references_external_wardrobe_item: False}}>"
+    }
+  ],
+  "can_build_doc": "x.can_build_meta_human(character, log_error=False) -> bool\r\n\r\nbrief: Checks if MetaHuman character is ready for assembly. If the character is not ready a message with the reason why can be printed in the logs using bInLogError.\r\n\r\nArgs:\r\n    character (MetaHumanCharacter): The character to verify\r\n    log_error (bool): Set to log an error message if the character can't be built\r\n\r\nReturns:\r\n    bool: true if the character can be built and false otherwise",
+  "build_doc": "x.build_meta_human(character, params) -> None\r\n\r\nbrief: Assemble a MetaHuman Character. Which type of assembly and configuration options can be set using InParams\r\n\r\nArgs:\r\n    character (MetaHumanCharacter): The character to be assembled. The character must be opened for edit or the build will fail\r\n    params (MetaHumanCharacterEditorBuildParameters): Parameter that determine which type of build to make",
+  "assemble_doc": "x.assemble(on_assembled) -> None\r\nRuns the associated Character Pipeline's assembly function to populate the AssemblyOutput.\n\nFails gracefully if no MetaHuman Collection is set.\r\n\r\nArgs:\r\n    on_assembled (MetaHumanCharacterAssembled):"
+}

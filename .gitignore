@@ -12,9 +12,11 @@
 
 # testing
 /coverage
+/docs/performance/raw/
 
 # next.js
 /.next/
+/.next-voron-perf/
 /out/
 
 # production
@@ -23,6 +25,8 @@
 # misc
 .DS_Store
 *.pem
+*.blend1
+*.blend2
 
 # debug
 npm-debug.log*
@@ -46,3 +50,26 @@ project-snapshot.txt
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# disposable dev captures, logs, and root archives
+/.screenshots/
+/screenshots/
+/artifacts/diagnostics/logs/*.log
+/artifacts/captures/verification/
+/artifacts/captures/*/post-cleanup/
+/artifacts/tmp/
+/.cloud-attachments/
+*.webm
+/docs/cases/case14/v*/
+/docs/cases/case14/textures*/
+/*.zip
+/tmp/
+/.tmp/
+
+# regenerable capture sets (kept on disk, not in Git)
+/artifacts/captures/wood/
+/artifacts/captures/archive-realism/archive-before/
+/artifacts/captures/archive-realism/archive-after/
+/artifacts/captures/archive-realism/archive-rebalanced/
+/artifacts/captures/archive-realism/archive-traversal/
+/artifacts/captures/archive-realism/archive-door/

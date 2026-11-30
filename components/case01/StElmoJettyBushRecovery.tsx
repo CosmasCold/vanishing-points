@@ -1,13 +1,17 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
+import { useFrame } from "@react-three/fiber";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { stElmoTerrainHeight as stElmoBaseTerrainHeight } from "./StElmoTerrainMath";
 
-const BUSH_PATH = "/objects/case01/foliage_bush.glb";
+const BUSH_PATH = "/objects/case01/foliage_bush_runtime.glb";
+const CHUNK_SIZE = 32;
+const MAX_CULL_DISTANCE_SQ = 38 * 38;
 
-interface BushSource {
+interface BushPrototype {
   geometry: THREE.BufferGeometry;
   material: THREE.Material;
 }
@@ -19,6 +23,12 @@ interface BushPlacement {
   scaleY: number;
   scaleZ: number;
   rotation: number;
+}
+
+interface BushChunk {
+  key: string;
+  center: THREE.Vector3;
+  group: THREE.Group;
 }
 
 function seededRandom(seed: number) {
@@ -83,9 +93,9 @@ function makeBushPlacements(): BushPlacement[] {
   return placements;
 }
 
-function cloneSources(scene: THREE.Object3D): BushSource[] {
+function extractPrototypes(scene: THREE.Object3D): BushPrototype[] {
   scene.updateMatrixWorld(true);
-  const sources: BushSource[] = [];
+  const materialGroups = new Map<string, { geometries: THREE.BufferGeometry[]; material: THREE.Material }>();
 
   scene.traverse((object) => {
     if (!(object instanceof THREE.Mesh) || !object.geometry || !object.material) return;
@@ -93,77 +103,162 @@ function cloneSources(scene: THREE.Object3D): BushSource[] {
     const sourceMaterial = Array.isArray(object.material)
       ? object.material[0]
       : object.material;
+    const baseMatName = (sourceMaterial.name || "").replace(/\.\d+$/, "");
+    const matKey = baseMatName || sourceMaterial.uuid;
+
+    let group = materialGroups.get(matKey);
+    if (!group) {
+      const material = sourceMaterial.clone();
+      if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
+        material.transparent = false;
+        material.alphaTest = Math.max(material.alphaTest, 0.35);
+        material.depthWrite = true;
+        material.depthTest = true;
+        material.side = THREE.DoubleSide;
+        material.roughness = Math.max(0.48, material.roughness);
+        material.metalness = Math.min(0.04, material.metalness);
+      }
+      material.needsUpdate = true;
+      group = { geometries: [], material };
+      materialGroups.set(matKey, group);
+    }
 
     const geometry = object.geometry.clone();
     geometry.applyMatrix4(object.matrixWorld);
-    geometry.computeBoundingSphere();
-
-    const material = sourceMaterial.clone();
-    if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
-      material.transparent = false;
-      material.alphaTest = Math.max(material.alphaTest, 0.35);
-      material.depthWrite = true;
-      material.depthTest = true;
-      material.side = THREE.DoubleSide;
-      material.roughness = Math.max(0.48, material.roughness);
-      material.metalness = Math.min(0.04, material.metalness);
-    }
-    material.needsUpdate = true;
-
-    sources.push({ geometry, material });
+    group.geometries.push(geometry);
   });
 
-  return sources;
+  const prototypes: BushPrototype[] = [];
+  for (const group of materialGroups.values()) {
+    const geometry = group.geometries.length === 1
+      ? group.geometries[0]
+      : mergeGeometries(group.geometries, false);
+    if (!geometry) continue;
+    geometry.computeBoundingSphere();
+    prototypes.push({ geometry, material: group.material });
+    if (group.geometries.length > 1) {
+      group.geometries.forEach((g) => g.dispose());
+    }
+  }
+
+  return prototypes;
 }
 
 export default function StElmoJettyBushRecovery() {
   const { scene } = useGLTF(BUSH_PATH);
+  const containerRef = useRef<THREE.Group>(null);
+  const chunksRef = useRef<BushChunk[]>([]);
 
-  const meshes = useMemo(() => {
-    const sources = cloneSources(scene);
+  const { chunks, prototypes } = useMemo(() => {
+    const protos = extractPrototypes(scene);
     const placements = makeBushPlacements();
-    const result: THREE.InstancedMesh[] = [];
 
+    // Group placements by spatial chunk along X
+    const chunkMap = new Map<string, BushPlacement[]>();
+    for (const p of placements) {
+      const chunkX = Math.floor(p.x / CHUNK_SIZE);
+      const key = `${chunkX}`;
+      let list = chunkMap.get(key);
+      if (!list) {
+        list = [];
+        chunkMap.set(key, list);
+      }
+      list.push(p);
+    }
+
+    const chunkList: BushChunk[] = [];
     const matrix = new THREE.Matrix4();
     const position = new THREE.Vector3();
     const quaternion = new THREE.Quaternion();
     const scale = new THREE.Vector3();
     const axis = new THREE.Vector3(0, 1, 0);
 
-    for (const source of sources) {
-      const inst = new THREE.InstancedMesh(source.geometry, source.material, placements.length);
-      inst.name = "st-elmo-jetty-bush-recovery";
-      inst.castShadow = false;
-      inst.receiveShadow = false;
-      inst.frustumCulled = true;
-      inst.userData.stElmoJettyBushRecovery = true;
-      inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    for (const [key, items] of chunkMap.entries()) {
+      if (!items.length) continue;
 
-      for (let i = 0; i < placements.length; i += 1) {
-        const p = placements[i];
-        const terrainY = stElmoBaseTerrainHeight(p.x, p.z);
-        position.set(p.x, terrainY - 0.07, p.z);
-        quaternion.setFromAxisAngle(axis, p.rotation);
-        scale.set(p.scaleX, p.scaleY, p.scaleZ);
-        matrix.compose(position, quaternion, scale);
-        inst.setMatrixAt(i, matrix);
+      const center = new THREE.Vector3();
+      for (const item of items) {
+        center.x += item.x;
+        center.z += item.z;
+      }
+      center.x /= items.length;
+      center.z /= items.length;
+      center.y = stElmoBaseTerrainHeight(center.x, center.z);
+
+      const chunkGroup = new THREE.Group();
+      chunkGroup.name = `st-elmo-jetty-bush-recovery-chunk-${key}`;
+      chunkGroup.position.copy(center);
+
+      for (let pIdx = 0; pIdx < protos.length; pIdx += 1) {
+        const proto = protos[pIdx];
+        const inst = new THREE.InstancedMesh(proto.geometry, proto.material, items.length);
+        inst.name = `st-elmo-jetty-bush-recovery-${key}-m${pIdx}`;
+        inst.castShadow = false;
+        inst.receiveShadow = false;
+        inst.frustumCulled = true;
+        inst.userData.stElmoJettyBushRecovery = true;
+        inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+
+        for (let i = 0; i < items.length; i += 1) {
+          const item = items[i];
+          const terrainY = stElmoBaseTerrainHeight(item.x, item.z);
+          position.set(item.x - center.x, terrainY - 0.07 - center.y, item.z - center.z);
+          quaternion.setFromAxisAngle(axis, item.rotation);
+          scale.set(item.scaleX, item.scaleY, item.scaleZ);
+          matrix.compose(position, quaternion, scale);
+          inst.setMatrixAt(i, matrix);
+        }
+
+        inst.instanceMatrix.needsUpdate = true;
+        inst.computeBoundingSphere();
+        inst.matrixAutoUpdate = false;
+        inst.updateMatrix();
+        inst.instanceMatrix.needsUpdate = false;
+        chunkGroup.add(inst);
       }
 
-      inst.instanceMatrix.needsUpdate = true;
-      inst.computeBoundingSphere();
-      result.push(inst);
+      chunkList.push({
+        key,
+        center,
+        group: chunkGroup,
+      });
     }
 
-    return result;
+    return { chunks: chunkList, prototypes: protos };
   }, [scene]);
 
-  return (
-    <group name="st-elmo-jetty-bush-recovery">
-      {meshes.map((mesh, index) => (
-        <primitive key={`${mesh.name}-${index}`} object={mesh} dispose={null} />
-      ))}
-    </group>
-  );
+  useEffect(() => {
+    chunksRef.current = chunks;
+    const container = containerRef.current;
+    if (!container) return;
+
+    while (container.children.length > 0) {
+      container.remove(container.children[0]);
+    }
+    for (const chunk of chunks) {
+      container.add(chunk.group);
+    }
+
+    return () => {
+      prototypes.forEach((p) => {
+        p.geometry.dispose();
+        p.material.dispose();
+      });
+    };
+  }, [chunks, prototypes]);
+
+  useFrame((state) => {
+    const cam = state.camera;
+    const camX = cam.position.x;
+    const camZ = cam.position.z;
+    for (const chunk of chunksRef.current) {
+      const dx = chunk.center.x - camX;
+      const dz = chunk.center.z - camZ;
+      chunk.group.visible = dx * dx + dz * dz < MAX_CULL_DISTANCE_SQ;
+    }
+  });
+
+  return <group ref={containerRef} name="st-elmo-jetty-bush-recovery" />;
 }
 
 useGLTF.preload(BUSH_PATH);

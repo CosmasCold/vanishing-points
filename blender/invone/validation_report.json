@@ -1,0 +1,120 @@
+{
+  "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\public\\models\\invone\\invone.glb",
+  "checks": [
+    {
+      "check": "glb exists",
+      "ok": true,
+      "detail": "21.61 MB"
+    },
+    {
+      "check": "has mesh objects",
+      "ok": true,
+      "detail": 6
+    },
+    {
+      "check": "has an armature",
+      "ok": true,
+      "detail": [
+        "InvOne_Rig"
+      ]
+    },
+    {
+      "check": "joint count in MetaHuman range",
+      "ok": true,
+      "detail": 341
+    },
+    {
+      "check": "has finger joints",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "non-zero geometry",
+      "ok": true,
+      "detail": {
+        "verts": 203504,
+        "tris": 206267
+      }
+    },
+    {
+      "check": "character height is human scale",
+      "ok": true,
+      "detail": 1.942
+    },
+    {
+      "check": "body has skin weights",
+      "ok": true,
+      "detail": "134967/134967"
+    },
+    {
+      "check": "every mesh is skinned",
+      "ok": true,
+      "detail": "[]"
+    },
+    {
+      "check": "materials rebuilt",
+      "ok": true,
+      "detail": [
+        "INV_Eye",
+        "INV_Jacket",
+        "INV_Shirt",
+        "INV_Skin",
+        "INV_Trousers"
+      ]
+    },
+    {
+      "check": "materials reference real texture maps",
+      "ok": true,
+      "detail": "4 of 5"
+    },
+    {
+      "check": "textures embedded in the GLB",
+      "ok": true,
+      "detail": [
+        [
+          1024,
+          1024
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1024,
+          1024
+        ],
+        [
+          1024,
+          1024
+        ]
+      ]
+    },
+    {
+      "check": "morph targets preserved",
+      "ok": true,
+      "detail": 0
+    },
+    {
+      "check": "animation clips present",
+      "ok": true,
+      "detail": 0
+    }
+  ],
+  "summary": {
+    "meshes": 6,
+    "joints": 341,
+    "vertices": 203504,
+    "triangles": 206267,
+    "morph_targets": 0,
+    "actions": 0,
+    "images": 6
+  }
+}

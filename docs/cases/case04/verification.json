@@ -1,0 +1,453 @@
+{
+  "viewport": [
+    1440,
+    900
+  ],
+  "mode": "Chrome DevTools MCP / headless / development server",
+  "checks": {
+    "numberSelection": [
+      "case-01",
+      "case-02",
+      "case-03",
+      "case-04"
+    ],
+    "forwardWrap": "case-01",
+    "backwardWrap": "case-04",
+    "statusAndTravel": {
+      "removed": true,
+      "detail": true,
+      "travelEnabled": true,
+      "cards": 4
+    },
+    "focusTrap": true,
+    "travelSession": {
+      "phase": "case",
+      "currentAct": 1,
+      "currentCaseId": "case-04",
+      "currentSceneId": "case-04-arrival"
+    },
+    "collision": [
+      41.99998650916691,
+      1.7851334292328949,
+      -20.26281051428275
+    ],
+    "crouch": {
+      "standing": 1.9484,
+      "crouched": 1.2781701792802875,
+      "difference": 0.6702298207197124
+    },
+    "interaction": "Plausible reconstruction\nCivic remnant\n\nA surviving wall and foundation represent the former civic fabric. This footprint is not a verified municipal office site.\n\nClose · Escape",
+    "return0": {
+      "fieldDisposed": true,
+      "phase": "archive",
+      "progress": {
+        "case-02": {
+          "caseId": "case-02",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        },
+        "case-04": {
+          "caseId": "case-04",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": true
+        },
+        "case-01": {
+          "caseId": "case-01",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        },
+        "case-03": {
+          "caseId": "case-03",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        }
+      },
+      "evidence": "OBSERVED"
+    },
+    "return1": {
+      "fieldDisposed": true,
+      "phase": "archive",
+      "progress": {
+        "case-02": {
+          "caseId": "case-02",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        },
+        "case-04": {
+          "caseId": "case-04",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": true
+        },
+        "case-01": {
+          "caseId": "case-01",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        },
+        "case-03": {
+          "caseId": "case-03",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        }
+      },
+      "evidence": "OBSERVED"
+    },
+    "return2": {
+      "fieldDisposed": true,
+      "phase": "archive",
+      "progress": {
+        "case-02": {
+          "caseId": "case-02",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        },
+        "case-04": {
+          "caseId": "case-04",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": true
+        },
+        "case-01": {
+          "caseId": "case-01",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        },
+        "case-03": {
+          "caseId": "case-03",
+          "lifecycle": "CONNECT",
+          "opened": true,
+          "locationSelected": true,
+          "travelInitiated": false
+        }
+      },
+      "evidence": "OBSERVED"
+    },
+    "invalidRoute": true,
+    "savedProgress": {
+      "version": 2,
+      "cases": [
+        "case-02",
+        "case-04"
+      ],
+      "case04": {
+        "caseId": "case-04",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": true
+      },
+      "case02": {
+        "caseId": "case-02",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": false
+      },
+      "evidence": "OBSERVED"
+    },
+    "hydratedAfterReload": {
+      "cases": [
+        "case-02",
+        "case-04"
+      ],
+      "case04": {
+        "caseId": "case-04",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": true
+      },
+      "case02": {
+        "caseId": "case-02",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": false
+      },
+      "evidence": "OBSERVED"
+    }
+  },
+  "captures": [
+    "01-arrival",
+    "02-town-approach",
+    "03-primary-street",
+    "04-civic-remnant",
+    "05-mining-viewpoint",
+    "06-elevated-overview"
+  ],
+  "cycles": [
+    {
+      "stats": {
+        "calls": 55,
+        "triangles": 292848,
+        "geometries": 42,
+        "textures": 7,
+        "programs": 16,
+        "position": [
+          0,
+          1.9484000000000234,
+          0
+        ],
+        "objects": 7
+      },
+      "heap": 273931716
+    },
+    {
+      "stats": {
+        "calls": 83,
+        "triangles": 359096,
+        "geometries": 32,
+        "textures": 7,
+        "programs": 16,
+        "position": [
+          225,
+          1.1889084799948229,
+          -220
+        ],
+        "objects": 7
+      },
+      "heap": 574905364
+    },
+    {
+      "stats": {
+        "calls": 83,
+        "triangles": 359096,
+        "geometries": 32,
+        "textures": 7,
+        "programs": 16,
+        "position": [
+          225,
+          1.1889084799948229,
+          -220
+        ],
+        "objects": 7
+      },
+      "heap": 599322321
+    }
+  ],
+  "performance": {
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.799999952316284,
+    "maxMs": 7.5,
+    "stats": {
+      "calls": 55,
+      "triangles": 292848,
+      "geometries": 42,
+      "textures": 7,
+      "programs": 16,
+      "position": [
+        0,
+        1.9484000000000932,
+        0
+      ],
+      "objects": 7
+    },
+    "renderer": "WebKit WebGL"
+  },
+  "console": "## Console messages\nShowing 1-10 of 10 (Page 1 of 1).\nmsgid=3 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=4 [warn] THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead. (1 args)\nmsgid=5 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]\nmsgid=11 [warn] THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead. (1 args)\nmsgid=12 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]\nmsgid=18 [warn] THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead. (1 args)\nmsgid=19 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]\nmsgid=25 [warn] THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead. (1 args)\nmsgid=26 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]\nmsgid=32 [warn] THREE.WebGLShadowMap: PCFSoftShadowMap has been removed. Using PCFShadowMap instead. (1 args)",
+  "finalPoseStats": [
+    {
+      "name": "01-arrival",
+      "stats": {
+        "calls": 83,
+        "triangles": 359656,
+        "geometries": 32,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          225,
+          1.1889084799948229,
+          -220
+        ],
+        "objects": 7
+      }
+    },
+    {
+      "name": "02-town-approach",
+      "stats": {
+        "calls": 79,
+        "triangles": 346948,
+        "geometries": 39,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          25,
+          1.8929291586374999,
+          -145.00080298664173
+        ],
+        "objects": 7
+      }
+    },
+    {
+      "name": "03-primary-street",
+      "stats": {
+        "calls": 59,
+        "triangles": 321428,
+        "geometries": 39,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          0.001611892935471981,
+          1.9426841320853478,
+          -10
+        ],
+        "objects": 7
+      }
+    },
+    {
+      "name": "04-civic-remnant",
+      "stats": {
+        "calls": 62,
+        "triangles": 306026,
+        "geometries": 39,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          -47,
+          1.8833503756550949,
+          14.997981459303364
+        ],
+        "objects": 7
+      }
+    },
+    {
+      "name": "05-mining-viewpoint",
+      "stats": {
+        "calls": 30,
+        "triangles": 218438,
+        "geometries": 39,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          92,
+          20.68146142334984,
+          455.0031511531346
+        ],
+        "objects": 7
+      }
+    },
+    {
+      "name": "06-elevated-overview",
+      "stats": {
+        "calls": 103,
+        "triangles": 409442,
+        "geometries": 40,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          280.0104717649535,
+          198.84001521124955,
+          -420.02105156914087
+        ],
+        "objects": 7
+      }
+    }
+  ],
+  "finalPerformance": {
+    "medianMs": 6.099999964237213,
+    "p95Ms": 6.300000011920929,
+    "maxMs": 6.900000035762787,
+    "stats": {
+      "calls": 55,
+      "triangles": 293408,
+      "geometries": 42,
+      "textures": 7,
+      "programs": 9,
+      "position": [
+        0,
+        1.9484001102723307,
+        0
+      ],
+      "objects": 7
+    }
+  },
+  "resourceIsolation": [
+    {
+      "before": {
+        "calls": 83,
+        "triangles": 359656,
+        "geometries": 42,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          225,
+          1.1889084799948229,
+          -220
+        ],
+        "objects": 7
+      },
+      "active": false,
+      "disposal": {
+        "geometries": 42,
+        "materials": 145,
+        "textures": 4,
+        "remainingUploadedGeometry": 0
+      }
+    },
+    {
+      "before": {
+        "calls": 83,
+        "triangles": 359656,
+        "geometries": 32,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          225,
+          1.1889084799948229,
+          -220
+        ],
+        "objects": 7
+      },
+      "active": false,
+      "disposal": {
+        "geometries": 42,
+        "materials": 145,
+        "textures": 4,
+        "remainingUploadedGeometry": 0
+      }
+    },
+    {
+      "before": {
+        "calls": 83,
+        "triangles": 359656,
+        "geometries": 32,
+        "textures": 7,
+        "programs": 9,
+        "position": [
+          225,
+          1.1889084799948229,
+          -220
+        ],
+        "objects": 7
+      },
+      "active": false,
+      "disposal": {
+        "geometries": 42,
+        "materials": 145,
+        "textures": 4,
+        "remainingUploadedGeometry": 0
+      }
+    }
+  ],
+  "finalConsole": "## Console messages\nShowing 1-1 of 1 (Page 1 of 1).\nmsgid=3 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [4 times]"
+}

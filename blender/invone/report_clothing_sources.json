@@ -1,0 +1,914 @@
+{
+  "soldier": {
+    "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\862a20dc-8810-4ccd-8e33-72ad9249f49c\\jacket-pants-balaclava-and-bags_extracted\\source\\soldier 002 .fbx",
+    "exists": true,
+    "imported": true,
+    "meshes": [
+      {
+        "name": "backpack_",
+        "verts": 0,
+        "tris": 0,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "backpack_.001",
+        "verts": 386,
+        "tris": 672,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.241,
+          0.109,
+          0.176
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "backpack_.002",
+        "verts": 386,
+        "tris": 672,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.241,
+          0.109,
+          0.176
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "belt_",
+        "verts": 302,
+        "tris": 604,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.4,
+          0.315,
+          0.067
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "belt_.001",
+        "verts": 302,
+        "tris": 604,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.4,
+          0.315,
+          0.067
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_",
+        "verts": 0,
+        "tris": 0,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.001",
+        "verts": 148,
+        "tris": 288,
+        "materials": [
+          "pants"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.555,
+          0.028,
+          0.02
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.002",
+        "verts": 153,
+        "tris": 289,
+        "materials": [
+          "jacket"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.339,
+          0.015,
+          0.026
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.003",
+        "verts": 251,
+        "tris": 455,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.235,
+          0.096,
+          0.11
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.004",
+        "verts": 0,
+        "tris": 0,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.005",
+        "verts": 80,
+        "tris": 124,
+        "materials": [
+          "jacket"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.444,
+          0.102,
+          0.104
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.006",
+        "verts": 149,
+        "tris": 243,
+        "materials": [
+          "pants"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.635,
+          0.246,
+          0.073
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.007",
+        "verts": 145,
+        "tris": 241,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.121,
+          0.112,
+          0.159
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.008",
+        "verts": 77,
+        "tris": 145,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.02,
+          0.004,
+          0.02
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.009",
+        "verts": 80,
+        "tris": 124,
+        "materials": [
+          "jcket 003"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.444,
+          0.102,
+          0.104
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.010",
+        "verts": 153,
+        "tris": 289,
+        "materials": [
+          "jcket 003"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.339,
+          0.015,
+          0.026
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.011",
+        "verts": 251,
+        "tris": 455,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.235,
+          0.096,
+          0.11
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.012",
+        "verts": 145,
+        "tris": 241,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.121,
+          0.112,
+          0.159
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "coveres_.013",
+        "verts": 77,
+        "tris": 145,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.02,
+          0.004,
+          0.02
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "hood in_",
+        "verts": 404,
+        "tris": 718,
+        "materials": [
+          "jacket"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.391,
+          0.408,
+          0.279
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "hood in_.001",
+        "verts": 404,
+        "tris": 718,
+        "materials": [
+          "jcket 003"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.391,
+          0.408,
+          0.279
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "hood out_",
+        "verts": 765,
+        "tris": 1436,
+        "materials": [
+          "jacket"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.481,
+          0.416,
+          0.308
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "hood out_.001",
+        "verts": 765,
+        "tris": 1436,
+        "materials": [
+          "jcket 003"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.481,
+          0.416,
+          0.308
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "jacket_",
+        "verts": 2715,
+        "tris": 5256,
+        "materials": [
+          "jacket"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          1.374,
+          0.397,
+          0.831
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "jacket_.001",
+        "verts": 154,
+        "tris": 290,
+        "materials": [
+          "jcket 003"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.065,
+          0.045,
+          0.592
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "jacket_.002",
+        "verts": 154,
+        "tris": 290,
+        "materials": [
+          "jacket"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.065,
+          0.045,
+          0.592
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "jacket_.003",
+        "verts": 2715,
+        "tris": 5256,
+        "materials": [
+          "jcket 003"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          1.374,
+          0.397,
+          0.831
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "mask_",
+        "verts": 353,
+        "tris": 668,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.195,
+          0.243,
+          0.322
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pants_",
+        "verts": 1994,
+        "tris": 3909,
+        "materials": [
+          "pants"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.6,
+          0.327,
+          1.233
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pants_.001",
+        "verts": 1994,
+        "tris": 3909,
+        "materials": [
+          "pants 2"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.6,
+          0.327,
+          1.233
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pockets_",
+        "verts": 205,
+        "tris": 382,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.167,
+          0.161,
+          0.141
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pockets_.001",
+        "verts": 148,
+        "tris": 288,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.098,
+          0.081,
+          0.022
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pockets_.002",
+        "verts": 105,
+        "tris": 170,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.166,
+          0.15,
+          0.071
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pockets_.003",
+        "verts": 294,
+        "tris": 547,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.124,
+          0.103,
+          0.221
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pockets_.004",
+        "verts": 105,
+        "tris": 170,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.166,
+          0.15,
+          0.071
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pockets_.005",
+        "verts": 148,
+        "tris": 288,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.098,
+          0.081,
+          0.022
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pockets_.006",
+        "verts": 205,
+        "tris": 382,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.167,
+          0.161,
+          0.141
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "pockets_.007",
+        "verts": 294,
+        "tris": 547,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.124,
+          0.103,
+          0.221
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "shirt_",
+        "verts": 319,
+        "tris": 555,
+        "materials": [
+          "jacket"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.37,
+          0.32,
+          0.414
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "shirt_.001",
+        "verts": 319,
+        "tris": 555,
+        "materials": [
+          "jcket 003"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.37,
+          0.32,
+          0.414
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "streps_",
+        "verts": 0,
+        "tris": 0,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "streps_.001",
+        "verts": 278,
+        "tris": 492,
+        "materials": [
+          "add.001"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.18,
+          0.11,
+          0.249
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "streps_.002",
+        "verts": 278,
+        "tris": 492,
+        "materials": [
+          "add"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          0.18,
+          0.11,
+          0.249
+        ],
+        "parent": null,
+        "armature": null
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "v1_normal.png",
+        "size": [
+          0,
+          0
+        ],
+        "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\862a20dc-8810-4ccd-8e33-72ad9249f49c\\jacket-pants-balaclava-and-bags_extracted\\source\\textures\\pants\\v1_normal.png"
+      },
+      {
+        "name": "v2_normal.png",
+        "size": [
+          0,
+          0
+        ],
+        "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\862a20dc-8810-4ccd-8e33-72ad9249f49c\\jacket-pants-balaclava-and-bags_extracted\\source\\textures\\New folder\\v2_normal.png"
+      },
+      {
+        "name": "v2_normal.png.001",
+        "size": [
+          0,
+          0
+        ],
+        "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\862a20dc-8810-4ccd-8e33-72ad9249f49c\\jacket-pants-balaclava-and-bags_extracted\\source\\textures\\pants\\v2_normal.png"
+      }
+    ]
+  },
+  "worker_jacket": {
+    "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\f2688fe9-68c3-4afb-8814-d72b3f563b16\\source_extracted\\worker jacket.gltf",
+    "exists": true,
+    "imported": true,
+    "meshes": [
+      {
+        "name": "Plane",
+        "verts": 4,
+        "tris": 2,
+        "materials": [
+          "Material.004"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          2.0,
+          2.0,
+          0.0
+        ],
+        "parent": null,
+        "armature": null
+      },
+      {
+        "name": "worker jacket",
+        "verts": 51735,
+        "tris": 82221,
+        "materials": [
+          "Material.003",
+          "zipper"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          1.033,
+          0.62,
+          0.379
+        ],
+        "parent": null,
+        "armature": null
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "worker jacket_diffuse_222-worker jacket_opacity_1002.png",
+        "size": [
+          2048,
+          2048
+        ],
+        "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\f2688fe9-68c3-4afb-8814-d72b3f563b16\\source_extracted\\worker jacket_diffuse_222-worker jacket_opacity_1002_png.png"
+      },
+      {
+        "name": "worker jacket_normal_1002.png",
+        "size": [
+          2048,
+          2048
+        ],
+        "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\f2688fe9-68c3-4afb-8814-d72b3f563b16\\source_extracted\\worker jacket_normal_1002_png.png"
+      }
+    ]
+  },
+  "denim_jacket": {
+    "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\5ef3f2f1-f58c-4f65-94d3-f454db060955\\jeans_denim_jacket.glb",
+    "exists": true,
+    "imported": true,
+    "meshes": [
+      {
+        "name": "G2M_LOW2:Group5956_blinn12_0",
+        "verts": 3523,
+        "tris": 6832,
+        "materials": [
+          "blinn12"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          1.262,
+          0.321,
+          1.791
+        ],
+        "parent": "G2M_LOW2:Group5956",
+        "armature": null
+      },
+      {
+        "name": "Jeans_Denim_Jacket:Mesh_blinn11_0",
+        "verts": 27147,
+        "tris": 42084,
+        "materials": [
+          "blinn11"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          1.083,
+          0.314,
+          0.692
+        ],
+        "parent": "Jeans_Denim_Jacket:Mesh",
+        "armature": null
+      }
+    ],
+    "armatures": [],
+    "images": []
+  },
+  "puffer": {
+    "path": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\FabLibrary\\de5a0f3e-251d-4ed3-bfcf-176ed1fd552a\\puffer_scan_medpoly.glb",
+    "exists": true,
+    "imported": true,
+    "meshes": [
+      {
+        "name": "Puffer_PufferHoodie_0",
+        "verts": 4850,
+        "tris": 7570,
+        "materials": [
+          "PufferHoodie"
+        ],
+        "vgroups": 0,
+        "shape_keys": 0,
+        "dims": [
+          1.34,
+          0.764,
+          0.373
+        ],
+        "parent": "Puffer",
+        "armature": null
+      }
+    ],
+    "armatures": [],
+    "images": [
+      {
+        "name": "Image_0",
+        "size": [
+          4096,
+          4096
+        ],
+        "path": ""
+      },
+      {
+        "name": "Image_1",
+        "size": [
+          4096,
+          4096
+        ],
+        "path": ""
+      }
+    ]
+  }
+}

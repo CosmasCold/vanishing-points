@@ -61,6 +61,8 @@ export default function ArchivalFolder({
     "/assets/archive/archive-document-folder.glb",
   );
 
+  const scratchScaleRef = useRef(new THREE.Vector3());
+
   const [hovered, setHovered] =
     useState(false);
 
@@ -156,34 +158,25 @@ export default function ArchivalFolder({
             ? 1.915
             : 1.9;
 
-    group.position.lerp(
-      targetPosition,
-      0.075,
-    );
+    const posDiff = group.position.distanceToSquared(targetPosition);
+    const scaleDiff = Math.abs(group.scale.x - targetScale);
+    const rotDiff = Math.abs(group.rotation.x - targetRotation.x) +
+                    Math.abs(group.rotation.y - targetRotation.y) +
+                    Math.abs(group.rotation.z - targetRotation.z);
 
-    group.scale.lerp(
-      new THREE.Vector3(
-        targetScale,
-        targetScale,
-        targetScale,
-      ),
-      0.075,
-    );
+    if (posDiff < 0.00001 && scaleDiff < 0.0001 && rotDiff < 0.0001) {
+      group.position.copy(targetPosition);
+      group.scale.setScalar(targetScale);
+      group.rotation.copy(targetRotation);
+      return;
+    }
 
-    group.rotation.x +=
-      (targetRotation.x -
-        group.rotation.x) *
-      0.075;
-
-    group.rotation.y +=
-      (targetRotation.y -
-        group.rotation.y) *
-      0.075;
-
-    group.rotation.z +=
-      (targetRotation.z -
-        group.rotation.z) *
-      0.075;
+    scratchScaleRef.current.set(targetScale, targetScale, targetScale);
+    group.position.lerp(targetPosition, 0.075);
+    group.scale.lerp(scratchScaleRef.current, 0.075);
+    group.rotation.x += (targetRotation.x - group.rotation.x) * 0.075;
+    group.rotation.y += (targetRotation.y - group.rotation.y) * 0.075;
+    group.rotation.z += (targetRotation.z - group.rotation.z) * 0.075;
   });
 
   const handlePointerOver = (

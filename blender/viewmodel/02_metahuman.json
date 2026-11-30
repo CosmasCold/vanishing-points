@@ -1,0 +1,5083 @@
+{
+  "meshes": [
+    {
+      "name": "InvOne_FullBody.001",
+      "verts": 132800,
+      "polys": 95330,
+      "groups": [
+        "pelvis",
+        "spine_01",
+        "spine_02",
+        "spine_03",
+        "spine_04",
+        "neck_01",
+        "neck_02",
+        "head",
+        "clavicle_l",
+        "upperarm_bck_l",
+        "upperarm_fwd_l",
+        "upperarm_in_l",
+        "upperarm_out_l",
+        "hand_l",
+        "pinky_metacarpal_l",
+        "pinky_01_l",
+        "pinky_02_l",
+        "pinky_03_l",
+        "pinky_03_bulge_l",
+        "pinky_03_in_l",
+        "pinky_02_dip_l",
+        "pinky_02_bulge_l",
+        "pinky_02_side_out_l",
+        "pinky_02_side_inn_l",
+        "pinky_02_in_l",
+        "pinky_02_pip_l",
+        "pinky_01_palmMid_l",
+        "pinky_01_bulge_l",
+        "pinky_01_side_out_l",
+        "pinky_01_side_inn_l",
+        "pinky_01_mcp_l",
+        "pinky_01_palm_l",
+        "pinky_metacarpal_slide_l",
+        "ring_metacarpal_l",
+        "ring_01_l",
+        "ring_02_l",
+        "ring_03_l",
+        "ring_03_bulge_l",
+        "ring_02_dip_l",
+        "ring_03_in_l",
+        "ring_02_bulge_l",
+        "ring_02_side_out_l",
+        "ring_02_side_inn_l",
+        "ring_02_in_l",
+        "ring_02_pip_l",
+        "ring_01_palmMid_l",
+        "ring_01_bulge_l",
+        "ring_01_side_out_l",
+        "ring_01_side_inn_l",
+        "ring_01_mcp_l",
+        "ring_01_palm_l",
+        "ring_metacarpal_slide_l",
+        "thumb_01_l",
+        "thumb_02_l",
+        "thumb_03_l",
+        "thumb_03_bulge_l",
+        "thumb_03_side_out_l",
+        "thumb_03_side_inn_l",
+        "thumb_03_pip_l",
+        "thumb_03_in_l",
+        "thumb_02_bulge_l",
+        "thumb_02_side_out_l",
+        "thumb_02_side_inn_l",
+        "thumb_02_in_l",
+        "thumb_02_mcp_l",
+        "thumb_01_side_out_l",
+        "thumb_01_side_inn_l",
+        "middle_metacarpal_l",
+        "middle_01_l",
+        "middle_02_l",
+        "middle_03_l",
+        "middle_03_bulge_l",
+        "middle_03_in_l",
+        "middle_02_dip_l",
+        "middle_02_bulge_l",
+        "middle_02_side_out_l",
+        "middle_02_side_inn_l",
+        "middle_02_pip_l",
+        "middle_02_in_l",
+        "middle_01_palmMid_l",
+        "middle_01_bulge_l",
+        "middle_01_side_out_l",
+        "middle_01_side_inn_l",
+        "middle_01_mcp_l",
+        "middle_01_palm_l",
+        "middle_metacarpal_slide_l",
+        "index_metacarpal_l",
+        "index_01_l",
+        "index_02_l",
+        "index_03_l",
+        "index_03_bulge_l",
+        "index_02_dip_l",
+        "index_03_in_l",
+        "index_02_bulge_l",
+        "index_02_side_out_l",
+        "index_02_side_inn_l",
+        "index_02_in_l",
+        "index_02_pip_l",
+        "index_01_palmMid_l",
+        "index_01_bulge_l",
+        "index_01_side_out_l",
+        "index_01_side_inn_l",
+        "index_01_mcp_l",
+        "index_01_palm_l",
+        "index_metacarpal_slide_l",
+        "wrist_inner_l",
+        "wrist_outer_l",
+        "lowerarm_twist_02_l",
+        "lowerarm_twist_01_l",
+        "lowerarm_in_l",
+        "lowerarm_out_l",
+        "lowerarm_fwd_l",
+        "lowerarm_bck_l",
+        "upperarm_twistCor_01_l",
+        "upperarm_tricep_l",
+        "upperarm_bicep_l",
+        "upperarm_twistCor_02_l",
+        "clavicle_out_l",
+        "clavicle_scap_l",
+        "clavicle_r",
+        "upperarm_bck_r",
+        "upperarm_in_r",
+        "upperarm_fwd_r",
+        "upperarm_out_r",
+        "hand_r",
+        "pinky_metacarpal_r",
+        "pinky_01_r",
+        "pinky_02_r",
+        "pinky_03_r",
+        "pinky_03_bulge_r",
+        "pinky_03_in_r",
+        "pinky_02_dip_r",
+        "pinky_02_bulge_r",
+        "pinky_02_side_out_r",
+        "pinky_02_side_inn_r",
+        "pinky_02_in_r",
+        "pinky_02_pip_r",
+        "pinky_01_palmMid_r",
+        "pinky_01_bulge_r",
+        "pinky_01_side_out_r",
+        "pinky_01_side_inn_r",
+        "pinky_01_mcp_r",
+        "pinky_01_palm_r",
+        "pinky_metacarpal_slide_r",
+        "ring_metacarpal_r",
+        "ring_01_r",
+        "ring_02_r",
+        "ring_03_r",
+        "ring_03_bulge_r",
+        "ring_02_dip_r",
+        "ring_03_in_r",
+        "ring_02_bulge_r",
+        "ring_02_side_out_r",
+        "ring_02_side_inn_r",
+        "ring_02_in_r",
+        "ring_02_pip_r",
+        "ring_01_palmMid_r",
+        "ring_01_bulge_r",
+        "ring_01_side_out_r",
+        "ring_01_side_inn_r",
+        "ring_01_mcp_r",
+        "ring_01_palm_r",
+        "ring_metacarpal_slide_r",
+        "thumb_01_r",
+        "thumb_02_r",
+        "thumb_03_r",
+        "thumb_03_bulge_r",
+        "thumb_03_side_out_r",
+        "thumb_03_side_inn_r",
+        "thumb_03_pip_r",
+        "thumb_03_in_r",
+        "thumb_02_bulge_r",
+        "thumb_02_side_out_r",
+        "thumb_02_side_inn_r",
+        "thumb_02_in_r",
+        "thumb_02_mcp_r",
+        "thumb_01_side_out_r",
+        "thumb_01_side_inn_r",
+        "middle_metacarpal_r",
+        "middle_01_r",
+        "middle_02_r",
+        "middle_03_r",
+        "middle_03_bulge_r",
+        "middle_03_in_r",
+        "middle_02_dip_r",
+        "middle_02_bulge_r",
+        "middle_02_side_out_r",
+        "middle_02_side_inn_r",
+        "middle_02_pip_r",
+        "middle_02_in_r",
+        "middle_01_palmMid_r",
+        "middle_01_bulge_r",
+        "middle_01_side_out_r",
+        "middle_01_side_inn_r",
+        "middle_01_mcp_r",
+        "middle_01_palm_r",
+        "middle_metacarpal_slide_r",
+        "index_metacarpal_r",
+        "index_01_r",
+        "index_02_r",
+        "index_03_r",
+        "index_03_bulge_r",
+        "index_02_dip_r",
+        "index_03_in_r",
+        "index_02_bulge_r",
+        "index_02_side_out_r",
+        "index_02_side_inn_r",
+        "index_02_in_r",
+        "index_02_pip_r",
+        "index_01_palmMid_r",
+        "index_01_bulge_r",
+        "index_01_side_out_r",
+        "index_01_side_inn_r",
+        "index_01_mcp_r",
+        "index_01_palm_r",
+        "index_metacarpal_slide_r",
+        "wrist_inner_r",
+        "wrist_outer_r",
+        "lowerarm_twist_02_r",
+        "lowerarm_twist_01_r",
+        "lowerarm_out_r",
+        "lowerarm_in_r",
+        "lowerarm_fwd_r",
+        "lowerarm_bck_r",
+        "upperarm_twistCor_01_r",
+        "upperarm_tricep_r",
+        "upperarm_bicep_r",
+        "upperarm_twistCor_02_r",
+        "clavicle_out_r",
+        "clavicle_scap_r",
+        "clavicle_pec_r",
+        "spine_04_latissimus_l",
+        "spine_04_latissimus_r",
+        "clavicle_pec_l",
+        "foot_r",
+        "ball_r",
+        "littletoe_01_r",
+        "littletoe_02_r",
+        "ringtoe_01_r",
+        "ringtoe_02_r",
+        "middletoe_01_r",
+        "middletoe_02_r",
+        "bigtoe_01_r",
+        "bigtoe_02_r",
+        "indextoe_01_r",
+        "indextoe_02_r",
+        "ankle_bck_r",
+        "ankle_fwd_r",
+        "calf_twist_02_r",
+        "calf_twistCor_02_r",
+        "calf_twist_01_r",
+        "calf_kneeBack_r",
+        "calf_knee_r",
+        "thigh_twistCor_01_r",
+        "thigh_twistCor_02_r",
+        "thigh_fwd_r",
+        "thigh_bck_r",
+        "thigh_out_r",
+        "thigh_in_r",
+        "thigh_bck_lwr_r",
+        "thigh_fwd_lwr_r",
+        "foot_l",
+        "ball_l",
+        "indextoe_01_l",
+        "indextoe_02_l",
+        "bigtoe_01_l",
+        "bigtoe_02_l",
+        "littletoe_01_l",
+        "littletoe_02_l",
+        "middletoe_01_l",
+        "middletoe_02_l",
+        "ringtoe_01_l",
+        "ringtoe_02_l",
+        "ankle_bck_l",
+        "ankle_fwd_l",
+        "calf_twist_02_l",
+        "calf_twistCor_02_l",
+        "calf_twist_01_l",
+        "calf_kneeBack_l",
+        "calf_knee_l",
+        "thigh_twistCor_01_l",
+        "thigh_twistCor_02_l",
+        "thigh_bck_l",
+        "thigh_fwd_l",
+        "thigh_out_l",
+        "thigh_bck_lwr_l",
+        "thigh_in_l",
+        "thigh_fwd_lwr_l"
+      ],
+      "materials": [
+        "M_FullBody_Clay"
+      ],
+      "parent": "root"
+    }
+  ],
+  "armature": {
+    "name": "root",
+    "bones": 341,
+    "list": [
+      {
+        "name": "pelvis",
+        "parent": null,
+        "head": [
+          -0.003,
+          -2.344,
+          99.868
+        ],
+        "tail": [
+          -0.003,
+          6.461,
+          100.183
+        ]
+      },
+      {
+        "name": "spine_01",
+        "parent": "pelvis",
+        "head": [
+          -0.003,
+          -2.477,
+          105.267
+        ],
+        "tail": [
+          -0.003,
+          6.198,
+          107.27
+        ]
+      },
+      {
+        "name": "spine_02",
+        "parent": "spine_01",
+        "head": [
+          -0.003,
+          -4.48,
+          113.942
+        ],
+        "tail": [
+          -0.003,
+          3.963,
+          114.782
+        ]
+      },
+      {
+        "name": "spine_03",
+        "parent": "spine_02",
+        "head": [
+          -0.003,
+          -5.32,
+          122.384
+        ],
+        "tail": [
+          -0.003,
+          4.614,
+          121.72
+        ]
+      },
+      {
+        "name": "spine_04",
+        "parent": "spine_03",
+        "head": [
+          -0.003,
+          -4.656,
+          132.319
+        ],
+        "tail": [
+          -0.003,
+          9.273,
+          129.267
+        ]
+      },
+      {
+        "name": "spine_05",
+        "parent": "spine_04",
+        "head": [
+          -0.003,
+          -1.605,
+          146.247
+        ],
+        "tail": [
+          -0.003,
+          15.903,
+          142.9
+        ]
+      },
+      {
+        "name": "neck_01",
+        "parent": "spine_05",
+        "head": [
+          -0.003,
+          1.05,
+          164.239
+        ],
+        "tail": [
+          -0.003,
+          6.113,
+          165.346
+        ]
+      },
+      {
+        "name": "neck_02",
+        "parent": "neck_01",
+        "head": [
+          -0.003,
+          -0.056,
+          169.302
+        ],
+        "tail": [
+          -0.003,
+          5.21,
+          170.367
+        ]
+      },
+      {
+        "name": "head",
+        "parent": "neck_02",
+        "head": [
+          -0.003,
+          -1.117,
+          174.569
+        ],
+        "tail": [
+          -0.003,
+          4.256,
+          174.569
+        ]
+      },
+      {
+        "name": "clavicle_l",
+        "parent": "spine_05",
+        "head": [
+          1.62,
+          1.939,
+          157.631
+        ],
+        "tail": [
+          1.246,
+          18.502,
+          157.631
+        ]
+      },
+      {
+        "name": "upperarm_l",
+        "parent": "clavicle_l",
+        "head": [
+          20.296,
+          2.36,
+          155.005
+        ],
+        "tail": [
+          19.85,
+          17.544,
+          154.15
+        ]
+      },
+      {
+        "name": "upperarm_correctiveRoot_l",
+        "parent": "upperarm_l",
+        "head": [
+          20.296,
+          2.36,
+          155.005
+        ],
+        "tail": [
+          20.033,
+          11.292,
+          154.502
+        ]
+      },
+      {
+        "name": "upperarm_bck_l",
+        "parent": "upperarm_correctiveRoot_l",
+        "head": [
+          22.162,
+          10.339,
+          153.388
+        ],
+        "tail": [
+          15.341,
+          12.711,
+          148.101
+        ]
+      },
+      {
+        "name": "upperarm_fwd_l",
+        "parent": "upperarm_correctiveRoot_l",
+        "head": [
+          22.656,
+          -6.999,
+          152.216
+        ],
+        "tail": [
+          29.713,
+          -7.913,
+          157.643
+        ]
+      },
+      {
+        "name": "upperarm_in_l",
+        "parent": "upperarm_correctiveRoot_l",
+        "head": [
+          19.826,
+          -0.364,
+          143.828
+        ],
+        "tail": [
+          20.088,
+          -9.295,
+          144.331
+        ]
+      },
+      {
+        "name": "upperarm_out_l",
+        "parent": "upperarm_correctiveRoot_l",
+        "head": [
+          25.235,
+          2.432,
+          158.2
+        ],
+        "tail": [
+          24.973,
+          11.363,
+          157.697
+        ]
+      },
+      {
+        "name": "lowerarm_l",
+        "parent": "upperarm_l",
+        "head": [
+          38.75,
+          1.54,
+          130.826
+        ],
+        "tail": [
+          43.737,
+          13.098,
+          123.174
+        ]
+      },
+      {
+        "name": "hand_l",
+        "parent": "lowerarm_l",
+        "head": [
+          53.602,
+          -16.648,
+          113.031
+        ],
+        "tail": [
+          51.003,
+          -16.836,
+          111.054
+        ]
+      },
+      {
+        "name": "pinky_metacarpal_l",
+        "parent": "hand_l",
+        "head": [
+          55.49,
+          -16.436,
+          110.096
+        ],
+        "tail": [
+          52.256,
+          -16.77,
+          108.608
+        ]
+      },
+      {
+        "name": "pinky_01_l",
+        "parent": "pinky_metacarpal_l",
+        "head": [
+          57.486,
+          -17.897,
+          106.09
+        ],
+        "tail": [
+          55.467,
+          -17.953,
+          105.611
+        ]
+      },
+      {
+        "name": "pinky_02_l",
+        "parent": "pinky_01_l",
+        "head": [
+          58.213,
+          -18.932,
+          103.142
+        ],
+        "tail": [
+          56.937,
+          -18.823,
+          103.268
+        ]
+      },
+      {
+        "name": "pinky_03_l",
+        "parent": "pinky_02_l",
+        "head": [
+          57.964,
+          -19.582,
+          101.185
+        ],
+        "tail": [
+          57.474,
+          -19.529,
+          101.266
+        ]
+      },
+      {
+        "name": "pinky_03_bulge_l",
+        "parent": "pinky_03_l",
+        "head": [
+          57.135,
+          -19.805,
+          100.673
+        ],
+        "tail": [
+          57.095,
+          -20.277,
+          100.83
+        ]
+      },
+      {
+        "name": "pinky_03_half_l",
+        "parent": "pinky_03_l",
+        "head": [
+          57.964,
+          -19.582,
+          101.185
+        ],
+        "tail": [
+          57.07,
+          -19.485,
+          101.334
+        ]
+      },
+      {
+        "name": "pinky_03_in_l",
+        "parent": "pinky_03_half_l",
+        "head": [
+          57.341,
+          -19.412,
+          101.661
+        ],
+        "tail": [
+          57.279,
+          -20.284,
+          101.918
+        ]
+      },
+      {
+        "name": "pinky_02_dip_l",
+        "parent": "pinky_03_half_l",
+        "head": [
+          58.962,
+          -19.368,
+          101.15
+        ],
+        "tail": [
+          58.992,
+          -18.514,
+          100.83
+        ]
+      },
+      {
+        "name": "pinky_02_bulge_l",
+        "parent": "pinky_02_l",
+        "head": [
+          57.372,
+          -18.937,
+          102.033
+        ],
+        "tail": [
+          56.977,
+          -20.093,
+          102.437
+        ]
+      },
+      {
+        "name": "pinky_02_side_out_l",
+        "parent": "pinky_02_l",
+        "head": [
+          58.11,
+          -18.193,
+          101.699
+        ],
+        "tail": [
+          57.994,
+          -18.608,
+          100.486
+        ]
+      },
+      {
+        "name": "pinky_02_side_inn_l",
+        "parent": "pinky_02_l",
+        "head": [
+          58.31,
+          -19.993,
+          102.331
+        ],
+        "tail": [
+          58.491,
+          -19.643,
+          103.556
+        ]
+      },
+      {
+        "name": "pinky_02_half_l",
+        "parent": "pinky_02_l",
+        "head": [
+          58.213,
+          -18.932,
+          103.142
+        ],
+        "tail": [
+          57.15,
+          -18.841,
+          103.247
+        ]
+      },
+      {
+        "name": "pinky_02_in_l",
+        "parent": "pinky_02_half_l",
+        "head": [
+          57.443,
+          -18.628,
+          102.835
+        ],
+        "tail": [
+          57.245,
+          -19.628,
+          103.168
+        ]
+      },
+      {
+        "name": "pinky_02_pip_l",
+        "parent": "pinky_02_half_l",
+        "head": [
+          59.39,
+          -18.526,
+          103.339
+        ],
+        "tail": [
+          59.419,
+          -17.522,
+          102.964
+        ]
+      },
+      {
+        "name": "pinky_01_palmMid_l",
+        "parent": "pinky_01_l",
+        "head": [
+          57.165,
+          -17.851,
+          104.65
+        ],
+        "tail": [
+          56.715,
+          -19.808,
+          105.176
+        ]
+      },
+      {
+        "name": "pinky_01_bulge_l",
+        "parent": "pinky_01_l",
+        "head": [
+          57.147,
+          -18.307,
+          103.609
+        ],
+        "tail": [
+          56.785,
+          -20.264,
+          104.198
+        ]
+      },
+      {
+        "name": "pinky_01_side_out_l",
+        "parent": "pinky_01_l",
+        "head": [
+          58.455,
+          -17.422,
+          103.676
+        ],
+        "tail": [
+          58.833,
+          -18.13,
+          101.762
+        ]
+      },
+      {
+        "name": "pinky_01_side_inn_l",
+        "parent": "pinky_01_l",
+        "head": [
+          58.164,
+          -19.516,
+          104.187
+        ],
+        "tail": [
+          57.868,
+          -18.866,
+          106.136
+        ]
+      },
+      {
+        "name": "pinky_01_half_l",
+        "parent": "pinky_01_l",
+        "head": [
+          57.486,
+          -17.897,
+          106.089
+        ],
+        "tail": [
+          55.985,
+          -17.938,
+          105.734
+        ]
+      },
+      {
+        "name": "pinky_01_mcp_l",
+        "parent": "pinky_01_half_l",
+        "head": [
+          58.951,
+          -17.194,
+          106.501
+        ],
+        "tail": [
+          59.167,
+          -15.849,
+          105.776
+        ]
+      },
+      {
+        "name": "pinky_01_palm_l",
+        "parent": "pinky_01_half_l",
+        "head": [
+          56.895,
+          -17.197,
+          105.017
+        ],
+        "tail": [
+          56.251,
+          -18.525,
+          105.468
+        ]
+      },
+      {
+        "name": "pinky_metacarpal_slide_l",
+        "parent": "pinky_metacarpal_l",
+        "head": [
+          57.804,
+          -16.323,
+          109.323
+        ],
+        "tail": [
+          58.422,
+          -13.009,
+          108.13
+        ]
+      },
+      {
+        "name": "ring_metacarpal_l",
+        "parent": "hand_l",
+        "head": [
+          55.259,
+          -17.817,
+          110.873
+        ],
+        "tail": [
+          51.97,
+          -18.181,
+          108.45
+        ]
+      },
+      {
+        "name": "ring_01_l",
+        "parent": "ring_metacarpal_l",
+        "head": [
+          58.238,
+          -20.147,
+          107.178
+        ],
+        "tail": [
+          55.613,
+          -20.002,
+          106.209
+        ]
+      },
+      {
+        "name": "ring_02_l",
+        "parent": "ring_01_l",
+        "head": [
+          59.521,
+          -22.136,
+          103.406
+        ],
+        "tail": [
+          57.718,
+          -21.698,
+          103.488
+        ]
+      },
+      {
+        "name": "ring_03_l",
+        "parent": "ring_02_l",
+        "head": [
+          59.071,
+          -23.413,
+          100.357
+        ],
+        "tail": [
+          58.588,
+          -23.277,
+          100.419
+        ]
+      },
+      {
+        "name": "ring_03_bulge_l",
+        "parent": "ring_03_l",
+        "head": [
+          58.152,
+          -23.476,
+          99.938
+        ],
+        "tail": [
+          58.042,
+          -23.933,
+          100.125
+        ]
+      },
+      {
+        "name": "ring_03_half_l",
+        "parent": "ring_03_l",
+        "head": [
+          59.071,
+          -23.413,
+          100.357
+        ],
+        "tail": [
+          58.174,
+          -23.161,
+          100.473
+        ]
+      },
+      {
+        "name": "ring_02_dip_l",
+        "parent": "ring_03_half_l",
+        "head": [
+          60.087,
+          -23.353,
+          100.633
+        ],
+        "tail": [
+          60.326,
+          -22.504,
+          100.31
+        ]
+      },
+      {
+        "name": "ring_03_in_l",
+        "parent": "ring_03_half_l",
+        "head": [
+          58.402,
+          -23.175,
+          100.774
+        ],
+        "tail": [
+          58.168,
+          -24.02,
+          101.111
+        ]
+      },
+      {
+        "name": "ring_02_bulge_l",
+        "parent": "ring_02_l",
+        "head": [
+          58.341,
+          -22.678,
+          101.925
+        ],
+        "tail": [
+          57.839,
+          -24.329,
+          102.614
+        ]
+      },
+      {
+        "name": "ring_02_side_out_l",
+        "parent": "ring_02_l",
+        "head": [
+          59.522,
+          -21.745,
+          101.368
+        ],
+        "tail": [
+          59.285,
+          -22.342,
+          99.626
+        ]
+      },
+      {
+        "name": "ring_02_side_inn_l",
+        "parent": "ring_02_l",
+        "head": [
+          59.556,
+          -23.664,
+          102.267
+        ],
+        "tail": [
+          59.83,
+          -23.017,
+          103.986
+        ]
+      },
+      {
+        "name": "ring_02_half_l",
+        "parent": "ring_02_l",
+        "head": [
+          59.521,
+          -22.136,
+          103.406
+        ],
+        "tail": [
+          58.452,
+          -21.876,
+          103.455
+        ]
+      },
+      {
+        "name": "ring_02_in_l",
+        "parent": "ring_02_half_l",
+        "head": [
+          58.417,
+          -22.214,
+          103.075
+        ],
+        "tail": [
+          58.376,
+          -23.259,
+          103.42
+        ]
+      },
+      {
+        "name": "ring_02_pip_l",
+        "parent": "ring_02_half_l",
+        "head": [
+          60.545,
+          -22.061,
+          103.615
+        ],
+        "tail": [
+          60.765,
+          -21.071,
+          103.186
+        ]
+      },
+      {
+        "name": "ring_01_palmMid_l",
+        "parent": "ring_01_l",
+        "head": [
+          57.813,
+          -21.266,
+          105.322
+        ],
+        "tail": [
+          57.281,
+          -23.821,
+          106.342
+        ]
+      },
+      {
+        "name": "ring_01_bulge_l",
+        "parent": "ring_01_l",
+        "head": [
+          57.953,
+          -21.715,
+          104.171
+        ],
+        "tail": [
+          57.585,
+          -24.284,
+          105.225
+        ]
+      },
+      {
+        "name": "ring_01_side_out_l",
+        "parent": "ring_01_l",
+        "head": [
+          59.559,
+          -20.398,
+          104.253
+        ],
+        "tail": [
+          60.088,
+          -21.632,
+          101.794
+        ]
+      },
+      {
+        "name": "ring_01_side_inn_l",
+        "parent": "ring_01_l",
+        "head": [
+          59.01,
+          -22.692,
+          104.865
+        ],
+        "tail": [
+          58.193,
+          -21.427,
+          107.228
+        ]
+      },
+      {
+        "name": "ring_01_half_l",
+        "parent": "ring_01_l",
+        "head": [
+          58.238,
+          -20.147,
+          107.178
+        ],
+        "tail": [
+          56.748,
+          -20.065,
+          106.628
+        ]
+      },
+      {
+        "name": "ring_01_mcp_l",
+        "parent": "ring_01_half_l",
+        "head": [
+          59.402,
+          -19.666,
+          107.615
+        ],
+        "tail": [
+          59.592,
+          -18.223,
+          106.977
+        ]
+      },
+      {
+        "name": "ring_01_palm_l",
+        "parent": "ring_01_half_l",
+        "head": [
+          56.768,
+          -20.603,
+          106.158
+        ],
+        "tail": [
+          56.264,
+          -22.045,
+          106.599
+        ]
+      },
+      {
+        "name": "ring_metacarpal_slide_l",
+        "parent": "ring_metacarpal_l",
+        "head": [
+          58.075,
+          -18.168,
+          110.204
+        ],
+        "tail": [
+          59.078,
+          -14.526,
+          108.608
+        ]
+      },
+      {
+        "name": "thumb_01_l",
+        "parent": "hand_l",
+        "head": [
+          52.509,
+          -19.472,
+          112.483
+        ],
+        "tail": [
+          53.478,
+          -17.875,
+          108.241
+        ]
+      },
+      {
+        "name": "thumb_02_l",
+        "parent": "thumb_01_l",
+        "head": [
+          52.254,
+          -24.367,
+          110.582
+        ],
+        "tail": [
+          52.637,
+          -23.212,
+          109.257
+        ]
+      },
+      {
+        "name": "thumb_03_l",
+        "parent": "thumb_02_l",
+        "head": [
+          52.33,
+          -26.585,
+          108.67
+        ],
+        "tail": [
+          52.567,
+          -25.702,
+          107.963
+        ]
+      },
+      {
+        "name": "thumb_03_bulge_l",
+        "parent": "thumb_03_l",
+        "head": [
+          52.763,
+          -26.171,
+          107.061
+        ],
+        "tail": [
+          51.61,
+          -26.129,
+          107.009
+        ]
+      },
+      {
+        "name": "thumb_03_side_out_l",
+        "parent": "thumb_03_l",
+        "head": [
+          53.807,
+          -26.865,
+          108.577
+        ],
+        "tail": [
+          53.61,
+          -27.751,
+          109.293
+        ]
+      },
+      {
+        "name": "thumb_03_side_inn_l",
+        "parent": "thumb_03_l",
+        "head": [
+          51.053,
+          -26.576,
+          108.094
+        ],
+        "tail": [
+          50.964,
+          -27.571,
+          108.677
+        ]
+      },
+      {
+        "name": "thumb_03_half_l",
+        "parent": "thumb_03_l",
+        "head": [
+          52.33,
+          -26.585,
+          108.67
+        ],
+        "tail": [
+          52.577,
+          -25.665,
+          107.933
+        ]
+      },
+      {
+        "name": "thumb_03_pip_l",
+        "parent": "thumb_03_half_l",
+        "head": [
+          52.132,
+          -27.357,
+          109.615
+        ],
+        "tail": [
+          53.333,
+          -27.416,
+          109.676
+        ]
+      },
+      {
+        "name": "thumb_03_in_l",
+        "parent": "thumb_03_half_l",
+        "head": [
+          52.63,
+          -25.837,
+          107.82
+        ],
+        "tail": [
+          51.438,
+          -25.708,
+          107.707
+        ]
+      },
+      {
+        "name": "thumb_02_bulge_l",
+        "parent": "thumb_02_l",
+        "head": [
+          52.623,
+          -25.018,
+          108.066
+        ],
+        "tail": [
+          50.835,
+          -24.865,
+          107.94
+        ]
+      },
+      {
+        "name": "thumb_02_side_out_l",
+        "parent": "thumb_02_l",
+        "head": [
+          53.555,
+          -25.377,
+          109.723
+        ],
+        "tail": [
+          53.564,
+          -26.324,
+          111.253
+        ]
+      },
+      {
+        "name": "thumb_02_side_inn_l",
+        "parent": "thumb_02_l",
+        "head": [
+          51.165,
+          -25.208,
+          109.797
+        ],
+        "tail": [
+          51.174,
+          -26.155,
+          111.327
+        ]
+      },
+      {
+        "name": "thumb_02_half_l",
+        "parent": "thumb_02_l",
+        "head": [
+          52.254,
+          -24.367,
+          110.582
+        ],
+        "tail": [
+          52.621,
+          -23.26,
+          109.312
+        ]
+      },
+      {
+        "name": "thumb_02_in_l",
+        "parent": "thumb_02_half_l",
+        "head": [
+          52.459,
+          -23.697,
+          108.719
+        ],
+        "tail": [
+          50.764,
+          -23.842,
+          108.997
+        ]
+      },
+      {
+        "name": "thumb_02_mcp_l",
+        "parent": "thumb_02_half_l",
+        "head": [
+          51.766,
+          -24.66,
+          111.924
+        ],
+        "tail": [
+          53.426,
+          -24.713,
+          112.387
+        ]
+      },
+      {
+        "name": "thumb_01_side_out_l",
+        "parent": "thumb_01_l",
+        "head": [
+          50.201,
+          -21.299,
+          113.931
+        ],
+        "tail": [
+          53.18,
+          -22.151,
+          117.376
+        ]
+      },
+      {
+        "name": "thumb_01_side_inn_l",
+        "parent": "thumb_01_l",
+        "head": [
+          53.814,
+          -24.01,
+          109.939
+        ],
+        "tail": [
+          52.993,
+          -21.674,
+          106.022
+        ]
+      },
+      {
+        "name": "middle_metacarpal_l",
+        "parent": "hand_l",
+        "head": [
+          54.872,
+          -18.93,
+          111.484
+        ],
+        "tail": [
+          51.452,
+          -19.39,
+          108.438
+        ]
+      },
+      {
+        "name": "middle_01_l",
+        "parent": "middle_metacarpal_l",
+        "head": [
+          58.353,
+          -22.526,
+          108.119
+        ],
+        "tail": [
+          55.436,
+          -22.042,
+          106.913
+        ]
+      },
+      {
+        "name": "middle_02_l",
+        "parent": "middle_01_l",
+        "head": [
+          59.506,
+          -25.522,
+          104.131
+        ],
+        "tail": [
+          57.922,
+          -24.942,
+          103.981
+        ]
+      },
+      {
+        "name": "middle_03_l",
+        "parent": "middle_02_l",
+        "head": [
+          59.186,
+          -27.104,
+          101.397
+        ],
+        "tail": [
+          58.639,
+          -26.882,
+          101.38
+        ]
+      },
+      {
+        "name": "middle_03_bulge_l",
+        "parent": "middle_03_l",
+        "head": [
+          58.227,
+          -27.357,
+          100.756
+        ],
+        "tail": [
+          58.13,
+          -27.866,
+          101.038
+        ]
+      },
+      {
+        "name": "middle_03_half_l",
+        "parent": "middle_03_l",
+        "head": [
+          59.186,
+          -27.104,
+          101.397
+        ],
+        "tail": [
+          58.299,
+          -26.744,
+          101.37
+        ]
+      },
+      {
+        "name": "middle_03_in_l",
+        "parent": "middle_03_half_l",
+        "head": [
+          58.429,
+          -26.874,
+          101.644
+        ],
+        "tail": [
+          58.26,
+          -27.683,
+          102.129
+        ]
+      },
+      {
+        "name": "middle_02_dip_l",
+        "parent": "middle_03_half_l",
+        "head": [
+          60.244,
+          -27.261,
+          101.591
+        ],
+        "tail": [
+          60.466,
+          -26.468,
+          101.101
+        ]
+      },
+      {
+        "name": "middle_02_bulge_l",
+        "parent": "middle_02_l",
+        "head": [
+          58.45,
+          -26.108,
+          102.915
+        ],
+        "tail": [
+          58.1,
+          -27.508,
+          103.801
+        ]
+      },
+      {
+        "name": "middle_02_side_out_l",
+        "parent": "middle_02_l",
+        "head": [
+          60.123,
+          -25.373,
+          102.44
+        ],
+        "tail": [
+          59.964,
+          -26.205,
+          100.973
+        ]
+      },
+      {
+        "name": "middle_02_side_inn_l",
+        "parent": "middle_02_l",
+        "head": [
+          59.225,
+          -27.202,
+          103.638
+        ],
+        "tail": [
+          59.274,
+          -26.372,
+          105.114
+        ]
+      },
+      {
+        "name": "middle_02_half_l",
+        "parent": "middle_02_l",
+        "head": [
+          59.506,
+          -25.522,
+          104.131
+        ],
+        "tail": [
+          58.354,
+          -25.101,
+          104.022
+        ]
+      },
+      {
+        "name": "middle_02_pip_l",
+        "parent": "middle_02_half_l",
+        "head": [
+          60.817,
+          -25.604,
+          104.776
+        ],
+        "tail": [
+          61.094,
+          -24.586,
+          104.14
+        ]
+      },
+      {
+        "name": "middle_02_in_l",
+        "parent": "middle_02_half_l",
+        "head": [
+          58.546,
+          -25.545,
+          103.854
+        ],
+        "tail": [
+          58.279,
+          -26.564,
+          104.492
+        ]
+      },
+      {
+        "name": "middle_01_palmMid_l",
+        "parent": "middle_01_l",
+        "head": [
+          57.551,
+          -23.845,
+          106.074
+        ],
+        "tail": [
+          56.938,
+          -26.486,
+          107.763
+        ]
+      },
+      {
+        "name": "middle_01_bulge_l",
+        "parent": "middle_01_l",
+        "head": [
+          57.942,
+          -24.714,
+          104.756
+        ],
+        "tail": [
+          56.832,
+          -27.263,
+          106.329
+        ]
+      },
+      {
+        "name": "middle_01_side_out_l",
+        "parent": "middle_01_l",
+        "head": [
+          59.921,
+          -23.693,
+          104.917
+        ],
+        "tail": [
+          60.561,
+          -25.741,
+          102.551
+        ]
+      },
+      {
+        "name": "middle_01_side_inn_l",
+        "parent": "middle_01_l",
+        "head": [
+          58.525,
+          -25.582,
+          106.048
+        ],
+        "tail": [
+          57.855,
+          -23.367,
+          108.25
+        ]
+      },
+      {
+        "name": "middle_01_half_l",
+        "parent": "middle_01_l",
+        "head": [
+          58.353,
+          -22.526,
+          108.119
+        ],
+        "tail": [
+          56.644,
+          -22.243,
+          107.412
+        ]
+      },
+      {
+        "name": "middle_01_mcp_l",
+        "parent": "middle_01_half_l",
+        "head": [
+          59.439,
+          -22.297,
+          108.923
+        ],
+        "tail": [
+          60.092,
+          -20.883,
+          107.886
+        ]
+      },
+      {
+        "name": "middle_01_palm_l",
+        "parent": "middle_01_half_l",
+        "head": [
+          56.359,
+          -23.046,
+          106.944
+        ],
+        "tail": [
+          55.922,
+          -24.628,
+          107.844
+        ]
+      },
+      {
+        "name": "middle_metacarpal_slide_l",
+        "parent": "middle_metacarpal_l",
+        "head": [
+          57.567,
+          -20.595,
+          111.679
+        ],
+        "tail": [
+          59.238,
+          -16.906,
+          109.493
+        ]
+      },
+      {
+        "name": "index_metacarpal_l",
+        "parent": "hand_l",
+        "head": [
+          54.311,
+          -20.606,
+          112.144
+        ],
+        "tail": [
+          51.226,
+          -20.426,
+          109.284
+        ]
+      },
+      {
+        "name": "index_01_l",
+        "parent": "index_metacarpal_l",
+        "head": [
+          56.886,
+          -24.452,
+          109.125
+        ],
+        "tail": [
+          54.605,
+          -23.704,
+          107.91
+        ]
+      },
+      {
+        "name": "index_02_l",
+        "parent": "index_01_l",
+        "head": [
+          57.7,
+          -27.231,
+          105.884
+        ],
+        "tail": [
+          56.352,
+          -26.602,
+          105.439
+        ]
+      },
+      {
+        "name": "index_03_l",
+        "parent": "index_02_l",
+        "head": [
+          57.718,
+          -28.689,
+          103.768
+        ],
+        "tail": [
+          57.117,
+          -28.381,
+          103.609
+        ]
+      },
+      {
+        "name": "index_03_bulge_l",
+        "parent": "index_03_l",
+        "head": [
+          56.74,
+          -28.99,
+          102.83
+        ],
+        "tail": [
+          56.526,
+          -29.546,
+          103.186
+        ]
+      },
+      {
+        "name": "index_03_half_l",
+        "parent": "index_03_l",
+        "head": [
+          57.718,
+          -28.689,
+          103.768
+        ],
+        "tail": [
+          56.909,
+          -28.275,
+          103.555
+        ]
+      },
+      {
+        "name": "index_02_dip_l",
+        "parent": "index_03_half_l",
+        "head": [
+          58.377,
+          -28.973,
+          104.281
+        ],
+        "tail": [
+          58.667,
+          -28.208,
+          103.83
+        ]
+      },
+      {
+        "name": "index_03_in_l",
+        "parent": "index_03_half_l",
+        "head": [
+          56.77,
+          -28.437,
+          103.869
+        ],
+        "tail": [
+          56.434,
+          -29.168,
+          104.344
+        ]
+      },
+      {
+        "name": "index_02_bulge_l",
+        "parent": "index_02_l",
+        "head": [
+          56.639,
+          -27.884,
+          104.718
+        ],
+        "tail": [
+          55.943,
+          -29.061,
+          105.454
+        ]
+      },
+      {
+        "name": "index_02_side_out_l",
+        "parent": "index_02_l",
+        "head": [
+          58.116,
+          -27.311,
+          104.444
+        ],
+        "tail": [
+          58.127,
+          -28.251,
+          103.209
+        ]
+      },
+      {
+        "name": "index_02_side_inn_l",
+        "parent": "index_02_l",
+        "head": [
+          57.142,
+          -29.111,
+          105.57
+        ],
+        "tail": [
+          57.103,
+          -28.324,
+          106.908
+        ]
+      },
+      {
+        "name": "index_02_half_l",
+        "parent": "index_02_l",
+        "head": [
+          57.7,
+          -27.231,
+          105.884
+        ],
+        "tail": [
+          56.633,
+          -26.733,
+          105.531
+        ]
+      },
+      {
+        "name": "index_02_in_l",
+        "parent": "index_02_half_l",
+        "head": [
+          56.52,
+          -27.275,
+          105.761
+        ],
+        "tail": [
+          55.956,
+          -28.211,
+          106.323
+        ]
+      },
+      {
+        "name": "index_02_pip_l",
+        "parent": "index_02_half_l",
+        "head": [
+          58.517,
+          -27.741,
+          106.713
+        ],
+        "tail": [
+          59.103,
+          -26.835,
+          106.125
+        ]
+      },
+      {
+        "name": "index_01_palmMid_l",
+        "parent": "index_01_l",
+        "head": [
+          55.927,
+          -25.786,
+          107.624
+        ],
+        "tail": [
+          54.544,
+          -27.473,
+          109.199
+        ]
+      },
+      {
+        "name": "index_01_bulge_l",
+        "parent": "index_01_l",
+        "head": [
+          56.029,
+          -26.431,
+          106.66
+        ],
+        "tail": [
+          55.218,
+          -28.439,
+          108.256
+        ]
+      },
+      {
+        "name": "index_01_side_out_l",
+        "parent": "index_01_l",
+        "head": [
+          58.202,
+          -25.78,
+          106.787
+        ],
+        "tail": [
+          58.587,
+          -27.654,
+          104.896
+        ]
+      },
+      {
+        "name": "index_01_side_inn_l",
+        "parent": "index_01_l",
+        "head": [
+          56.716,
+          -27.563,
+          108.029
+        ],
+        "tail": [
+          56.277,
+          -25.747,
+          109.965
+        ]
+      },
+      {
+        "name": "index_01_half_l",
+        "parent": "index_01_l",
+        "head": [
+          56.886,
+          -24.452,
+          109.125
+        ],
+        "tail": [
+          55.459,
+          -23.984,
+          108.364
+        ]
+      },
+      {
+        "name": "index_01_mcp_l",
+        "parent": "index_01_half_l",
+        "head": [
+          57.664,
+          -24.924,
+          110.201
+        ],
+        "tail": [
+          58.552,
+          -23.779,
+          109.344
+        ]
+      },
+      {
+        "name": "index_01_palm_l",
+        "parent": "index_01_half_l",
+        "head": [
+          55.327,
+          -25.366,
+          108.372
+        ],
+        "tail": [
+          54.57,
+          -26.51,
+          109.348
+        ]
+      },
+      {
+        "name": "index_metacarpal_slide_l",
+        "parent": "index_metacarpal_l",
+        "head": [
+          56.129,
+          -22.843,
+          112.408
+        ],
+        "tail": [
+          57.931,
+          -19.682,
+          110.288
+        ]
+      },
+      {
+        "name": "wrist_inner_l",
+        "parent": "hand_l",
+        "head": [
+          50.35,
+          -16.228,
+          112.726
+        ],
+        "tail": [
+          49.243,
+          -18.795,
+          114.425
+        ]
+      },
+      {
+        "name": "wrist_outer_l",
+        "parent": "hand_l",
+        "head": [
+          55.221,
+          -16.687,
+          115.456
+        ],
+        "tail": [
+          56.328,
+          -14.121,
+          113.757
+        ]
+      },
+      {
+        "name": "lowerarm_twist_02_l",
+        "parent": "lowerarm_l",
+        "head": [
+          43.651,
+          -4.462,
+          124.954
+        ],
+        "tail": [
+          48.638,
+          7.096,
+          117.302
+        ]
+      },
+      {
+        "name": "lowerarm_twist_01_l",
+        "parent": "lowerarm_l",
+        "head": [
+          48.701,
+          -10.646,
+          118.903
+        ],
+        "tail": [
+          53.687,
+          0.912,
+          111.252
+        ]
+      },
+      {
+        "name": "lowerarm_correctiveRoot_l",
+        "parent": "lowerarm_l",
+        "head": [
+          38.75,
+          1.54,
+          130.826
+        ],
+        "tail": [
+          40.544,
+          5.698,
+          128.073
+        ]
+      },
+      {
+        "name": "lowerarm_in_l",
+        "parent": "lowerarm_correctiveRoot_l",
+        "head": [
+          34.553,
+          1.007,
+          126.359
+        ],
+        "tail": [
+          32.76,
+          -3.151,
+          129.112
+        ]
+      },
+      {
+        "name": "lowerarm_out_l",
+        "parent": "lowerarm_correctiveRoot_l",
+        "head": [
+          41.983,
+          3.062,
+          132.08
+        ],
+        "tail": [
+          43.776,
+          7.22,
+          129.327
+        ]
+      },
+      {
+        "name": "lowerarm_fwd_l",
+        "parent": "lowerarm_correctiveRoot_l",
+        "head": [
+          38.826,
+          -3.65,
+          132.472
+        ],
+        "tail": [
+          43.037,
+          -3.345,
+          135.676
+        ]
+      },
+      {
+        "name": "lowerarm_bck_l",
+        "parent": "lowerarm_correctiveRoot_l",
+        "head": [
+          39.424,
+          5.452,
+          126.576
+        ],
+        "tail": [
+          35.213,
+          5.148,
+          123.373
+        ]
+      },
+      {
+        "name": "upperarm_twist_01_l",
+        "parent": "upperarm_l",
+        "head": [
+          26.386,
+          2.089,
+          147.026
+        ],
+        "tail": [
+          26.385,
+          2.099,
+          147.026
+        ]
+      },
+      {
+        "name": "upperarm_twistCor_01_l",
+        "parent": "upperarm_twist_01_l",
+        "head": [
+          26.386,
+          2.089,
+          147.026
+        ],
+        "tail": [
+          26.385,
+          2.099,
+          147.026
+        ]
+      },
+      {
+        "name": "upperarm_twist_02_l",
+        "parent": "upperarm_l",
+        "head": [
+          32.66,
+          1.81,
+          138.805
+        ],
+        "tail": [
+          32.53,
+          6.228,
+          138.556
+        ]
+      },
+      {
+        "name": "upperarm_tricep_l",
+        "parent": "upperarm_twist_02_l",
+        "head": [
+          31.621,
+          8.716,
+          137.82
+        ],
+        "tail": [
+          27.961,
+          8.089,
+          135.411
+        ]
+      },
+      {
+        "name": "upperarm_bicep_l",
+        "parent": "upperarm_twist_02_l",
+        "head": [
+          32.429,
+          -4.217,
+          137.257
+        ],
+        "tail": [
+          36.09,
+          -3.591,
+          139.666
+        ]
+      },
+      {
+        "name": "upperarm_twistCor_02_l",
+        "parent": "upperarm_twist_02_l",
+        "head": [
+          32.66,
+          1.81,
+          138.805
+        ],
+        "tail": [
+          32.53,
+          6.228,
+          138.556
+        ]
+      },
+      {
+        "name": "clavicle_out_l",
+        "parent": "clavicle_l",
+        "head": [
+          15.566,
+          2.176,
+          163.453
+        ],
+        "tail": [
+          16.419,
+          18.721,
+          163.239
+        ]
+      },
+      {
+        "name": "clavicle_scap_l",
+        "parent": "clavicle_l",
+        "head": [
+          12.004,
+          13.551,
+          155.486
+        ],
+        "tail": [
+          11.152,
+          -2.993,
+          155.699
+        ]
+      },
+      {
+        "name": "clavicle_r",
+        "parent": "spine_05",
+        "head": [
+          -1.626,
+          1.939,
+          157.631
+        ],
+        "tail": [
+          -1.997,
+          -14.539,
+          157.631
+        ]
+      },
+      {
+        "name": "upperarm_r",
+        "parent": "clavicle_r",
+        "head": [
+          -20.301,
+          2.36,
+          155.005
+        ],
+        "tail": [
+          -20.745,
+          -12.744,
+          155.856
+        ]
+      },
+      {
+        "name": "upperarm_correctiveRoot_r",
+        "parent": "upperarm_r",
+        "head": [
+          -20.301,
+          2.36,
+          155.005
+        ],
+        "tail": [
+          -20.563,
+          -6.537,
+          155.507
+        ]
+      },
+      {
+        "name": "upperarm_bck_r",
+        "parent": "upperarm_correctiveRoot_r",
+        "head": [
+          -22.047,
+          10.307,
+          153.402
+        ],
+        "tail": [
+          -28.842,
+          7.945,
+          158.668
+        ]
+      },
+      {
+        "name": "upperarm_in_r",
+        "parent": "upperarm_correctiveRoot_r",
+        "head": [
+          -19.791,
+          -0.32,
+          143.765
+        ],
+        "tail": [
+          -19.53,
+          8.577,
+          143.263
+        ]
+      },
+      {
+        "name": "upperarm_fwd_r",
+        "parent": "upperarm_correctiveRoot_r",
+        "head": [
+          -22.546,
+          -7.031,
+          152.231
+        ],
+        "tail": [
+          -15.516,
+          -6.121,
+          146.824
+        ]
+      },
+      {
+        "name": "upperarm_out_r",
+        "parent": "upperarm_correctiveRoot_r",
+        "head": [
+          -25.132,
+          2.372,
+          158.129
+        ],
+        "tail": [
+          -25.394,
+          -6.525,
+          158.63
+        ]
+      },
+      {
+        "name": "lowerarm_r",
+        "parent": "upperarm_r",
+        "head": [
+          -38.659,
+          1.544,
+          130.953
+        ],
+        "tail": [
+          -33.61,
+          -10.16,
+          138.701
+        ]
+      },
+      {
+        "name": "hand_r",
+        "parent": "lowerarm_r",
+        "head": [
+          -53.698,
+          -16.873,
+          112.934
+        ],
+        "tail": [
+          -56.334,
+          -16.682,
+          114.939
+        ]
+      },
+      {
+        "name": "pinky_metacarpal_r",
+        "parent": "hand_r",
+        "head": [
+          -55.699,
+          -16.644,
+          109.943
+        ],
+        "tail": [
+          -58.794,
+          -16.324,
+          111.368
+        ]
+      },
+      {
+        "name": "pinky_01_r",
+        "parent": "pinky_metacarpal_r",
+        "head": [
+          -57.661,
+          -18.08,
+          106.005
+        ],
+        "tail": [
+          -59.588,
+          -18.026,
+          106.462
+        ]
+      },
+      {
+        "name": "pinky_02_r",
+        "parent": "pinky_01_r",
+        "head": [
+          -58.351,
+          -19.063,
+          103.207
+        ],
+        "tail": [
+          -59.651,
+          -19.175,
+          103.079
+        ]
+      },
+      {
+        "name": "pinky_03_r",
+        "parent": "pinky_02_r",
+        "head": [
+          -58.112,
+          -19.685,
+          101.332
+        ],
+        "tail": [
+          -58.693,
+          -19.749,
+          101.235
+        ]
+      },
+      {
+        "name": "pinky_03_bulge_r",
+        "parent": "pinky_03_r",
+        "head": [
+          -57.135,
+          -19.81,
+          100.676
+        ],
+        "tail": [
+          -57.182,
+          -19.25,
+          100.49
+        ]
+      },
+      {
+        "name": "pinky_03_half_r",
+        "parent": "pinky_03_r",
+        "head": [
+          -58.112,
+          -19.685,
+          101.332
+        ],
+        "tail": [
+          -58.997,
+          -19.782,
+          101.185
+        ]
+      },
+      {
+        "name": "pinky_03_in_r",
+        "parent": "pinky_03_half_r",
+        "head": [
+          -57.341,
+          -19.418,
+          101.663
+        ],
+        "tail": [
+          -57.402,
+          -18.555,
+          101.408
+        ]
+      },
+      {
+        "name": "pinky_02_dip_r",
+        "parent": "pinky_03_half_r",
+        "head": [
+          -58.962,
+          -19.374,
+          101.153
+        ],
+        "tail": [
+          -58.932,
+          -20.218,
+          101.469
+        ]
+      },
+      {
+        "name": "pinky_02_bulge_r",
+        "parent": "pinky_02_r",
+        "head": [
+          -57.372,
+          -18.943,
+          102.033
+        ],
+        "tail": [
+          -57.775,
+          -17.765,
+          101.621
+        ]
+      },
+      {
+        "name": "pinky_02_side_out_r",
+        "parent": "pinky_02_r",
+        "head": [
+          -58.11,
+          -18.199,
+          101.7
+        ],
+        "tail": [
+          -58.228,
+          -17.776,
+          102.936
+        ]
+      },
+      {
+        "name": "pinky_02_side_inn_r",
+        "parent": "pinky_02_r",
+        "head": [
+          -58.31,
+          -19.999,
+          102.331
+        ],
+        "tail": [
+          -58.126,
+          -20.355,
+          101.082
+        ]
+      },
+      {
+        "name": "pinky_02_half_r",
+        "parent": "pinky_02_r",
+        "head": [
+          -58.351,
+          -19.063,
+          103.207
+        ],
+        "tail": [
+          -59.463,
+          -19.159,
+          103.097
+        ]
+      },
+      {
+        "name": "pinky_02_in_r",
+        "parent": "pinky_02_half_r",
+        "head": [
+          -57.443,
+          -18.635,
+          102.836
+        ],
+        "tail": [
+          -57.65,
+          -17.588,
+          102.487
+        ]
+      },
+      {
+        "name": "pinky_02_pip_r",
+        "parent": "pinky_02_half_r",
+        "head": [
+          -59.39,
+          -18.533,
+          103.339
+        ],
+        "tail": [
+          -59.359,
+          -19.584,
+          103.731
+        ]
+      },
+      {
+        "name": "pinky_01_palmMid_r",
+        "parent": "pinky_01_r",
+        "head": [
+          -57.166,
+          -17.859,
+          104.65
+        ],
+        "tail": [
+          -57.596,
+          -15.991,
+          104.148
+        ]
+      },
+      {
+        "name": "pinky_01_bulge_r",
+        "parent": "pinky_01_r",
+        "head": [
+          -57.148,
+          -18.314,
+          103.609
+        ],
+        "tail": [
+          -57.494,
+          -16.446,
+          103.046
+        ]
+      },
+      {
+        "name": "pinky_01_side_out_r",
+        "parent": "pinky_01_r",
+        "head": [
+          -58.456,
+          -17.429,
+          103.675
+        ],
+        "tail": [
+          -58.095,
+          -16.752,
+          105.503
+        ]
+      },
+      {
+        "name": "pinky_01_side_inn_r",
+        "parent": "pinky_01_r",
+        "head": [
+          -58.164,
+          -19.523,
+          104.186
+        ],
+        "tail": [
+          -58.447,
+          -20.143,
+          102.326
+        ]
+      },
+      {
+        "name": "pinky_01_half_r",
+        "parent": "pinky_01_r",
+        "head": [
+          -57.661,
+          -18.08,
+          106.005
+        ],
+        "tail": [
+          -59.2,
+          -18.037,
+          106.37
+        ]
+      },
+      {
+        "name": "pinky_01_mcp_r",
+        "parent": "pinky_01_half_r",
+        "head": [
+          -58.952,
+          -17.202,
+          106.501
+        ],
+        "tail": [
+          -58.731,
+          -18.581,
+          107.244
+        ]
+      },
+      {
+        "name": "pinky_01_palm_r",
+        "parent": "pinky_01_half_r",
+        "head": [
+          -56.896,
+          -17.204,
+          105.016
+        ],
+        "tail": [
+          -57.557,
+          -15.843,
+          104.554
+        ]
+      },
+      {
+        "name": "pinky_metacarpal_slide_r",
+        "parent": "pinky_metacarpal_r",
+        "head": [
+          -57.803,
+          -16.329,
+          109.324
+        ],
+        "tail": [
+          -57.211,
+          -19.499,
+          110.465
+        ]
+      },
+      {
+        "name": "ring_metacarpal_r",
+        "parent": "hand_r",
+        "head": [
+          -55.339,
+          -18.064,
+          110.722
+        ],
+        "tail": [
+          -58.544,
+          -17.71,
+          113.083
+        ]
+      },
+      {
+        "name": "ring_01_r",
+        "parent": "ring_metacarpal_r",
+        "head": [
+          -58.274,
+          -20.359,
+          107.083
+        ],
+        "tail": [
+          -60.785,
+          -20.498,
+          108.01
+        ]
+      },
+      {
+        "name": "ring_02_r",
+        "parent": "ring_01_r",
+        "head": [
+          -59.539,
+          -22.321,
+          103.361
+        ],
+        "tail": [
+          -61.29,
+          -22.746,
+          103.281
+        ]
+      },
+      {
+        "name": "ring_03_r",
+        "parent": "ring_02_r",
+        "head": [
+          -59.094,
+          -23.584,
+          100.345
+        ],
+        "tail": [
+          -59.586,
+          -23.722,
+          100.281
+        ]
+      },
+      {
+        "name": "ring_03_bulge_r",
+        "parent": "ring_03_r",
+        "head": [
+          -58.152,
+          -23.484,
+          99.939
+        ],
+        "tail": [
+          -58.265,
+          -23.019,
+          99.748
+        ]
+      },
+      {
+        "name": "ring_03_half_r",
+        "parent": "ring_03_r",
+        "head": [
+          -59.094,
+          -23.584,
+          100.345
+        ],
+        "tail": [
+          -60.033,
+          -23.848,
+          100.223
+        ]
+      },
+      {
+        "name": "ring_02_dip_r",
+        "parent": "ring_03_half_r",
+        "head": [
+          -60.087,
+          -23.361,
+          100.635
+        ],
+        "tail": [
+          -59.836,
+          -24.249,
+          100.974
+        ]
+      },
+      {
+        "name": "ring_03_in_r",
+        "parent": "ring_03_half_r",
+        "head": [
+          -58.402,
+          -23.183,
+          100.775
+        ],
+        "tail": [
+          -58.647,
+          -22.299,
+          100.422
+        ]
+      },
+      {
+        "name": "ring_02_bulge_r",
+        "parent": "ring_02_r",
+        "head": [
+          -58.342,
+          -22.687,
+          101.925
+        ],
+        "tail": [
+          -58.829,
+          -21.084,
+          101.257
+        ]
+      },
+      {
+        "name": "ring_02_side_out_r",
+        "parent": "ring_02_r",
+        "head": [
+          -59.523,
+          -21.754,
+          101.368
+        ],
+        "tail": [
+          -59.753,
+          -21.174,
+          103.061
+        ]
+      },
+      {
+        "name": "ring_02_side_inn_r",
+        "parent": "ring_02_r",
+        "head": [
+          -59.555,
+          -23.673,
+          102.267
+        ],
+        "tail": [
+          -59.289,
+          -24.301,
+          100.598
+        ]
+      },
+      {
+        "name": "ring_02_half_r",
+        "parent": "ring_02_r",
+        "head": [
+          -59.539,
+          -22.321,
+          103.361
+        ],
+        "tail": [
+          -60.621,
+          -22.584,
+          103.312
+        ]
+      },
+      {
+        "name": "ring_02_in_r",
+        "parent": "ring_02_half_r",
+        "head": [
+          -58.417,
+          -22.222,
+          103.075
+        ],
+        "tail": [
+          -58.459,
+          -21.165,
+          102.726
+        ]
+      },
+      {
+        "name": "ring_02_pip_r",
+        "parent": "ring_02_half_r",
+        "head": [
+          -60.545,
+          -22.069,
+          103.616
+        ],
+        "tail": [
+          -60.323,
+          -23.072,
+          104.051
+        ]
+      },
+      {
+        "name": "ring_01_palmMid_r",
+        "parent": "ring_01_r",
+        "head": [
+          -57.813,
+          -21.275,
+          105.321
+        ],
+        "tail": [
+          -58.323,
+          -18.831,
+          104.345
+        ]
+      },
+      {
+        "name": "ring_01_bulge_r",
+        "parent": "ring_01_r",
+        "head": [
+          -57.953,
+          -21.723,
+          104.169
+        ],
+        "tail": [
+          -58.305,
+          -19.265,
+          103.16
+        ]
+      },
+      {
+        "name": "ring_01_side_out_r",
+        "parent": "ring_01_r",
+        "head": [
+          -59.56,
+          -20.406,
+          104.252
+        ],
+        "tail": [
+          -59.054,
+          -19.225,
+          106.605
+        ]
+      },
+      {
+        "name": "ring_01_side_inn_r",
+        "parent": "ring_01_r",
+        "head": [
+          -59.01,
+          -22.701,
+          104.864
+        ],
+        "tail": [
+          -59.792,
+          -23.911,
+          102.603
+        ]
+      },
+      {
+        "name": "ring_01_half_r",
+        "parent": "ring_01_r",
+        "head": [
+          -58.274,
+          -20.359,
+          107.083
+        ],
+        "tail": [
+          -59.777,
+          -20.442,
+          107.638
+        ]
+      },
+      {
+        "name": "ring_01_mcp_r",
+        "parent": "ring_01_half_r",
+        "head": [
+          -59.402,
+          -19.674,
+          107.615
+        ],
+        "tail": [
+          -59.21,
+          -21.131,
+          108.26
+        ]
+      },
+      {
+        "name": "ring_01_palm_r",
+        "parent": "ring_01_half_r",
+        "head": [
+          -56.767,
+          -20.611,
+          106.158
+        ],
+        "tail": [
+          -57.275,
+          -19.156,
+          105.713
+        ]
+      },
+      {
+        "name": "ring_metacarpal_slide_r",
+        "parent": "ring_metacarpal_r",
+        "head": [
+          -58.074,
+          -18.175,
+          110.204
+        ],
+        "tail": [
+          -57.097,
+          -21.724,
+          111.76
+        ]
+      },
+      {
+        "name": "thumb_01_r",
+        "parent": "hand_r",
+        "head": [
+          -52.525,
+          -19.609,
+          112.477
+        ],
+        "tail": [
+          -51.583,
+          -21.159,
+          116.595
+        ]
+      },
+      {
+        "name": "thumb_02_r",
+        "parent": "thumb_01_r",
+        "head": [
+          -52.28,
+          -24.291,
+          110.659
+        ],
+        "tail": [
+          -51.884,
+          -25.484,
+          112.027
+        ]
+      },
+      {
+        "name": "thumb_03_r",
+        "parent": "thumb_02_r",
+        "head": [
+          -52.357,
+          -26.539,
+          108.72
+        ],
+        "tail": [
+          -52.117,
+          -27.434,
+          109.437
+        ]
+      },
+      {
+        "name": "thumb_03_bulge_r",
+        "parent": "thumb_03_r",
+        "head": [
+          -52.761,
+          -26.177,
+          107.061
+        ],
+        "tail": [
+          -53.93,
+          -26.219,
+          107.114
+        ]
+      },
+      {
+        "name": "thumb_03_side_out_r",
+        "parent": "thumb_03_r",
+        "head": [
+          -53.804,
+          -26.872,
+          108.576
+        ],
+        "tail": [
+          -54.004,
+          -25.974,
+          107.85
+        ]
+      },
+      {
+        "name": "thumb_03_side_inn_r",
+        "parent": "thumb_03_r",
+        "head": [
+          -51.051,
+          -26.582,
+          108.095
+        ],
+        "tail": [
+          -51.141,
+          -25.575,
+          107.504
+        ]
+      },
+      {
+        "name": "thumb_03_half_r",
+        "parent": "thumb_03_r",
+        "head": [
+          -52.357,
+          -26.539,
+          108.72
+        ],
+        "tail": [
+          -52.11,
+          -27.459,
+          109.456
+        ]
+      },
+      {
+        "name": "thumb_03_pip_r",
+        "parent": "thumb_03_half_r",
+        "head": [
+          -52.13,
+          -27.363,
+          109.615
+        ],
+        "tail": [
+          -50.93,
+          -27.304,
+          109.554
+        ]
+      },
+      {
+        "name": "thumb_03_in_r",
+        "parent": "thumb_03_half_r",
+        "head": [
+          -52.628,
+          -25.843,
+          107.82
+        ],
+        "tail": [
+          -53.819,
+          -25.972,
+          107.933
+        ]
+      },
+      {
+        "name": "thumb_02_bulge_r",
+        "parent": "thumb_02_r",
+        "head": [
+          -52.621,
+          -25.024,
+          108.066
+        ],
+        "tail": [
+          -54.469,
+          -25.182,
+          108.196
+        ]
+      },
+      {
+        "name": "thumb_02_side_out_r",
+        "parent": "thumb_02_r",
+        "head": [
+          -53.554,
+          -25.384,
+          109.723
+        ],
+        "tail": [
+          -53.545,
+          -24.406,
+          108.143
+        ]
+      },
+      {
+        "name": "thumb_02_side_inn_r",
+        "parent": "thumb_02_r",
+        "head": [
+          -51.163,
+          -25.214,
+          109.797
+        ],
+        "tail": [
+          -51.154,
+          -24.236,
+          108.217
+        ]
+      },
+      {
+        "name": "thumb_02_half_r",
+        "parent": "thumb_02_r",
+        "head": [
+          -52.28,
+          -24.291,
+          110.659
+        ],
+        "tail": [
+          -51.913,
+          -25.399,
+          111.93
+        ]
+      },
+      {
+        "name": "thumb_02_in_r",
+        "parent": "thumb_02_half_r",
+        "head": [
+          -52.458,
+          -23.703,
+          108.718
+        ],
+        "tail": [
+          -54.155,
+          -23.557,
+          108.44
+        ]
+      },
+      {
+        "name": "thumb_02_mcp_r",
+        "parent": "thumb_02_half_r",
+        "head": [
+          -51.765,
+          -24.666,
+          111.924
+        ],
+        "tail": [
+          -50.103,
+          -24.613,
+          111.46
+        ]
+      },
+      {
+        "name": "thumb_01_side_out_r",
+        "parent": "thumb_01_r",
+        "head": [
+          -50.2,
+          -21.305,
+          113.929
+        ],
+        "tail": [
+          -47.307,
+          -20.478,
+          110.583
+        ]
+      },
+      {
+        "name": "thumb_01_side_inn_r",
+        "parent": "thumb_01_r",
+        "head": [
+          -53.813,
+          -24.018,
+          109.938
+        ],
+        "tail": [
+          -54.611,
+          -26.287,
+          113.741
+        ]
+      },
+      {
+        "name": "middle_metacarpal_r",
+        "parent": "hand_r",
+        "head": [
+          -54.98,
+          -19.179,
+          111.38
+        ],
+        "tail": [
+          -58.276,
+          -18.736,
+          114.317
+        ]
+      },
+      {
+        "name": "middle_01_r",
+        "parent": "middle_metacarpal_r",
+        "head": [
+          -58.389,
+          -22.7,
+          108.085
+        ],
+        "tail": [
+          -61.209,
+          -23.167,
+          109.251
+        ]
+      },
+      {
+        "name": "middle_02_r",
+        "parent": "middle_01_r",
+        "head": [
+          -59.501,
+          -25.59,
+          104.239
+        ],
+        "tail": [
+          -61.122,
+          -26.183,
+          104.392
+        ]
+      },
+      {
+        "name": "middle_03_r",
+        "parent": "middle_02_r",
+        "head": [
+          -59.175,
+          -27.198,
+          101.459
+        ],
+        "tail": [
+          -59.728,
+          -27.423,
+          101.475
+        ]
+      },
+      {
+        "name": "middle_03_bulge_r",
+        "parent": "middle_03_r",
+        "head": [
+          -58.225,
+          -27.365,
+          100.757
+        ],
+        "tail": [
+          -58.323,
+          -26.851,
+          100.471
+        ]
+      },
+      {
+        "name": "middle_03_half_r",
+        "parent": "middle_03_r",
+        "head": [
+          -59.175,
+          -27.198,
+          101.459
+        ],
+        "tail": [
+          -60.06,
+          -27.558,
+          101.486
+        ]
+      },
+      {
+        "name": "middle_03_in_r",
+        "parent": "middle_03_half_r",
+        "head": [
+          -58.427,
+          -26.883,
+          101.645
+        ],
+        "tail": [
+          -58.595,
+          -26.077,
+          101.16
+        ]
+      },
+      {
+        "name": "middle_02_dip_r",
+        "parent": "middle_03_half_r",
+        "head": [
+          -60.242,
+          -27.27,
+          101.592
+        ],
+        "tail": [
+          -60.02,
+          -28.06,
+          102.08
+        ]
+      },
+      {
+        "name": "middle_02_bulge_r",
+        "parent": "middle_02_r",
+        "head": [
+          -58.448,
+          -26.117,
+          102.915
+        ],
+        "tail": [
+          -58.806,
+          -24.684,
+          102.009
+        ]
+      },
+      {
+        "name": "middle_02_side_out_r",
+        "parent": "middle_02_r",
+        "head": [
+          -60.121,
+          -25.382,
+          102.44
+        ],
+        "tail": [
+          -60.283,
+          -24.531,
+          103.941
+        ]
+      },
+      {
+        "name": "middle_02_side_inn_r",
+        "parent": "middle_02_r",
+        "head": [
+          -59.223,
+          -27.211,
+          103.638
+        ],
+        "tail": [
+          -59.173,
+          -28.06,
+          102.129
+        ]
+      },
+      {
+        "name": "middle_02_half_r",
+        "parent": "middle_02_r",
+        "head": [
+          -59.501,
+          -25.59,
+          104.239
+        ],
+        "tail": [
+          -60.648,
+          -26.01,
+          104.347
+        ]
+      },
+      {
+        "name": "middle_02_pip_r",
+        "parent": "middle_02_half_r",
+        "head": [
+          -60.815,
+          -25.613,
+          104.776
+        ],
+        "tail": [
+          -60.539,
+          -26.626,
+          105.408
+        ]
+      },
+      {
+        "name": "middle_02_in_r",
+        "parent": "middle_02_half_r",
+        "head": [
+          -58.544,
+          -25.554,
+          103.855
+        ],
+        "tail": [
+          -58.81,
+          -24.54,
+          103.22
+        ]
+      },
+      {
+        "name": "middle_01_palmMid_r",
+        "parent": "middle_01_r",
+        "head": [
+          -57.549,
+          -23.853,
+          106.075
+        ],
+        "tail": [
+          -58.141,
+          -21.301,
+          104.443
+        ]
+      },
+      {
+        "name": "middle_01_bulge_r",
+        "parent": "middle_01_r",
+        "head": [
+          -57.94,
+          -24.724,
+          104.756
+        ],
+        "tail": [
+          -59.013,
+          -22.26,
+          103.237
+        ]
+      },
+      {
+        "name": "middle_01_side_out_r",
+        "parent": "middle_01_r",
+        "head": [
+          -59.919,
+          -23.701,
+          104.917
+        ],
+        "tail": [
+          -59.301,
+          -21.722,
+          107.204
+        ]
+      },
+      {
+        "name": "middle_01_side_inn_r",
+        "parent": "middle_01_r",
+        "head": [
+          -58.523,
+          -25.592,
+          106.048
+        ],
+        "tail": [
+          -59.17,
+          -27.733,
+          103.921
+        ]
+      },
+      {
+        "name": "middle_01_half_r",
+        "parent": "middle_01_r",
+        "head": [
+          -58.389,
+          -22.7,
+          108.085
+        ],
+        "tail": [
+          -60.105,
+          -22.984,
+          108.794
+        ]
+      },
+      {
+        "name": "middle_01_mcp_r",
+        "parent": "middle_01_half_r",
+        "head": [
+          -59.436,
+          -22.306,
+          108.924
+        ],
+        "tail": [
+          -58.78,
+          -23.725,
+          109.965
+        ]
+      },
+      {
+        "name": "middle_01_palm_r",
+        "parent": "middle_01_half_r",
+        "head": [
+          -56.356,
+          -23.054,
+          106.944
+        ],
+        "tail": [
+          -56.794,
+          -21.467,
+          106.041
+        ]
+      },
+      {
+        "name": "middle_metacarpal_slide_r",
+        "parent": "middle_metacarpal_r",
+        "head": [
+          -57.566,
+          -20.603,
+          111.679
+        ],
+        "tail": [
+          -55.955,
+          -24.16,
+          113.787
+        ]
+      },
+      {
+        "name": "index_metacarpal_r",
+        "parent": "hand_r",
+        "head": [
+          -54.433,
+          -20.886,
+          112.07
+        ],
+        "tail": [
+          -57.368,
+          -21.058,
+          114.792
+        ]
+      },
+      {
+        "name": "index_01_r",
+        "parent": "index_metacarpal_r",
+        "head": [
+          -56.947,
+          -24.642,
+          109.121
+        ],
+        "tail": [
+          -59.138,
+          -25.361,
+          110.288
+        ]
+      },
+      {
+        "name": "index_02_r",
+        "parent": "index_01_r",
+        "head": [
+          -57.725,
+          -27.295,
+          106.027
+        ],
+        "tail": [
+          -59.104,
+          -27.939,
+          106.482
+        ]
+      },
+      {
+        "name": "index_03_r",
+        "parent": "index_02_r",
+        "head": [
+          -57.742,
+          -28.74,
+          103.931
+        ],
+        "tail": [
+          -58.397,
+          -29.075,
+          104.104
+        ]
+      },
+      {
+        "name": "index_03_bulge_r",
+        "parent": "index_03_r",
+        "head": [
+          -56.738,
+          -28.997,
+          102.833
+        ],
+        "tail": [
+          -56.972,
+          -28.392,
+          102.446
+        ]
+      },
+      {
+        "name": "index_03_half_r",
+        "parent": "index_03_r",
+        "head": [
+          -57.742,
+          -28.74,
+          103.931
+        ],
+        "tail": [
+          -58.514,
+          -29.135,
+          104.135
+        ]
+      },
+      {
+        "name": "index_02_dip_r",
+        "parent": "index_03_half_r",
+        "head": [
+          -58.374,
+          -28.979,
+          104.283
+        ],
+        "tail": [
+          -58.097,
+          -29.709,
+          104.713
+        ]
+      },
+      {
+        "name": "index_03_in_r",
+        "parent": "index_03_half_r",
+        "head": [
+          -56.768,
+          -28.444,
+          103.872
+        ],
+        "tail": [
+          -57.089,
+          -27.747,
+          103.419
+        ]
+      },
+      {
+        "name": "index_02_bulge_r",
+        "parent": "index_02_r",
+        "head": [
+          -56.637,
+          -27.892,
+          104.719
+        ],
+        "tail": [
+          -57.35,
+          -26.688,
+          103.967
+        ]
+      },
+      {
+        "name": "index_02_side_out_r",
+        "parent": "index_02_r",
+        "head": [
+          -58.114,
+          -27.319,
+          104.445
+        ],
+        "tail": [
+          -58.102,
+          -26.357,
+          105.71
+        ]
+      },
+      {
+        "name": "index_02_side_inn_r",
+        "parent": "index_02_r",
+        "head": [
+          -57.14,
+          -29.119,
+          105.571
+        ],
+        "tail": [
+          -57.18,
+          -29.924,
+          104.202
+        ]
+      },
+      {
+        "name": "index_02_half_r",
+        "parent": "index_02_r",
+        "head": [
+          -57.725,
+          -27.295,
+          106.027
+        ],
+        "tail": [
+          -58.756,
+          -27.776,
+          106.367
+        ]
+      },
+      {
+        "name": "index_02_in_r",
+        "parent": "index_02_half_r",
+        "head": [
+          -56.518,
+          -27.283,
+          105.761
+        ],
+        "tail": [
+          -57.063,
+          -26.379,
+          105.217
+        ]
+      },
+      {
+        "name": "index_02_pip_r",
+        "parent": "index_02_half_r",
+        "head": [
+          -58.515,
+          -27.749,
+          106.713
+        ],
+        "tail": [
+          -57.948,
+          -28.625,
+          107.282
+        ]
+      },
+      {
+        "name": "index_01_palmMid_r",
+        "parent": "index_01_r",
+        "head": [
+          -55.925,
+          -25.795,
+          107.624
+        ],
+        "tail": [
+          -57.253,
+          -24.175,
+          106.112
+        ]
+      },
+      {
+        "name": "index_01_bulge_r",
+        "parent": "index_01_r",
+        "head": [
+          -56.027,
+          -26.44,
+          106.66
+        ],
+        "tail": [
+          -56.807,
+          -24.512,
+          105.127
+        ]
+      },
+      {
+        "name": "index_01_side_out_r",
+        "parent": "index_01_r",
+        "head": [
+          -58.2,
+          -25.788,
+          106.788
+        ],
+        "tail": [
+          -57.83,
+          -23.988,
+          108.604
+        ]
+      },
+      {
+        "name": "index_01_side_inn_r",
+        "parent": "index_01_r",
+        "head": [
+          -56.715,
+          -27.571,
+          108.03
+        ],
+        "tail": [
+          -57.136,
+          -29.315,
+          106.171
+        ]
+      },
+      {
+        "name": "index_01_half_r",
+        "parent": "index_01_r",
+        "head": [
+          -56.947,
+          -24.642,
+          109.121
+        ],
+        "tail": [
+          -58.329,
+          -25.096,
+          109.857
+        ]
+      },
+      {
+        "name": "index_01_mcp_r",
+        "parent": "index_01_half_r",
+        "head": [
+          -57.662,
+          -24.932,
+          110.202
+        ],
+        "tail": [
+          -56.802,
+          -26.041,
+          111.031
+        ]
+      },
+      {
+        "name": "index_01_palm_r",
+        "parent": "index_01_half_r",
+        "head": [
+          -55.325,
+          -25.374,
+          108.371
+        ],
+        "tail": [
+          -56.057,
+          -24.267,
+          107.426
+        ]
+      },
+      {
+        "name": "index_metacarpal_slide_r",
+        "parent": "index_metacarpal_r",
+        "head": [
+          -56.128,
+          -22.851,
+          112.408
+        ],
+        "tail": [
+          -54.413,
+          -25.859,
+          114.425
+        ]
+      },
+      {
+        "name": "wrist_inner_r",
+        "parent": "hand_r",
+        "head": [
+          -50.347,
+          -16.234,
+          112.725
+        ],
+        "tail": [
+          -51.47,
+          -13.631,
+          111.002
+        ]
+      },
+      {
+        "name": "wrist_outer_r",
+        "parent": "hand_r",
+        "head": [
+          -55.221,
+          -16.695,
+          115.456
+        ],
+        "tail": [
+          -54.098,
+          -19.298,
+          117.179
+        ]
+      },
+      {
+        "name": "lowerarm_twist_02_r",
+        "parent": "lowerarm_r",
+        "head": [
+          -43.622,
+          -4.534,
+          125.006
+        ],
+        "tail": [
+          -38.573,
+          -16.237,
+          132.754
+        ]
+      },
+      {
+        "name": "lowerarm_twist_01_r",
+        "parent": "lowerarm_r",
+        "head": [
+          -48.735,
+          -10.795,
+          118.88
+        ],
+        "tail": [
+          -43.686,
+          -22.499,
+          126.628
+        ]
+      },
+      {
+        "name": "lowerarm_correctiveRoot_r",
+        "parent": "lowerarm_r",
+        "head": [
+          -38.659,
+          1.544,
+          130.953
+        ],
+        "tail": [
+          -36.851,
+          -2.647,
+          133.727
+        ]
+      },
+      {
+        "name": "lowerarm_out_r",
+        "parent": "lowerarm_correctiveRoot_r",
+        "head": [
+          -41.965,
+          3.005,
+          132.08
+        ],
+        "tail": [
+          -40.158,
+          -1.185,
+          134.854
+        ]
+      },
+      {
+        "name": "lowerarm_in_r",
+        "parent": "lowerarm_correctiveRoot_r",
+        "head": [
+          -34.521,
+          0.951,
+          126.335
+        ],
+        "tail": [
+          -36.329,
+          5.141,
+          123.561
+        ]
+      },
+      {
+        "name": "lowerarm_fwd_r",
+        "parent": "lowerarm_correctiveRoot_r",
+        "head": [
+          -38.848,
+          -3.685,
+          132.451
+        ],
+        "tail": [
+          -34.605,
+          -3.992,
+          129.222
+        ]
+      },
+      {
+        "name": "lowerarm_bck_r",
+        "parent": "lowerarm_correctiveRoot_r",
+        "head": [
+          -39.411,
+          5.438,
+          126.576
+        ],
+        "tail": [
+          -43.655,
+          5.745,
+          129.805
+        ]
+      },
+      {
+        "name": "upperarm_twist_01_r",
+        "parent": "upperarm_r",
+        "head": [
+          -26.359,
+          2.091,
+          147.068
+        ],
+        "tail": [
+          -26.36,
+          2.081,
+          147.068
+        ]
+      },
+      {
+        "name": "upperarm_twistCor_01_r",
+        "parent": "upperarm_twist_01_r",
+        "head": [
+          -26.359,
+          2.091,
+          147.068
+        ],
+        "tail": [
+          -26.36,
+          2.081,
+          147.068
+        ]
+      },
+      {
+        "name": "upperarm_twist_02_r",
+        "parent": "upperarm_r",
+        "head": [
+          -32.601,
+          1.813,
+          138.89
+        ],
+        "tail": [
+          -32.732,
+          -2.652,
+          139.142
+        ]
+      },
+      {
+        "name": "upperarm_tricep_r",
+        "parent": "upperarm_twist_02_r",
+        "head": [
+          -31.582,
+          8.789,
+          137.816
+        ],
+        "tail": [
+          -35.281,
+          9.422,
+          140.251
+        ]
+      },
+      {
+        "name": "upperarm_bicep_r",
+        "parent": "upperarm_twist_02_r",
+        "head": [
+          -32.36,
+          -4.225,
+          137.143
+        ],
+        "tail": [
+          -28.661,
+          -4.858,
+          134.708
+        ]
+      },
+      {
+        "name": "upperarm_twistCor_02_r",
+        "parent": "upperarm_twist_02_r",
+        "head": [
+          -32.601,
+          1.813,
+          138.89
+        ],
+        "tail": [
+          -32.732,
+          -2.652,
+          139.142
+        ]
+      },
+      {
+        "name": "clavicle_out_r",
+        "parent": "clavicle_r",
+        "head": [
+          -15.364,
+          2.255,
+          163.324
+        ],
+        "tail": [
+          -14.516,
+          -14.204,
+          163.536
+        ]
+      },
+      {
+        "name": "clavicle_scap_r",
+        "parent": "clavicle_r",
+        "head": [
+          -11.999,
+          13.537,
+          155.484
+        ],
+        "tail": [
+          -12.847,
+          29.996,
+          155.272
+        ]
+      },
+      {
+        "name": "clavicle_pec_r",
+        "parent": "spine_05",
+        "head": [
+          -14.678,
+          -14.142,
+          144.95
+        ],
+        "tail": [
+          -16.752,
+          -31.845,
+          144.95
+        ]
+      },
+      {
+        "name": "spine_04_latissimus_l",
+        "parent": "spine_05",
+        "head": [
+          20.569,
+          1.854,
+          139.464
+        ],
+        "tail": [
+          16.289,
+          19.136,
+          140.32
+        ]
+      },
+      {
+        "name": "spine_04_latissimus_r",
+        "parent": "spine_05",
+        "head": [
+          -20.522,
+          1.824,
+          139.387
+        ],
+        "tail": [
+          -24.803,
+          -15.458,
+          138.53
+        ]
+      },
+      {
+        "name": "clavicle_pec_l",
+        "parent": "spine_05",
+        "head": [
+          14.676,
+          -14.121,
+          144.954
+        ],
+        "tail": [
+          12.602,
+          3.583,
+          144.954
+        ]
+      },
+      {
+        "name": "thigh_r",
+        "parent": "pelvis",
+        "head": [
+          -10.421,
+          -2.875,
+          101.194
+        ],
+        "tail": [
+          -13.882,
+          -26.127,
+          100.875
+        ]
+      },
+      {
+        "name": "calf_r",
+        "parent": "thigh_r",
+        "head": [
+          -12.618,
+          -1.906,
+          54.234
+        ],
+        "tail": [
+          -15.935,
+          -24.053,
+          53.527
+        ]
+      },
+      {
+        "name": "foot_r",
+        "parent": "calf_r",
+        "head": [
+          -14.593,
+          -0.182,
+          9.499
+        ],
+        "tail": [
+          -16.021,
+          -9.72,
+          9.194
+        ]
+      },
+      {
+        "name": "ball_r",
+        "parent": "foot_r",
+        "head": [
+          -17.33,
+          -15.238,
+          0.893
+        ],
+        "tail": [
+          -17.313,
+          -15.124,
+          -2.749
+        ]
+      },
+      {
+        "name": "littletoe_01_r",
+        "parent": "ball_r",
+        "head": [
+          -22.443,
+          -13.088,
+          1.743
+        ],
+        "tail": [
+          -22.235,
+          -12.657,
+          0.018
+        ]
+      },
+      {
+        "name": "littletoe_02_r",
+        "parent": "littletoe_01_r",
+        "head": [
+          -22.741,
+          -14.843,
+          1.561
+        ],
+        "tail": [
+          -22.49,
+          -14.123,
+          -0.059
+        ]
+      },
+      {
+        "name": "ringtoe_01_r",
+        "parent": "ball_r",
+        "head": [
+          -20.914,
+          -14.496,
+          2.395
+        ],
+        "tail": [
+          -20.635,
+          -13.921,
+          0.087
+        ]
+      },
+      {
+        "name": "ringtoe_02_r",
+        "parent": "ringtoe_01_r",
+        "head": [
+          -21.698,
+          -16.69,
+          1.841
+        ],
+        "tail": [
+          -21.363,
+          -15.726,
+          -0.325
+        ]
+      },
+      {
+        "name": "middletoe_01_r",
+        "parent": "ball_r",
+        "head": [
+          -19.305,
+          -15.351,
+          2.75
+        ],
+        "tail": [
+          -18.962,
+          -14.643,
+          -0.09
+        ]
+      },
+      {
+        "name": "middletoe_02_r",
+        "parent": "middletoe_01_r",
+        "head": [
+          -20.098,
+          -18.049,
+          1.869
+        ],
+        "tail": [
+          -19.685,
+          -16.863,
+          -0.796
+        ]
+      },
+      {
+        "name": "bigtoe_01_r",
+        "parent": "ball_r",
+        "head": [
+          -14.377,
+          -16.692,
+          2.731
+        ],
+        "tail": [
+          -14.3,
+          -16.353,
+          -1.178
+        ]
+      },
+      {
+        "name": "bigtoe_02_r",
+        "parent": "bigtoe_01_r",
+        "head": [
+          -15.126,
+          -20.458,
+          1.921
+        ],
+        "tail": [
+          -15.05,
+          -20.12,
+          -1.988
+        ]
+      },
+      {
+        "name": "indextoe_01_r",
+        "parent": "ball_r",
+        "head": [
+          -17.367,
+          -15.899,
+          2.957
+        ],
+        "tail": [
+          -17.223,
+          -15.267,
+          -0.603
+        ]
+      },
+      {
+        "name": "indextoe_02_r",
+        "parent": "indextoe_01_r",
+        "head": [
+          -18.247,
+          -19.304,
+          2.107
+        ],
+        "tail": [
+          -17.95,
+          -17.962,
+          -1.24
+        ]
+      },
+      {
+        "name": "ankle_bck_r",
+        "parent": "foot_r",
+        "head": [
+          -13.325,
+          5.058,
+          9.807
+        ],
+        "tail": [
+          -3.694,
+          4.908,
+          9.235
+        ]
+      },
+      {
+        "name": "ankle_fwd_r",
+        "parent": "foot_r",
+        "head": [
+          -14.847,
+          -6.162,
+          9.769
+        ],
+        "tail": [
+          -24.478,
+          -6.012,
+          10.341
+        ]
+      },
+      {
+        "name": "calf_twist_02_r",
+        "parent": "calf_r",
+        "head": [
+          -13.27,
+          -1.337,
+          39.472
+        ],
+        "tail": [
+          -13.272,
+          -1.347,
+          39.471
+        ]
+      },
+      {
+        "name": "calf_twistCor_02_r",
+        "parent": "calf_twist_02_r",
+        "head": [
+          -13.27,
+          -1.337,
+          39.472
+        ],
+        "tail": [
+          -13.272,
+          -1.347,
+          39.471
+        ]
+      },
+      {
+        "name": "calf_twist_01_r",
+        "parent": "calf_r",
+        "head": [
+          -13.941,
+          -0.751,
+          24.261
+        ],
+        "tail": [
+          -17.258,
+          -22.898,
+          23.554
+        ]
+      },
+      {
+        "name": "calf_correctiveRoot_r",
+        "parent": "calf_r",
+        "head": [
+          -12.618,
+          -1.906,
+          54.234
+        ],
+        "tail": [
+          -13.719,
+          -9.257,
+          54.0
+        ]
+      },
+      {
+        "name": "calf_kneeBack_r",
+        "parent": "calf_correctiveRoot_r",
+        "head": [
+          -12.161,
+          5.52,
+          53.0
+        ],
+        "tail": [
+          -4.865,
+          4.159,
+          52.529
+        ]
+      },
+      {
+        "name": "calf_knee_r",
+        "parent": "calf_correctiveRoot_r",
+        "head": [
+          -13.233,
+          -9.147,
+          53.261
+        ],
+        "tail": [
+          -20.529,
+          -7.787,
+          53.732
+        ]
+      },
+      {
+        "name": "thigh_twist_01_r",
+        "parent": "thigh_r",
+        "head": [
+          -11.146,
+          -2.555,
+          85.697
+        ],
+        "tail": [
+          -11.148,
+          -2.565,
+          85.697
+        ]
+      },
+      {
+        "name": "thigh_twistCor_01_r",
+        "parent": "thigh_twist_01_r",
+        "head": [
+          -11.146,
+          -2.555,
+          85.697
+        ],
+        "tail": [
+          -11.148,
+          -2.565,
+          85.697
+        ]
+      },
+      {
+        "name": "thigh_twist_02_r",
+        "parent": "thigh_r",
+        "head": [
+          -11.893,
+          -2.225,
+          69.731
+        ],
+        "tail": [
+          -11.895,
+          -2.235,
+          69.731
+        ]
+      },
+      {
+        "name": "thigh_twistCor_02_r",
+        "parent": "thigh_twist_02_r",
+        "head": [
+          -11.893,
+          -2.225,
+          69.731
+        ],
+        "tail": [
+          -11.895,
+          -2.235,
+          69.731
+        ]
+      },
+      {
+        "name": "thigh_correctiveRoot_r",
+        "parent": "thigh_r",
+        "head": [
+          -10.421,
+          -2.875,
+          101.194
+        ],
+        "tail": [
+          -12.51,
+          -16.906,
+          101.002
+        ]
+      },
+      {
+        "name": "thigh_fwd_r",
+        "parent": "thigh_correctiveRoot_r",
+        "head": [
+          -12.532,
+          -12.922,
+          107.12
+        ],
+        "tail": [
+          -26.548,
+          -10.845,
+          107.818
+        ]
+      },
+      {
+        "name": "thigh_bck_r",
+        "parent": "thigh_correctiveRoot_r",
+        "head": [
+          -8.453,
+          12.218,
+          105.034
+        ],
+        "tail": [
+          5.564,
+          10.141,
+          104.335
+        ]
+      },
+      {
+        "name": "thigh_out_r",
+        "parent": "thigh_correctiveRoot_r",
+        "head": [
+          -18.835,
+          -0.433,
+          107.096
+        ],
+        "tail": [
+          -16.747,
+          13.598,
+          107.288
+        ]
+      },
+      {
+        "name": "thigh_in_r",
+        "parent": "thigh_correctiveRoot_r",
+        "head": [
+          -0.191,
+          -6.519,
+          87.023
+        ],
+        "tail": [
+          -2.279,
+          -20.55,
+          86.831
+        ]
+      },
+      {
+        "name": "thigh_bck_lwr_r",
+        "parent": "thigh_correctiveRoot_r",
+        "head": [
+          -9.308,
+          11.13,
+          92.215
+        ],
+        "tail": [
+          4.709,
+          9.054,
+          91.517
+        ]
+      },
+      {
+        "name": "thigh_fwd_lwr_r",
+        "parent": "thigh_correctiveRoot_r",
+        "head": [
+          -12.399,
+          -15.177,
+          100.502
+        ],
+        "tail": [
+          -26.415,
+          -13.1,
+          101.201
+        ]
+      },
+      {
+        "name": "thigh_l",
+        "parent": "pelvis",
+        "head": [
+          10.416,
+          -2.875,
+          101.194
+        ],
+        "tail": [
+          6.943,
+          20.456,
+          101.513
+        ]
+      },
+      {
+        "name": "calf_l",
+        "parent": "thigh_l",
+        "head": [
+          12.62,
+          -1.902,
+          54.075
+        ],
+        "tail": [
+          9.303,
+          20.248,
+          54.782
+        ]
+      },
+      {
+        "name": "foot_l",
+        "parent": "calf_l",
+        "head": [
+          14.595,
+          -0.178,
+          9.335
+        ],
+        "tail": [
+          13.173,
+          9.32,
+          9.638
+        ]
+      },
+      {
+        "name": "ball_l",
+        "parent": "foot_l",
+        "head": [
+          17.328,
+          -15.182,
+          0.855
+        ],
+        "tail": [
+          17.345,
+          -15.295,
+          4.494
+        ]
+      },
+      {
+        "name": "indextoe_01_l",
+        "parent": "ball_l",
+        "head": [
+          17.336,
+          -15.909,
+          2.921
+        ],
+        "tail": [
+          17.479,
+          -16.538,
+          6.466
+        ]
+      },
+      {
+        "name": "indextoe_02_l",
+        "parent": "indextoe_01_l",
+        "head": [
+          18.23,
+          -19.293,
+          2.066
+        ],
+        "tail": [
+          18.525,
+          -20.629,
+          5.399
+        ]
+      },
+      {
+        "name": "bigtoe_01_l",
+        "parent": "ball_l",
+        "head": [
+          14.373,
+          -16.687,
+          2.71
+        ],
+        "tail": [
+          14.449,
+          -17.023,
+          6.602
+        ]
+      },
+      {
+        "name": "bigtoe_02_l",
+        "parent": "bigtoe_01_l",
+        "head": [
+          15.133,
+          -20.438,
+          1.926
+        ],
+        "tail": [
+          15.209,
+          -20.775,
+          5.818
+        ]
+      },
+      {
+        "name": "littletoe_01_l",
+        "parent": "ball_l",
+        "head": [
+          22.429,
+          -13.105,
+          1.746
+        ],
+        "tail": [
+          22.636,
+          -13.533,
+          3.465
+        ]
+      },
+      {
+        "name": "littletoe_02_l",
+        "parent": "littletoe_01_l",
+        "head": [
+          22.735,
+          -14.853,
+          1.572
+        ],
+        "tail": [
+          22.985,
+          -15.571,
+          3.185
+        ]
+      },
+      {
+        "name": "middletoe_01_l",
+        "parent": "ball_l",
+        "head": [
+          19.278,
+          -15.379,
+          2.711
+        ],
+        "tail": [
+          19.618,
+          -16.081,
+          5.527
+        ]
+      },
+      {
+        "name": "middletoe_02_l",
+        "parent": "middletoe_01_l",
+        "head": [
+          20.074,
+          -18.05,
+          1.832
+        ],
+        "tail": [
+          20.483,
+          -19.227,
+          4.476
+        ]
+      },
+      {
+        "name": "ringtoe_01_l",
+        "parent": "ball_l",
+        "head": [
+          20.891,
+          -14.51,
+          2.376
+        ],
+        "tail": [
+          21.169,
+          -15.084,
+          4.677
+        ]
+      },
+      {
+        "name": "ringtoe_02_l",
+        "parent": "ringtoe_01_l",
+        "head": [
+          21.682,
+          -16.694,
+          1.82
+        ],
+        "tail": [
+          22.016,
+          -17.655,
+          3.98
+        ]
+      },
+      {
+        "name": "ankle_bck_l",
+        "parent": "foot_l",
+        "head": [
+          13.269,
+          4.981,
+          9.761
+        ],
+        "tail": [
+          22.86,
+          5.13,
+          10.331
+        ]
+      },
+      {
+        "name": "ankle_fwd_l",
+        "parent": "foot_l",
+        "head": [
+          14.912,
+          -6.186,
+          9.804
+        ],
+        "tail": [
+          5.321,
+          -6.335,
+          9.234
+        ]
+      },
+      {
+        "name": "calf_twist_02_l",
+        "parent": "calf_l",
+        "head": [
+          13.272,
+          -1.333,
+          39.311
+        ],
+        "tail": [
+          13.271,
+          -1.323,
+          39.311
+        ]
+      },
+      {
+        "name": "calf_twistCor_02_l",
+        "parent": "calf_twist_02_l",
+        "head": [
+          13.272,
+          -1.333,
+          39.311
+        ],
+        "tail": [
+          13.271,
+          -1.323,
+          39.311
+        ]
+      },
+      {
+        "name": "calf_twist_01_l",
+        "parent": "calf_l",
+        "head": [
+          13.944,
+          -0.747,
+          24.099
+        ],
+        "tail": [
+          10.626,
+          21.403,
+          24.806
+        ]
+      },
+      {
+        "name": "calf_correctiveRoot_l",
+        "parent": "calf_l",
+        "head": [
+          12.62,
+          -1.902,
+          54.075
+        ],
+        "tail": [
+          11.519,
+          5.453,
+          54.31
+        ]
+      },
+      {
+        "name": "calf_kneeBack_l",
+        "parent": "calf_correctiveRoot_l",
+        "head": [
+          12.181,
+          5.585,
+          53.043
+        ],
+        "tail": [
+          19.481,
+          6.947,
+          53.514
+        ]
+      },
+      {
+        "name": "calf_knee_l",
+        "parent": "calf_correctiveRoot_l",
+        "head": [
+          13.178,
+          -9.141,
+          53.218
+        ],
+        "tail": [
+          5.878,
+          -10.502,
+          52.746
+        ]
+      },
+      {
+        "name": "thigh_twist_01_l",
+        "parent": "thigh_l",
+        "head": [
+          11.143,
+          -2.554,
+          85.645
+        ],
+        "tail": [
+          11.142,
+          -2.544,
+          85.645
+        ]
+      },
+      {
+        "name": "thigh_twistCor_01_l",
+        "parent": "thigh_twist_01_l",
+        "head": [
+          11.143,
+          -2.554,
+          85.645
+        ],
+        "tail": [
+          11.142,
+          -2.544,
+          85.645
+        ]
+      },
+      {
+        "name": "thigh_twist_02_l",
+        "parent": "thigh_l",
+        "head": [
+          11.893,
+          -2.223,
+          69.624
+        ],
+        "tail": [
+          11.891,
+          -2.213,
+          69.625
+        ]
+      },
+      {
+        "name": "thigh_twistCor_02_l",
+        "parent": "thigh_twist_02_l",
+        "head": [
+          11.893,
+          -2.223,
+          69.624
+        ],
+        "tail": [
+          11.891,
+          -2.213,
+          69.625
+        ]
+      },
+      {
+        "name": "thigh_correctiveRoot_l",
+        "parent": "thigh_l",
+        "head": [
+          10.416,
+          -2.875,
+          101.194
+        ],
+        "tail": [
+          8.327,
+          11.154,
+          101.386
+        ]
+      },
+      {
+        "name": "thigh_bck_l",
+        "parent": "thigh_correctiveRoot_l",
+        "head": [
+          8.447,
+          12.219,
+          105.034
+        ],
+        "tail": [
+          22.461,
+          14.296,
+          105.732
+        ]
+      },
+      {
+        "name": "thigh_fwd_l",
+        "parent": "thigh_correctiveRoot_l",
+        "head": [
+          12.534,
+          -12.924,
+          107.117
+        ],
+        "tail": [
+          -1.48,
+          -15.0,
+          106.418
+        ]
+      },
+      {
+        "name": "thigh_out_l",
+        "parent": "thigh_correctiveRoot_l",
+        "head": [
+          18.834,
+          -0.431,
+          107.095
+        ],
+        "tail": [
+          20.922,
+          -14.46,
+          106.903
+        ]
+      },
+      {
+        "name": "thigh_bck_lwr_l",
+        "parent": "thigh_correctiveRoot_l",
+        "head": [
+          9.303,
+          11.143,
+          92.178
+        ],
+        "tail": [
+          23.318,
+          13.22,
+          92.876
+        ]
+      },
+      {
+        "name": "thigh_in_l",
+        "parent": "thigh_correctiveRoot_l",
+        "head": [
+          0.237,
+          -6.511,
+          87.053
+        ],
+        "tail": [
+          -1.852,
+          7.518,
+          87.246
+        ]
+      },
+      {
+        "name": "thigh_fwd_lwr_l",
+        "parent": "thigh_correctiveRoot_l",
+        "head": [
+          12.4,
+          -15.181,
+          100.503
+        ],
+        "tail": [
+          -1.614,
+          -17.258,
+          99.804
+        ]
+      }
+    ]
+  }
+}

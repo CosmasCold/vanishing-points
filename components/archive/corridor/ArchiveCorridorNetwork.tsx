@@ -1,14 +1,57 @@
-
-
-import React, { useMemo, useState, useRef, useEffect, Suspense } from "react";
+import React, { useMemo, useState, useRef, useEffect, useCallback, Suspense } from "react";
+import { springObjectAxis } from "@/lib/cinematics/physicalMotion";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useGLTF } from "@react-three/drei";
-import { useFrame } from "@react-three/fiber";
+import { useFrame, useThree } from "@react-three/fiber";
 import ArchiveRecordsRoom, { RECORDS_ROOM_LENGTH, RECORDS_ROOM_WIDTH } from "./ArchiveRecordsRoom";
 import ArchiveStairwellSubscene from "./ArchiveStairwellSubscene";
+import { ArchiveCorridorPainting, CORRIDOR_PAINTING_GLB_PATH } from "./ArchiveCorridorPainting";
+import { ArchiveCorridorTable } from "./ArchiveCorridorTable";
+import { compileArchivePrograms, getArchiveRenderTarget, initializeArchiveTextures } from "../room/ArchiveShaderWarmup";
 import { applyCeilingSootHalos } from "../shaders/ArchiveAgingShaders";
 import { getArchiveLampCookieTexture } from "../shaders/archiveLightCookies";
 import { getSharedTexture } from "@/lib/sharedTextureCache";
+import { inputManager } from "@/lib/input/InputManager";
+import { applyCorridorWalnut, createDirtyCarpetMaterial, createPlasteredWallMaterial, excludeArchiveCoolAmbient, getCorridorWainscotMaterial, neutralWoodSample } from "./ArchiveCorridorMaterials";
+import { archiveLifecycle } from "../room/ArchiveLifecycleStore";
+import { archiveInitScheduler } from "../room/ArchiveInitScheduler";
+// Corridor/stairwell/records subscene mesh-hiding culling was removed: the whole
+// corridor network is zone-culled at the blockout level, and per-subscene frustum
+// hiding of non-caster meshes caused visible interior geometry (walls, lamp shades)
+// to disappear inside the Records Room. Three's built-in per-object frustum culling
+// remains sufficient without introducing aggressive popping.
+import { triggerShadowUpdate, registerShadowLight, invalidateMovingShadowCaster } from "@/hooks/useShadowOptimization";
+import { ARCHIVE_PENDANT_COLOR, ARCHIVE_PENDANT_OUTPUT_GAIN, ARCHIVE_PENDANT_EMITTER, archiveLampIntensity, useArchivePendantResponse } from "../room/ArchivePendantResponse";
+
+const DOOR_OPENING_WALL_GEO_CACHE = new Map<string, THREE.ExtrudeGeometry>();
+
+/** Add restrained settling, waviness, and occasional edge lift without lifting the floor contact. */
+function addRunnerSurfaceIrregularity(
+  geometry: THREE.BufferGeometry,
+  length: number,
+  width: number,
+  phase: number,
+) {
+  const positions = geometry.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i);
+    const z = positions.getZ(i);
+    // Keep the lower face flat so the runner remains seated on the finished floor.
+    if (positions.getY(i) <= 0) continue;
+
+    const edgeX = Math.pow(Math.min(1, Math.abs(x) / (length / 2)), 8);
+    const edgeZ = Math.pow(Math.min(1, Math.abs(z) / (width / 2)), 8);
+    const edgeMask = Math.max(edgeX, edgeZ);
+    const ripple = 0.00065 * (0.5 + 0.5 * Math.sin((x + phase) * 1.15 + Math.sin((z - phase) * 1.8)));
+    const settledFold = Math.exp(-Math.pow((x - length * 0.21 + phase * 0.1) / 0.24, 2)) * 0.0012;
+    const edgeLift = edgeMask * (0.00025 + 0.0013 * Math.pow(0.5 + 0.5 * Math.sin((x + phase) * 2.1), 6));
+    positions.setY(i, positions.getY(i) + ripple + settledFold + edgeLift);
+  }
+  positions.needsUpdate = true;
+  geometry.computeVertexNormals();
+}
+
 /** Build a single solid wall panel with a real doorway cutout. Geometry is centered in depth. */
 function createDoorOpeningWallGeometry(
   width: number,
@@ -17,6 +60,10 @@ function createDoorOpeningWallGeometry(
   openingHeight: number,
   depth: number,
 ): THREE.ExtrudeGeometry {
+  const key = `${width.toFixed(2)}_${height.toFixed(2)}_${openingWidth.toFixed(2)}_${openingHeight.toFixed(2)}_${depth.toFixed(2)}`;
+  const cached = DOOR_OPENING_WALL_GEO_CACHE.get(key);
+  if (cached) return cached;
+
   const shape = new THREE.Shape();
   shape.moveTo(-width / 2, 0);
   shape.lineTo(width / 2, 0);
@@ -38,13 +85,21 @@ function createDoorOpeningWallGeometry(
   });
   geometry.translate(0, 0, -depth / 2);
   geometry.computeVertexNormals();
+  DOOR_OPENING_WALL_GEO_CACHE.set(key, geometry);
   return geometry;
 }
+
+const CORNICE_GEO_CACHE = new Map<string, THREE.ExtrudeGeometry>();
+
 export function createCorniceGeometry(
   length: number,
   depth = 0.15,
   height = 0.16
 ): THREE.ExtrudeGeometry {
+  const key = `${length.toFixed(3)}_${depth.toFixed(3)}_${height.toFixed(3)}`;
+  const cached = CORNICE_GEO_CACHE.get(key);
+  if (cached) return cached;
+
   const shape = new THREE.Shape();
   // Classical Ogee / Cyma Recta Moulding Profile:
   // Back wall at x = 0, ceiling at y = 0.
@@ -69,19 +124,24 @@ export function createCorniceGeometry(
   });
   geom.translate(0, 0, -length / 2);
   geom.computeVertexNormals();
+  CORNICE_GEO_CACHE.set(key, geom);
   return geom;
 }
 export interface CorridorNetworkProps {
 position?: [number, number, number];
 rotationY?: number;
 doorwayOpen?: boolean;
+wing?: "east" | "west";
 }
 export const MAIN_CORRIDOR_WIDTH = 2.85; // Wall-to-wall width aligned to the double-door body, not its projecting header
 export const MAIN_CORRIDOR_FLOOR_WIDTH = MAIN_CORRIDOR_WIDTH; // Main hallway floor stays at the original width
 export const MAIN_CORRIDOR_LENGTH = 16.0;
-// Extended main corridor floor geometry: starts at X = -0.35m to bridge flush beneath the Repository double doors
-// and ends seamlessly at X = 16.0m where it meets the T-junction floor slab at X = 16.0m.
-export const MAIN_CORRIDOR_FLOOR_START_X = -0.35;
+// Corridor floor geometry stops at the outer face of the Repository east wall
+// (local X = 0.11m, world X = 4.55m). The Repository floor runs right up to that
+// same plane, so the two slabs only ever meet edge to edge at the doorway
+// threshold: the corridor slab never reaches into the Repository and no coplanar
+// overlap exists in any door state.
+export const MAIN_CORRIDOR_FLOOR_START_X = 0.11;
 export const MAIN_CORRIDOR_FLOOR_END_X = 16.0;
 export const MAIN_CORRIDOR_FLOOR_LENGTH = MAIN_CORRIDOR_FLOOR_END_X - MAIN_CORRIDOR_FLOOR_START_X; // 16.35m
 export const MAIN_CORRIDOR_FLOOR_CENTER_X = (MAIN_CORRIDOR_FLOOR_START_X + MAIN_CORRIDOR_FLOOR_END_X) / 2; // 7.825m
@@ -98,20 +158,23 @@ export const HALLWAY_DOOR_HEIGHT = 2.45;
 export const HALLWAY_DOOR_WIDTH = 1.26; // Scaled width of door_wooden_old_-9mb.glb at 2.45m height
 export const WAINSCOT_TILE_WIDTH = 1.0;
 export const WAINSCOT_TILE_HEIGHT = 1.2;
+// Door timber sits only a step above the wainscot: dark antique walnut, satin.
+const CORRIDOR_DOOR_WALNUT = "#47342A";
+const CORRIDOR_DOOR_ROUGHNESS = 0.32;
+const CORRIDOR_DOOR_ROUGHNESS_FLOOR = 0.30;
 const CORRIDOR_MATERIAL_CACHE = new WeakMap<THREE.Material, THREE.Material>();
+const ownedCorridorMaterials = new Set<THREE.Material>();
 function simplifyCorridorMaterial(material: THREE.Material): THREE.Material {
 const cached = CORRIDOR_MATERIAL_CACHE.get(material);
-if (cached) return cached;
+if (cached) { ownedCorridorMaterials.add(cached); return cached; }
 const simplified = material.clone();
-const physical = simplified as THREE.MeshPhysicalMaterial;
-if (physical.isMeshPhysicalMaterial) {
-physical.clearcoat = 0;
-physical.sheen = 0;
-physical.transmission = 0;
-physical.metalness = 0.1;
-physical.roughness = 0.75;
+simplified.onBeforeCompile = material.onBeforeCompile;
+if (Object.prototype.hasOwnProperty.call(material, "customProgramCacheKey")) simplified.customProgramCacheKey = material.customProgramCacheKey;
+if (simplified instanceof THREE.MeshStandardMaterial) {
+  simplified.roughness = Math.max(0.28, (simplified.roughness || 0.7) * 0.72);
 }
 CORRIDOR_MATERIAL_CACHE.set(material, simplified);
+ownedCorridorMaterials.add(simplified);
 return simplified;
 }
 const HALLWAY_DOOR_CACHE = new Map<string, THREE.Object3D>();
@@ -127,9 +190,21 @@ child.castShadow = true;
 child.receiveShadow = true;
 if (child.material) {
 if (Array.isArray(child.material)) {
-child.material = child.material.map((m) => simplifyCorridorMaterial(m));
+          child.material = child.material.map((m) => {
+            const material = simplifyCorridorMaterial(m);
+            applyCorridorWalnut(material, CORRIDOR_DOOR_WALNUT, CORRIDOR_DOOR_ROUGHNESS, CORRIDOR_DOOR_ROUGHNESS_FLOOR);
+            if (material instanceof THREE.MeshStandardMaterial) {
+              material.roughness = CORRIDOR_DOOR_ROUGHNESS;
+            }
+            return material;
+          });
 } else {
-child.material = simplifyCorridorMaterial(child.material);
+          const material = simplifyCorridorMaterial(child.material);
+          applyCorridorWalnut(material, CORRIDOR_DOOR_WALNUT, CORRIDOR_DOOR_ROUGHNESS, CORRIDOR_DOOR_ROUGHNESS_FLOOR);
+          if (material instanceof THREE.MeshStandardMaterial) {
+            material.roughness = CORRIDOR_DOOR_ROUGHNESS;
+          }
+          child.material = material;
 }
 }
 }
@@ -153,30 +228,6 @@ template.updateMatrixWorld(true);
 HALLWAY_DOOR_CACHE.set(cacheKey, template);
 return template;
 }
-function InstitutionalHallwayDoor({
-position,
-rotationY = 0,
-label,
-}: {
-position: [number, number, number];
-rotationY?: number;
-label?: string;
-}) {
-const { scene } = useGLTF("/objects/archive/door_wooden_old_-9mb.glb");
-const object = useMemo(() => {
-scene.updateMatrixWorld(true);
-const template = getHallwayDoorTemplate(scene, HALLWAY_DOOR_HEIGHT);
-return template.clone(true);
-}, [scene]);
-const [doorOpen, setDoorOpen] = useState(false);
-// Restore the Archive-style independent hinge animation for every hallway door.
-useFrame((_, delta) => {
-  const leaf = object.getObjectByName("door");
-  if (!leaf) return;
-  const target = doorOpen ? -Math.PI * 0.48 : 0;
-  const blend = 1 - Math.exp(-1.4 * delta);
-  leaf.rotation.y = THREE.MathUtils.lerp(leaf.rotation.y, target, blend);
-});
 let cachedPlaqueWearMaps: { brass: THREE.DataTexture; enamel: THREE.DataTexture } | null = null;
 function getPlaqueWearMaps() {
   if (cachedPlaqueWearMaps) return cachedPlaqueWearMaps;
@@ -236,16 +287,16 @@ function getPlaqueMaterials() {
   const maps = getPlaqueWearMaps();
   cachedPlaqueMaterials = {
     brass: new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#494333"),
+      color: new THREE.Color("#7a5236"),
       map: maps.brass,
-      roughness: 0.32,
-      metalness: 0.55,
+      roughness: 0.52,
+      metalness: 0.38,
     }),
     face: new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#29271f"),
+      color: new THREE.Color("#3b2224"),
       map: maps.enamel,
-      roughness: 0.46,
-      metalness: 0.12,
+      roughness: 0.56,
+      metalness: 0.08,
     }),
   };
   return cachedPlaqueMaterials;
@@ -280,8 +331,8 @@ function getPlaqueGeometries() {
     return geometry;
   };
   cachedPlaqueGeometries = {
-    frame: roundedPlate(0.58, 0.12, 0.018, 0.012),
-    face: roundedPlate(0.548, 0.088, 0.013, 0.003),
+    frame: roundedPlate(0.66, 0.14, 0.022, 0.014),
+    face: roundedPlate(0.62, 0.098, 0.016, 0.0035),
   };
   return cachedPlaqueGeometries;
 }
@@ -298,8 +349,20 @@ function getPlaqueLetteringTexture(label: string) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
-  ctx.font = "600 66px Georgia, 'Times New Roman', serif";
-  ctx.fillStyle = "rgba(129, 119, 91, 0.82)";
+  ctx.font = "600 62px Georgia, 'Times New Roman', serif";
+  ctx.strokeStyle = "rgba(157, 124, 82, 0.58)";
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(74, 58);
+  ctx.lineTo(252, 58);
+  ctx.moveTo(772, 58);
+  ctx.lineTo(950, 58);
+  ctx.moveTo(74, 198);
+  ctx.lineTo(252, 198);
+  ctx.moveTo(772, 198);
+  ctx.lineTo(950, 198);
+  ctx.stroke();
+  ctx.fillStyle = "rgba(184, 155, 111, 0.88)";
   ctx.shadowColor = "rgba(20, 18, 13, 0.22)";
   ctx.shadowBlur = 1.2;
   ctx.fillText(text, canvas.width / 2, canvas.height / 2, 930);
@@ -339,22 +402,225 @@ function getPlaqueLetteringTexture(label: string) {
   return texture;
 }
 
+function InstancedCorridorDoorStatics({
+  doors,
+}: {
+  doors: ReadonlyArray<{ position: [number, number, number]; rotationY: number; label: string }>;
+}) {
+  const { scene } = useGLTF("/objects/archive/door_wooden_old_-9mb.glb");
+  const { frameInstanced, plaqueFrameInstanced, plaqueFaceInstanced } = useMemo(() => {
+    scene.updateMatrixWorld(true);
+    const doorTemplate = getHallwayDoorTemplate(scene, HALLWAY_DOOR_HEIGHT);
+    doorTemplate.updateMatrixWorld(true);
+
+    let frameMeshSrc: THREE.Mesh | null = null;
+    doorTemplate.traverse((child) => {
+      if (child instanceof THREE.Mesh && child.name === "F_f_0") {
+        frameMeshSrc = child;
+      }
+    });
+
+    const plaqueGeos = getPlaqueGeometries();
+    const plaqueMats = getPlaqueMaterials();
+    const doorMatrix = new THREE.Matrix4();
+    const itemMatrix = new THREE.Matrix4();
+    const localOffset = new THREE.Matrix4();
+
+    let fInst: THREE.InstancedMesh | null = null;
+    if (frameMeshSrc) {
+      const fm = frameMeshSrc as THREE.Mesh;
+      fInst = new THREE.InstancedMesh(fm.geometry, fm.material, doors.length);
+      fInst.name = "corridor-instanced-door-frames";
+      fInst.castShadow = fm.castShadow;
+      fInst.receiveShadow = fm.receiveShadow;
+      doors.forEach((d, idx) => {
+        doorMatrix.makeRotationY(d.rotationY).setPosition(...d.position);
+        itemMatrix.multiplyMatrices(doorMatrix, fm.matrixWorld);
+        fInst!.setMatrixAt(idx, itemMatrix);
+      });
+      fInst.instanceMatrix.needsUpdate = true;
+      fInst.computeBoundingBox();
+      fInst.computeBoundingSphere();
+    }
+
+    const pfInst = new THREE.InstancedMesh(plaqueGeos.frame, plaqueMats.brass, doors.length);
+    pfInst.name = "corridor-instanced-plaque-frames";
+    pfInst.castShadow = true;
+    pfInst.receiveShadow = true;
+
+    const pFaceInst = new THREE.InstancedMesh(plaqueGeos.face, plaqueMats.face, doors.length);
+    pFaceInst.name = "corridor-instanced-plaque-faces";
+    pFaceInst.castShadow = false;
+    pFaceInst.receiveShadow = true;
+
+    doors.forEach((d, idx) => {
+      doorMatrix.makeRotationY(d.rotationY).setPosition(...d.position);
+      const zOff = d.label === "RECORDS ROOM" ? -0.087 : -0.13;
+      localOffset.makeTranslation(0, HALLWAY_DOOR_HEIGHT + 0.11, zOff);
+      itemMatrix.multiplyMatrices(doorMatrix, localOffset);
+      pfInst.setMatrixAt(idx, itemMatrix);
+
+      localOffset.makeTranslation(0, HALLWAY_DOOR_HEIGHT + 0.11, zOff - 0.008);
+      itemMatrix.multiplyMatrices(doorMatrix, localOffset);
+      pFaceInst.setMatrixAt(idx, itemMatrix);
+    });
+    pfInst.instanceMatrix.needsUpdate = true;
+    pfInst.computeBoundingBox();
+    pfInst.computeBoundingSphere();
+    pFaceInst.instanceMatrix.needsUpdate = true;
+    pFaceInst.computeBoundingBox();
+    pFaceInst.computeBoundingSphere();
+
+    return { frameInstanced: fInst, plaqueFrameInstanced: pfInst, plaqueFaceInstanced: pFaceInst };
+  }, [scene, doors]);
+
+  useEffect(() => () => {
+    frameInstanced?.dispose();
+    plaqueFrameInstanced.dispose();
+    plaqueFaceInstanced.dispose();
+  }, [frameInstanced, plaqueFrameInstanced, plaqueFaceInstanced]);
+
+  return (
+    <group name="corridor-instanced-door-statics">
+      {frameInstanced && <primitive object={frameInstanced} />}
+      <primitive object={plaqueFrameInstanced} />
+      <primitive object={plaqueFaceInstanced} />
+    </group>
+  );
+}
+
+export function ArchiveDoorPlaque({
+  label,
+  letteringOnly = false,
+}: {
+  label: string;
+  letteringOnly?: boolean;
+}) {
+  const materials = useMemo(() => getPlaqueMaterials(), []);
+  const geometries = useMemo(() => getPlaqueGeometries(), []);
+  const lettering = useMemo(() => getPlaqueLetteringTexture(label), [label]);
+  return (
+    <group name="archive-door-nameplate">
+      {!letteringOnly && (
+        <>
+          <mesh geometry={geometries.frame} material={materials.brass} castShadow receiveShadow />
+          <mesh geometry={geometries.face} material={materials.face} position={[0, 0, -0.008]} receiveShadow />
+        </>
+      )}
+      {lettering && <mesh position={[0, 0, -0.0125]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[0.58, 0.058]} />
+        <meshBasicMaterial map={lettering} transparent opacity={0.9} depthWrite={false} toneMapped={false} side={THREE.DoubleSide} />
+      </mesh>}
+    </group>
+  );
+}
+
+function InstitutionalHallwayDoor({
+position,
+rotationY = 0,
+label,
+doorKey,
+instancedStaticFrameAndPlaque = false,
+}: {
+position: [number, number, number];
+rotationY?: number;
+label?: string;
+doorKey?: string;
+instancedStaticFrameAndPlaque?: boolean;
+}) {
+const { scene } = useGLTF("/objects/archive/door_wooden_old_-9mb.glb");
+const object = useMemo(() => {
+scene.updateMatrixWorld(true);
+const template = getHallwayDoorTemplate(scene, HALLWAY_DOOR_HEIGHT);
+const cloned = template.clone(true);
+if (instancedStaticFrameAndPlaque) {
+  cloned.traverse((child) => {
+    if (child instanceof THREE.Mesh && child.name === "F_f_0") {
+      child.visible = false;
+      child.castShadow = false;
+    }
+  });
+}
+return cloned;
+}, [scene, instancedStaticFrameAndPlaque]);
+const [doorOpen, setDoorOpen] = useState(false);
+const isAnimatingRef = useRef(false);
+const doorLeafRef = useRef<THREE.Object3D | null>(null);
+const effectiveKey = doorKey ?? label;
+
+const toggleDoor = useCallback(() => {
+  isAnimatingRef.current = true;
+  if (effectiveKey) {
+    window.dispatchEvent(
+      new CustomEvent("archive:toggle-hallway-door", { detail: { label: effectiveKey } })
+    );
+  } else {
+    setDoorOpen((open) => !open);
+  }
+}, [effectiveKey]);
+
+useEffect(() => {
+  const openDoors = (window as unknown as { __archiveOpenDoors?: Set<string> }).__archiveOpenDoors;
+  if (effectiveKey && openDoors?.has(effectiveKey)) {
+    setDoorOpen(true);
+    isAnimatingRef.current = true;
+  }
+
+  const handleStateChange = (e: Event) => {
+    const custom = e as CustomEvent<{ label?: string; isOpen: boolean }>;
+    if (!effectiveKey || custom.detail?.label === effectiveKey) {
+      isAnimatingRef.current = true;
+      if (typeof custom.detail?.isOpen === "boolean") {
+        setDoorOpen(custom.detail.isOpen);
+      } else {
+        setDoorOpen((open) => !open);
+      }
+    }
+  };
+  window.addEventListener("archive:hallway-door-changed", handleStateChange);
+  return () => {
+    window.removeEventListener("archive:hallway-door-changed", handleStateChange);
+  };
+}, [effectiveKey]);
+
+useEffect(() => {
+  doorLeafRef.current = object.getObjectByName("door") ?? null;
+}, [object]);
+
+// Restore the Archive-style independent hinge animation for every hallway door.
+// Suspends per-frame calculation once the hinge has reached its target angle.
+useFrame((state, delta) => {
+  if (!isAnimatingRef.current) return;
+  const leaf = doorLeafRef.current;
+  if (!leaf) return;
+  const target = doorOpen ? -Math.PI * 0.48 : 0;
+  if (Math.abs(leaf.rotation.y - target) < 0.0005) {
+    leaf.rotation.y = target;
+    isAnimatingRef.current = false;
+    invalidateMovingShadowCaster(leaf, state.gl);
+    return;
+  }
+  springObjectAxis(leaf, "rotation", "y", target, delta, 6);
+  invalidateMovingShadowCaster(leaf, state.gl);
+});
+
 // Generate small, deterministic surface maps in memory so the plaques have
 // actual mottling, rubbed edges, fine scratches, and uneven oxidation without
 // adding external assets or changing any architectural geometry.
-const materials = useMemo(() => getPlaqueMaterials(), []);
-const plaqueGeometries = useMemo(() => getPlaqueGeometries(), []);
-const plaqueLetteringTexture = useMemo(() => (label ? getPlaqueLetteringTexture(label) : null), [label]);
-const brassPlaqueMaterial = materials.brass;
-const plaqueFaceMaterial = materials.face;
 return (
   <group
     position={position}
     rotation={[0, rotationY, 0]}
-    userData={{ interactable: "hallway-door", doorLabel: label }}
+    userData={{
+      interactable: effectiveKey ? `hallway-door:${effectiveKey}` : "hallway-door",
+      doorLabel: effectiveKey,
+      onInteract: toggleDoor,
+    }}
     onClick={(event) => {
+      // Pointer-lock acquisition gestures never dispatch gameplay interaction.
+      if (!inputManager.canDispatchGameplayInteraction()) return;
       event.stopPropagation();
-      setDoorOpen((open) => !open);
+      toggleDoor();
     }}
   >
     <primitive object={object} />
@@ -362,24 +628,10 @@ return (
       <group
         // Keep the plaque tight to the corridor-side wall plane. The Records Room
         // entrance has a thinner wall assembly, so its offset is slightly different.
-        position={[0, HALLWAY_DOOR_HEIGHT + 0.085, label === "RECORDS ROOM" ? -0.087 : -0.13]}
+        position={[0, HALLWAY_DOOR_HEIGHT + 0.11, label === "RECORDS ROOM" ? -0.087 : -0.13]}
       >
         {/* Small, rounded, aged institutional plaque; matte surfaces avoid a game-marker look. */}
-        <mesh geometry={plaqueGeometries.frame} material={brassPlaqueMaterial} castShadow receiveShadow />
-        <mesh geometry={plaqueGeometries.face} material={plaqueFaceMaterial} position={[0, 0, -0.008]} receiveShadow />
-        {plaqueLetteringTexture && (
-          <mesh position={[0, 0, -0.0125]} rotation={[0, Math.PI, 0]}>
-            <planeGeometry args={[0.51, 0.052]} />
-            <meshBasicMaterial
-              map={plaqueLetteringTexture}
-              transparent
-              opacity={0.9}
-              depthWrite={false}
-              toneMapped={false}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        )}
+        <ArchiveDoorPlaque label={label} letteringOnly={instancedStaticFrameAndPlaque} />
       </group>
     )}
   </group>
@@ -387,6 +639,32 @@ return (
 }
 
 let masterFlowerLampTemplate: THREE.Group | null = null;
+
+/** Release GPU associations of persistent Archive-only caches on scene exit. */
+export function clearArchiveCorridorCaches(): void {
+  ownedCorridorMaterials.forEach(material => material.dispose());
+  ownedCorridorMaterials.clear();
+  if (cachedPlaqueMaterials) Object.values(cachedPlaqueMaterials).forEach(material => material.dispose());
+  if (cachedPlaqueWearMaps) Object.values(cachedPlaqueWearMaps).forEach(texture => texture.dispose());
+  if (cachedPlaqueGeometries) Object.values(cachedPlaqueGeometries).forEach(geometry => geometry.dispose());
+  cachedPlaqueMaterials = null;
+  cachedPlaqueWearMaps = null;
+  cachedPlaqueGeometries = null;
+  PLAQUE_LETTERING_CACHE.forEach(texture => texture.dispose());
+  PLAQUE_LETTERING_CACHE.clear();
+  DOOR_OPENING_WALL_GEO_CACHE.forEach(geometry => geometry.dispose());
+  DOOR_OPENING_WALL_GEO_CACHE.clear();
+  CORNICE_GEO_CACHE.forEach(geometry => geometry.dispose());
+  CORNICE_GEO_CACHE.clear();
+  HALLWAY_DOOR_CACHE.forEach(root => root.traverse(object => {
+    const mesh = object as THREE.Mesh;
+    if (!mesh.isMesh) return;
+    mesh.geometry.dispose();
+    (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(material => material.dispose());
+  }));
+  HALLWAY_DOOR_CACHE.clear();
+  clearFlowerLampTemplate();
+}
 
 export function clearFlowerLampTemplate(): void {
   if (masterFlowerLampTemplate) {
@@ -444,6 +722,7 @@ export function buildFlowerStyleCeilingLamp(scene: THREE.Group): THREE.Group {
 
   // Heavy architectural ceiling mounting plate (flush with ceiling at y = 0)
   const canopyPlateGeo = new THREE.CylinderGeometry(0.078, 0.084, 0.022, 24);
+  canopyPlateGeo.translate(0, -0.011, 0);
   const canopyPlateMat = new THREE.MeshStandardMaterial({
     name: "CeilingLamp_CanopyRosettePlate",
     color: new THREE.Color("#2d2924"),
@@ -451,19 +730,16 @@ export function buildFlowerStyleCeilingLamp(scene: THREE.Group): THREE.Group {
     metalness: 0.78,
     side: THREE.DoubleSide,
   });
-  const canopyPlate = new THREE.Mesh(canopyPlateGeo, canopyPlateMat);
-  canopyPlate.position.set(0, -0.011, 0); // Flush with ceiling at y = 0
-  canopyPlate.castShadow = false;
-  canopyPlate.receiveShadow = false;
-  rosetteGroup.add(canopyPlate);
-
-  // Stepped rosette molded rim
+  // Stepped rosette molded rim merged into mounting plate (flush against ceiling)
   const steppedRimGeo = new THREE.CylinderGeometry(0.084, 0.090, 0.008, 24);
-  const steppedRim = new THREE.Mesh(steppedRimGeo, canopyPlateMat);
-  steppedRim.position.set(0, -0.004, 0);
-  steppedRim.castShadow = false;
-  steppedRim.receiveShadow = false;
-  rosetteGroup.add(steppedRim);
+  steppedRimGeo.translate(0, -0.004, 0);
+  const mergedCanopyGeo = mergeGeometries([canopyPlateGeo, steppedRimGeo], false);
+  canopyPlateGeo.dispose();
+  steppedRimGeo.dispose();
+  const canopyPlate = new THREE.Mesh(mergedCanopyGeo, canopyPlateMat);
+  canopyPlate.castShadow = false;
+  canopyPlate.receiveShadow = true;
+  rosetteGroup.add(canopyPlate);
 
   // Cord strain relief brass hex compression bushing
   const bushingGeo = new THREE.CylinderGeometry(0.016, 0.020, 0.026, 16);
@@ -476,7 +752,7 @@ export function buildFlowerStyleCeilingLamp(scene: THREE.Group): THREE.Group {
   const bushing = new THREE.Mesh(bushingGeo, bushingMat);
   bushing.position.set(0, -0.024, 0);
   bushing.castShadow = false;
-  bushing.receiveShadow = false;
+  bushing.receiveShadow = true;
   rosetteGroup.add(bushing);
 
   // Solid cord bridging sleeve to ensure zero seam gap between bushing and fixture cord
@@ -489,6 +765,8 @@ export function buildFlowerStyleCeilingLamp(scene: THREE.Group): THREE.Group {
   });
   const bridgeSleeve = new THREE.Mesh(bridgeSleeveGeo, bridgeSleeveMat);
   bridgeSleeve.position.set(0, -0.020, 0);
+  bridgeSleeve.castShadow = false;
+  bridgeSleeve.receiveShadow = true;
   rosetteGroup.add(bridgeSleeve);
 
   const meshesToAdd: THREE.Object3D[] = [];
@@ -544,34 +822,39 @@ export function buildFlowerStyleCeilingLamp(scene: THREE.Group): THREE.Group {
             }
           }
 
-          // A. Opaque amber brown smoked glass shade
+          // A. Flower glass shade, re-enamelled banker's-lamp green. The authored
+          // brown glass tint is dropped in favour of the cased-green colour; the
+          // tooling and micro-surface stay in the normal/roughness maps. No
+          // emission, so the practical lights are untouched.
           const shadeGeom = geom.clone();
           shadeGeom.setIndex(shadeIndices);
           const shadeMat = new THREE.MeshPhysicalMaterial({
-            name: "CeilingLamp_BrownGlass_Shade",
-            color: new THREE.Color("#4a2d18"), // Rich warm amber-brown smoked glass
-            roughness: 0.22,
-            metalness: 0.0,
-            clearcoat: 0.85,
-            clearcoatRoughness: 0.12,
-            reflectivity: 0.65,
+            name: "CeilingLamp_BankersGreen_Shade",
+            color: new THREE.Color("#2f5a45"),
+            roughness: 0.42,
+            metalness: 0.04,
+            clearcoat: 0.22,
+            clearcoatRoughness: 0.3,
+            reflectivity: 0.45,
             transparent: false,
             opacity: 1.0,
             transmission: 0.0,
             depthWrite: true,
-            side: THREE.DoubleSide,
+            side: THREE.DoubleSide, // Ensure shade petals are fully visible from both underside and exterior
             emissive: new THREE.Color("#000000"),
-            emissiveIntensity: 0.0,
+            emissiveIntensity: 0,
           });
           if (origMat.normalMap) {
             shadeMat.normalMap = origMat.normalMap;
-            shadeMat.normalScale = new THREE.Vector2(0.9, 0.9);
+            shadeMat.normalScale = new THREE.Vector2(0.35, 0.35);
           }
           if (origMat.roughnessMap) {
             shadeMat.roughnessMap = origMat.roughnessMap;
           }
           child.geometry = shadeGeom;
           child.material = shadeMat;
+          child.castShadow = true;
+          child.receiveShadow = true;
 
           // B. Cord & socket/hardware: authentic GLB material with original cord texture
           const cordGeom = geom.clone();
@@ -614,17 +897,72 @@ export function buildFlowerStyleCeilingLamp(scene: THREE.Group): THREE.Group {
   return masterFlowerLampTemplate.clone(true);
 }
 
+const ARCHIVE_CORRIDOR_MAIN_LAMP_X = [2.8, 7.0, 11.2, 15.0] as const;
+const ARCHIVE_TJUNCTION_LAMP_Z = [-7.0, -3.5, 0, 3.5, 7.0] as const;
+
+function InstancedCorridorLampShells({
+  positions,
+}: {
+  positions: ReadonlyArray<readonly [number, number, number]>;
+}) {
+  const { scene } = useGLTF("/objects/repository/ceiling_lamp_flower_style.glb");
+  const instancedMeshes = useMemo(() => {
+    const lampTemplate = buildFlowerStyleCeilingLamp(scene);
+    lampTemplate.updateMatrixWorld(true);
+    const meshes: THREE.InstancedMesh[] = [];
+    const instanceTranslation = new THREE.Matrix4();
+    const finalMatrix = new THREE.Matrix4();
+
+    lampTemplate.traverse((child) => {
+      if (!(child instanceof THREE.Mesh) || !child.visible) return;
+      if (child.name === "Object_4" || /phong2SG|bulb/i.test((child.material as THREE.Material)?.name || "")) {
+        return;
+      }
+      const inst = new THREE.InstancedMesh(child.geometry, child.material, positions.length);
+      inst.name = child.name || "corridor-lamp-instanced";
+      inst.castShadow = child.castShadow;
+      inst.receiveShadow = child.receiveShadow;
+      positions.forEach(([px, py, pz], idx) => {
+        instanceTranslation.makeTranslation(px, py, pz);
+        finalMatrix.multiplyMatrices(instanceTranslation, child.matrixWorld);
+        inst.setMatrixAt(idx, finalMatrix);
+      });
+      inst.instanceMatrix.needsUpdate = true;
+      inst.computeBoundingBox();
+      inst.computeBoundingSphere();
+      meshes.push(inst);
+    });
+    return meshes;
+  }, [scene, positions]);
+
+  useEffect(() => () => {
+    instancedMeshes.forEach((m) => m.dispose());
+  }, [instancedMeshes]);
+
+  return (
+    <group name="corridor-instanced-lamp-shells">
+      {instancedMeshes.map((mesh, i) => (
+        <primitive key={i} object={mesh} />
+      ))}
+    </group>
+  );
+}
+
 function InstitutionalCeilingLamp({
   position,
   flicker = false,
-  castShadow = false,
+  castShadow = true,
+  hideStaticShell = false,
+  spillScale = 0.2,
 }: {
   position: [number, number, number];
   flicker?: boolean;
   castShadow?: boolean;
+  hideStaticShell?: boolean;
+  /** Shade-transmission spill as a fraction of fixture output. */
+  spillScale?: number;
 }) {
   const { scene } = useGLTF("/objects/repository/ceiling_lamp_flower_style.glb");
-  const pointLightRef = useRef<THREE.PointLight>(null);
   const spotLightRef = useRef<THREE.SpotLight>(null);
   const lightTarget = useMemo(() => {
     const target = new THREE.Object3D();
@@ -632,422 +970,279 @@ function InstitutionalCeilingLamp({
     return target;
   }, []);
 
-  useFrame((state) => {
-    if (!flicker || !pointLightRef.current) return;
-    const t = state.clock.getElapsedTime();
-    // Subtle, irregular, infrequent voltage sag (less than 4% dip, happening rarely)
-    const cycle = Math.sin(t * 0.28) * Math.cos(t * 0.65);
-    const dip = cycle > 0.94 ? (0.025 + 0.015 * Math.sin(t * 35.0)) : 0.0;
-    const factor = 1.0 - dip;
-    pointLightRef.current.intensity = 1.6 * factor;
-    if (spotLightRef.current) {
-      spotLightRef.current.intensity = 3.8 * factor;
+  const lamp = useMemo(() => {
+    const root = buildFlowerStyleCeilingLamp(scene);
+    if (hideStaticShell) {
+      root.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const isBulb = child.name === "Object_4" || /phong2SG|bulb/i.test((child.material as THREE.Material)?.name || "");
+        if (!isBulb) {
+          child.visible = false;
+          child.castShadow = false;
+        }
+      });
     }
-  });
+    return root;
+  }, [scene, hideStaticShell]);
+  const spotIntensity = ARCHIVE_PENDANT_OUTPUT_GAIN * (
+    archiveLampIntensity(3.8, '#ffe2ba', ARCHIVE_PENDANT_COLOR)
+    + archiveLampIntensity(1.8, '#fae4ba', ARCHIVE_PENDANT_COLOR));
+  useArchivePendantResponse(lamp, spotLightRef, spotIntensity,
+    position[0] * .73 + position[2] * .41, flicker);
 
-  const lampCookie = useMemo(() => getArchiveLampCookieTexture(), []);
-
-  const lamp = useMemo(() => buildFlowerStyleCeilingLamp(scene), [scene]);
+  useEffect(() => {
+    if (spotLightRef.current && castShadow) {
+      spotLightRef.current.shadow.autoUpdate = false;
+      spotLightRef.current.shadow.needsUpdate = true;
+      return registerShadowLight(spotLightRef.current);
+    }
+  }, [castShadow]);
 
   return (
     <group position={position} name="archive-style-corridor-ceiling-lamp">
       <primitive object={lamp} />
       <primitive object={lightTarget} />
-      {/* Broad non-shadowing warm practical fill directly below fixture bulb (bulb center is at y = -1.05) */}
-      <pointLight
-        ref={pointLightRef}
-        position={[0, -1.05, 0]}
-        intensity={1.6}
-        distance={4.6}
-        decay={2.0}
-        color="#ffd28a"
-        castShadow={false}
-      />
-      {/* Rhythmic downward spotlight pool creating directional contrast on floorboards without shadow cost */}
+      {/* Opaque shade directs the bulb output into one shadowed downward cone. */}
       <spotLight
         ref={spotLightRef}
-        position={[0, -1.05, 0]}
+        position={ARCHIVE_PENDANT_EMITTER}
         target={lightTarget}
-        color="#ffe0b2"
-        intensity={3.8}
-        distance={5.0}
-        angle={Math.PI / 4.2}
-        penumbra={0.85}
+        color={ARCHIVE_PENDANT_COLOR}
+        intensity={spotIntensity}
+        distance={7.2}
+        angle={Math.PI / 2.75}
+        penumbra={0.68}
+        decay={2.0}
+        castShadow={castShadow}
+        shadow-autoUpdate={false}
+        shadow-bias={-0.00015}
+        shadow-normalBias={0.006}
+        shadow-camera-near={0.05}
+        shadow-camera-far={7.2}
+        shadow-mapSize={castShadow ? [512, 512] : undefined}
+      />
+      {/* Soft local spill keeps the shade believable without adding another shadow map. */}
+      <pointLight
+        name="archive-ceiling-lamp-soft-spill"
+        position={ARCHIVE_PENDANT_EMITTER}
+        color="#f3c58f"
+        intensity={spotIntensity * spillScale}
+        distance={3.6}
         decay={2.0}
         castShadow={false}
       />
     </group>
   );
 }
-export default function ArchiveCorridorNetwork({ position = [0, 0, 0], rotationY = 0 }: CorridorNetworkProps) {
-  // Proximity-based light disabling removed: all rooms and their practical lights remain permanently active
+export default function ArchiveCorridorNetwork({ position = [0, 0, 0], rotationY = 0, wing = "east" }: CorridorNetworkProps) {
+  const isWest = wing === "west";
+  const doorKeyFor = (label: string) => (isWest ? `west/${label}` : label);
+  const { gl, camera, scene } = useThree();
+  const preparationRef = useRef<Promise<void> | null>(null);
+  const lifetimeRef = useRef({ cancelled: false });
+  useEffect(() => {
+    const lifetime = { cancelled: false };
+    lifetimeRef.current = lifetime;
+    preparationRef.current = null;
+    if (!isWest) {
+      archiveLifecycle.reportComponentReady("corridor");
+    }
+    return () => {
+      lifetime.cancelled = true;
+      if (!isWest) {
+        clearArchiveCorridorCaches();
+      }
+    };
+  }, [isWest]);
+
+  const stairwellGroupRef = useRef<THREE.Group>(null);
+  const recordsGroupRef = useRef<THREE.Group>(null);
+  const stairwellPreparedRef = useRef(false);
+  const recordsPreparedRef = useRef(false);
+  const preparedGroupsRef = useRef(new Set<THREE.Group>());
+
+  const prepareGroup = useCallback((group: THREE.Group | null) => {
+    if (!group) return Promise.resolve();
+    if (preparedGroupsRef.current.has(group)) return Promise.resolve();
+    if (preparationRef.current) return preparationRef.current;
+    preparedGroupsRef.current.add(group);
+    const lifetime = lifetimeRef.current;
+    const prepare = async () => {
+      const texturesToInit = new Set<THREE.Texture>();
+      // Scope texture upload and submission to this group.
+      group.traverse((child) => {
+        if ((child as THREE.Mesh).isMesh) {
+          const mesh = child as THREE.Mesh;
+          const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+          for (const m of mats) {
+            if (!m) continue;
+            for (const t of Object.values(m)) {
+              if ((t as THREE.Texture)?.isTexture) texturesToInit.add(t as THREE.Texture);
+            }
+          }
+        }
+      });
+
+      await initializeArchiveTextures(gl, texturesToInit, () => lifetime.cancelled);
+      if (lifetime.cancelled) return;
+      await compileArchivePrograms(gl, scene, camera, getArchiveRenderTarget(), gl.shadowMap.enabled,
+        scene.environment, () => lifetime.cancelled, group);
+    };
+    preparationRef.current = prepare()
+      .catch(error => {
+        if (!lifetime.cancelled) archiveLifecycle.setError('Corridor shader preparation failed', String(error));
+      })
+      .finally(() => {
+        preparationRef.current = null;
+      });
+    return preparationRef.current;
+  }, [gl, camera, scene]);
+
+  useFrame(({ camera }) => {
+    const camX = camera.position.x;
+
+    // Early predictive trigger: As player approaches exit of carrel (X >= 4.0), prepare distant subscenes
+    if (camX >= 4.0) {
+      if (stairwellGroupRef.current && !stairwellPreparedRef.current) {
+        stairwellPreparedRef.current = true;
+        void prepareGroup(stairwellGroupRef.current).then(() => {
+          if (recordsGroupRef.current && !recordsPreparedRef.current) {
+            recordsPreparedRef.current = true;
+            void prepareGroup(recordsGroupRef.current);
+          }
+        });
+      } else if (recordsGroupRef.current && !recordsPreparedRef.current) {
+        recordsPreparedRef.current = true;
+        void prepareGroup(recordsGroupRef.current);
+      }
+    }
+  });
 
 const floorMaterial = useMemo(() => {
+  const repeatX = MAIN_CORRIDOR_FLOOR_LENGTH / 1.75;
+  const repeatY = MAIN_CORRIDOR_FLOOR_WIDTH / 1.75;
+
   const diff = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg", {
     colorSpace: THREE.SRGBColorSpace,
     wrapS: THREE.RepeatWrapping,
     wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
     anisotropy: 8,
   });
   const nor = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg", {
     colorSpace: THREE.NoColorSpace,
     wrapS: THREE.RepeatWrapping,
     wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
     anisotropy: 8,
   });
   const arm = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_arm_1k.jpg", {
     colorSpace: THREE.NoColorSpace,
     wrapS: THREE.RepeatWrapping,
     wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
     anisotropy: 8,
   });
-
-  const repeatX = MAIN_CORRIDOR_FLOOR_LENGTH / 1.75;
-  const repeatY = MAIN_CORRIDOR_FLOOR_WIDTH / 1.75;
-
-  diff.repeat.set(repeatX, repeatY);
-  nor.repeat.set(repeatX, repeatY);
-  arm.repeat.set(repeatX, repeatY);
 
   const material = new THREE.MeshPhysicalMaterial({
     map: diff,
     normalMap: nor,
     roughnessMap: arm,
     metalnessMap: arm,
-    roughness: 0.45,
-    metalness: 0.02,
-    clearcoat: 0.50,
-    clearcoatRoughness: 0.16,
+    roughness: 0.43,
+    metalness: 0.0,
+    clearcoat: 0.16,
+    clearcoatRoughness: 0.32,
     normalScale: new THREE.Vector2(0.42, 0.42),
-    color: new THREE.Color("#c8baa2"),
+    envMapIntensity: 0.85,
+    color: new THREE.Color("#75695a"),
   });
 
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "material.roughness += geometryRoughness;",
       `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
-      vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
-      float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
-      geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
-      #endif
-      material.roughness += geometryRoughness;`
+                vec3 dNdx = dFdx( normal );
+                vec3 dNdy = dFdy( normal );
+                geometryRoughness = max( geometryRoughness, clamp( 0.35 * sqrt( dot( dNdx, dNdx ) + dot( dNdy, dNdy ) ), 0.0, 0.22 ) );
+                #endif
+                material.roughness += geometryRoughness;`
     );
   };
-  material.customProgramCacheKey = () => "archive-corridor-floor-spec-aa-varnish";
+  material.name = "archive-corridor-floor";
+  material.userData = { isArchitecturalMaterial: true, preventSanitization: true };
+  material.customProgramCacheKey = () => "archive-corridor-floor-spec-aa-strong-strong-varnish";
 
   return material;
 }, []);
 
 const tJunctionFloorMaterial = useMemo(() => {
+  const repeatX = TJUNCTION_DEPTH / 1.75;
+  const repeatY = TJUNCTION_FLOOR_LENGTH / 1.75;
+
   const diff = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg", {
     colorSpace: THREE.SRGBColorSpace,
     wrapS: THREE.RepeatWrapping,
     wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
     anisotropy: 8,
   });
   const nor = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg", {
     colorSpace: THREE.NoColorSpace,
     wrapS: THREE.RepeatWrapping,
     wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
     anisotropy: 8,
   });
   const arm = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_arm_1k.jpg", {
     colorSpace: THREE.NoColorSpace,
     wrapS: THREE.RepeatWrapping,
     wrapT: THREE.RepeatWrapping,
+    repeat: [repeatX, repeatY],
     anisotropy: 8,
   });
-
-  const repeatX = TJUNCTION_DEPTH / 1.75;
-  const repeatY = TJUNCTION_FLOOR_LENGTH / 1.75;
-
-  diff.repeat.set(repeatX, repeatY);
-  nor.repeat.set(repeatX, repeatY);
-  arm.repeat.set(repeatX, repeatY);
 
   const material = new THREE.MeshPhysicalMaterial({
     map: diff,
     normalMap: nor,
     roughnessMap: arm,
     metalnessMap: arm,
-    roughness: 0.45,
-    metalness: 0.02,
-    clearcoat: 0.50,
-    clearcoatRoughness: 0.16,
+    roughness: 0.43,
+    metalness: 0.0,
+    clearcoat: 0.16,
+    clearcoatRoughness: 0.32,
     normalScale: new THREE.Vector2(0.42, 0.42),
-    color: new THREE.Color("#c8baa2"),
+    envMapIntensity: 0.85,
+    color: new THREE.Color("#75695a"),
   });
 
   material.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace(
       "material.roughness += geometryRoughness;",
       `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
-      vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
-      float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
-      geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
-      #endif
-      material.roughness += geometryRoughness;`
+                vec3 dNdx = dFdx( normal );
+                vec3 dNdy = dFdy( normal );
+                geometryRoughness = max( geometryRoughness, clamp( 0.35 * sqrt( dot( dNdx, dNdx ) + dot( dNdy, dNdy ) ), 0.0, 0.22 ) );
+                #endif
+                material.roughness += geometryRoughness;`
     );
   };
-  material.customProgramCacheKey = () => "archive-tjunction-floor-spec-aa-varnish";
+  material.name = "archive-tjunction-floor";
+  material.userData = { isArchitecturalMaterial: true, preventSanitization: true };
+  material.customProgramCacheKey = () => "archive-tjunction-floor-spec-aa-strong-strong-varnish";
 
   return material;
 }, []);
-  const carpetRunnerMaterial = useMemo(() => {
-    const colorMap = getSharedTexture("/textures/corridor/Carpet016_1K-JPG_Color.jpg", {
-      colorSpace: THREE.SRGBColorSpace,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-      anisotropy: 8,
-    });
-    const normalMap = getSharedTexture("/textures/corridor/Carpet016_1K-JPG_NormalGL.jpg", {
-      colorSpace: THREE.NoColorSpace,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-      anisotropy: 8,
-    });
-    const roughnessMap = getSharedTexture("/textures/corridor/Carpet016_1K-JPG_Roughness.jpg", {
-      colorSpace: THREE.NoColorSpace,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-      anisotropy: 8,
-    });
-    const aoMap = getSharedTexture("/textures/corridor/Carpet016_1K-JPG_AmbientOcclusion.jpg", {
-      colorSpace: THREE.NoColorSpace,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-      anisotropy: 8,
-    });
-    const material = new THREE.MeshStandardMaterial({
-      map: colorMap,
-      normalMap: normalMap,
-      normalScale: new THREE.Vector2(0.70, 0.70),
-      roughnessMap: roughnessMap,
-      roughness: 0.86,
-      metalness: 0.0,
-      aoMap: aoMap,
-      aoMapIntensity: 0.85,
-      color: new THREE.Color("#2a5235"), // Rich historic institutional forest green
-    });
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <common>",
-        `#include <common>
-        attribute float crossDist;
-        varying float vRunnerCrossDist;`
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <begin_vertex>",
-        `#include <begin_vertex>
-        vRunnerCrossDist = crossDist;`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <common>",
-        `#include <common>
-        varying float vRunnerCrossDist;`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `#include <map_fragment>
-        // Central walking path (crossDist < 0.35m) experiences natural walking traffic wear
-        float centerWear = 1.0 - smoothstep(0.18, 0.38, vRunnerCrossDist);
-        float footfall = (sin(vMapUv.x * 14.0) * cos(vMapUv.y * 14.0) * 0.035 + sin((vMapUv.x + vMapUv.y) * 24.0) * 0.018);
-        centerWear = clamp(centerWear + footfall, 0.0, 1.0);
-
-        // Natural walking traffic wear:
-        // Central walking band softens towards a slightly muted, weathered sage/dust-tracked tone
-        vec3 grayLuma = vec3(dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114)));
-        vec3 wornColor = mix(diffuseColor.rgb, grayLuma, 0.32);
-        wornColor = mix(wornColor, vec3(0.42, 0.44, 0.38), 0.24); // Ground-in corridor limestone dust
-        diffuseColor.rgb = mix(diffuseColor.rgb, wornColor, centerWear * 0.78);`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `#include <roughnessmap_fragment>
-        // Outer borders preserve rich woven pile (~0.86); central traffic lane pile reaches matte ~0.97
-        float centerWearR = 1.0 - smoothstep(0.18, 0.38, vRunnerCrossDist);
-        roughnessFactor = mix(roughnessFactor, 0.97, centerWearR * 0.82);`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <normal_fragment_maps>",
-        `#include <normal_fragment_maps>
-        #ifdef USE_NORMALMAP
-        // Flatten fabric pile normal relief in central compressed walking lane
-        float pileFlatten = 1.0 - smoothstep(0.18, 0.38, vRunnerCrossDist);
-        normal = normalize(mix(normal, vec3(0.0, 0.0, 1.0), pileFlatten * 0.48));
-        #endif`
-      );
-    };
-    material.customProgramCacheKey = () => "archive-corridor-runner-forestgreen-wear-v1";
-    return material;
-  }, []);
-const wallPlasterMaterial = useMemo(() => {
-// All wallpaper faces share one world-space coordinate system and origin.
-// Each vertical face uses its along-wall world axis plus world Y, so
-// separate planes, box headers, door-gap infills, and the T-junction do
-// not restart their UVs at each mesh boundary. Floors are not assigned
-// this material and are intentionally untouched.
-const WALLPAPER_TILE_SIZE = 1.5;
-const albedo = getSharedTexture(
-  "/textures/archive/forest-wallpaper-bl/forest-wallpaper_albedo.png",
-  {
-    colorSpace: THREE.SRGBColorSpace,
-    wrapS: THREE.RepeatWrapping,
-    wrapT: THREE.RepeatWrapping,
-    anisotropy: 8,
-  }
+  const carpetRunnerMaterial = useMemo(() => createDirtyCarpetMaterial(), []);
+const wallPlasterMaterial = useMemo(
+  () =>
+    createPlasteredWallMaterial({
+      name: "archive-corridor-smoky-mushroom-plaster",
+      targetHex: "#70695F",
+      keySuffix: "corridor",
+    }),
+  [],
 );
-const normalMap = getSharedTexture(
-  "/textures/archive/forest-wallpaper-bl/forest-wallpaper_normal-ogl.png",
-  {
-    colorSpace: THREE.NoColorSpace,
-    wrapS: THREE.RepeatWrapping,
-    wrapT: THREE.RepeatWrapping,
-    anisotropy: 8,
-  }
-);
-const roughnessMap = getSharedTexture(
-  "/textures/archive/forest-wallpaper-bl/forest-wallpaper_roughness.png",
-  {
-    colorSpace: THREE.NoColorSpace,
-    wrapS: THREE.RepeatWrapping,
-    wrapT: THREE.RepeatWrapping,
-    anisotropy: 8,
-  }
-);
-const aoMap = getSharedTexture(
-  "/textures/archive/forest-wallpaper-bl/forest-wallpaper_ao.png",
-  {
-    colorSpace: THREE.NoColorSpace,
-    wrapS: THREE.RepeatWrapping,
-    wrapT: THREE.RepeatWrapping,
-    anisotropy: 8,
-  }
-);
-const material = new THREE.MeshStandardMaterial({
-map: albedo,
-normalMap: normalMap,
-normalScale: new THREE.Vector2(0.68, 0.68), // Grazing relief to catch directional falloff from ceiling fixtures
-roughnessMap: roughnessMap,
-roughness: 0.72,
-metalness: 0.015,
-aoMap: aoMap,
-aoMapIntensity: 0.75,
-color: new THREE.Color("#c7c0ad"),
-side: THREE.FrontSide, // Hallway-facing wall surfaces only; never render through the wall into the Records Room.
-});
-material.onBeforeCompile = (shader) => {
-shader.vertexShader = shader.vertexShader.replace(
-"#include <common>",
-`#include <common>
-varying vec3 vWallpaperWorldPosition;
-varying vec3 vWallpaperWorldNormal;`
-);
-shader.vertexShader = shader.vertexShader.replace(
-"#include <beginnormal_vertex>",
-`#include <beginnormal_vertex>
-vWallpaperWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
-);
-shader.vertexShader = shader.vertexShader.replace(
-"#include <worldpos_vertex>",
-`#include <worldpos_vertex>
-vWallpaperWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`
-);
-shader.fragmentShader = shader.fragmentShader.replace(
-"#include <common>",
-`#include <common>
-varying vec3 vWallpaperWorldPosition;
-varying vec3 vWallpaperWorldNormal;
-vec2 computeWallpaperWorldUv(vec3 worldPos, vec3 worldNorm, float tileSize) {
-vec3 absNorm = abs(worldNorm);
-float u;
-if (absNorm.x >= absNorm.z) {
-u = worldNorm.x > 0.0 ? -worldPos.z : worldPos.z;
-} else {
-u = worldNorm.z > 0.0 ? worldPos.x : -worldPos.x;
-}
-return vec2(u, worldPos.y) / tileSize;
-}`
-);
-shader.fragmentShader = shader.fragmentShader.replace(
-"#include <map_fragment>",
-`#ifdef USE_MAP
-vec3 wpNorm = normalize(vWallpaperWorldNormal);
-vec2 wallpaperUv = computeWallpaperWorldUv(vWallpaperWorldPosition, wpNorm, ${WALLPAPER_TILE_SIZE.toFixed(1)});
-vec4 sampledDiffuseColor = texture2D( map, wallpaperUv );
-\#ifdef DECODE_VIDEO_TEXTURE
-sampledDiffuseColor = sRGBTransferEOTF( sampledDiffuseColor );
-\#endif
-// Natural aging: gentle discoloration, subtle wainscot aging, and architectural paper seams
-float agingWave1 = sin(wallpaperUv.x * 2.2 + vWallpaperWorldPosition.y * 0.8);
-float agingWave2 = cos(wallpaperUv.x * 4.7 - vWallpaperWorldPosition.y * 1.3);
-float broadAging = agingWave1 * 0.5 + agingWave2 * 0.5;
-vec3 agingTint = mix(vec3(0.96, 0.94, 0.89), vec3(1.02, 1.01, 0.99), broadAging * 0.5 + 0.5);
-float wainscotDist = clamp(vWallpaperWorldPosition.y - 1.2, 0.0, 1.0);
-float lowerWallAging = mix(0.92, 1.0, smoothstep(0.0, 0.65, wainscotDist));
-float panelU = fract(wallpaperUv.x);
-float seamDist = min(panelU, 1.0 - panelU);
-float seamShadow = smoothstep(0.0, 0.012, seamDist);
-float seamDarkening = mix(0.88, 1.0, seamShadow);
-sampledDiffuseColor.rgb *= agingTint * lowerWallAging * seamDarkening;
-diffuseColor *= sampledDiffuseColor;
-\#endif`
-);
-shader.fragmentShader = shader.fragmentShader.replace(
-"#include <normal_fragment_maps>",
-`#ifdef USE_NORMALMAP
-vec3 wpNormN = normalize(vWallpaperWorldNormal);
-vec2 wallpaperNormUv = computeWallpaperWorldUv(vWallpaperWorldPosition, wpNormN, ${WALLPAPER_TILE_SIZE.toFixed(1)});
-vec3 mapN = texture2D( normalMap, wallpaperNormUv ).xyz * 2.0 - 1.0;
-// Add subtle edge relief at wallpaper sheet seams
-float panelUN = fract(wallpaperNormUv.x);
-float seamDistN = min(panelUN, 1.0 - panelUN);
-if (seamDistN < 0.015) {
-float seamEdgeGrad = (panelUN < 0.5 ? 1.0 : -1.0) * (1.0 - seamDistN / 0.015);
-mapN.x += seamEdgeGrad * 0.22;
-}
-mapN.xy *= normalScale;
-normal = normalize( tbn * mapN );
-\#elif defined( USE_BUMPMAP )
-normal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );
-\#endif`
-);
-shader.fragmentShader = shader.fragmentShader.replace(
-"#include <roughnessmap_fragment>",
-`float roughnessFactor = roughness;
-\#ifdef USE_ROUGHNESSMAP
-vec3 wpNormR = normalize(vWallpaperWorldNormal);
-vec2 wallpaperRoughUv = computeWallpaperWorldUv(vWallpaperWorldPosition, wpNormR, ${WALLPAPER_TILE_SIZE.toFixed(1)});
-vec4 texelRoughness = texture2D( roughnessMap, wallpaperRoughUv );
-roughnessFactor *= texelRoughness.g;
-float rAgingWave = sin(wallpaperRoughUv.x * 3.1 - vWallpaperWorldPosition.y * 1.7);
-float ribHighlight = sin(wallpaperRoughUv.x * 24.0) * 0.5 + 0.5;
-roughnessFactor = clamp(roughnessFactor * mix(0.85, 1.05, 1.0 - ribHighlight) + rAgingWave * 0.035, 0.42, 0.74);
-\#endif`
-);
-shader.fragmentShader = shader.fragmentShader.replace(
-"#include <aomap_fragment>",
-`#ifdef USE_AOMAP
-vec3 wpNormAO = normalize(vWallpaperWorldNormal);
-vec2 wallpaperAoUv = computeWallpaperWorldUv(vWallpaperWorldPosition, wpNormAO, ${WALLPAPER_TILE_SIZE.toFixed(1)});
-float ambientOcclusion = ( texture2D( aoMap, wallpaperAoUv ).r - 1.0 ) * aoMapIntensity + 1.0;
-reflectedLight.indirectDiffuse *= ambientOcclusion;
-\#if defined( USE_CLEARCOAT )
-clearcoatSpecularIndirect *= ambientOcclusion;
-\#endif
-\#if defined( USE_SHEEN )
-sheenSpecularIndirect *= ambientOcclusion;
-\#endif
-\#if defined( USE_ENVMAP ) && defined( STANDARD )
-float dotNV = saturate( dot( geometryNormal, geometryViewDir ) );
-reflectedLight.indirectSpecular *= computeSpecularOcclusion( dotNV, ambientOcclusion, material.roughness );
-\#endif
-\#endif`
-);
-};
-material.customProgramCacheKey = () => "archive-forest-wallpaper-world-uv-v4-pbr";
-return material;
-}, []);
 const ceilingMaterial = useMemo(() => {
 const diff = getSharedTexture("/textures/archive/ceiling/ceiling_interior_diff_1k.jpg", {
   colorSpace: THREE.SRGBColorSpace,
@@ -1069,6 +1264,8 @@ roughnessMap: arm,
 roughness: 0.9,
 color: new THREE.Color("#b5af9f"),
 });
+material.name = "archive-corridor-ceiling";
+material.userData = { isArchitecturalMaterial: true, preventSanitization: true };
 applyCeilingSootHalos(material, [
   [7.24, 10.20],
   [11.44, 10.20],
@@ -1083,150 +1280,10 @@ applyCeilingSootHalos(material, [
 return material;
 }, []);
 
-  const wainscotWoodMaterial = useMemo(() => {
-    const diff = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg", {
-      colorSpace: THREE.SRGBColorSpace,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-      anisotropy: 8,
-    });
-    const arm = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg", {
-      colorSpace: THREE.NoColorSpace,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-      anisotropy: 8,
-    });
-    const nor = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg", {
-      colorSpace: THREE.NoColorSpace,
-      wrapS: THREE.RepeatWrapping,
-      wrapT: THREE.RepeatWrapping,
-      anisotropy: 8,
-    });
-    const material = new THREE.MeshStandardMaterial({
-      map: diff,
-      roughnessMap: arm,
-      aoMap: arm,
-      aoMapIntensity: 1.0,
-      normalMap: nor,
-      normalScale: new THREE.Vector2(0.48, 0.48),
-      roughness: 0.68,
-      metalness: 0.0,
-      color: new THREE.Color("#c8c0b4"), // Calibrated to coordinate with antique walnut door finish
-    });
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vWainscotWorldPosition;
-        varying vec3 vWainscotWorldNormal;`
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <beginnormal_vertex>",
-        `#include <beginnormal_vertex>
-        vWainscotWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <worldpos_vertex>",
-        `#include <worldpos_vertex>
-        vWainscotWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vWainscotWorldPosition;
-        varying vec3 vWainscotWorldNormal;
-        vec2 computeWainscotWorldUv(vec3 worldPos, vec3 worldNorm, vec2 tileSize) {
-          vec3 absNorm = abs(worldNorm);
-          float u;
-          float v;
-          if (absNorm.y > 0.7) {
-            if (worldPos.x < 20.44) {
-              u = worldPos.x;
-              v = worldPos.z;
-            } else {
-              u = worldPos.z;
-              v = worldPos.x;
-            }
-          } else if (absNorm.x >= absNorm.z) {
-            u = worldNorm.x > 0.0 ? worldPos.z : -worldPos.z;
-            v = worldPos.y;
-          } else {
-            u = worldNorm.z > 0.0 ? -worldPos.x : worldPos.x;
-            v = worldPos.y;
-          }
-          return vec2(u / tileSize.x, v / tileSize.y);
-        }`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `#ifdef USE_MAP
-        vec3 wNorm = normalize(vWainscotWorldNormal);
-        vec2 wainscotUv = computeWainscotWorldUv(vWainscotWorldPosition, wNorm, vec2(${WAINSCOT_TILE_WIDTH.toFixed(2)}, ${WAINSCOT_TILE_HEIGHT.toFixed(2)}));
-        vec4 sampledDiffuseColor = texture2D( map, wainscotUv );
-        #ifdef DECODE_VIDEO_TEXTURE
-        sampledDiffuseColor = sRGBTransferEOTF( sampledDiffuseColor );
-        #endif
-        // Authentic baseboard contact scuffing near the floor (bottom 16cm)
-        float floorDist = clamp(vWainscotWorldPosition.y, 0.0, 1.0);
-        float baseScuffMask = (1.0 - smoothstep(0.02, 0.18, floorDist));
-        float baseScuffNoise = sin(vWainscotWorldPosition.x * 14.3 + vWainscotWorldPosition.z * 11.7) * 0.5 + 0.5;
-        vec3 scuffTint = mix(vec3(1.0), vec3(0.92, 0.90, 0.85), baseScuffMask * baseScuffNoise * 0.45);
-        sampledDiffuseColor.rgb *= scuffTint;
-        // Antique walnut umber color calibration matching GLB door frames and doors
-        sampledDiffuseColor.rgb *= vec3(0.88, 1.34, 1.30);
-        diffuseColor *= sampledDiffuseColor;
-        #endif`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <normal_fragment_maps>",
-        `#ifdef USE_NORMALMAP_TANGENTSPACE
-        vec3 wNormN = normalize(vWainscotWorldNormal);
-        vec2 wainscotNormUv = computeWainscotWorldUv(vWainscotWorldPosition, wNormN, vec2(${WAINSCOT_TILE_WIDTH.toFixed(2)}, ${WAINSCOT_TILE_HEIGHT.toFixed(2)}));
-        vec3 mapN = texture2D( normalMap, wainscotNormUv ).xyz * 2.0 - 1.0;
-        #if defined( USE_PACKED_NORMALMAP )
-        mapN = vec3( mapN.xy, sqrt( saturate( 1.0 - dot( mapN.xy, mapN.xy ) ) ) );
-        #endif
-        mapN.xy *= normalScale;
-        #ifndef USE_TANGENT
-        tbn = getTangentFrame( - vViewPosition, normal, wainscotNormUv );
-        #endif
-        normal = normalize( tbn * mapN );
-        #elif defined( USE_BUMPMAP )
-        normal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );
-        #endif`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <roughnessmap_fragment>",
-        `float roughnessFactor = roughness;
-        #ifdef USE_ROUGHNESSMAP
-        vec3 wNormR = normalize(vWainscotWorldNormal);
-        vec2 wainscotRoughUv = computeWainscotWorldUv(vWainscotWorldPosition, wNormR, vec2(${WAINSCOT_TILE_WIDTH.toFixed(2)}, ${WAINSCOT_TILE_HEIGHT.toFixed(2)}));
-        vec4 texelRoughness = texture2D( roughnessMap, wainscotRoughUv );
-        roughnessFactor *= texelRoughness.g;
-        #endif`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <aomap_fragment>",
-        `#ifdef USE_AOMAP
-        vec3 wNormAO = normalize(vWainscotWorldNormal);
-        vec2 wainscotAoUv = computeWainscotWorldUv(vWainscotWorldPosition, wNormAO, vec2(${WAINSCOT_TILE_WIDTH.toFixed(2)}, ${WAINSCOT_TILE_HEIGHT.toFixed(2)}));
-        float ambientOcclusion = ( texture2D( aoMap, wainscotAoUv ).r - 1.0 ) * aoMapIntensity + 1.0;
-        reflectedLight.indirectDiffuse *= ambientOcclusion;
-        #endif`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "material.roughness += geometryRoughness;",
-        `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
-        vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
-        float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
-        geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
-        #endif
-        material.roughness += geometryRoughness;`
-      );
-    };
-    material.customProgramCacheKey = () => "archive-corridor-wainscot-world-uv-v3-spec-aa";
-    return material;
-  }, []);
+  const wainscotWoodMaterial = useMemo(
+    () => getCorridorWainscotMaterial(WAINSCOT_TILE_WIDTH, WAINSCOT_TILE_HEIGHT),
+    [],
+  );
 const doorThresholdMaterial = useMemo(
   () => new THREE.MeshStandardMaterial({
     color: new THREE.Color("#4a3b2c"),
@@ -1235,25 +1292,15 @@ const doorThresholdMaterial = useMemo(
   }),
   []
 );
-const stairwellPlasterMaterial = useMemo(
-  () =>
-    new THREE.MeshStandardMaterial({
-      color: "#6b6456",
-      roughness: 0.88,
-      metalness: 0.02,
-    }),
-  []
-);
-const carpetBindingMaterial = useMemo(
-  () =>
-    new THREE.MeshStandardMaterial({
-      color: new THREE.Color("#1c3e26"), // Matching deep institutional forest green bound edge
-      roughness: 0.94,
-      metalness: 0.0,
-    }),
-  []
-);
-
+const stairwellPlasterMaterial = useMemo(() => {
+  const mat = new THREE.MeshStandardMaterial({
+    color: "#6b6456",
+    roughness: 0.88,
+    metalness: 0.02,
+  });
+  excludeArchiveCoolAmbient(mat);
+  return mat;
+}, []);
 const mainNorthCorniceGeo = useMemo(() => createCorniceGeometry(15.92, 0.15, 0.16), []);
 const mainSouthCorniceGeo = useMemo(() => createCorniceGeometry(15.92, 0.15, 0.16), []);
 const mainWestCorniceGeo = useMemo(() => createCorniceGeometry(MAIN_CORRIDOR_WIDTH, 0.15, 0.16), []);
@@ -1262,16 +1309,137 @@ const tJunctionWestBranchCorniceGeo = useMemo(() => createCorniceGeometry(7.335,
 const tJunctionEndPortalCorniceGeo = useMemo(() => createCorniceGeometry(TJUNCTION_DEPTH, 0.15, 0.16), []);
 const TJUNCTION_CENTER_X = MAIN_CORRIDOR_LENGTH + TJUNCTION_DEPTH / 2; // 17.2m
 
-// Natural runner separation and physical 5mm depth:
-// Main corridor runner: X = 0.20m to 16.32m (length 16.12m, width 1.36m, thickness 5mm)
-// T-junction runner: X = 16.52m to 17.88m (width 1.36m, length 17.28m, thickness 5mm)
+const mergedHallwayPlasterGeo = useMemo(() => {
+  const geos: THREE.BufferGeometry[] = [];
+  const northSegments = [
+    { center: 1.45, len: 2.9 },
+    { center: 6.0, len: 3.8 },
+    { center: 11.0, len: 3.8 },
+    { center: 15.05, len: 1.9 },
+  ];
+  for (const seg of northSegments) {
+    const g = new THREE.PlaneGeometry(seg.len, CORRIDOR_HEIGHT);
+    g.rotateY(Math.PI);
+    g.translate(seg.center, CORRIDOR_HEIGHT / 2, MAIN_CORRIDOR_WIDTH / 2);
+    geos.push(g);
+  }
+  const northHeaders = [3.5, 8.5, 13.5];
+  for (const xPos of northHeaders) {
+    const g = new THREE.PlaneGeometry(1.2, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT);
+    g.rotateY(Math.PI);
+    g.translate(xPos, HALLWAY_DOOR_HEIGHT + (CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT) / 2, MAIN_CORRIDOR_WIDTH / 2);
+    geos.push(g);
+  }
+  const southSegments = [
+    { center: 1.95, len: 3.9 },
+    { center: 7.0, len: 3.8 },
+    { center: 11.75, len: 3.3 },
+    { center: 15.3, len: 1.4 },
+  ];
+  for (const seg of southSegments) {
+    const g = new THREE.PlaneGeometry(seg.len, CORRIDOR_HEIGHT);
+    g.translate(seg.center, CORRIDOR_HEIGHT / 2, -MAIN_CORRIDOR_WIDTH / 2);
+    geos.push(g);
+  }
+  const southHeaders = [4.5, 9.5, 14.0];
+  for (const xPos of southHeaders) {
+    const g = new THREE.PlaneGeometry(1.2, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT);
+    g.translate(xPos, HALLWAY_DOOR_HEIGHT + (CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT) / 2, -MAIN_CORRIDOR_WIDTH / 2);
+    geos.push(g);
+  }
+  const merged = mergeGeometries(geos);
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}, []);
+
+const mergedHallwayWainscotGeo = useMemo(() => {
+  const geos: THREE.BufferGeometry[] = [];
+  // Door architrave trim
+  const trim1 = new THREE.BoxGeometry(0.08, 2.72, 0.08);
+  trim1.translate(0.08, 2.72 / 2, MAIN_CORRIDOR_WIDTH / 2 - 0.04);
+  geos.push(trim1);
+
+  const trim2 = new THREE.BoxGeometry(0.08, 2.72, 0.08);
+  trim2.translate(0.08, 2.72 / 2, -MAIN_CORRIDOR_WIDTH / 2 + 0.04);
+  geos.push(trim2);
+
+  const trim3 = new THREE.BoxGeometry(0.08, 0.08, MAIN_CORRIDOR_WIDTH);
+  trim3.translate(0.08, 2.72 + 0.04, 0);
+  geos.push(trim3);
+
+  // Corner plinths
+  const plinth1 = new THREE.BoxGeometry(0.165, 0.165, 0.165);
+  plinth1.translate(0.08 + 0.08, CORRIDOR_HEIGHT - 0.0825, MAIN_CORRIDOR_WIDTH / 2 - 0.08);
+  geos.push(plinth1);
+
+  const plinth2 = new THREE.BoxGeometry(0.165, 0.165, 0.165);
+  plinth2.translate(0.08 + 0.08, CORRIDOR_HEIGHT - 0.0825, -MAIN_CORRIDOR_WIDTH / 2 + 0.08);
+  geos.push(plinth2);
+
+  // Ceiling beams
+  for (const x of [2.5, 5.5, 8.5, 11.5, 14.5]) {
+    const beam = new THREE.BoxGeometry(0.2, 0.198, MAIN_CORRIDOR_WIDTH);
+    beam.translate(x, CORRIDOR_HEIGHT - 0.101, 0);
+    geos.push(beam);
+  }
+
+  // North wall wainscot segments
+  const northSegments = [
+    { center: 1.45, len: 2.9 },
+    { center: 6.0, len: 3.8 },
+    { center: 11.0, len: 3.8 },
+    { center: 15.05, len: 1.9 },
+  ];
+  for (const seg of northSegments) {
+    const panel = new THREE.BoxGeometry(seg.len, 1.2, 0.04);
+    panel.translate(seg.center, 0.6, MAIN_CORRIDOR_WIDTH / 2 - 0.0215);
+    geos.push(panel);
+
+    const rail = new THREE.BoxGeometry(seg.len, 0.035, 0.05);
+    rail.translate(seg.center, 1.205, MAIN_CORRIDOR_WIDTH / 2 - 0.0265);
+    geos.push(rail);
+
+    const base = new THREE.BoxGeometry(seg.len, 0.12, 0.046);
+    base.translate(seg.center, 0.06, MAIN_CORRIDOR_WIDTH / 2 - 0.0245);
+    geos.push(base);
+  }
+
+  // South wall wainscot segments
+  const southSegments = [
+    { center: 1.95, len: 3.9 },
+    { center: 7.0, len: 3.8 },
+    { center: 11.75, len: 3.3 },
+    { center: 15.3, len: 1.4 },
+  ];
+  for (const seg of southSegments) {
+    const panel = new THREE.BoxGeometry(seg.len, 1.2, 0.04);
+    panel.translate(seg.center, 0.6, -MAIN_CORRIDOR_WIDTH / 2 + 0.0215);
+    geos.push(panel);
+
+    const rail = new THREE.BoxGeometry(seg.len, 0.035, 0.05);
+    rail.translate(seg.center, 1.205, -MAIN_CORRIDOR_WIDTH / 2 + 0.0265);
+    geos.push(rail);
+
+    const base = new THREE.BoxGeometry(seg.len, 0.12, 0.046);
+    base.translate(seg.center, 0.06, -MAIN_CORRIDOR_WIDTH / 2 + 0.0245);
+    geos.push(base);
+  }
+
+  const merged = mergeGeometries(geos);
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}, []);
+
+// Separate 8 mm heavy-carpet runs; retain the original placements and floor gap.
 // Leaving an authentic 0.20m exposed dark oak floor gap between the two runners.
-const RUNNER_TILE_SCALE = 0.55;
+const RUNNER_TILE_SCALE = 0.60; // Scanned yarn scale: roughly 3–5 mm tufts, not oversized rope loops.
 const RUNNER_WIDTH = 1.36;
-const RUNNER_THICKNESS = 0.005;
-const FLOOR_SURFACE_Y = 0.010; // Floor slab is at y = -0.01 with height 0.04, so top surface is y = +0.010
+const RUNNER_THICKNESS = 0.008;
+const FLOOR_SURFACE_Y = 0.0; // Floor slab is centred at y = -0.02 with height 0.04, so its top is y = 0.0
+// (flush with the Repository floor and with every wall base in both spaces).
 const RUNNER_Y_CENTER = FLOOR_SURFACE_Y + RUNNER_THICKNESS / 2;
-const BINDING_Y_CENTER = RUNNER_Y_CENTER + 0.0004;
 
 const MAIN_RUNNER_START_X = 0.20;
 const MAIN_RUNNER_END_X = 16.32;
@@ -1284,41 +1452,302 @@ const TJUNCTION_RUNNER_LEN = TJUNCTION_RUNNER_END_Z - TJUNCTION_RUNNER_START_Z; 
 const TJUNCTION_RUNNER_CENTER_Z = (TJUNCTION_RUNNER_START_Z + TJUNCTION_RUNNER_END_Z) / 2; // -0.12m
 
 const mainRunnerGeometry = useMemo(() => {
-  const geo = new THREE.BoxGeometry(MAIN_RUNNER_LEN, RUNNER_THICKNESS, RUNNER_WIDTH);
+  const geo = new THREE.BoxGeometry(MAIN_RUNNER_LEN, RUNNER_THICKNESS, RUNNER_WIDTH, 48, 1, 8);
+  addRunnerSurfaceIrregularity(geo, MAIN_RUNNER_LEN, RUNNER_WIDTH, 0.0);
   const uvs = geo.attributes.uv;
   const positions = geo.attributes.position;
   const crossDists = new Float32Array(uvs.count);
+  const endDists = new Float32Array(uvs.count);
   for (let i = 0; i < uvs.count; i++) {
     const worldX = positions.getX(i) + MAIN_RUNNER_CENTER_X;
     const worldZ = positions.getZ(i);
     uvs.setXY(i, worldX / RUNNER_TILE_SCALE, worldZ / RUNNER_TILE_SCALE);
-    crossDists[i] = Math.abs(positions.getZ(i));
+    crossDists[i] = positions.getZ(i);
+    endDists[i] = MAIN_RUNNER_LEN / 2 - Math.abs(positions.getX(i));
   }
   geo.setAttribute("crossDist", new THREE.BufferAttribute(crossDists, 1));
+  geo.setAttribute("endDist", new THREE.BufferAttribute(endDists, 1));
   geo.setAttribute("uv2", uvs.clone());
   uvs.needsUpdate = true;
   return geo;
 }, [MAIN_RUNNER_LEN, MAIN_RUNNER_CENTER_X]);
 
 const tJunctionRunnerGeometry = useMemo(() => {
-  const geo = new THREE.BoxGeometry(RUNNER_WIDTH, RUNNER_THICKNESS, TJUNCTION_RUNNER_LEN);
+  const geo = new THREE.BoxGeometry(RUNNER_WIDTH, RUNNER_THICKNESS, TJUNCTION_RUNNER_LEN, 8, 1, 48);
+  // Match the deformer to its lengthwise X axis, then restore branch orientation.
+  geo.rotateY(Math.PI / 2);
+  addRunnerSurfaceIrregularity(geo, TJUNCTION_RUNNER_LEN, RUNNER_WIDTH, 3.7);
+  geo.rotateY(-Math.PI / 2);
   const uvs = geo.attributes.uv;
   const positions = geo.attributes.position;
   const crossDists = new Float32Array(uvs.count);
+  const endDists = new Float32Array(uvs.count);
   for (let i = 0; i < uvs.count; i++) {
     const worldX = positions.getX(i) + TJUNCTION_CENTER_X;
     const worldZ = positions.getZ(i) + TJUNCTION_RUNNER_CENTER_Z;
-    uvs.setXY(i, worldX / RUNNER_TILE_SCALE, worldZ / RUNNER_TILE_SCALE);
-    crossDists[i] = Math.abs(positions.getX(i));
+    uvs.setXY(i, worldZ / RUNNER_TILE_SCALE, -worldX / RUNNER_TILE_SCALE);
+    crossDists[i] = positions.getX(i);
+    endDists[i] = TJUNCTION_RUNNER_LEN / 2 - Math.abs(positions.getZ(i));
   }
   geo.setAttribute("crossDist", new THREE.BufferAttribute(crossDists, 1));
+  geo.setAttribute("endDist", new THREE.BufferAttribute(endDists, 1));
   geo.setAttribute("uv2", uvs.clone());
   uvs.needsUpdate = true;
   return geo;
 }, [TJUNCTION_CENTER_X, TJUNCTION_RUNNER_CENTER_Z, TJUNCTION_RUNNER_LEN]);
 
+const mergedDoorThresholdsGeo = useMemo(() => {
+  const geos: THREE.BufferGeometry[] = [];
+  const baseGeo = new THREE.BoxGeometry(1.36, 0.025, 0.22);
+  // Main corridor North wall doors
+  geos.push(baseGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(3.5, 0.0125, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04)));
+  geos.push(baseGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(8.5, 0.0125, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04)));
+  geos.push(baseGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(13.5, 0.0125, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04)));
+  // Main corridor South wall doors
+  geos.push(baseGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(4.5, 0.0125, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04)));
+  geos.push(baseGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(9.5, 0.0125, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04)));
+  geos.push(baseGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(14.0, 0.0125, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04)));
+  // T-Junction side doors
+  const sideGeo = new THREE.BoxGeometry(0.22, 0.025, 1.36);
+  geos.push(sideGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(15.878, 0.0125, 5.0)));
+  geos.push(sideGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(15.878, 0.0125, -5.0)));
+  // Stairwell doorway threshold
+  const stairDoorGeo = new THREE.BoxGeometry(1.36, 0.025, 0.24);
+  geos.push(stairDoorGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(TJUNCTION_CENTER_X, 0.0125, TJUNCTION_WIDTH / 2 - 0.12)));
+
+  return mergeGeometries(geos, false);
+}, []);
+
+const conduitMaterial = useMemo(
+  () =>
+    new THREE.MeshStandardMaterial({
+      name: "archive-corridor-conduit",
+      color: "#353733",
+      roughness: 0.81,
+      metalness: 0.15,
+    }),
+  [],
+);
+
+const mergedStairwellPortalTrimGeo = useMemo(() => {
+  const geos: THREE.BufferGeometry[] = [];
+  const pushNonIdx = (g: THREE.BufferGeometry, disposeSrc = true) => {
+    const ng = g.index ? g.toNonIndexed() : g;
+    if (ng !== g && disposeSrc) g.dispose();
+    if (ng.attributes.tangent) ng.deleteAttribute("tangent");
+    geos.push(ng);
+  };
+  const pushBox = (pos: [number, number, number], size: [number, number, number]) => {
+    const b = new THREE.BoxGeometry(size[0], size[1], size[2]);
+    b.translate(pos[0], pos[1], pos[2]);
+    pushNonIdx(b, true);
+  };
+  pushBox([TJUNCTION_CENTER_X, HALLWAY_DOOR_HEIGHT - 0.015, TJUNCTION_WIDTH / 2 - 0.12], [HALLWAY_DOOR_WIDTH, 0.03, 0.24]);
+  pushBox([TJUNCTION_CENTER_X - HALLWAY_DOOR_WIDTH / 2 + 0.015, HALLWAY_DOOR_HEIGHT / 2, TJUNCTION_WIDTH / 2 - 0.12], [0.03, HALLWAY_DOOR_HEIGHT, 0.24]);
+  pushBox([TJUNCTION_CENTER_X + HALLWAY_DOOR_WIDTH / 2 - 0.015, HALLWAY_DOOR_HEIGHT / 2, TJUNCTION_WIDTH / 2 - 0.12], [0.03, HALLWAY_DOOR_HEIGHT, 0.24]);
+  const westW = TJUNCTION_WIDTH / 2 - 0.24;
+  pushBox([TJUNCTION_CENTER_X - 1.20 + 0.57 / 2, 0.6, westW - 0.0215], [0.57, 1.2, 0.04]);
+  pushBox([TJUNCTION_CENTER_X - 1.20 + 0.57 / 2, 1.205, westW - 0.0265], [0.57, 0.035, 0.05]);
+  pushBox([TJUNCTION_CENTER_X - 1.20 + 0.57 / 2, 0.06, westW - 0.0245], [0.57, 0.12, 0.046]);
+  pushBox([TJUNCTION_CENTER_X + 1.20 - 0.57 / 2, 0.6, westW - 0.0215], [0.57, 1.2, 0.04]);
+  pushBox([TJUNCTION_CENTER_X + 1.20 - 0.57 / 2, 1.205, westW - 0.0265], [0.57, 0.035, 0.05]);
+  pushBox([TJUNCTION_CENTER_X + 1.20 - 0.57 / 2, 0.06, westW - 0.0245], [0.57, 0.12, 0.046]);
+  const cornice = tJunctionEndPortalCorniceGeo.clone();
+  cornice.rotateY(Math.PI / 2);
+  cornice.translate(TJUNCTION_CENTER_X, CORRIDOR_HEIGHT - 0.001, westW + 0.001);
+  pushNonIdx(cornice, false);
+  pushBox([TJUNCTION_CENTER_X - HALLWAY_DOOR_WIDTH / 2 - 0.04, HALLWAY_DOOR_HEIGHT / 2, TJUNCTION_WIDTH / 2 + 0.015], [0.08, HALLWAY_DOOR_HEIGHT + 0.08, 0.03]);
+  pushBox([TJUNCTION_CENTER_X + HALLWAY_DOOR_WIDTH / 2 + 0.04, HALLWAY_DOOR_HEIGHT / 2, TJUNCTION_WIDTH / 2 + 0.015], [0.08, HALLWAY_DOOR_HEIGHT + 0.08, 0.03]);
+  pushBox([TJUNCTION_CENTER_X, HALLWAY_DOOR_HEIGHT + 0.04, TJUNCTION_WIDTH / 2 + 0.015], [HALLWAY_DOOR_WIDTH + 0.16, 0.08, 0.03]);
+  pushBox([TJUNCTION_CENTER_X - HALLWAY_DOOR_WIDTH / 2 - 0.04, 0.10, TJUNCTION_WIDTH / 2 + 0.02], [0.10, 0.20, 0.04]);
+  pushBox([TJUNCTION_CENTER_X + HALLWAY_DOOR_WIDTH / 2 + 0.04, 0.10, TJUNCTION_WIDTH / 2 + 0.02], [0.10, 0.20, 0.04]);
+
+  const merged = mergeGeometries(geos, false);
+  geos.forEach((g) => g.dispose());
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}, [TJUNCTION_CENTER_X, tJunctionEndPortalCorniceGeo]);
+
+const mergedRecordsPortalWainscotGeo = useMemo(() => {
+  const halfGap = (RECORDS_ROOM_WIDTH - HALLWAY_DOOR_WIDTH) / 2;
+  const xOffset = (RECORDS_ROOM_WIDTH + HALLWAY_DOOR_WIDTH) / 4;
+  const zPos = -TJUNCTION_WIDTH / 2 + 0.115;
+  const left = new THREE.BoxGeometry(halfGap, 1.18, 0.04);
+  left.translate(TJUNCTION_CENTER_X - xOffset, 0.61, zPos);
+  const right = new THREE.BoxGeometry(halfGap, 1.18, 0.04);
+  right.translate(TJUNCTION_CENTER_X + xOffset, 0.61, zPos);
+  const merged = mergeGeometries([left, right], false);
+  left.dispose();
+  right.dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}, [TJUNCTION_CENTER_X]);
+
+const corridorShellDoors = useMemo(
+  () => [
+    { position: [3.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04] as [number, number, number], rotationY: 0, label: "CARREL 8-A" },
+    { position: [8.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04] as [number, number, number], rotationY: 0, label: "CATALOGUING" },
+    { position: [13.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04] as [number, number, number], rotationY: 0, label: "CONSERVATION" },
+    { position: [4.5, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04] as [number, number, number], rotationY: Math.PI, label: "CARREL 8-B" },
+    { position: [9.5, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04] as [number, number, number], rotationY: Math.PI, label: "INSPECTION 2" },
+    { position: [14.0, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04] as [number, number, number], rotationY: Math.PI, label: "STORAGE WING" },
+    { position: [15.878, 0, 5.0] as [number, number, number], rotationY: -Math.PI / 2, label: "RECORDS ANNEX" },
+    { position: [15.878, 0, -5.0] as [number, number, number], rotationY: -Math.PI / 2, label: "FILE VAULT" },
+  ],
+  [],
+);
+
+const corridorLampPositions = useMemo(
+  () => [
+    ...ARCHIVE_CORRIDOR_MAIN_LAMP_X.map((x) => [x, CORRIDOR_HEIGHT, 0] as const),
+    ...ARCHIVE_TJUNCTION_LAMP_Z.map((z) => [TJUNCTION_CENTER_X, CORRIDOR_HEIGHT, z] as const),
+  ],
+  [],
+);
+
+const mergedConduitGeo = useMemo(() => {
+  const geos: THREE.BufferGeometry[] = [];
+  const mainRun = new THREE.CylinderGeometry(0.014, 0.014, 13.0, 8);
+  mainRun.rotateZ(Math.PI / 2);
+  mainRun.translate(8.9, CORRIDOR_HEIGHT - 0.02, 0);
+  geos.push(mainRun);
+
+  const tjRun = new THREE.CylinderGeometry(0.014, 0.014, 15.0, 8);
+  tjRun.rotateX(Math.PI / 2);
+  tjRun.translate(TJUNCTION_CENTER_X, CORRIDOR_HEIGHT - 0.02, 0);
+  geos.push(tjRun);
+
+  for (const cx of ARCHIVE_CORRIDOR_MAIN_LAMP_X) {
+    const box = new THREE.CylinderGeometry(0.05, 0.05, 0.035, 12);
+    box.translate(cx, CORRIDOR_HEIGHT - 0.025, 0);
+    geos.push(box);
+  }
+  for (const cz of ARCHIVE_TJUNCTION_LAMP_Z) {
+    const box = new THREE.CylinderGeometry(0.05, 0.05, 0.035, 12);
+    box.translate(TJUNCTION_CENTER_X, CORRIDOR_HEIGHT - 0.025, cz);
+    geos.push(box);
+  }
+  const merged = mergeGeometries(geos, false);
+  geos.forEach((g) => g.dispose());
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}, [TJUNCTION_CENTER_X]);
+
+const mergedCorridorCeilingGeo = useMemo(() => {
+  const mainCeil = new THREE.BoxGeometry(MAIN_CORRIDOR_LENGTH + 0.40, 0.08, MAIN_CORRIDOR_WIDTH + 0.36);
+  mainCeil.translate(MAIN_CORRIDOR_LENGTH / 2, CORRIDOR_HEIGHT + 0.04, 0);
+  const tjCeil = new THREE.BoxGeometry(TJUNCTION_DEPTH + 0.36, 0.08, TJUNCTION_WIDTH + 0.36);
+  tjCeil.translate(TJUNCTION_CENTER_X, CORRIDOR_HEIGHT + 0.04, 0);
+  const merged = mergeGeometries([mainCeil, tjCeil], false);
+  mainCeil.dispose();
+  tjCeil.dispose();
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}, [TJUNCTION_CENTER_X]);
+
+const mergedTJunctionPlasterGeo = useMemo(() => {
+  const geos: THREE.BufferGeometry[] = [];
+  const east = new THREE.PlaneGeometry(TJUNCTION_WIDTH, CORRIDOR_HEIGHT);
+  east.rotateY(-Math.PI / 2);
+  east.translate(TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2, CORRIDOR_HEIGHT / 2, 0);
+  geos.push(east);
+
+  const westPlanes: [number, number, number, number][] = [
+    [2.945, CORRIDOR_HEIGHT, CORRIDOR_HEIGHT / 2, 2.8975],
+    [3.37, CORRIDOR_HEIGHT, CORRIDOR_HEIGHT / 2, 7.315],
+    [HALLWAY_DOOR_WIDTH, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT, HALLWAY_DOOR_HEIGHT + (CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT) / 2, 5.0],
+    [2.945, CORRIDOR_HEIGHT, CORRIDOR_HEIGHT / 2, -2.8975],
+    [3.37, CORRIDOR_HEIGHT, CORRIDOR_HEIGHT / 2, -7.315],
+    [HALLWAY_DOOR_WIDTH, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT, HALLWAY_DOOR_HEIGHT + (CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT) / 2, -5.0],
+  ];
+  for (const [w, h, y, z] of westPlanes) {
+    const p = new THREE.PlaneGeometry(w, h);
+    p.rotateY(Math.PI / 2);
+    p.translate(TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2, y, z);
+    geos.push(p);
+  }
+  const merged = mergeGeometries(geos, false);
+  geos.forEach((g) => g.dispose());
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}, [TJUNCTION_CENTER_X]);
+
+const mergedTJunctionTrimAndCornicesGeo = useMemo(() => {
+  const geos: THREE.BufferGeometry[] = [];
+  const pushNonIdx = (g: THREE.BufferGeometry, disposeSrc = true) => {
+    const ng = g.index ? g.toNonIndexed() : g;
+    if (ng !== g && disposeSrc) g.dispose();
+    if (ng.attributes.tangent) ng.deleteAttribute("tangent");
+    geos.push(ng);
+  };
+  const pushCornice = (base: THREE.BufferGeometry, pos: [number, number, number], rotY: number) => {
+    const g = base.clone();
+    if (rotY !== 0) g.rotateY(rotY);
+    g.translate(pos[0], pos[1], pos[2]);
+    pushNonIdx(g, false);
+  };
+  const pushBox = (pos: [number, number, number], size: [number, number, number]) => {
+    const b = new THREE.BoxGeometry(size[0], size[1], size[2]);
+    b.translate(pos[0], pos[1], pos[2]);
+    pushNonIdx(b, true);
+  };
+
+  pushCornice(mainNorthCorniceGeo, [8.04, CORRIDOR_HEIGHT - 0.001, MAIN_CORRIDOR_WIDTH / 2 - 0.001], Math.PI / 2);
+  pushCornice(mainSouthCorniceGeo, [8.04, CORRIDOR_HEIGHT - 0.001, -MAIN_CORRIDOR_WIDTH / 2 + 0.001], -Math.PI / 2);
+  pushCornice(mainWestCorniceGeo, [0.08 + 0.001, CORRIDOR_HEIGHT - 0.001, 0], 0);
+  pushCornice(tJunctionEastCorniceGeo, [TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.001, CORRIDOR_HEIGHT - 0.001, 0], Math.PI);
+  pushCornice(tJunctionWestBranchCorniceGeo, [16.00 + 0.001, CORRIDOR_HEIGHT - 0.001, 5.0925], 0);
+  pushCornice(tJunctionWestBranchCorniceGeo, [16.00 + 0.001, CORRIDOR_HEIGHT - 0.001, -5.0925], 0);
+  pushCornice(tJunctionEndPortalCorniceGeo, [TJUNCTION_CENTER_X, CORRIDOR_HEIGHT - 0.001, -TJUNCTION_WIDTH / 2 + 0.24 - 0.001], -Math.PI / 2);
+
+  pushBox([16.00, CORRIDOR_HEIGHT - 0.0825, MAIN_CORRIDOR_WIDTH / 2], [0.165, 0.165, 0.165]);
+  pushBox([16.00, CORRIDOR_HEIGHT - 0.0825, -MAIN_CORRIDOR_WIDTH / 2], [0.165, 0.165, 0.165]);
+  pushBox([18.40 - 0.08, CORRIDOR_HEIGHT - 0.0825, TJUNCTION_WIDTH / 2 - 0.08], [0.165, 0.165, 0.165]);
+  pushBox([18.40 - 0.08, CORRIDOR_HEIGHT - 0.0825, -TJUNCTION_WIDTH / 2 + 0.08], [0.165, 0.165, 0.165]);
+  pushBox([16.00 + 0.08, CORRIDOR_HEIGHT - 0.0825, TJUNCTION_WIDTH / 2 - 0.24 + 0.08], [0.165, 0.165, 0.165]);
+  pushBox([16.00 + 0.08, CORRIDOR_HEIGHT - 0.0825, -TJUNCTION_WIDTH / 2 + 0.24 - 0.08], [0.165, 0.165, 0.165]);
+
+  const eastWainscotX = TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2;
+  pushBox([eastWainscotX - 0.0215, 0.6, 0], [0.04, 1.2, TJUNCTION_WIDTH]);
+  pushBox([eastWainscotX - 0.0265, 1.205, 0], [0.05, 0.035, TJUNCTION_WIDTH]);
+  pushBox([eastWainscotX - 0.0245, 0.06, 0], [0.046, 0.12, TJUNCTION_WIDTH]);
+
+  const westWainscotX = TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2;
+  for (const [cz, len] of [[2.8875, 2.925], [7.205, 3.11], [-2.8875, 2.925], [-7.205, 3.11]] as const) {
+    pushBox([westWainscotX + 0.0215, 0.6, cz], [0.04, 1.2, len]);
+    pushBox([westWainscotX + 0.0265, 1.205, cz], [0.05, 0.035, len]);
+    pushBox([westWainscotX + 0.0245, 0.06, cz], [0.046, 0.12, len]);
+  }
+
+  for (const [pz, pSign] of [[MAIN_CORRIDOR_WIDTH / 2, -1], [-MAIN_CORRIDOR_WIDTH / 2, 1]] as const) {
+    pushBox([16.00 - 0.002, 0.6, pz + pSign * 0.002], [0.054, 1.2, 0.054]);
+    pushBox([16.00, 1.205, pz], [0.065, 0.038, 0.065]);
+    pushBox([16.00, 0.06, pz], [0.062, 0.122, 0.062]);
+  }
+
+  const merged = mergeGeometries(geos, false);
+  geos.forEach((g) => g.dispose());
+  merged.computeBoundingBox();
+  merged.computeBoundingSphere();
+  return merged;
+}, [
+  TJUNCTION_CENTER_X,
+  mainNorthCorniceGeo,
+  mainSouthCorniceGeo,
+  mainWestCorniceGeo,
+  tJunctionEastCorniceGeo,
+  tJunctionWestBranchCorniceGeo,
+  tJunctionEndPortalCorniceGeo,
+]);
+
 return (
-<group position={position} rotation={[0, rotationY, 0]} name="archive-corridor-network">
+<group position={position} rotation={[0, rotationY, 0]} name={isWest ? "archive-west-corridor-network" : "archive-corridor-network"}>
+<group name={isWest ? "west-corridor-shell-subscene-group" : "corridor-shell-subscene-group"}>
 {/* ============================================================
 0\\. THRESHOLD AT REPOSITORY DOUBLE DOORS (X = 0)
 Corridor width (2.85m) matches double door body width (2.85m)
@@ -1332,22 +1761,13 @@ receiveShadow
 >
 <boxGeometry args={[0.16, CORRIDOR_HEIGHT - 2.72, MAIN_CORRIDOR_WIDTH]} />
 </mesh>
-{/* Architrave Casing Trim Framing Double Doors on Corridor Side */}
-<mesh position={[0.08, 2.72 / 2, MAIN_CORRIDOR_WIDTH / 2 - 0.04]} material={wainscotWoodMaterial}>
-<boxGeometry args={[0.08, 2.72, 0.08]} />
-</mesh>
-<mesh position={[0.08, 2.72 / 2, -MAIN_CORRIDOR_WIDTH / 2 + 0.04]} material={wainscotWoodMaterial}>
-<boxGeometry args={[0.08, 2.72, 0.08]} />
-</mesh>
-<mesh position={[0.08, 2.72 + 0.04, 0]} material={wainscotWoodMaterial}>
-<boxGeometry args={[0.08, 0.08, MAIN_CORRIDOR_WIDTH]} />
-</mesh>
+
 {/* ============================================================
 1\\. MAIN HALLWAY (X: 0 to 16.0, Z: -MAIN_CORRIDOR_WIDTH / 2 to +MAIN_CORRIDOR_WIDTH / 2)
 \\============================================================ */}
 {/* Main Hallway Floor (Extended from X = -0.35 to X = 16.0 to bridge flush under Repository doors) */}
 <mesh
-  position={[MAIN_CORRIDOR_FLOOR_CENTER_X, -0.01, 0]}
+  position={[MAIN_CORRIDOR_FLOOR_CENTER_X, -0.02, 0]}
   material={floorMaterial}
   receiveShadow
   castShadow
@@ -1363,268 +1783,69 @@ receiveShadow
     receiveShadow
     castShadow
   />
-  {/* Bound Wool Edge Binding along North Edge */}
-  <mesh
-    position={[MAIN_RUNNER_CENTER_X, BINDING_Y_CENTER, RUNNER_WIDTH / 2 - 0.012]}
-    material={carpetBindingMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[MAIN_RUNNER_LEN, RUNNER_THICKNESS + 0.0008, 0.024]} />
-  </mesh>
-  {/* Bound Wool Edge Binding along South Edge */}
-  <mesh
-    position={[MAIN_RUNNER_CENTER_X, BINDING_Y_CENTER, -RUNNER_WIDTH / 2 + 0.012]}
-    material={carpetBindingMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[MAIN_RUNNER_LEN, RUNNER_THICKNESS + 0.0008, 0.024]} />
-  </mesh>
-  {/* Bound End Hem near Repository Doors */}
-  <mesh
-    position={[MAIN_RUNNER_START_X + 0.012, BINDING_Y_CENTER, 0]}
-    material={carpetBindingMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.024, RUNNER_THICKNESS + 0.0008, RUNNER_WIDTH]} />
-  </mesh>
-  {/* Bound End Hem at T-Junction Transition */}
-  <mesh
-    position={[MAIN_RUNNER_END_X - 0.012, BINDING_Y_CENTER, 0]}
-    material={carpetBindingMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.024, RUNNER_THICKNESS + 0.0008, RUNNER_WIDTH]} />
-  </mesh>
 </group>
-{/* Main Hallway Ceiling - Solid overlapping slab preventing upward/downward seam leaks */}
+{/* Unified Main Hallway + T-Junction Ceiling Slab */}
 <mesh
-  position={[MAIN_CORRIDOR_LENGTH / 2, CORRIDOR_HEIGHT + 0.04, 0]}
+  geometry={mergedCorridorCeilingGeo}
   material={ceilingMaterial}
   castShadow
   receiveShadow
->
-  <boxGeometry args={[MAIN_CORRIDOR_LENGTH + 0.40, 0.08, MAIN_CORRIDOR_WIDTH + 0.36]} />
-</mesh>
-{/* Main Hallway Restrained Institutional Cornices */}
-{/* North Wall Cornice (Projecting into hallway towards -Z) */}
+/>
+{/* Unified T-Junction Plaster Walls */}
 <mesh
-  position={[8.04, CORRIDOR_HEIGHT - 0.001, MAIN_CORRIDOR_WIDTH / 2 - 0.001]}
-  rotation={[0, Math.PI / 2, 0]}
-  geometry={mainNorthCorniceGeo}
+  geometry={mergedTJunctionPlasterGeo}
+  material={wallPlasterMaterial}
+  receiveShadow
+/>
+{/* Unified Main Cornices, T-Junction Cornices, Plinths, Wainscot & Corner Returns */}
+<mesh
+  geometry={mergedTJunctionTrimAndCornicesGeo}
   material={wainscotWoodMaterial}
   castShadow
   receiveShadow
 />
-{/* South Wall Cornice (Projecting into hallway towards +Z) */}
+{/* Hallway Unified Plaster Walls (North & South segments + headers merged into 1 draw call) */}
 <mesh
-  position={[8.04, CORRIDOR_HEIGHT - 0.001, -MAIN_CORRIDOR_WIDTH / 2 + 0.001]}
-  rotation={[0, -Math.PI / 2, 0]}
-  geometry={mainSouthCorniceGeo}
+  geometry={mergedHallwayPlasterGeo}
+  material={wallPlasterMaterial}
+  receiveShadow
+/>
+{/* Hallway Unified Wainscot & Architectural Trim (Plinths, Beams, Wainscot, Chair Rails, Baseboards merged into 1 draw call) */}
+<mesh
+  geometry={mergedHallwayWainscotGeo}
   material={wainscotWoodMaterial}
   castShadow
   receiveShadow
 />
-{/* West Wall Cornice (above Repository Double Doors, projecting into hallway towards +X) */}
-<mesh
-  position={[0.08 + 0.001, CORRIDOR_HEIGHT - 0.001, 0]}
-  rotation={[0, 0, 0]}
-  geometry={mainWestCorniceGeo}
-  material={wainscotWoodMaterial}
-  castShadow
-  receiveShadow
-/>
-{/* West Wall Cornice Miter Corner Plinths */}
-<mesh position={[0.08 + 0.08, CORRIDOR_HEIGHT - 0.0825, MAIN_CORRIDOR_WIDTH / 2 - 0.08]} material={wainscotWoodMaterial} castShadow receiveShadow>
-  <boxGeometry args={[0.165, 0.165, 0.165]} />
-</mesh>
-<mesh position={[0.08 + 0.08, CORRIDOR_HEIGHT - 0.0825, -MAIN_CORRIDOR_WIDTH / 2 + 0.08]} material={wainscotWoodMaterial} castShadow receiveShadow>
-  <boxGeometry args={[0.165, 0.165, 0.165]} />
-</mesh>
-{/* Ceiling Beams along Main Hallway (top eased 2mm below ceiling slab to prevent z-fighting) */}
-{[2.5, 5.5, 8.5, 11.5, 14.5].map((x, i) => (
-<mesh key={i} position={[x, CORRIDOR_HEIGHT - 0.101, 0]} material={wainscotWoodMaterial}>
-<boxGeometry args={[0.2, 0.198, MAIN_CORRIDOR_WIDTH]} />
-</mesh>
-))}
-{/* --- North Wall: Segments with Framed Door Openings (Z = +MAIN_CORRIDOR_WIDTH / 2) --- */}
-{/* Wall Plaster Segments */}
-{[
-{ center: 1.45, len: 2.9 },
-{ center: 6.0, len: 3.8 },
-{ center: 11.0, len: 3.8 },
-{ center: 15.05, len: 1.9 },
-].map((seg, i) => (
-<mesh
-key={`n-wall-${i}`}
-position={[seg.center, CORRIDOR_HEIGHT / 2, MAIN_CORRIDOR_WIDTH / 2]}
-rotation={[0, Math.PI, 0]}
-material={wallPlasterMaterial}
-receiveShadow
->
-<planeGeometry args={[seg.len, CORRIDOR_HEIGHT]} />
-</mesh>
-))}
-{/* North Wall Headers above Doors */}
-{[3.5, 8.5, 13.5].map((xPos) => (
-<mesh
-key={`n-header-${xPos}`}
-position={[xPos, HALLWAY_DOOR_HEIGHT + (CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT) / 2, MAIN_CORRIDOR_WIDTH / 2]}
-rotation={[0, Math.PI, 0]}
-material={wallPlasterMaterial}
-receiveShadow
->
-<planeGeometry args={[1.2, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT]} />
-</mesh>
-))}
-{/* North Wall Wainscoting Segments (1.5mm wall clearance preventing coplanar z-fighting with plaster) */}
-        {[
-          { center: 1.45, len: 2.9 },
-          { center: 6.0, len: 3.8 },
-          { center: 11.0, len: 3.8 },
-          { center: 15.05, len: 1.9 },
-        ].map((seg, i) => (
-          <group key={`n-wainscot-group-${i}`}>
-            <mesh
-              key={`n-wainscot-${i}`}
-              position={[seg.center, 0.6, MAIN_CORRIDOR_WIDTH / 2 - 0.0215]}
-              material={wainscotWoodMaterial}
-              receiveShadow
-            >
-              <boxGeometry args={[seg.len, 1.2, 0.04]} />
-            </mesh>
-            {/* Chair Rail Cap Molding */}
-            <mesh
-              position={[seg.center, 1.205, MAIN_CORRIDOR_WIDTH / 2 - 0.0265]}
-              material={wainscotWoodMaterial}
-              receiveShadow
-              castShadow
-            >
-              <boxGeometry args={[seg.len, 0.035, 0.05]} />
-            </mesh>
-            {/* Baseboard Molding */}
-            <mesh
-              position={[seg.center, 0.06, MAIN_CORRIDOR_WIDTH / 2 - 0.0245]}
-              material={wainscotWoodMaterial}
-              receiveShadow
-            >
-              <boxGeometry args={[seg.len, 0.12, 0.046]} />
-            </mesh>
-          </group>
-        ))}
-        {/* --- South Wall: Segments with Framed Door Openings (Z = -MAIN_CORRIDOR_WIDTH / 2) --- */}
-        {/* Wall Plaster Segments */}
-        {[
-          { center: 1.95, len: 3.9 },
-          { center: 7.0, len: 3.8 },
-          { center: 11.75, len: 3.3 },
-          { center: 15.3, len: 1.4 },
-        ].map((seg, i) => (
-          <mesh
-            key={`s-wall-${i}`}
-            position={[seg.center, CORRIDOR_HEIGHT / 2, -MAIN_CORRIDOR_WIDTH / 2]}
-            rotation={[0, 0, 0]}
-            material={wallPlasterMaterial}
-            receiveShadow
-          >
-            <planeGeometry args={[seg.len, CORRIDOR_HEIGHT]} />
-          </mesh>
-        ))}
-        {/* South Wall Headers above Doors */}
-        {[4.5, 9.5, 14.0].map((xPos) => (
-          <mesh
-            key={`s-header-${xPos}`}
-            position={[xPos, HALLWAY_DOOR_HEIGHT + (CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT) / 2, -MAIN_CORRIDOR_WIDTH / 2]}
-            rotation={[0, 0, 0]}
-            material={wallPlasterMaterial}
-            receiveShadow
-          >
-            <planeGeometry args={[1.2, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT]} />
-          </mesh>
-        ))}
-        {/* South Wall Wainscoting Segments (1.5mm wall clearance preventing coplanar z-fighting with plaster) */}
-        {[
-          { center: 1.95, len: 3.9 },
-          { center: 7.0, len: 3.8 },
-          { center: 11.75, len: 3.3 },
-          { center: 15.3, len: 1.4 },
-        ].map((seg, i) => (
-          <group key={`s-wainscot-group-${i}`}>
-            <mesh
-              key={`s-wainscot-${i}`}
-              position={[seg.center, 0.6, -MAIN_CORRIDOR_WIDTH / 2 + 0.0215]}
-              material={wainscotWoodMaterial}
-              receiveShadow
-            >
-              <boxGeometry args={[seg.len, 1.2, 0.04]} />
-            </mesh>
-            {/* Chair Rail Cap Molding */}
-            <mesh
-              position={[seg.center, 1.205, -MAIN_CORRIDOR_WIDTH / 2 + 0.0265]}
-              material={wainscotWoodMaterial}
-              receiveShadow
-              castShadow
-            >
-              <boxGeometry args={[seg.len, 0.035, 0.05]} />
-            </mesh>
-            {/* Baseboard Molding */}
-            <mesh
-              position={[seg.center, 0.06, -MAIN_CORRIDOR_WIDTH / 2 + 0.0245]}
-              material={wainscotWoodMaterial}
-              receiveShadow
-            >
-              <boxGeometry args={[seg.len, 0.12, 0.046]} />
-            </mesh>
-          </group>
-        ))}
 {/* --- Hallway Doors: Exact Single Door Asset (door_wooden_old_-9mb.glb) Set Flush with Walls --- */}
+<InstancedCorridorDoorStatics doors={corridorShellDoors} />
 {/* North Wall Doors (facing into hallway towards -Z) */}
-<InstitutionalHallwayDoor position={[3.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} rotationY={0} label="CARREL 8-A" />
-<mesh position={[3.5, 0.0125, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} material={doorThresholdMaterial} receiveShadow castShadow>
-  <boxGeometry args={[1.36, 0.025, 0.22]} />
-</mesh>
-<InstitutionalHallwayDoor position={[8.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} rotationY={0} label="CATALOGUING" />
-<mesh position={[8.5, 0.0125, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} material={doorThresholdMaterial} receiveShadow castShadow>
-  <boxGeometry args={[1.36, 0.025, 0.22]} />
-</mesh>
-<InstitutionalHallwayDoor position={[13.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} rotationY={0} label="CONSERVATION" />
-<mesh position={[13.5, 0.0125, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} material={doorThresholdMaterial} receiveShadow castShadow>
-  <boxGeometry args={[1.36, 0.025, 0.22]} />
-</mesh>
+<InstitutionalHallwayDoor position={[3.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} rotationY={0} label="CARREL 8-A" doorKey={doorKeyFor("CARREL 8-A")} instancedStaticFrameAndPlaque />
+<InstitutionalHallwayDoor position={[8.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} rotationY={0} label="CATALOGUING" doorKey={doorKeyFor("CATALOGUING")} instancedStaticFrameAndPlaque />
+<InstitutionalHallwayDoor position={[13.5, 0, MAIN_CORRIDOR_WIDTH / 2 + 0.162 - 0.04]} rotationY={0} label="CONSERVATION" doorKey={doorKeyFor("CONSERVATION")} instancedStaticFrameAndPlaque />
 {/* South Wall Doors (facing into hallway towards +Z) */}
-<InstitutionalHallwayDoor position={[4.5, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} rotationY={Math.PI} label="CARREL 8-B" />
-<mesh position={[4.5, 0.0125, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} material={doorThresholdMaterial} receiveShadow castShadow>
-  <boxGeometry args={[1.36, 0.025, 0.22]} />
-</mesh>
-<InstitutionalHallwayDoor position={[9.5, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} rotationY={Math.PI} label="INSPECTION 2" />
-<mesh position={[9.5, 0.0125, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} material={doorThresholdMaterial} receiveShadow castShadow>
-  <boxGeometry args={[1.36, 0.025, 0.22]} />
-</mesh>
-<InstitutionalHallwayDoor position={[14.0, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} rotationY={Math.PI} label="STORAGE WING" />
-<mesh position={[14.0, 0.0125, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} material={doorThresholdMaterial} receiveShadow castShadow>
-  <boxGeometry args={[1.36, 0.025, 0.22]} />
-</mesh>
+<InstitutionalHallwayDoor position={[4.5, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} rotationY={Math.PI} label="CARREL 8-B" doorKey={doorKeyFor("CARREL 8-B")} instancedStaticFrameAndPlaque />
+<InstitutionalHallwayDoor position={[9.5, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} rotationY={Math.PI} label="INSPECTION 2" doorKey={doorKeyFor("INSPECTION 2")} instancedStaticFrameAndPlaque />
+<InstitutionalHallwayDoor position={[14.0, 0, -MAIN_CORRIDOR_WIDTH / 2 - 0.162 + 0.04]} rotationY={Math.PI} label="STORAGE WING" doorKey={doorKeyFor("STORAGE WING")} instancedStaticFrameAndPlaque />
+{/* Merged Door Thresholds across all corridor and branch doors (1 Draw Call) */}
+{mergedDoorThresholdsGeo && (
+  <mesh geometry={mergedDoorThresholdsGeo} material={doorThresholdMaterial} receiveShadow castShadow />
+)}
+{/* Instanced static shells (glass shades, cords, ceiling canopies) across all 9 corridor ceiling lamps */}
+<InstancedCorridorLampShells positions={corridorLampPositions} />
 {/* Institutional Ceiling Lamps along Main Hallway */}
-{[2.8, 7.0, 11.2, 15.0].map((x, i) => (
-<InstitutionalCeilingLamp key={i} position={[x, CORRIDOR_HEIGHT, 0]} flicker={i === 2} castShadow={i === 1} />
+{ARCHIVE_CORRIDOR_MAIN_LAMP_X.map((x, i) => (
+<InstitutionalCeilingLamp key={i} position={[x, CORRIDOR_HEIGHT, 0]} flicker={i === 2} castShadow hideStaticShell spillScale={isWest ? 0.1 : 0.2} />
 ))}
-{/* Surface-Mounted Industrial Electrical Conduit & Junction Boxes */}
-<mesh position={[8.9, CORRIDOR_HEIGHT - 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
-  <cylinderGeometry args={[0.014, 0.014, 13.0, 8]} />
-  <meshStandardMaterial color="#353733" roughness={0.82} metalness={0.15} />
-</mesh>
-{[2.8, 7.0, 11.2, 15.0].map((cx) => (
-  <mesh key={`junction-box-${cx}`} position={[cx, CORRIDOR_HEIGHT - 0.025, 0]}>
-    <cylinderGeometry args={[0.05, 0.05, 0.035, 12]} />
-    <meshStandardMaterial color="#353733" roughness={0.80} metalness={0.15} />
-  </mesh>
-))}
+{/* Merged Surface-Mounted Industrial Electrical Conduit & Junction Boxes (1 Draw Call) */}
+<mesh geometry={mergedConduitGeo} material={conduitMaterial} />
 {/* ============================================================
 2\\. T-JUNCTION TRANSVERSE CORRIDOR (At X = 16 to 18.4, Z: -9.0 to +9.0)
 \\============================================================ */}
 {/* T-Junction Floor: extended from Z = -9.45 to Z = +9.45 to cover door thresholds at both ends.
 Walls and doorway cutouts remain unchanged. Uses tJunctionFloorMaterial with matched 1.75m physical scale. */}
 <mesh
-  position={[TJUNCTION_CENTER_X, -0.01, TJUNCTION_FLOOR_CENTER_Z]}
+  position={[TJUNCTION_CENTER_X, -0.02, TJUNCTION_FLOOR_CENTER_Z]}
   material={tJunctionFloorMaterial}
   receiveShadow
   castShadow
@@ -1640,563 +1861,111 @@ Walls and doorway cutouts remain unchanged. Uses tJunctionFloorMaterial with mat
     receiveShadow
     castShadow
   />
-  {/* Bound Wool Edge Binding along West Edge */}
-  <mesh
-    position={[TJUNCTION_CENTER_X - RUNNER_WIDTH / 2 + 0.012, BINDING_Y_CENTER, TJUNCTION_RUNNER_CENTER_Z]}
-    material={carpetBindingMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.024, RUNNER_THICKNESS + 0.0008, TJUNCTION_RUNNER_LEN]} />
-  </mesh>
-  {/* Bound Wool Edge Binding along East Edge */}
-  <mesh
-    position={[TJUNCTION_CENTER_X + RUNNER_WIDTH / 2 - 0.012, BINDING_Y_CENTER, TJUNCTION_RUNNER_CENTER_Z]}
-    material={carpetBindingMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.024, RUNNER_THICKNESS + 0.0008, TJUNCTION_RUNNER_LEN]} />
-  </mesh>
-  {/* Bound End Hem near Stairwell Entrance */}
-  <mesh
-    position={[TJUNCTION_CENTER_X, BINDING_Y_CENTER, TJUNCTION_RUNNER_END_Z - 0.012]}
-    material={carpetBindingMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[RUNNER_WIDTH, RUNNER_THICKNESS + 0.0008, 0.024]} />
-  </mesh>
-  {/* Bound End Hem near Records Room Entrance */}
-  <mesh
-    position={[TJUNCTION_CENTER_X, BINDING_Y_CENTER, TJUNCTION_RUNNER_START_Z + 0.012]}
-    material={carpetBindingMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[RUNNER_WIDTH, RUNNER_THICKNESS + 0.0008, 0.024]} />
-  </mesh>
 </group>
-{/* T-Junction Ceiling - Solid overlapping slab preventing upward/downward seam leaks */}
-<mesh
-  position={[TJUNCTION_CENTER_X, CORRIDOR_HEIGHT + 0.04, 0]}
-  material={ceilingMaterial}
-  castShadow
-  receiveShadow
->
-  <boxGeometry args={[TJUNCTION_DEPTH + 0.36, 0.08, TJUNCTION_WIDTH + 0.36]} />
-</mesh>
-{/* T-Junction Restrained Institutional Cornices */}
-{/* Far East Wall Cornice (Projecting into corridor towards -X) */}
-<mesh
-  position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.001, CORRIDOR_HEIGHT - 0.001, 0]}
-  rotation={[0, Math.PI, 0]}
-  geometry={tJunctionEastCorniceGeo}
-  material={wainscotWoodMaterial}
-  castShadow
-  receiveShadow
-/>
-{/* North Branch West Wall Cornice (Projecting into branch towards +X) */}
-<mesh
-  position={[16.00 + 0.001, CORRIDOR_HEIGHT - 0.001, 5.0925]}
-  rotation={[0, 0, 0]}
-  geometry={tJunctionWestBranchCorniceGeo}
-  material={wainscotWoodMaterial}
-  castShadow
-  receiveShadow
-/>
-{/* South Branch West Wall Cornice (Projecting into branch towards +X) */}
-<mesh
-  position={[16.00 + 0.001, CORRIDOR_HEIGHT - 0.001, -5.0925]}
-  rotation={[0, 0, 0]}
-  geometry={tJunctionWestBranchCorniceGeo}
-  material={wainscotWoodMaterial}
-  castShadow
-  receiveShadow
-/>
-{/* South End Wall Cornice at Records Room Entrance (Projecting towards +Z) */}
-<mesh
-  position={[TJUNCTION_CENTER_X, CORRIDOR_HEIGHT - 0.001, -TJUNCTION_WIDTH / 2 + 0.24 - 0.001]}
+{/* T-Junction Framed Painting on East Wall */}
+<ArchiveCorridorPainting
+  position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.002, 1.80, 0]}
   rotation={[0, -Math.PI / 2, 0]}
-  geometry={tJunctionEndPortalCorniceGeo}
-  material={wainscotWoodMaterial}
-  castShadow
-  receiveShadow
 />
-{/* T-Junction External Corner Cornice Returns (meeting Main Hallway cornices) */}
-<mesh position={[16.00, CORRIDOR_HEIGHT - 0.0825, MAIN_CORRIDOR_WIDTH / 2]} material={wainscotWoodMaterial} castShadow receiveShadow>
-  <boxGeometry args={[0.165, 0.165, 0.165]} />
-</mesh>
-<mesh position={[16.00, CORRIDOR_HEIGHT - 0.0825, -MAIN_CORRIDOR_WIDTH / 2]} material={wainscotWoodMaterial} castShadow receiveShadow>
-  <boxGeometry args={[0.165, 0.165, 0.165]} />
-</mesh>
-{/* T-Junction Outer Corner Cornice Plinths */}
-<mesh position={[18.40 - 0.08, CORRIDOR_HEIGHT - 0.0825, TJUNCTION_WIDTH / 2 - 0.08]} material={wainscotWoodMaterial} castShadow receiveShadow>
-  <boxGeometry args={[0.165, 0.165, 0.165]} />
-</mesh>
-<mesh position={[18.40 - 0.08, CORRIDOR_HEIGHT - 0.0825, -TJUNCTION_WIDTH / 2 + 0.08]} material={wainscotWoodMaterial} castShadow receiveShadow>
-  <boxGeometry args={[0.165, 0.165, 0.165]} />
-</mesh>
-<mesh position={[16.00 + 0.08, CORRIDOR_HEIGHT - 0.0825, TJUNCTION_WIDTH / 2 - 0.24 + 0.08]} material={wainscotWoodMaterial} castShadow receiveShadow>
-  <boxGeometry args={[0.165, 0.165, 0.165]} />
-</mesh>
-<mesh position={[16.00 + 0.08, CORRIDOR_HEIGHT - 0.0825, -TJUNCTION_WIDTH / 2 + 0.24 - 0.08]} material={wainscotWoodMaterial} castShadow receiveShadow>
-  <boxGeometry args={[0.165, 0.165, 0.165]} />
-</mesh>
-{/* T-Junction East Wall (Far Wall facing player coming down hallway) */}
-<mesh
-  position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2, CORRIDOR_HEIGHT / 2, 0]}
+{/* T-Junction Demi-lune Console Table (positioned freestanding and flush in front of the wainscot baseboard and panel molding without sinking) */}
+<ArchiveCorridorTable
+  position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.060, 0, 0]}
   rotation={[0, -Math.PI / 2, 0]}
-  material={wallPlasterMaterial}
-  receiveShadow
->
-  <planeGeometry args={[TJUNCTION_WIDTH, CORRIDOR_HEIGHT]} />
-</mesh>
-<group name="tjunction-east-wainscot">
-  <mesh
-    position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.0215, 0.6, 0]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.04, 1.2, TJUNCTION_WIDTH]} />
-  </mesh>
-  {/* Chair Rail along East Wall */}
-  <mesh
-    position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.0265, 1.205, 0]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.05, 0.035, TJUNCTION_WIDTH]} />
-  </mesh>
-  {/* Baseboard along East Wall */}
-  <mesh
-    position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.0245, 0.06, 0]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.046, 0.12, TJUNCTION_WIDTH]} />
-  </mesh>
-</group>
-{/* Directional Institutional Wayfinding Plaque on Far Wall */}
-<mesh position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.04, 1.8, 0]} rotation={[0, -Math.PI / 2, 0]}>
-  <planeGeometry args={[1.4, 0.45]} />
-  <meshStandardMaterial color="#2d2924" roughness={0.6} metalness={0.2} />
-</mesh>
-<mesh position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.042, 1.8, 0]} rotation={[0, -Math.PI / 2, 0]}>
-  <planeGeometry args={[1.34, 0.39]} />
-  <meshStandardMaterial color="#e5dec9" roughness={0.9} />
-</mesh>
-{/* T-Junction West Walls (on either side of incoming hallway) */}
-{/* North Branch West Wall Segments */}
-<mesh
-  position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2, CORRIDOR_HEIGHT / 2, 2.8975]}
-  rotation={[0, Math.PI / 2, 0]}
-  material={wallPlasterMaterial}
-  receiveShadow
->
-  <planeGeometry args={[2.945, CORRIDOR_HEIGHT]} />
-</mesh>
-<mesh
-  position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2, CORRIDOR_HEIGHT / 2, 7.315]}
-  rotation={[0, Math.PI / 2, 0]}
-  material={wallPlasterMaterial}
-  receiveShadow
->
-  <planeGeometry args={[3.37, CORRIDOR_HEIGHT]} />
-</mesh>
-<mesh
-  position={[
-    TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2,
-    HALLWAY_DOOR_HEIGHT + (CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT) / 2,
-    5.0,
-  ]}
-  rotation={[0, Math.PI / 2, 0]}
-  material={wallPlasterMaterial}
-  receiveShadow
->
-  <planeGeometry args={[HALLWAY_DOOR_WIDTH, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT]} />
-</mesh>
-{/* North Branch West Wainscot with Chair Rails and Baseboards */}
-<group name="tjunction-north-branch-west-wainscot">
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0215, 0.6, 2.8875]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.04, 1.2, 2.925]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0265, 1.205, 2.8875]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.05, 0.035, 2.925]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0245, 0.06, 2.8875]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.046, 0.12, 2.925]} />
-  </mesh>
-
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0215, 0.6, 7.205]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.04, 1.2, 3.11]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0265, 1.205, 7.205]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.05, 0.035, 3.11]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0245, 0.06, 7.205]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.046, 0.12, 3.11]} />
-  </mesh>
-</group>
-
-{/* External 90-Degree Corner Wainscot Returns (Smooth transitions at Main Hallway junction) */}
-<group name="tjunction-external-corner-wainscot-returns">
-  {/* North Corner Return Pilaster Post */}
-  <mesh
-    position={[16.00 - 0.002, 0.6, MAIN_CORRIDOR_WIDTH / 2 - 0.002]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.054, 1.2, 0.054]} />
-  </mesh>
-  <mesh
-    position={[16.00, 1.205, MAIN_CORRIDOR_WIDTH / 2]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.065, 0.038, 0.065]} />
-  </mesh>
-  <mesh
-    position={[16.00, 0.06, MAIN_CORRIDOR_WIDTH / 2]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.062, 0.122, 0.062]} />
-  </mesh>
-
-  {/* South Corner Return Pilaster Post */}
-  <mesh
-    position={[16.00 - 0.002, 0.6, -MAIN_CORRIDOR_WIDTH / 2 + 0.002]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.054, 1.2, 0.054]} />
-  </mesh>
-  <mesh
-    position={[16.00, 1.205, -MAIN_CORRIDOR_WIDTH / 2]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.065, 0.038, 0.065]} />
-  </mesh>
-  <mesh
-    position={[16.00, 0.06, -MAIN_CORRIDOR_WIDTH / 2]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.062, 0.122, 0.062]} />
-  </mesh>
-</group>
-
-{/* South Branch West Wall Segments */}
-<mesh
-  position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2, CORRIDOR_HEIGHT / 2, -2.8975]}
-  rotation={[0, Math.PI / 2, 0]}
-  material={wallPlasterMaterial}
-  receiveShadow
->
-  <planeGeometry args={[2.945, CORRIDOR_HEIGHT]} />
-</mesh>
-<mesh
-  position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2, CORRIDOR_HEIGHT / 2, -7.315]}
-  rotation={[0, Math.PI / 2, 0]}
-  material={wallPlasterMaterial}
-  receiveShadow
->
-  <planeGeometry args={[3.37, CORRIDOR_HEIGHT]} />
-</mesh>
-<mesh
-  position={[
-    TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2,
-    HALLWAY_DOOR_HEIGHT + (CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT) / 2,
-    -5.0,
-  ]}
-  rotation={[0, Math.PI / 2, 0]}
-  material={wallPlasterMaterial}
-  receiveShadow
->
-  <planeGeometry args={[HALLWAY_DOOR_WIDTH, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT]} />
-</mesh>
-{/* South Branch West Wainscot with Chair Rails and Baseboards */}
-<group name="tjunction-south-branch-west-wainscot">
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0215, 0.6, -2.8875]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.04, 1.2, 2.925]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0265, 1.205, -2.8875]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.05, 0.035, 2.925]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0245, 0.06, -2.8875]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.046, 0.12, 2.925]} />
-  </mesh>
-
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0215, 0.6, -7.205]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.04, 1.2, 3.11]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0265, 1.205, -7.205]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.05, 0.035, 3.11]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - TJUNCTION_DEPTH / 2 + 0.0245, 0.06, -7.205]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.046, 0.12, 3.11]} />
-  </mesh>
-</group>
+/>
 {/* T-Junction side doors: retain the existing wall openings and fit the same
 supplied vintage double-door model to each opening. */}
 <InstitutionalHallwayDoor
   position={[15.878, 0, 5.0]}
   rotationY={-Math.PI / 2}
   label="RECORDS ANNEX"
+  doorKey={doorKeyFor("RECORDS ANNEX")}
+  instancedStaticFrameAndPlaque
 />
-<mesh position={[15.878, 0.0125, 5.0]} material={doorThresholdMaterial} receiveShadow castShadow>
-  <boxGeometry args={[0.22, 0.025, 1.36]} />
-</mesh>
 <InstitutionalHallwayDoor
   position={[15.878, 0, -5.0]}
   rotationY={-Math.PI / 2}
   label="FILE VAULT"
+  doorKey={doorKeyFor("FILE VAULT")}
+  instancedStaticFrameAndPlaque
 />
-<mesh position={[15.878, 0.0125, -5.0]} material={doorThresholdMaterial} receiveShadow castShadow>
-  <boxGeometry args={[0.22, 0.025, 1.36]} />
-</mesh>
-{/* T-Junction Surface-Mounted Industrial Electrical Conduit & Junction Boxes */}
-<mesh position={[TJUNCTION_CENTER_X, CORRIDOR_HEIGHT - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
-  <cylinderGeometry args={[0.014, 0.014, 15.0, 8]} />
-  <meshStandardMaterial color="#353733" roughness={0.82} metalness={0.15} />
-</mesh>
-{[-7.0, -3.5, 0, 3.5, 7.0].map((cz) => (
-  <mesh key={`tjunction-box-${cz}`} position={[TJUNCTION_CENTER_X, CORRIDOR_HEIGHT - 0.025, cz]}>
-    <cylinderGeometry args={[0.05, 0.05, 0.035, 12]} />
-    <meshStandardMaterial color="#353733" roughness={0.80} metalness={0.15} />
-  </mesh>
-))}
 {/* Lamps along T-Junction */}
-{[-7.0, -3.5, 0, 3.5, 7.0].map((zOffset) => (
-  <InstitutionalCeilingLamp key={zOffset} position={[TJUNCTION_CENTER_X, CORRIDOR_HEIGHT, zOffset]} castShadow={false} />
+{ARCHIVE_TJUNCTION_LAMP_Z.map((zOffset) => (
+  <InstitutionalCeilingLamp key={zOffset} position={[TJUNCTION_CENTER_X, CORRIDOR_HEIGHT, zOffset]} castShadow hideStaticShell spillScale={isWest ? 0.1 : 0.2} />
 ))}
-{/* Cold, low-intensity modern utility accent at far junction threshold for mixed-temperature depth */}
+{/* Restrained warm bounce at the junction, consistent with the tungsten practicals. */}
 <pointLight
   position={[TJUNCTION_CENTER_X, 2.6, 0]}
-  color="#8faec5"
-  intensity={0.8}
+  color="#e3c99a"
+  intensity={0.18}
   distance={5.0}
   decay={2.0}
   castShadow={false}
 />
-{/* ============================================================
-3\. BRANCH B: UNIFIED CORRIDOR-TO-STAIRWELL SEPARATING WALL (+Z = +9.0)
-Refactored into one coherent structural piece with correct depth (0.24m),
-wallpaper and continuous wainscoting/cornice on the corridor side,
-stairwell plaster and timber door casing architrave on the stairwell side,
-and timber door jamb lining inside the opening.
-\============================================================ */}
-<group name="corridor-to-stairwell-separating-wall-assembly">
-  {/* Corridor-facing Wall Slab with Doorway Cutout (facing South / -Z) */}
-  <mesh
-    position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2 - 0.18]}
-    geometry={createDoorOpeningWallGeometry(TJUNCTION_DEPTH, CORRIDOR_HEIGHT, HALLWAY_DOOR_WIDTH, HALLWAY_DOOR_HEIGHT, 0.12)}
-    material={wallPlasterMaterial}
-    receiveShadow
-    castShadow
-  />
-  {/* Stairwell-facing Wall Slab with Doorway Cutout (facing North / +Z) */}
-  <mesh
-    position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2 - 0.06]}
-    geometry={createDoorOpeningWallGeometry(TJUNCTION_DEPTH, CORRIDOR_HEIGHT, HALLWAY_DOOR_WIDTH, HALLWAY_DOOR_HEIGHT, 0.12)}
-    material={stairwellPlasterMaterial}
-    receiveShadow
-    castShadow
-  />
+{/* Gentle archival picture illumination on the East Wall hero painting & console table */}
+<pointLight
+  position={[TJUNCTION_CENTER_X + TJUNCTION_DEPTH / 2 - 0.45, 2.15, 0]}
+  color="#fbe3b5"
+  intensity={0.38}
+  distance={2.8}
+  decay={2.0}
+  castShadow={false}
+/>
+{/* Restored Institutional Hallway Door with authentic aged brass plaque */}
+</group>
+<group name={isWest ? "west-stairwell-portal-group" : "stairwell-portal-group"}>
+  {/* ============================================================
+  3\. BRANCH B: UNIFIED CORRIDOR-TO-STAIRWELL SEPARATING WALL (+Z = +9.0)
+  Refactored into one coherent structural piece with correct depth (0.24m),
+  wallpaper and continuous wainscoting/cornice on the corridor side,
+  stairwell plaster and timber door casing architrave on the stairwell side,
+  and timber door jamb lining inside the opening.
+  \============================================================ */}
+  <group name="corridor-to-stairwell-separating-wall-assembly">
+    {/* Corridor-facing Wall Slab with Doorway Cutout (facing South / -Z) */}
+    <mesh
+      position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2 - 0.18]}
+      geometry={createDoorOpeningWallGeometry(TJUNCTION_DEPTH, CORRIDOR_HEIGHT, HALLWAY_DOOR_WIDTH, HALLWAY_DOOR_HEIGHT, 0.12)}
+      material={wallPlasterMaterial}
+      receiveShadow
+      castShadow
+    />
+    {/* Stairwell-facing Wall Slab with Doorway Cutout (facing North / +Z) */}
+    <mesh
+      position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2 - 0.06]}
+      geometry={createDoorOpeningWallGeometry(TJUNCTION_DEPTH, CORRIDOR_HEIGHT, HALLWAY_DOOR_WIDTH, HALLWAY_DOOR_HEIGHT, 0.12)}
+      material={stairwellPlasterMaterial}
+      receiveShadow
+      castShadow
+    />
 
-  {/* Doorway Jamb Lining (Timber reveal spanning the full 0.24m wall thickness) */}
-  <mesh position={[TJUNCTION_CENTER_X, HALLWAY_DOOR_HEIGHT - 0.015, TJUNCTION_WIDTH / 2 - 0.12]} material={wainscotWoodMaterial}>
-    <boxGeometry args={[HALLWAY_DOOR_WIDTH, 0.03, 0.24]} />
-  </mesh>
-  <mesh position={[TJUNCTION_CENTER_X - HALLWAY_DOOR_WIDTH / 2 + 0.015, HALLWAY_DOOR_HEIGHT / 2, TJUNCTION_WIDTH / 2 - 0.12]} material={wainscotWoodMaterial}>
-    <boxGeometry args={[0.03, HALLWAY_DOOR_HEIGHT, 0.24]} />
-  </mesh>
-  <mesh position={[TJUNCTION_CENTER_X + HALLWAY_DOOR_WIDTH / 2 - 0.015, HALLWAY_DOOR_HEIGHT / 2, TJUNCTION_WIDTH / 2 - 0.12]} material={wainscotWoodMaterial}>
-    <boxGeometry args={[0.03, HALLWAY_DOOR_HEIGHT, 0.24]} />
-  </mesh>
+    {/* Merged Doorway Jamb, Wainscot, Cornice & Stairwell Architrave Trim */}
+    <mesh
+      geometry={mergedStairwellPortalTrimGeo}
+      material={wainscotWoodMaterial}
+      castShadow
+      receiveShadow
+    />
 
-  {/* Corridor Side: Flanking Wainscot Panels, Chair Rails, and Baseboards */}
-  {/* Left Panel (West of Door) */}
-  <mesh
-    position={[TJUNCTION_CENTER_X - 1.20 + 0.57 / 2, 0.6, TJUNCTION_WIDTH / 2 - 0.24 + 0.0215]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.57, 1.2, 0.04]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - 1.20 + 0.57 / 2, 1.205, TJUNCTION_WIDTH / 2 - 0.24 + 0.0265]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.57, 0.035, 0.05]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - 1.20 + 0.57 / 2, 0.06, TJUNCTION_WIDTH / 2 - 0.24 + 0.0245]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.57, 0.12, 0.046]} />
-  </mesh>
-
-  {/* Right Panel (East of Door) */}
-  <mesh
-    position={[TJUNCTION_CENTER_X + 1.20 - 0.57 / 2, 0.6, TJUNCTION_WIDTH / 2 - 0.24 + 0.0215]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.57, 1.2, 0.04]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X + 1.20 - 0.57 / 2, 1.205, TJUNCTION_WIDTH / 2 - 0.24 + 0.0265]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[0.57, 0.035, 0.05]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X + 1.20 - 0.57 / 2, 0.06, TJUNCTION_WIDTH / 2 - 0.24 + 0.0245]}
-    material={wainscotWoodMaterial}
-    receiveShadow
-  >
-    <boxGeometry args={[0.57, 0.12, 0.046]} />
-  </mesh>
-
-  {/* Corridor Side: Top Cornice spanning wall width and projecting into corridor towards -Z */}
-  <mesh
-    position={[TJUNCTION_CENTER_X, CORRIDOR_HEIGHT - 0.001, TJUNCTION_WIDTH / 2 - 0.24 + 0.001]}
-    rotation={[0, Math.PI / 2, 0]}
-    geometry={tJunctionEndPortalCorniceGeo}
-    material={wainscotWoodMaterial}
-    castShadow
-    receiveShadow
-  />
-
-  {/* Stairwell Side: Timber Architrave Casing framing doorway */}
-  <mesh
-    position={[TJUNCTION_CENTER_X - HALLWAY_DOOR_WIDTH / 2 - 0.04, HALLWAY_DOOR_HEIGHT / 2, TJUNCTION_WIDTH / 2 + 0.015]}
-    material={wainscotWoodMaterial}
-    castShadow
-    receiveShadow
-  >
-    <boxGeometry args={[0.08, HALLWAY_DOOR_HEIGHT + 0.08, 0.03]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X + HALLWAY_DOOR_WIDTH / 2 + 0.04, HALLWAY_DOOR_HEIGHT / 2, TJUNCTION_WIDTH / 2 + 0.015]}
-    material={wainscotWoodMaterial}
-    castShadow
-    receiveShadow
-  >
-    <boxGeometry args={[0.08, HALLWAY_DOOR_HEIGHT + 0.08, 0.03]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X, HALLWAY_DOOR_HEIGHT + 0.04, TJUNCTION_WIDTH / 2 + 0.015]}
-    material={wainscotWoodMaterial}
-    castShadow
-    receiveShadow
-  >
-    <boxGeometry args={[HALLWAY_DOOR_WIDTH + 0.16, 0.08, 0.03]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X - HALLWAY_DOOR_WIDTH / 2 - 0.04, 0.10, TJUNCTION_WIDTH / 2 + 0.02]}
-    material={wainscotWoodMaterial}
-    castShadow
-    receiveShadow
-  >
-    <boxGeometry args={[0.10, 0.20, 0.04]} />
-  </mesh>
-  <mesh
-    position={[TJUNCTION_CENTER_X + HALLWAY_DOOR_WIDTH / 2 + 0.04, 0.10, TJUNCTION_WIDTH / 2 + 0.02]}
-    material={wainscotWoodMaterial}
-    castShadow
-    receiveShadow
-  >
-    <boxGeometry args={[0.10, 0.20, 0.04]} />
-  </mesh>
-
-  {/* Restored Institutional Hallway Door with authentic aged brass plaque */}
-  <InstitutionalHallwayDoor
-    position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2 - 0.12]}
-    rotationY={0}
-    label="STAIRWELL"
-  />
-  {/* Dark timber threshold, bridging between corridor and stairwell */}
-  <mesh
-    position={[TJUNCTION_CENTER_X, 0.0125, TJUNCTION_WIDTH / 2 - 0.12]}
-    material={doorThresholdMaterial}
-    receiveShadow
-    castShadow
-  >
-    <boxGeometry args={[1.36, 0.025, 0.24]} />
-  </mesh>
+    <InstitutionalHallwayDoor
+      position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2 - 0.12]}
+      rotationY={0}
+      label="STAIRWELL"
+      doorKey={doorKeyFor("STAIRWELL")}
+    />
+  </group>
 </group>
 
 {/* Ground-Level Stairwell Subscene connected at +TJUNCTION_WIDTH / 2 (+Z) */}
-<Suspense fallback={null}>
-  <group name="stairwell-subscene-group">
-    <ArchiveStairwellSubscene
-      position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2]}
-      rotationY={0}
-    />
-  </group>
-</Suspense>
+{!isWest && (
+  <Suspense fallback={null}>
+    <group ref={stairwellGroupRef} name="stairwell-subscene-group">
+      <ArchiveStairwellSubscene
+        position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2]}
+        rotationY={0}
+      />
+    </group>
+  </Suspense>
+)}
 {/* ============================================================
 4\\. BRANCH A: RECORDS ROOM ENTRANCE (-Z = -9.0)
 \============================================================ */}
@@ -2206,6 +1975,7 @@ and timber door jamb lining inside the opening.
     These planes cover only the corridor side of the existing wall pieces:
     two side fields above the wainscoting and the header above the door.
     The doorway stays open, and the room-facing plaster is untouched. */}
+<group name={isWest ? "west-records-portal-group" : "records-portal-group"}>
 <mesh
   position={[TJUNCTION_CENTER_X - (RECORDS_ROOM_WIDTH + HALLWAY_DOOR_WIDTH) / 4, 2.4, -TJUNCTION_WIDTH / 2 + 0.096]}
   material={wallPlasterMaterial}
@@ -2227,30 +1997,51 @@ and timber door jamb lining inside the opening.
 >
   <planeGeometry args={[HALLWAY_DOOR_WIDTH, CORRIDOR_HEIGHT - HALLWAY_DOOR_HEIGHT]} />
 </mesh>
+<mesh
+  geometry={mergedRecordsPortalWainscotGeo}
+  material={wainscotWoodMaterial}
+  castShadow
+  receiveShadow
+/>
 <InstitutionalHallwayDoor
   position={[TJUNCTION_CENTER_X, 0, -TJUNCTION_WIDTH / 2]}
   rotationY={Math.PI}
   label="RECORDS ROOM"
+  doorKey={doorKeyFor("RECORDS ROOM")}
 />
 {/* Threshold bridges the 0.10m floor setback without overlapping wall faces. */}
-<mesh position={[TJUNCTION_CENTER_X, 0.006, -TJUNCTION_WIDTH / 2]}>
+<mesh position={[TJUNCTION_CENTER_X, 0.006, -TJUNCTION_WIDTH / 2]} material={doorThresholdMaterial}>
   <boxGeometry args={[1.5, 0.012, 0.2]} />
-  <meshStandardMaterial color="#4a3b2c" roughness={0.6} metalness={0.3} />
 </mesh>
+</group>
 {/* The Records Room is situated beyond -TJUNCTION_WIDTH/2 along Z */}
-<Suspense fallback={null}>
-  <group name="records-room-subscene-group">
-    <ArchiveRecordsRoom
-      position={[TJUNCTION_CENTER_X, 0, -TJUNCTION_WIDTH / 2 - RECORDS_ROOM_LENGTH / 2]}
-      rotationY={0}
-    />
-  </group>
-</Suspense>
+{!isWest && (
+  <Suspense fallback={null}>
+    <group ref={recordsGroupRef} name="records-room-subscene-group">
+      <ArchiveRecordsRoom
+        position={[TJUNCTION_CENTER_X, 0, -TJUNCTION_WIDTH / 2 - RECORDS_ROOM_LENGTH / 2]}
+        rotationY={0}
+      />
+    </group>
+  </Suspense>
+)}
 </group>
 );
 }
-useGLTF.preload("/objects/repository/ceiling_lamp_flower_style.glb");
-useGLTF.preload("/objects/archive/door_wooden_old_-9mb.glb");
-
-
-
+if (typeof window !== "undefined") {
+  const corrPreloads = [
+    "/objects/repository/ceiling_lamp_flower_style.glb",
+    "/objects/archive/door_wooden_old_-9mb.glb",
+    "/objects/archive/radiator_-_11mb.glb",
+    "/objects/corridor/console_table.glb",
+    CORRIDOR_PAINTING_GLB_PATH,
+  ];
+  const defer = (fn: () => void) => {
+    if (typeof (window as any).requestIdleCallback === "function") {
+      (window as any).requestIdleCallback(fn, { timeout: 4000 });
+    } else {
+      setTimeout(fn, 200);
+    }
+  };
+  corrPreloads.forEach((p, i) => defer(() => { try { useGLTF.preload(p); } catch {} }));
+}

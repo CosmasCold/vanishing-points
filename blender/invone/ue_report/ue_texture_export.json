@@ -1,0 +1,150 @@
+{
+  "exported": [
+    {
+      "tag": "jeans_albedo",
+      "path": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_D"
+    },
+    {
+      "tag": "jeans_normal",
+      "path": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_N"
+    },
+    {
+      "tag": "jeans_ao",
+      "path": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_AO"
+    },
+    {
+      "tag": "jeans_rough",
+      "path": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/btm_jeans_nrm_roughness_mask"
+    },
+    {
+      "tag": "jeans_bodymask",
+      "path": "/Game/Fab/MetaHuman/Jeans/Materials/Textures/m_bodymask_btm_jeans"
+    },
+    {
+      "tag": "boots_ao",
+      "path": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/m_med_nrw_shs_chelseaboots_AO"
+    },
+    {
+      "tag": "boots_color",
+      "path": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/m_med_nrw_shs_chelseaboots_customstitches"
+    },
+    {
+      "tag": "boots_mask",
+      "path": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/m_med_nrw_shs_chelseaboots_Mask"
+    },
+    {
+      "tag": "boots_normal",
+      "path": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/m_med_nrw_shs_chelseaboots_N"
+    },
+    {
+      "tag": "boots_bodymask",
+      "path": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Textures/m_bodymask_shs_chelseaboots"
+    },
+    {
+      "tag": "tee_albedo",
+      "path": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_basecolor"
+    },
+    {
+      "tag": "tee_normal",
+      "path": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_normal"
+    },
+    {
+      "tag": "tee_rough",
+      "path": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_roughness"
+    },
+    {
+      "tag": "tee_ao",
+      "path": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_ambientocclusion"
+    },
+    {
+      "tag": "shirt4_albedo",
+      "path": "/Game/Shirts_pack/Textures/Shirt_04/Main/T_Shirt_04_BaseColor_var1"
+    },
+    {
+      "tag": "shirt4_normal",
+      "path": "/Game/Shirts_pack/Textures/Shirt_04/Main/T_Shirt_04_Normal"
+    },
+    {
+      "tag": "shirt4_orm",
+      "path": "/Game/Shirts_pack/Textures/Shirt_04/Main/T_Shirt_04_OcclusionRoughnessMetallic"
+    },
+    {
+      "tag": "shirt2_albedo",
+      "path": "/Game/Shirts_pack/Textures/Shirt_02/Main/T_Shirt_02_BaseColor_var1"
+    },
+    {
+      "tag": "shirt2_normal",
+      "path": "/Game/Shirts_pack/Textures/Shirt_02/Main/T_Shirt_02_Normal"
+    },
+    {
+      "tag": "shirt2_orm",
+      "path": "/Game/Shirts_pack/Textures/Shirt_02/Main/T_Shirt_02_OcclusionRoughnessMetallic"
+    },
+    {
+      "tag": "jacket_albedo",
+      "path": "/Game/Fab/Worker_Jacket/worker_jacket/Textures/worker_jacket_diffuse_222-worker_jacket_opacity_1002_png"
+    },
+    {
+      "tag": "jacket_normal",
+      "path": "/Game/Fab/Worker_Jacket/worker_jacket/Textures/worker_jacket_normal_1002_png"
+    },
+    {
+      "tag": "gloves_albedo",
+      "path": "/Game/Fab/MetaHuman/Custom_Gloves/Textures/T_Custom_Gloves_BaseColor"
+    },
+    {
+      "tag": "gloves_normal",
+      "path": "/Game/Fab/MetaHuman/Custom_Gloves/Textures/T_Custom_Gloves_Normal"
+    },
+    {
+      "tag": "gloves_orm",
+      "path": "/Game/Fab/MetaHuman/Custom_Gloves/Textures/T_Custom_Gloves_ORM"
+    }
+  ],
+  "failed": [],
+  "build_params_members": [
+    "absolute_build_path",
+    "animation_system_name",
+    "assign",
+    "cast",
+    "common_folder_path",
+    "copy",
+    "enable_wardrobe_item_validation",
+    "export_text",
+    "get_editor_property",
+    "import_text",
+    "name_override",
+    "pipeline_quality",
+    "pipeline_type",
+    "set_editor_properties",
+    "set_editor_property",
+    "static_struct",
+    "to_dict",
+    "to_tuple"
+  ],
+  "build_params_defaults": {
+    "absolute_build_path": "",
+    "animation_system_name": "None",
+    "common_folder_path": "",
+    "enable_wardrobe_item_validation": "True",
+    "name_override": "",
+    "pipeline_quality": "<MetaHumanQualityLevel.CINEMATIC: 3>",
+    "pipeline_type": "<MetaHumanDefaultPipelineType.CINEMATIC: 0>"
+  },
+  "MetaHumanCharacterTextureRequestParams": [
+    "assign",
+    "blocking",
+    "cast",
+    "copy",
+    "export_text",
+    "get_editor_property",
+    "import_text",
+    "report_progress",
+    "set_editor_properties",
+    "set_editor_property",
+    "static_struct",
+    "to_dict",
+    "to_tuple"
+  ],
+  "MetaHumanPipelineSpecification": null
+}

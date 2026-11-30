@@ -44,7 +44,7 @@ export default function IvyGrowth({ patches }: { patches: IvyPatch[] }) {
 
     root.traverse((node) => {
       if (node instanceof THREE.Mesh) {
-        node.castShadow = true;
+        node.castShadow = false;
         node.receiveShadow = true;
         node.userData.stElmoAssetKind = "ivy";
         node.userData.stElmoCollision = false;

@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
+import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { getSharedTexture } from "@/lib/sharedTextureCache";
 import {
@@ -17,13 +18,14 @@ import {
 export function WindowExteriorBlackSurround() {
   return (
     <mesh
-      position={[0, WINDOW_CENTER_Y, BACK_WALL_Z - 3.2]}
+      position={[0, WINDOW_CENTER_Y, BACK_WALL_Z - 22.5]}
       castShadow={false}
       receiveShadow={false}
     >
-      <planeGeometry args={[18, 12]} />
+      <planeGeometry args={[60, 35]} />
       <meshBasicMaterial
-        color="#020305"
+        color="#000000"
+        fog={false}
         toneMapped={false}
         side={THREE.DoubleSide}
       />
@@ -128,42 +130,7 @@ export function WindowBackdrop({ deskLampOn = false }: { deskLampOn?: boolean })
     return tex;
   }, []);
 
-  const rainStreakTexture = useMemo(() => {
-    if (typeof document === "undefined") return null;
-    const canvas = document.createElement("canvas");
-    canvas.width = 256;
-    canvas.height = 512;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) return null;
 
-    ctx.clearRect(0, 0, 256, 512);
-    const seedRandom = (seed: number) => {
-      const s = Math.sin(seed++) * 10000;
-      return s - Math.floor(s);
-    };
-
-    let rnd = 77;
-    for (let i = 0; i < 160; i++) {
-      const rx = seedRandom(rnd++) * 256;
-      const ry = seedRandom(rnd++) * 512;
-      const len = 18 + seedRandom(rnd++) * 28;
-      const alpha = 0.08 + seedRandom(rnd++) * 0.16;
-
-      ctx.strokeStyle = `rgba(185, 205, 225, ${alpha.toFixed(3)})`;
-      ctx.lineWidth = 1.0;
-      ctx.beginPath();
-      ctx.moveTo(rx, ry);
-      // Slight atmospheric wind slant to match Pacific Northwest drizzle
-      ctx.lineTo(rx - 2.5, ry + len);
-      ctx.stroke();
-    }
-
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.wrapS = THREE.RepeatWrapping;
-    tex.wrapT = THREE.RepeatWrapping;
-    tex.repeat.set(2, 2);
-    return tex;
-  }, []);
 
   const midMaterial = useMemo(() => {
     return new THREE.MeshBasicMaterial({
@@ -223,24 +190,7 @@ export function WindowBackdrop({ deskLampOn = false }: { deskLampOn?: boolean })
         </mesh>
       )}
 
-      {/* 4. Exterior vertical rain precipitation streaks */}
-      {rainStreakTexture && (
-        <mesh
-          position={[0, WINDOW_CENTER_Y, BACK_WALL_Z - 0.65]}
-          castShadow={false}
-          receiveShadow={false}
-        >
-          <planeGeometry args={[4.2, 3.2]} />
-          <meshBasicMaterial
-            map={rainStreakTexture}
-            transparent
-            opacity={0.28}
-            depthWrite={false}
-            toneMapped={false}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
+
     </group>
   );
 }
@@ -259,10 +209,10 @@ export function WindowExteriorBottomFog() {
     if (!ctx) return null;
 
     const gradient = ctx.createLinearGradient(0, 0, 0, 256);
-    gradient.addColorStop(0.0, "rgba(14, 20, 28, 0)");
-    gradient.addColorStop(0.50, "rgba(16, 22, 32, 0.08)");
-    gradient.addColorStop(0.82, "rgba(18, 25, 36, 0.22)");
-    gradient.addColorStop(1.0, "rgba(14, 20, 30, 0.35)");
+    gradient.addColorStop(0.0, "rgba(15, 15, 15, 0)");
+    gradient.addColorStop(0.50, "rgba(18, 18, 18, 0.08)");
+    gradient.addColorStop(0.82, "rgba(21, 21, 21, 0.22)");
+    gradient.addColorStop(1.0, "rgba(16, 16, 16, 0.30)");
 
     ctx.fillStyle = gradient;
     ctx.fillRect(0, 0, 512, 256);
@@ -285,6 +235,7 @@ export function WindowExteriorBottomFog() {
       <planeGeometry args={[6.5, 2.2]} />
       <meshBasicMaterial
         map={texture}
+        fog={false}
         transparent
         depthWrite={false}
         toneMapped={false}
@@ -294,7 +245,180 @@ export function WindowExteriorBottomFog() {
   );
 }
 
+
+const RAIN_PARTICLE_COUNT = 4500;
+const BOX_SIZE = new THREE.Vector3(20.0, 16.0, 7.5);
+const WIND_TILT = new THREE.Vector3(2.5, -24.5, 1.5);
+const BASE_WIDTH = 0.0035;
+
+function createPRNG(seed: number) {
+  let s = seed >>> 0;
+  return () => {
+    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+    return s / 4294967296;
+  };
+}
+
+function ArchiveRainOptimized() {
+  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
+
+  const geometry = useMemo(() => {
+    const rng = createPRNG(19420815);
+    const halfW = BASE_WIDTH * 0.5;
+    const instGeo = new THREE.InstancedBufferGeometry();
+
+    instGeo.setAttribute(
+      "position",
+      new THREE.BufferAttribute(
+        new Float32Array([
+          -halfW, 0, 0,
+           halfW, 0, 0,
+          -halfW, 1, 0,
+           halfW, 1, 0,
+        ]),
+        3,
+      ),
+    );
+    instGeo.setAttribute(
+      "uv",
+      new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2),
+    );
+    instGeo.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 2, 1, 3]), 1));
+    instGeo.instanceCount = RAIN_PARTICLE_COUNT;
+
+    const offsets = new Float32Array(RAIN_PARTICLE_COUNT * 3);
+    const speeds = new Float32Array(RAIN_PARTICLE_COUNT);
+    const scales = new Float32Array(RAIN_PARTICLE_COUNT);
+    const wander = new Float32Array(RAIN_PARTICLE_COUNT * 2);
+
+    for (let i = 0; i < RAIN_PARTICLE_COUNT; i++) {
+      offsets[i * 3] = (rng() - 0.5) * BOX_SIZE.x;
+      offsets[i * 3 + 1] = (rng() - 0.5) * BOX_SIZE.y;
+      offsets[i * 3 + 2] = (rng() - 0.5) * BOX_SIZE.z;
+      speeds[i] = 0.8 + rng() * 0.4;
+      scales[i] = 0.65 + rng() * 0.45;
+      wander[i * 2] = (rng() - 0.5) * 0.35;
+      wander[i * 2 + 1] = (rng() - 0.5) * 0.35;
+    }
+
+    instGeo.setAttribute("aOffset", new THREE.InstancedBufferAttribute(offsets, 3));
+    instGeo.setAttribute("aSpeed", new THREE.InstancedBufferAttribute(speeds, 1));
+    instGeo.setAttribute("aScale", new THREE.InstancedBufferAttribute(scales, 1));
+    instGeo.setAttribute("aWander", new THREE.InstancedBufferAttribute(wander, 2));
+    // Shader motion must be included in the CPU frustum bounds.
+    instGeo.boundingBox = new THREE.Box3(new THREE.Vector3(-10.5, -8.5, -8), new THREE.Vector3(10.5, 8.5, -.05));
+    instGeo.boundingSphere = instGeo.boundingBox.getBoundingSphere(new THREE.Sphere());
+    return instGeo;
+  }, []);
+
+  const material = useMemo(
+    () =>
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        depthTest: true,
+        blending: THREE.NormalBlending,
+        side: THREE.DoubleSide,
+        uniforms: {
+          uTime: { value: 0 },
+          uBoxSize: { value: BOX_SIZE },
+          uWindTilt: { value: WIND_TILT },
+          uStreakLength: { value: 0.24 },
+          uRainColor: { value: new THREE.Color("#9b9b92") },
+          uBaseAlpha: { value: 0.24 },
+        },
+        vertexShader: `
+          attribute vec3 aOffset;
+          attribute float aSpeed;
+          attribute float aScale;
+          attribute vec2 aWander;
+
+          uniform float uTime;
+          uniform vec3 uBoxSize;
+          uniform vec3 uWindTilt;
+          uniform float uStreakLength;
+
+          varying vec2 vUv;
+          varying float vDepthFade;
+
+          void main() {
+            vUv = uv;
+            vec3 velocity = (uWindTilt + vec3(aWander.x, 0.0, aWander.y)) * aSpeed;
+            vec3 p = aOffset + velocity * uTime;
+
+            // Wrap each drop into a fixed volume just outside the window
+            vec3 wrappedRel = mod(p + 0.5 * uBoxSize, uBoxSize) - 0.5 * uBoxSize;
+            
+            // Entire volume is outside the glass, in front of the distant view.
+            vec3 dropCenter = wrappedRel + vec3(0.0, 0.0, -3.93);
+
+            vec3 tangent = normalize(velocity);
+            
+            vec3 viewToDrop = normalize((modelMatrix * vec4(dropCenter, 1.0)).xyz - cameraPosition);
+            vec3 ribbonRight = normalize(cross(tangent, viewToDrop));
+
+            float streakLen = uStreakLength * aSpeed * aScale;
+            vec3 worldVertexPos = dropCenter + ribbonRight * (position.x * aScale)
+              - tangent * (position.y * streakLen);
+
+            // Fade drops that are further away in Z to create atmospheric depth
+            float boundaryFade = 1.0 - smoothstep(0.85, 1.0, abs(wrappedRel.y) / (uBoxSize.y * 0.5));
+            vDepthFade = mix(0.25, 1.0, smoothstep(-7.68, -0.18, dropCenter.z)) * boundaryFade;
+
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(worldVertexPos, 1.0);
+          }
+        `,
+        fragmentShader: `
+          uniform vec3 uRainColor;
+          uniform float uBaseAlpha;
+
+          varying vec2 vUv;
+          varying float vDepthFade;
+
+          void main() {
+            float along = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.72, 1.0, vUv.y));
+            float across = 1.0 - smoothstep(0.18, 0.5, abs(vUv.x - 0.5));
+            float alpha = uBaseAlpha * along * across * vDepthFade;
+            if (alpha < 0.004) discard;
+
+            gl_FragColor = vec4(uRainColor, alpha);
+            #include <tonemapping_fragment>
+            #include <colorspace_fragment>
+          }
+        `,
+      }),
+    [],
+  );
+
+  useEffect(() => {
+    materialRef.current = material;
+    return () => {
+      if (materialRef.current === material) materialRef.current = null;
+      window.setTimeout(() => {
+        if (materialRef.current === material) return;
+        geometry.dispose();
+        material.dispose();
+      }, 0);
+    };
+  }, [geometry, material]);
+
+  useFrame((state) => {
+    material.uniforms.uTime.value = state.clock.getElapsedTime();
+  });
+
+  return (
+    <mesh
+      geometry={geometry}
+      material={material}
+      name="archive-window-rain"
+      renderOrder={950}
+    />
+  );
+}
+
+
 export function WindowExteriorMovement() {
+  // Rain outside the archive window removed per user request
   return null;
 }
 
@@ -355,15 +479,25 @@ function getWindowTextures() {
       const edgeDist = Math.min(edgeDistX, edgeDistY);
 
       const bottomDist = size - 1 - y;
-      const bottomCondensation = Math.pow(1.0 - THREE.MathUtils.clamp(bottomDist / 85.0, 0, 1), 1.5);
-      const perimeterFog = Math.pow(1.0 - THREE.MathUtils.clamp(edgeDist / 38.0, 0, 1), 2.0);
-      const totalFog = Math.max(perimeterFog, bottomCondensation * 0.92);
+      const bottomCondensation = Math.pow(1.0 - THREE.MathUtils.clamp(bottomDist / 120.0, 0, 1), 1.6);
+      const perimeterFog = Math.pow(1.0 - THREE.MathUtils.clamp(edgeDist / 58.0, 0, 1), 1.8);
+      // Enhanced corner accumulation
+      const cornerFactor = Math.pow(
+        (1.0 - THREE.MathUtils.clamp(edgeDistX / 70.0, 0, 1)) * 
+        (1.0 - THREE.MathUtils.clamp(edgeDistY / 70.0, 0, 1)),
+        1.2
+      );
+      const totalFog = Math.max(perimeterFog, Math.max(bottomCondensation * 0.95, cornerFactor * 1.15));
 
-      const roughVal = Math.round(20 + totalFog * 155);
-      rData[idx] = roughVal;
-      rData[idx + 1] = roughVal;
-      rData[idx + 2] = roughVal;
-      rData[idx + 3] = 255;
+      // Fine micro-fogging roughness variation
+      const fineFog = (Math.sin(x * 0.28) * Math.cos(y * 0.26) + 1.0) * 0.5;
+      const roughVal = Math.round(18 + totalFog * (185 + fineFog * 35));
+      rData[idx] = THREE.MathUtils.clamp(roughVal, 0, 255);
+      rData[idx + 1] = THREE.MathUtils.clamp(roughVal, 0, 255);
+      rData[idx + 2] = THREE.MathUtils.clamp(roughVal, 0, 255);
+      // Store condensation opacity mask in Alpha channel for the glass shader!
+      const fogAlpha = Math.round(THREE.MathUtils.clamp(totalFog * 180 + fineFog * 25 * totalFog, 0, 255));
+      rData[idx + 3] = fogAlpha;
     }
   }
 
@@ -472,59 +606,134 @@ export function WindowAsset() {
       child.castShadow = true;
       child.receiveShadow = true;
 
+      if (child.name === "Object_2") {
+        // Manipulate lower wooden sash down by 1.803 units so it sits flush on the bottom sill (closed window)
+        const geom = child.geometry.clone();
+        const posAttr = geom.attributes.position;
+        const indexAttr = geom.index;
+        if (posAttr && indexAttr) {
+          const numVerts = posAttr.count;
+          const numTris = indexAttr.count / 3;
+          const adj: number[][] = Array.from({ length: numVerts }, () => []);
+          for (let t = 0; t < numTris; t++) {
+            const a = indexAttr.getX(t * 3);
+            const b = indexAttr.getX(t * 3 + 1);
+            const c = indexAttr.getX(t * 3 + 2);
+            adj[a].push(b, c);
+            adj[b].push(a, c);
+            adj[c].push(a, b);
+          }
+          const visited = new Uint8Array(numVerts);
+          const lowerSashVerts = new Set<number>();
+          for (let v = 0; v < numVerts; v++) {
+            if (visited[v]) continue;
+            const comp: number[] = [];
+            const q = [v];
+            visited[v] = 1;
+            let sumX = 0, sumY = 0, sumZ = 0;
+            while (q.length > 0) {
+              const curr = q.pop()!;
+              comp.push(curr);
+              sumX += posAttr.getX(curr);
+              sumY += posAttr.getY(curr);
+              sumZ += posAttr.getZ(curr);
+              for (const n of adj[curr]) {
+                if (!visited[n]) {
+                  visited[n] = 1;
+                  q.push(n);
+                }
+              }
+            }
+            const avgX = sumX / comp.length;
+            const avgY = sumY / comp.length;
+            const avgZ = sumZ / comp.length;
+            if (Math.abs(avgX) < 2.3 && avgY >= 0.05 && avgY <= 0.25 && avgZ >= 2.0 && avgZ <= 5.5) {
+              comp.forEach((vert) => lowerSashVerts.add(vert));
+            }
+          }
+          for (const v of lowerSashVerts) {
+            posAttr.setZ(v, posAttr.getZ(v) - 1.803);
+          }
+          posAttr.needsUpdate = true;
+          geom.computeBoundingBox();
+          geom.computeBoundingSphere();
+        }
+        child.geometry = geom;
+      }
+
       if (child.name === "Object_3") {
         child.castShadow = false;
         child.receiveShadow = false;
         const geom = child.geometry.clone();
         const posAttr = geom.attributes.position;
-        const indexAttr = geom.index;
 
-        if (posAttr && indexAttr) {
-          const newIndices: number[] = [];
-          for (let i = 0; i < indexAttr.count; i += 3) {
-            const i0 = indexAttr.getX(i);
-            const z0 = posAttr.getZ(i0);
-            const quadIndex = Math.floor(i / 6);
-            const isOpenLeafLowerPane =
-              quadIndex === 10 ||
-              quadIndex === 11 ||
-              quadIndex === 14 ||
-              quadIndex === 15;
-
-            if (isOpenLeafLowerPane || z0 >= 3.7) {
-              newIndices.push(
-                indexAttr.getX(i),
-                indexAttr.getX(i + 1),
-                indexAttr.getX(i + 2),
-              );
+        if (posAttr) {
+          // Translate lower sash glass panes (Y > 0.05) down by 1.803 units into closed position
+          for (let v = 0; v < posAttr.count; v++) {
+            if (posAttr.getY(v) > 0.05) {
+              posAttr.setZ(v, posAttr.getZ(v) - 1.803);
             }
           }
-          geom.setIndex(newIndices);
+          posAttr.needsUpdate = true;
+          geom.computeBoundingBox();
+          geom.computeBoundingSphere();
         }
 
         child.geometry = geom;
 
-        // Vintage architectural glass with optical waviness, micro-droplets, and edge condensation
-        child.material = new THREE.MeshPhysicalMaterial({
-          color: new THREE.Color("#eaf2f5"),
+        // Vintage architectural glass. The previous version read the alpha of a
+        // JPEG roughness map as a condensation mask; JPEGs have no alpha, so
+        // that mask was 1.0 across every pane. Every mullion therefore sat
+        // behind a uniformly milky, self-lit sheet, which is what made the
+        // window look opaque with bright borders. The mask is now derived from
+        // the pane UVs (a real border band), and the glazing itself is a thin
+        // dielectric: near-zero opacity, sharp collar, IOR 1.5.
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          name: "archive-carrel-aged-clear-glass",
+          color: new THREE.Color("#eef2ee"),
           transparent: true,
-          opacity: 0.16,
+          opacity: 0.055,
           roughness: 0.06,
           metalness: 0.0,
           normalMap: normalTex || null,
-          normalScale: new THREE.Vector2(0.45, 0.45),
+          normalScale: new THREE.Vector2(0.16, 0.16),
           roughnessMap: roughnessTex || null,
-          clearcoat: 0.85,
-          clearcoatRoughness: 0.04,
+          clearcoat: 1.0,
+          clearcoatRoughness: 0.06,
+          ior: 1.5,
+          specularIntensity: 1.0,
+          envMapIntensity: 1.7,
+          userData: { archiveGlass: true },
           side: THREE.DoubleSide,
           depthWrite: false,
         });
+
+        glassMat.onBeforeCompile = (shader) => {
+          shader.fragmentShader = shader.fragmentShader.replace(
+            "#include <color_fragment>",
+            `#include <color_fragment>
+            #ifdef USE_ROUGHNESSMAP
+            // Distance to the pane border in UV space: a 0-10 cm condensation
+            // band that follows the actual glazing edge, never the whole pane.
+            vec2 paneUv = vRoughnessMapUv;
+            float edgeDistance = min(min(paneUv.x, 1.0 - paneUv.x), min(paneUv.y, 1.0 - paneUv.y));
+            float edgeCondensationMask = 1.0 - smoothstep(0.0, 0.085, edgeDistance);
+            vec3 mistColor = vec3(0.30, 0.28, 0.24);
+            diffuseColor.rgb = mix(diffuseColor.rgb, mistColor, edgeCondensationMask * 0.16);
+            diffuseColor.a = clamp(diffuseColor.a + edgeCondensationMask * 0.10, 0.0, 1.0);
+            #endif`
+          );
+        };
+        glassMat.customProgramCacheKey = () => "archive-window-aged-clear-glass-v4";
+
+        child.material = glassMat;
       } else {
         // Wooden window frame and bottom sill: localized rot, water staining, and peeling finish
         const mats = Array.isArray(child.material) ? child.material : [child.material];
         const upgraded = mats.map((m) => {
           if (m instanceof THREE.MeshStandardMaterial) {
             const frameMat = m.clone();
+            frameMat.color.multiplyScalar(0.52);
             frameMat.roughness = 0.78;
             frameMat.metalness = 0.02;
             const prevCompile = frameMat.onBeforeCompile;
@@ -564,8 +773,17 @@ export function WindowAsset() {
                 }
                 `
               );
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "material.roughness += geometryRoughness;",
+                `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
+                vec3 dNdx = dFdx( normal );
+                vec3 dNdy = dFdy( normal );
+                geometryRoughness = max( geometryRoughness, clamp( 0.35 * sqrt( dot( dNdx, dNdx ) + dot( dNdy, dNdy ) ), 0.0, 0.22 ) );
+                #endif
+                material.roughness += geometryRoughness;`
+              );
             };
-            frameMat.customProgramCacheKey = () => "window-sill-rot-v1";
+            frameMat.customProgramCacheKey = () => "window-sill-rot-v2-spec-aa";
             return frameMat;
           }
           return m;
@@ -606,4 +824,3 @@ export default function ArchiveWindowAssembly({ deskLampOn = false }: { deskLamp
     </group>
   );
 }
-

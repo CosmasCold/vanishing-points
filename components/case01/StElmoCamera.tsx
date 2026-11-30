@@ -1,5 +1,3 @@
-
-
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -7,6 +5,41 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera } from "@react-three/drei";
 import { stElmoTerrainHeight } from "./StElmoTerrainMath";
 import * as THREE from "three";
+import { usePhysicalPresentation } from "../shared/PhysicalPresentation";
+import { PhysicalTraversal } from "../shared/PhysicalTraversal";
+
+import {
+  UNIFIED_LOCOMOTION,
+  BiomechanicalLocomotionSolver,
+  advanceLocomotionVelocity,
+  locomotionState,
+  resolveLocomotionTarget,
+} from "../shared/UnifiedLocomotion";
+import { updateCameraWithKeystone } from "../shared/ArchitecturalKeystoneProjection";
+import FootstepDecalTrail from "../shared/FootstepDecalTrail";
+import { publishOpticalFocus } from "@/lib/cinematics/opticalFocus";
+import { inputManager } from "@/lib/input/InputManager";
+
+/**
+ * Exact critically damped spring step. Unlike exponential damp(), this keeps
+ * real velocity, so the lens rig has momentum and settles without overshoot.
+ */
+function criticallyDamped(
+  current: number,
+  target: number,
+  velocityRef: { v: number },
+  omega: number,
+  dt: number,
+): number {
+  const f = 1 + 2 * dt * omega;
+  const oo = omega * omega;
+  const hoo = dt * oo;
+  const hhoo = dt * hoo;
+  const detInv = 1 / (f + hhoo);
+  const nextValue = (current * f + velocityRef.v * dt + target * hhoo) * detInv;
+  velocityRef.v = (velocityRef.v + (target - current) * hoo) * detInv;
+  return nextValue;
+}
 
 interface StElmoCameraProps {
   onInteractableChange: (id: string | null) => void;
@@ -23,12 +56,12 @@ interface StElmoCameraProps {
 }
 
 const PLAYER_RADIUS = 0.38;
-const PLAYER_EYE_HEIGHT = 1.9484; // 4 inches shorter than the previous 2.05 m standing height
-const PLAYER_CROUCH_EYE_HEIGHT = 1.2784; // Keep crouch height 4 inches shorter as well
-const PLAYER_HEAD_OFFSET = 0.12;
-const WALK_SPEED = 2.4;
-const RUN_SPEED = 3.8;
-const CROUCH_SPEED = 1.4;
+const PLAYER_EYE_HEIGHT = UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
+const PLAYER_CROUCH_EYE_HEIGHT = UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING;
+const PLAYER_HEAD_OFFSET = UNIFIED_LOCOMOTION.HEAD_OFFSET;
+const WALK_SPEED = UNIFIED_LOCOMOTION.WALK_SPEED;
+const RUN_SPEED = UNIFIED_LOCOMOTION.RUN_SPEED;
+const CROUCH_SPEED = UNIFIED_LOCOMOTION.CROUCH_SPEED;
 const GROUND_MIN_X = -61.0;
 const GROUND_MAX_X = 61.0;
 const GROUND_MIN_Z = -137.0;
@@ -37,15 +70,6 @@ const CLIFF_BOUNDARY_Z = 18.82;
 // Initial spawn orientation: face North (+Z) up the arrival trail toward the island and lighthouse
 const INITIAL_YAW = Math.PI;
 const INITIAL_PITCH = 0.035;
-
-// Natural walking camera motion tuning (presentation-only procedural offsets)
-const WALK_CYCLE_SPEED = 1.65; // Radians per meter (~1.18 strides/sec or ~2.36 steps/sec at 4.5 m/s)
-const WALK_BOB_VERTICAL = 0.014; // Subtle vertical head bob amplitude (~1.4cm)
-const WALK_BOB_LATERAL = 0.0045; // Subtle lateral shoulder sway amplitude (~0.45cm)
-const WALK_BOB_FORWARD = 0.003; // Subtle forward/back torso cadence (~0.3cm)
-const WALK_SWAY_PITCH = THREE.MathUtils.degToRad(0.12); // Subtle pitch nodding in radians (~0.12°)
-const WALK_SWAY_ROLL = THREE.MathUtils.degToRad(0.15); // Subtle lateral roll tilt in radians (~0.15°)
-const WALK_SWAY_YAW = THREE.MathUtils.degToRad(0.07); // Subtle rotational yaw sway in radians (~0.07°)
 
 type ColliderMesh = THREE.Mesh & {
   userData: THREE.Mesh["userData"] & {
@@ -486,7 +510,7 @@ function floorForPosition(
   isInterior: boolean = false,
 ): number {
   const terrainFloor = isInterior
-    ? (typeof currentFloor === "number" ? currentFloor : 0.0)
+    ? 0.0
     : stElmoTerrainHeight(x, z) - 0.05;
 
   if (!assetFloors.length) return terrainFloor;
@@ -507,7 +531,8 @@ function floorForPosition(
   const referenceFloor = typeof currentFloor === "number" ? currentFloor : terrainFloor;
   const isElevatedBalcony = !isInterior && nearLighthouse && referenceFloor > 3.0;
   const maxReachableFloor = (isInterior || isElevatedBalcony) ? referenceFloor + 0.85 : Math.max(referenceFloor, terrainFloor) + 0.85;
-  const minReachableFloor = (isInterior || isElevatedBalcony) ? referenceFloor - 0.85 : Math.min(referenceFloor, terrainFloor) - 0.85;
+  // Lower support must remain visible to gravity when walking off a gallery.
+  const minReachableFloor = Math.min(referenceFloor, terrainFloor) - 42;
 
   let bestAsset: number | null = null;
   let bestDiff = Infinity;
@@ -556,7 +581,7 @@ function floorForPosition(
   if (bestAsset !== null) {
     return bestAsset;
   }
-  return isInterior ? referenceFloor : terrainFloor;
+  return terrainFloor;
 }
 
 const CENTER_SCREEN_UV = new THREE.Vector2(0, 0);
@@ -583,23 +608,31 @@ export default function StElmoCamera({
   const interactRef = useRef(onInteract);
   const interactionClockRef = useRef(0);
   const watchdogClockRef = useRef(0);
+  usePhysicalPresentation();
+  const physical = useRef(new PhysicalTraversal());
   const keysRef = useRef<Record<string, boolean>>({});
   const yawRef = useRef(INITIAL_YAW);
   const pitchRef = useRef(INITIAL_PITCH);
   const basePositionRef = useRef(new THREE.Vector3(0, PLAYER_EYE_HEIGHT, -29.5));
-  const walkPhaseRef = useRef(0);
-  const bobIntensityRef = useRef(0);
+  const biomechanicalSolverRef = useRef(new BiomechanicalLocomotionSolver(INITIAL_YAW));
   const mouseDeltaRef = useRef({ x: 0, y: 0 });
   const velocityRef = useRef(new THREE.Vector2());
-  const lastYawRef = useRef(INITIAL_YAW);
-  const yawVelocityRef = useRef(0);
-  const headBankRollRef = useRef(0);
   const { gl, scene } = useThree();
   const collidersRef = useRef<ColliderMesh[]>([]);
   const floorsRef = useRef<THREE.Mesh[]>([]);
   const isCrouchedRef = useRef(false);
   const crouchToggledRef = useRef(false);
-  const currentEyeHeightRef = useRef(PLAYER_EYE_HEIGHT);
+  const currentEyeHeightRef = useRef<number>(PLAYER_EYE_HEIGHT);
+
+  // Kinetic lens rig state
+  const springPositionRef = useRef(new THREE.Vector3());
+  const springVelocityRef = useRef({ x: { v: 0 }, y: { v: 0 }, z: { v: 0 } });
+  const springReadyRef = useRef(false);
+  const rumbleRef = useRef(0);
+  const figure8PhaseRef = useRef(0);
+  const autofocusRaycasterRef = useRef(new THREE.Raycaster());
+  const autofocusClockRef = useRef(0);
+  const autofocusTargetsRef = useRef<THREE.Object3D[]>([]);
 
   useEffect(() => {
     if (!spawnPoint) return;
@@ -607,8 +640,8 @@ export default function StElmoCamera({
     yawRef.current = spawnPoint.yaw;
     pitchRef.current = spawnPoint.pitch ?? 0;
     velocityRef.current.set(0, 0);
-    bobIntensityRef.current = 0;
-    walkPhaseRef.current = 0;
+    springReadyRef.current = false;
+    biomechanicalSolverRef.current.reset(spawnPoint.yaw);
     currentEyeHeightRef.current = PLAYER_EYE_HEIGHT;
     crouchToggledRef.current = false;
     isCrouchedRef.current = false;
@@ -622,6 +655,16 @@ export default function StElmoCamera({
   }, [spawnPoint, onSpawnApplied]);
 
   useEffect(() => {
+    if (!inputBlocked) return;
+    velocityRef.current.set(0, 0);
+    biomechanicalSolverRef.current.reset(yawRef.current);
+    springVelocityRef.current.x.v = 0;
+    springVelocityRef.current.y.v = 0;
+    springVelocityRef.current.z.v = 0;
+    springReadyRef.current = false;
+  }, [inputBlocked]);
+
+  useEffect(() => {
     interactRef.current = onInteract;
   }, [onInteract]);
 
@@ -630,6 +673,8 @@ export default function StElmoCamera({
       basePositionRef.current.set(x, y, z);
       yawRef.current = yaw;
       pitchRef.current = pitch;
+      springReadyRef.current = false;
+      biomechanicalSolverRef.current.reset(yaw);
       if (cameraRef.current) {
         cameraRef.current.position.set(x, y, z);
         cameraRef.current.rotation.y = yaw;
@@ -700,8 +745,8 @@ export default function StElmoCamera({
         yawRef.current = yaw;
         pitchRef.current = pitch;
         velocityRef.current.set(0, 0);
-        bobIntensityRef.current = 0;
-        walkPhaseRef.current = 0;
+        springReadyRef.current = false;
+        biomechanicalSolverRef.current.reset(yaw);
         if (cameraRef.current) {
           cameraRef.current.position.set(x, y, z);
           cameraRef.current.rotation.order = "YXZ";
@@ -737,6 +782,11 @@ export default function StElmoCamera({
         y: basePositionRef.current.y,
         z: basePositionRef.current.z,
       }),
+      getCameraPosition: () => ({
+        x: cameraRef.current?.position.x ?? basePositionRef.current.x,
+        y: cameraRef.current?.position.y ?? basePositionRef.current.y,
+        z: cameraRef.current?.position.z ?? basePositionRef.current.z,
+      }),
       triggerInteract: () => {
         const target = currentInteractableRef.current;
         if (target) interactRef.current(target);
@@ -750,6 +800,9 @@ export default function StElmoCamera({
       isInterior: () => Boolean(isInterior),
       setCrouch: (c: boolean) => {
         crouchToggledRef.current = c;
+      },
+      setKeys: (k: Record<string, boolean>) => {
+        Object.assign(keysRef.current, k);
       },
       getCounts: () => ({
         colliders: collidersRef.current.length,
@@ -850,17 +903,22 @@ export default function StElmoCamera({
   useEffect(() => {
     const keys = keysRef.current;
     const canvas = gl.domElement;
+    inputManager.attachCanvas(canvas);
+    inputManager.syncContextFromPointerLock();
     const onMouseDown = (event: MouseEvent) => {
       if (inputBlocked || event.button !== 0) return;
-      if (document.pointerLockElement === canvas) {
-        const target = currentInteractableRef.current;
-        if (target) {
-          event.preventDefault();
-          interactRef.current(target);
-        }
+      if (document.pointerLockElement !== canvas) {
+        // Pointer-lock acquisition gesture: acquire lock only, never interact.
+        event.preventDefault();
+        inputManager.requestGameplayPointerLock(canvas);
         return;
       }
-      void canvas.requestPointerLock();
+      if (!inputManager.canDispatchGameplayInteraction()) return;
+      const target = currentInteractableRef.current;
+      if (target) {
+        event.preventDefault();
+        interactRef.current(target);
+      }
     };
     const onContextMenu = (event: MouseEvent) => {
       if (document.pointerLockElement === canvas) {
@@ -876,7 +934,11 @@ export default function StElmoCamera({
     const onKeyDown = (event: KeyboardEvent) => {
       if (!inputBlocked) {
         keys[event.code] = true;
-        if (event.code === "KeyE" || event.key === "e" || event.key === "E") {
+        if (
+          !event.repeat &&
+          inputManager.settings.bindings.interact.includes(event.code) &&
+          inputManager.canDispatchGameplayInteraction()
+        ) {
           const target = currentInteractableRef.current;
           if (target) {
             event.preventDefault();
@@ -891,7 +953,22 @@ export default function StElmoCamera({
     const onKeyUp = (event: KeyboardEvent) => {
       keys[event.code] = false;
     };
-    const clearKeys = () => Object.keys(keys).forEach((key) => { keys[key] = false; });
+    const resetLocomotionState = () => {
+      Object.keys(keys).forEach((key) => { keys[key] = false; });
+      velocityRef.current.set(0, 0);
+      biomechanicalSolverRef.current.reset(yawRef.current);
+      springVelocityRef.current.x.v = 0;
+      springVelocityRef.current.y.v = 0;
+      springVelocityRef.current.z.v = 0;
+      springReadyRef.current = false;
+    };
+    const clearKeys = () => resetLocomotionState();
+    const onPointerLockChange = () => {
+      if (document.pointerLockElement !== canvas) resetLocomotionState();
+    };
+    const onVisibilityChange = () => {
+      if (document.hidden) resetLocomotionState();
+    };
 
     window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mousemove", onMouseMove);
@@ -899,6 +976,8 @@ export default function StElmoCamera({
     window.addEventListener("keydown", onKeyDown);
     window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", clearKeys);
+    document.addEventListener("pointerlockchange", onPointerLockChange);
+    document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mousemove", onMouseMove);
@@ -906,6 +985,10 @@ export default function StElmoCamera({
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
       window.removeEventListener("blur", clearKeys);
+      document.removeEventListener("pointerlockchange", onPointerLockChange);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      inputManager.attachCanvas(null);
+      inputManager.clearAllInput();
       if (document.pointerLockElement === canvas) document.exitPointerLock();
     };
   }, [gl, inputBlocked]);
@@ -920,8 +1003,10 @@ export default function StElmoCamera({
     if (!inputBlocked) {
       const mouseDelta = mouseDeltaRef.current;
       if (mouseDelta.x || mouseDelta.y) {
-        yawRef.current -= mouseDelta.x * 0.0022;
-        pitchRef.current -= mouseDelta.y * 0.0022;
+        const sens = inputManager.settings.mouseSensitivity;
+        const pitchSign = inputManager.settings.invertY ? 1 : -1;
+        yawRef.current -= mouseDelta.x * sens;
+        pitchRef.current += pitchSign * mouseDelta.y * sens;
         pitchRef.current = THREE.MathUtils.clamp(
           pitchRef.current,
           -THREE.MathUtils.degToRad(84),
@@ -951,39 +1036,42 @@ export default function StElmoCamera({
       const isCrouched = wantCrouch || !canStand;
       isCrouchedRef.current = isCrouched;
 
-      // Smoothly interpolate eye height
+      // Smoothly interpolate eye height (spec: stand->crouch 0.32s, crouch->stand 0.38s)
       const targetEyeHeight = isCrouched ? PLAYER_CROUCH_EYE_HEIGHT : PLAYER_EYE_HEIGHT;
-      currentEyeHeightRef.current = THREE.MathUtils.lerp(
-        currentEyeHeightRef.current,
-        targetEyeHeight,
-        1 - Math.exp(-14 * frameDelta)
-      );
+      const eyeDiff = targetEyeHeight - currentEyeHeightRef.current;
+      if (Math.abs(eyeDiff) > 0.0001) {
+        const crouchDuration = eyeDiff < 0 ? 0.32 : 0.38;
+        const eyeSpeed = Math.abs(PLAYER_EYE_HEIGHT - PLAYER_CROUCH_EYE_HEIGHT) / crouchDuration;
+        const maxStep = eyeSpeed * frameDelta;
+        currentEyeHeightRef.current += Math.sign(eyeDiff) * Math.min(Math.abs(eyeDiff), maxStep);
+      } else {
+        currentEyeHeightRef.current = targetEyeHeight;
+      }
       const currentEyeH = currentEyeHeightRef.current;
-
-      const currentMoveSpeed = isCrouched
-        ? CROUCH_SPEED
-        : (isShift ? RUN_SPEED : WALK_SPEED);
 
       const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
       const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
-      let targetForward = forward;
-      let targetStrafe = strafe;
-      const inputLength = Math.hypot(targetForward, targetStrafe) || 1;
-      targetForward /= inputLength;
-      targetStrafe /= inputLength;
+      
+      // Directional target velocity (yaw-relative, spec speed caps, no sprint backward/lateral)
+      const moveInputLen = Math.hypot(forward, strafe);
+      const normForward = moveInputLen > 1 ? forward / moveInputLen : forward;
+      const normStrafe = moveInputLen > 1 ? strafe / moveInputLen : strafe;
+      const locomotionTarget = resolveLocomotionTarget(
+        { forward: normForward, strafe: normStrafe, sprint: isShift, crouch: isCrouched },
+        yawRef.current,
+      );
+      const isMovingBackward = locomotionTarget.isMovingBackward;
 
+      // Physical acceleration / braking / reversal (persistent world velocity: x=worldX, y=worldZ)
       const velocity = velocityRef.current;
-      const acceleration = forward || strafe ? 16 : 20;
-      const smoothing = 1 - Math.exp(-acceleration * frameDelta);
-      velocity.x = THREE.MathUtils.lerp(velocity.x, targetStrafe * currentMoveSpeed, smoothing);
-      velocity.y = THREE.MathUtils.lerp(velocity.y, targetForward * currentMoveSpeed, smoothing);
-      if (!forward && !strafe && velocity.lengthSq() < 0.0004) velocity.set(0, 0);
+      physical.current.prepareTarget(locomotionTarget, velocity);
+      advanceLocomotionVelocity(velocity, locomotionTarget.targetVelocity, locomotionTarget.mode, frameDelta, velocity);
 
       // 1. Authoritative horizontal movement resolved against world collision
+      let actualDisplacement = 0;
       if (velocity.lengthSq() > 0.000001) {
-        const yaw = yawRef.current;
-        const dx = (-Math.sin(yaw) * velocity.y + Math.cos(yaw) * velocity.x) * frameDelta;
-        const dz = (-Math.cos(yaw) * velocity.y - Math.sin(yaw) * velocity.x) * frameDelta;
+        const dx = velocity.x * frameDelta;
+        const dz = velocity.y * frameDelta;
         const playerFeetY = basePos.y - currentEyeH;
 
         // Look up the floor at the intended destination before resolving walls.
@@ -1002,6 +1090,8 @@ export default function StElmoCamera({
             ? candidateFloor
             : playerFeetY;
 
+        const startX = basePos.x;
+        const startZ = basePos.z;
         const resolved = resolveWalls(
           basePos.x + dx,
           basePos.z + dz,
@@ -1014,119 +1104,149 @@ export default function StElmoCamera({
         );
         basePos.x = resolved.x;
         basePos.z = resolved.z;
+
+        actualDisplacement = Math.hypot(basePos.x - startX, basePos.z - startZ);
+        // If collision blocked movement, kill velocity into the wall to avoid sticky sliding accumulation.
+        if (actualDisplacement < Math.hypot(dx, dz) * 0.1 && Math.hypot(dx, dz) > 0.0001) {
+          const movedX = basePos.x - startX;
+          const movedZ = basePos.z - startZ;
+          const movedLen = Math.hypot(movedX, movedZ);
+          if (movedLen > 0.00001) {
+            const dot = (velocity.x * movedX + velocity.y * movedZ) / (movedLen * movedLen);
+            velocity.x = movedX * dot;
+            velocity.y = movedZ * dot;
+          } else {
+            velocity.set(0, 0);
+          }
+        }
       }
 
       // 2. Authoritative vertical floor resolution (unaffected by visual head bob)
       const resolvedFloor = basePos.y - currentEyeH;
-      const floorY = floorForPosition(basePos.x, basePos.z, floorsRef.current, resolvedFloor, isInterior);
-      const eyeHeight = floorY + currentEyeH;
-      const blend = 1 - Math.exp(-18 * frameDelta);
-      basePos.y = THREE.MathUtils.lerp(basePos.y, eyeHeight, blend);
-      const minimumEyeY = floorY + (isCrouched ? 0.5 : 0.8);
-      if (basePos.y < minimumEyeY) basePos.y = minimumEyeY;
+      const physicalStep = physical.current.update({
+        caseId: "case-01", dt: frameDelta, x: basePos.x, z: basePos.z, feetY: currentFloor, yaw: yawRef.current,
+        velocity, target: locomotionTarget,
+        traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keys[code]),
+        sidleRequested: inputManager.settings.bindings.sidle.some(code => keys[code]),
+        probe: {
+          sample: (x,z) => ({ height: floorForPosition(x,z,floorsRef.current,resolvedFloor,isInterior), solid: true }),
+          blocked: (x,z) => { const r = resolveGameplayColliders(x,z,collidersRef.current,resolvedFloor,(resolvedFloor)+currentEyeH+PLAYER_HEAD_OFFSET); return Math.hypot(r.x-x,r.z-z) > 0.02; },
+        },
+      });
+      basePos.set(physicalStep.pose.x, physicalStep.pose.y + currentEyeH, physicalStep.pose.z);
 
-      // 3. Natural walking procedural cycle (driven strictly by horizontal speed)
-      // Do not scale bob upward when Shift is held: max intensity reaches 1.0 at WALK_SPEED
-      const horizontalSpeed = Math.hypot(velocity.x, velocity.y);
-      const isMoving = horizontalSpeed > 0.08;
-      const targetIntensity = isMoving
-        ? Math.min(1.0, horizontalSpeed / (isCrouched ? CROUCH_SPEED : WALK_SPEED)) * (isCrouched ? 0.45 : 1.0)
-        : 0.0;
+      // 3. Gait-driven camera movement (driven by actual collision-resolved displacement)
+      const horizontalSpeed = velocity.length();
+      const crouchDamping = isCrouchedRef.current ? 0.45 : 1.0;
+      const mudResistanceFactor = THREE.MathUtils.clamp(horizontalSpeed / WALK_SPEED, 0, 1.25);
+      const mudSwayRoll = Math.sin(biomechanicalSolverRef.current.getWalkPhase()) * mudResistanceFactor * 0.0024 * crouchDamping;
+      const mudSwayLateral = Math.sin(biomechanicalSolverRef.current.getWalkPhase()) * mudResistanceFactor * 0.006 * crouchDamping;
 
-      // Smooth decay/attack envelope: ramp in on movement, smooth settle on stop
-      const envelopeRate = isMoving ? 10.0 : 7.0;
-      bobIntensityRef.current = THREE.MathUtils.lerp(
-        bobIntensityRef.current,
-        targetIntensity,
-        1 - Math.exp(-envelopeRate * frameDelta)
+      // Local-space lateral velocity for subtle momentum lean
+      const localLateralVel = velocity.x * Math.cos(yawRef.current) - velocity.y * Math.sin(yawRef.current);
+      const strafeMomentumRoll = localLateralVel * 0.008;
+      
+      const prevGroundY = (window as any).__lastStElmoGroundY ?? basePos.y;
+      (window as any).__lastStElmoGroundY = basePos.y;
+      const verticalVelocity = (basePos.y - prevGroundY) / Math.max(frameDelta, 0.001);
+
+      const motionStrength = locomotionState.cameraMotionStrength;
+      const offsets = biomechanicalSolverRef.current.update(
+        physicalStep.gaitActive ? actualDisplacement : 0,
+        physicalStep.gaitActive ? horizontalSpeed : 0,
+        yawRef.current,
+        pitchRef.current,
+        isCrouchedRef.current,
+        frameDelta,
+        1.0,
+        mudSwayLateral,
+        mudSwayRoll + strafeMomentumRoll,
+        verticalVelocity,
+        isMovingBackward,
+        locomotionTarget.localStrafe,
+        locomotionTarget.localForward,
+        locomotionTarget.mode === "run",
+        motionStrength,
       );
-      if (!isMoving && bobIntensityRef.current < 0.0002) {
-        bobIntensityRef.current = 0;
+
+      physical.current.present(offsets, yawRef.current);
+      // Idle camera breathing intentionally disabled (spec: no idle camera breathing).
+      const breathPitch = 0;
+      const breathRoll = 0;
+
+      // 4. Optional subtle figure-8 gait translation, faded by speed and motion strength.
+      const gaitWeight = THREE.MathUtils.clamp(horizontalSpeed / WALK_SPEED, 0, 1.35) * motionStrength;
+      figure8PhaseRef.current = biomechanicalSolverRef.current.getWalkPhase();
+      const figPhase = figure8PhaseRef.current;
+      const figSide = Math.sin(figPhase) * 0.017 * gaitWeight * crouchDamping;
+      const figLift = Math.sin(figPhase * 2.0) * 0.0085 * gaitWeight * crouchDamping;
+      const yawForGait = yawRef.current;
+      const figureX = Math.cos(yawForGait) * figSide;
+      const figureZ = -Math.sin(yawForGait) * figSide;
+
+      const desiredX = basePos.x + offsets.worldOffsetX + offsets.neckWorldX + figureX;
+      const desiredY = basePos.y + offsets.worldOffsetY + offsets.neckWorldY + figLift;
+      const desiredZ = basePos.z + offsets.worldOffsetZ + offsets.neckWorldZ + figureZ;
+
+      // 5. Critically damped lens spring: heavy enough to feel like a body,
+      // stiff enough that control never lags behind the reticle.
+      if (!springReadyRef.current) {
+        springPositionRef.current.set(desiredX, desiredY, desiredZ);
+        springVelocityRef.current.x.v = 0;
+        springVelocityRef.current.y.v = 0;
+        springVelocityRef.current.z.v = 0;
+        springReadyRef.current = true;
+      } else {
+        const springOmega = isCrouchedRef.current ? 15.0 : 11.5;
+        springPositionRef.current.x = criticallyDamped(
+          springPositionRef.current.x,
+          desiredX,
+          springVelocityRef.current.x,
+          springOmega,
+          frameDelta,
+        );
+        springPositionRef.current.y = criticallyDamped(
+          springPositionRef.current.y,
+          desiredY,
+          springVelocityRef.current.y,
+          springOmega * 1.18,
+          frameDelta,
+        );
+        springPositionRef.current.z = criticallyDamped(
+          springPositionRef.current.z,
+          desiredZ,
+          springVelocityRef.current.z,
+          springOmega,
+          frameDelta,
+        );
       }
 
-      // Continuous phase accumulator (does NOT reset every frame, freezes when idle)
-      if (isMoving) {
-        walkPhaseRef.current += horizontalSpeed * WALK_CYCLE_SPEED * frameDelta;
-        if (walkPhaseRef.current > Math.PI * 2000) {
-          walkPhaseRef.current %= (Math.PI * 2);
-        }
-      }
+      cam.position.copy(springPositionRef.current);
+
+      // 6. High-frequency micro-jitter on rotation only. Vertical motion and
+      // machinery rumble feed a decaying noise floor; position stays solid.
+      const impactEnergy = THREE.MathUtils.clamp(Math.abs(verticalVelocity) / 3.2, 0, 1);
+      rumbleRef.current = THREE.MathUtils.damp(
+        rumbleRef.current,
+        impactEnergy,
+        7.5,
+        frameDelta,
+      );
+      const jitterTime = typeof performance !== "undefined" ? performance.now() * 0.001 : 0;
+      const rumble = rumbleRef.current;
+      const jitterPitch = (Math.sin(jitterTime * 57.3) + Math.sin(jitterTime * 91.7 + 1.3) * 0.55) * 0.00055 * rumble;
+      const jitterYaw = (Math.sin(jitterTime * 63.1 + 2.1) + Math.cos(jitterTime * 83.9) * 0.5) * 0.00050 * rumble;
+      const jitterRoll = (Math.cos(jitterTime * 71.7 + 0.7) + Math.sin(jitterTime * 103.1) * 0.45) * 0.00045 * rumble;
+
+      updateCameraWithKeystone(
+        cam,
+        yawRef.current + offsets.swayYaw + jitterYaw,
+        pitchRef.current + offsets.swayPitch + breathPitch + jitterPitch,
+        offsets.swayRoll + breathRoll + offsets.headBankRoll + jitterRoll,
+        undefined,
+        frameDelta,
+      );
     }
-
-    // 4. Compute presentation-layer biomechanical walking & breathing offsets
-    const intensity = bobIntensityRef.current;
-    let worldOffsetX = 0;
-    let worldOffsetY = 0;
-    let worldOffsetZ = 0;
-    let swayPitch = 0;
-    let swayRoll = 0;
-    let swayYaw = 0;
-
-    // Natural Breathing: layered out-of-phase sine/cosine oscillators over camera pitch & roll
-    const breathTime = typeof performance !== "undefined" ? performance.now() * 0.001 : Date.now() * 0.001;
-    const crouchDamping = isCrouchedRef.current ? 0.45 : 1.0;
-    const breathPitch = (Math.sin(breathTime * 1.15) * 0.0018 + Math.cos(breathTime * 2.35) * 0.0009) * crouchDamping;
-    const breathRoll = (Math.cos(breathTime * 0.88) * 0.0016 + Math.sin(breathTime * 1.65) * 0.0007) * crouchDamping;
-
-    // Wet mud & coastal wind resistance: lateral body sway that intensifies with player velocity
-    const horizontalSpeed = Math.hypot(velocityRef.current.x, velocityRef.current.y);
-    const mudResistanceFactor = THREE.MathUtils.clamp(horizontalSpeed / WALK_SPEED, 0, 1.25);
-    const mudSwayRoll = Math.sin(walkPhaseRef.current) * mudResistanceFactor * 0.0024 * crouchDamping;
-    const mudSwayLateral = Math.sin(walkPhaseRef.current) * mudResistanceFactor * 0.006 * crouchDamping;
-
-    if (intensity > 0.0001) {
-      const phase = walkPhaseRef.current;
-      // Vertical bob: subtle dip twice per stride cycle (left/right footfalls)
-      const localOffsetY = (Math.cos(phase * 2) - 1) * 0.5 * WALK_BOB_VERTICAL * intensity;
-      // Lateral sway: gentle shoulder swing once per full stride
-      const localOffsetX = (Math.sin(phase) * WALK_BOB_LATERAL + mudSwayLateral) * intensity;
-      // Forward/back torso cadence: subtle momentum on each step
-      const localOffsetZ = Math.sin(phase * 2) * WALK_BOB_FORWARD * intensity;
-
-      // Rotational sway: subtle head nod, lateral lean into stride, tiny yaw drift
-      swayPitch = Math.sin(phase * 2) * WALK_SWAY_PITCH * intensity;
-      swayRoll = Math.cos(phase) * WALK_SWAY_ROLL * intensity + mudSwayRoll;
-      swayYaw = Math.sin(phase) * WALK_SWAY_YAW * intensity;
-
-      // Transform local lateral and forward offsets into world space by player yaw
-      const currentYaw = yawRef.current;
-      worldOffsetX = Math.cos(currentYaw) * localOffsetX - Math.sin(currentYaw) * localOffsetZ;
-      worldOffsetY = localOffsetY;
-      worldOffsetZ = -Math.sin(currentYaw) * localOffsetX - Math.cos(currentYaw) * localOffsetZ;
-    }
-
-    // 5. Angular Inertia, Damped Head-Banking & Cervical Neck Kinematics
-    let deltaYaw = yawRef.current - lastYawRef.current;
-    while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
-    while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
-    lastYawRef.current = yawRef.current;
-    const instYawVel = deltaYaw / Math.max(0.0001, frameDelta);
-    yawVelocityRef.current = THREE.MathUtils.damp(yawVelocityRef.current, instYawVel, 12.0, frameDelta);
-    const targetBankRoll = THREE.MathUtils.clamp(-yawVelocityRef.current * 0.0035, -0.0105, 0.0105);
-    headBankRollRef.current = THREE.MathUtils.damp(headBankRollRef.current, targetBankRoll, 10.0, frameDelta);
-
-    // Cervical neck-pivot translation offset (0.06m behind, 0.08m below eye level)
-    const pitch = pitchRef.current;
-    const cosPitch = Math.cos(pitch);
-    const sinPitch = Math.sin(pitch);
-    const neckLocalY = -0.08 * (1.0 - cosPitch) + 0.06 * sinPitch;
-    const neckLocalZ = 0.08 * sinPitch - 0.06 * (1.0 - cosPitch);
-    const curYaw = yawRef.current;
-    const neckWorldX = -Math.sin(curYaw) * neckLocalZ;
-    const neckWorldY = neckLocalY;
-    const neckWorldZ = -Math.cos(curYaw) * neckLocalZ;
-
-    // 6. Apply rendered transform to camera (base transform + presentation offsets + neck kinematics + biomechanical breathing)
-    cam.position.set(
-      basePos.x + worldOffsetX + neckWorldX,
-      basePos.y + worldOffsetY + neckWorldY,
-      basePos.z + worldOffsetZ + neckWorldZ,
-    );
-
-    cam.rotation.order = "YXZ";
-    cam.rotation.y = yawRef.current + swayYaw;
-    cam.rotation.x = pitchRef.current + swayPitch + breathPitch;
-    cam.rotation.z = swayRoll + breathRoll + headBankRollRef.current;
 
     interactionClockRef.current += delta;
     if (interactionClockRef.current >= 0.1) {
@@ -1155,6 +1275,49 @@ export default function StElmoCamera({
       }
     }
 
+    // Low-frequency centre-screen autofocus tracker. Runs at 5 Hz against a
+    // curated target list (interactables, colliders, floors) instead of the
+    // whole scene graph, then publishes the distance to the shared lens signal
+    // consumed by the depth-of-field pass.
+    autofocusClockRef.current += delta;
+    if (autofocusClockRef.current >= 0.2) {
+      autofocusClockRef.current = 0;
+      const focusRaycaster = autofocusRaycasterRef.current;
+      cam.updateMatrixWorld();
+      focusRaycaster.setFromCamera(CENTER_SCREEN_UV, cam);
+      focusRaycaster.far = 90;
+
+      const focusTargets = autofocusTargetsRef.current;
+      focusTargets.length = 0;
+      for (let i = 0; i < interactableRootsRef.current.length; i += 1) {
+        focusTargets.push(interactableRootsRef.current[i]);
+      }
+      for (let i = 0; i < collidersRef.current.length; i += 1) {
+        focusTargets.push(collidersRef.current[i]);
+      }
+      const focusFloorLimit = Math.min(floorsRef.current.length, 32);
+      for (let i = 0; i < focusFloorLimit; i += 1) {
+        focusTargets.push(floorsRef.current[i]);
+      }
+
+      let focusDistance = 0;
+      if (focusTargets.length > 0) {
+        const focusHits = focusRaycaster.intersectObjects(focusTargets, true);
+        for (let i = 0; i < focusHits.length; i += 1) {
+          if (focusHits[i].distance > 0.25) {
+            focusDistance = focusHits[i].distance;
+            break;
+          }
+        }
+      }
+
+      if (focusDistance > 0) {
+        publishOpticalFocus(focusDistance, true);
+      } else {
+        publishOpticalFocus(34, false);
+      }
+    }
+
     watchdogClockRef.current += delta;
     if (watchdogClockRef.current >= 0.25) {
       watchdogClockRef.current = 0;
@@ -1170,14 +1333,27 @@ export default function StElmoCamera({
   });
 
   return (
-    <PerspectiveCamera
-      ref={cameraRef}
-      makeDefault
-      fov={52}
-      near={0.1}
-      far={300}
-      position={[0, PLAYER_EYE_HEIGHT, -29.5]}
-      rotation={[INITIAL_PITCH, INITIAL_YAW, 0]}
-    />
+    <>
+      <PerspectiveCamera
+        ref={cameraRef}
+        makeDefault
+        fov={55}
+        near={0.1}
+        far={300}
+        position={[0, PLAYER_EYE_HEIGHT, -29.5]}
+        rotation={[INITIAL_PITCH, INITIAL_YAW, 0]}
+      />
+      <FootstepDecalTrail
+        heightAt={(x, z) =>
+          floorForPosition(
+            x,
+            z,
+            floorsRef.current,
+            basePositionRef.current.y - currentEyeHeightRef.current,
+            isInterior,
+          )
+        }
+      />
+    </>
   );
 }

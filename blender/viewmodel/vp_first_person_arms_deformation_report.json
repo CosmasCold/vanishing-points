@@ -1,0 +1,29 @@
+{
+  "finger_articulation_signal": 1.1575667620170749,
+  "wrist_rotation_signal": 0.625670850276947,
+  "elbow_bend_signal": 2.134366035461426,
+  "skinned_meshes": [
+    {
+      "name": "CoatSleeve_L",
+      "vertex_groups": 3,
+      "vertices": 7041
+    },
+    {
+      "name": "CoatSleeve_R",
+      "vertex_groups": 3,
+      "vertices": 7041
+    },
+    {
+      "name": "Hand_L",
+      "vertex_groups": 222,
+      "vertices": 5179
+    },
+    {
+      "name": "Hand_R",
+      "vertex_groups": 222,
+      "vertices": 5179
+    }
+  ],
+  "coat_sleeves_skinned": true,
+  "pass": true
+}

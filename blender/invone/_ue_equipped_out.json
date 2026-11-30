@@ -1,0 +1,162 @@
+{
+  "slots": [
+    "Hair",
+    "Eyebrows",
+    "Beard",
+    "Mustache",
+    "Eyelashes",
+    "Peachfuzz",
+    "Outfits",
+    "Top Garment",
+    "Bottom Garment",
+    "SkeletalMesh",
+    "Character"
+  ],
+  "all_items": [
+    {
+      "slot": "Character",
+      "display_name": "NewMetaHumanCharacter",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF58D0) {references_external_wardrobe_item: False}>"
+    },
+    {
+      "slot": "Peachfuzz",
+      "display_name": "Peachfuzz_M_Thin_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF5860) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Eyebrows",
+      "display_name": "Eyebrows_M_FlatThick_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF57F0) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Beard",
+      "display_name": "Beard_M_Stubble_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF5780) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Mustache",
+      "display_name": "Mustache_M_Curly_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF5710) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Hair",
+      "display_name": "Hair_S_SweptUp_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF56A0) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Eyelashes",
+      "display_name": "Eyelashes_S_Sparse_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF55C0) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_DefaultGarment",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF5470) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Eyelashes",
+      "display_name": "Eyelashes_S_Fine_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF5320) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Hair",
+      "display_name": "Hair_S_360Waves_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF51D0) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Hair",
+      "display_name": "Hair_S_Clean_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF5080) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Eyebrows",
+      "display_name": "Eyebrows_L_Shaded_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF4F30) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Eyebrows",
+      "display_name": "Eyebrows_M_Dense_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF4DE0) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Hair",
+      "display_name": "Hair_S_Messy_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF4C90) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Beard",
+      "display_name": "Beard_S_Curly_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF4B40) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Mustache",
+      "display_name": "Mustache_L_Stubble_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF49F0) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Mustache",
+      "display_name": "Mustache_S_Horseshoe_Binding",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF48A0) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_Chelseaboots",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF4750) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_Jeans",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF4600) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_Crew_Neck_T-Shirt",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF44B0) {references_external_wardrobe_item: True}>"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_Custom_Gloves",
+      "key": "<Struct 'MetaHumanPaletteItemKey' (0x0000019C2FFF4360) {references_external_wardrobe_item: True}>"
+    }
+  ],
+  "instance_props": {},
+  "instance_methods": [
+    "acquire_editor_element_handle",
+    "assemble",
+    "call_method",
+    "cast",
+    "clear_assembly_output",
+    "get_allowed_item_keys_for_slot",
+    "get_assembly_output",
+    "get_class",
+    "get_default_object",
+    "get_editor_property",
+    "get_existing_assembly_output",
+    "get_fname",
+    "get_full_name",
+    "get_instance_parameter_item_paths",
+    "get_instance_parameters",
+    "get_meta_human_collection",
+    "get_name",
+    "get_outer",
+    "get_outermost",
+    "get_package",
+    "get_path_name",
+    "get_slot_selection_data",
+    "get_typed_outer",
+    "get_world",
+    "is_assembled",
+    "is_editor_property_overridden",
+    "is_package_external",
+    "modify",
+    "rename",
+    "reset_editor_property",
+    "set_editor_properties",
+    "set_editor_property",
+    "set_meta_human_collection",
+    "set_single_slot_selection",
+    "static_class",
+    "try_add_slot_selection",
+    "try_get_instance_parameter"
+  ]
+}

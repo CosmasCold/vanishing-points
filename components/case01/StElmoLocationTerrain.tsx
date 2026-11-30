@@ -1,11 +1,13 @@
 "use client";
 
+import { installShedWindowGrime } from "./StElmoShedFinish";
+
 
 import StElmoJettyBushRecovery from "./StElmoJettyBushRecovery";
 import StElmoJettyBushLandwardFill from "./StElmoJettyBushLandwardFill";
 
 import * as THREE from "three";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Html, useGLTF, useTexture } from "@react-three/drei";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
@@ -64,7 +66,7 @@ function StElmoLittlePost() {
             metalness?: number;
           };
           if (material.color) material.color.setRGB(0.92, 0.90, 0.85);
-          if (typeof material.roughness === "number") material.roughness = Math.max(material.roughness, 0.85);
+          if (typeof material.roughness === "number") material.roughness = Math.max(material.roughness, 0.32);
           if (typeof material.metalness === "number") material.metalness = Math.min(material.metalness, 0.02);
           material.needsUpdate = true;
           return material;
@@ -76,7 +78,7 @@ function StElmoLittlePost() {
           metalness?: number;
         };
         if (material.color) material.color.setRGB(0.92, 0.90, 0.85);
-        if (typeof material.roughness === "number") material.roughness = Math.max(material.roughness, 0.85);
+        if (typeof material.roughness === "number") material.roughness = Math.max(material.roughness, 0.32);
         if (typeof material.metalness === "number") material.metalness = Math.min(material.metalness, 0.02);
         material.needsUpdate = true;
         mesh.material = material;
@@ -664,47 +666,40 @@ export function evalGroundGeometryDeformation(x: number, z: number): number {
   const v1 = -0.500 * warpX + 0.866 * warpZ;
 
   const broadSwell =
-    0.16 * Math.sin(u1 * 0.045 + 0.4) * Math.cos(v1 * 0.038 - 0.6) +
-    0.10 * Math.sin(warpX * 0.072 - warpZ * 0.051 + 2.1);
+    0.22 * Math.sin(u1 * 0.045 + 0.4) * Math.cos(v1 * 0.038 - 0.6) +
+    0.15 * Math.sin(warpX * 0.072 - warpZ * 0.051 + 2.1);
 
-  // Stepped geological shelf / bench profile (not sinusoidal waves)
   const shelfPhase = Math.sin(u1 * 0.065 + 1.8);
-  const rockyShelf = 0.12 * Math.tanh(shelfPhase * 2.5) * rockiness;
+  const rockyShelf = 0.16 * Math.tanh(shelfPhase * 2.5) * rockiness;
   const largeScale = broadSwell + rockyShelf;
 
-  // 4. Medium-Scale Rocky Breakup & Low Ridges (4m - 12m scale)
+  // 4. Distinct Rolling Small-to-Medium Forest Hills (4m - 15m scale mounds)
   const u2 = 0.707 * warpX - 0.707 * warpZ;
   const v2 = 0.707 * warpX + 0.707 * warpZ;
 
-  const ridge1 = Math.sin(u2 * 0.16 + 1.1) * Math.cos(v2 * 0.11 - 0.4);
-  const ridge2 = Math.sin(v2 * 0.22 + 0.7) * Math.cos(u2 * 0.14 + 1.8);
+  const hill1 = Math.sin(u2 * 0.12 + 1.1) * Math.cos(v2 * 0.09 - 0.4);
+  const hill2 = Math.sin(v2 * 0.15 + 0.7) * Math.cos(u2 * 0.11 + 1.8);
+  
+  // Substantial rolling forest mounds (amplitude 0.35m to 0.70m)
+  const rollingHills = (hill1 * 0.45 + hill2 * 0.38) * (0.6 + 0.4 * rockiness);
 
-  const shapedRidge =
-    Math.sign(ridge1) * Math.pow(Math.abs(ridge1), 1.35) * 0.075 +
-    Math.sign(ridge2) * Math.pow(Math.abs(ridge2), 1.20) * 0.050;
-
-  const knobField = Math.sin(warpX * 0.31 + warpZ * 0.18) * Math.cos(warpX * 0.19 - warpZ * 0.27);
-  const rockyKnobs = Math.max(0, knobField) * 0.065 * rockiness;
-  const mediumScale = (shapedRidge + rockyKnobs) * (0.35 + 0.65 * rockiness);
-
-  // 5. Small-Scale Restrained Surface Irregularity (1m - 3m scale)
+  // 5. Fine Surface Breakup & Pitting
   const fine1 = Math.sin(x * 0.65 + z * 0.45 + 0.8) * Math.cos(x * 0.42 - z * 0.58);
   const fine2 = Math.sin(x * 1.15 - z * 0.85 + 2.3) * Math.cos(x * 0.78 + z * 1.05);
-  const fine3 = Math.sin(x * 1.72 + z * 1.41 - 1.1);
+  const pitNoise = Math.sin(x * 2.1 + z * 1.8) * Math.cos(x * 1.5 - z * 2.2);
+  const forestPitting = -Math.abs(pitNoise) * 0.05 + (fine1 * 0.03 + fine2 * 0.02);
 
-  const smallScale = (fine1 * 0.018 + fine2 * 0.011 + fine3 * 0.007) * (0.4 + 0.6 * rockiness);
+  const effectiveHills = rollingHills * (0.3 + 0.7 * trailMask);
+  const effectivePits = forestPitting * trailMask;
 
-  const effectiveMedium = mediumScale * (0.2 + 0.8 * trailMask);
-  const effectiveSmall = smallScale * trailMask;
-
-  return (largeScale + effectiveMedium + effectiveSmall) * combinedMask;
+  return (largeScale + effectiveHills + effectivePits) * combinedMask;
 }
 
 function buildTerrainGeometry() {
-  const width = 440;
-  const depth = 220;
-  const segmentsX = 352;
-  const segmentsZ = 220;
+  const width = 600;
+  const depth = 320;
+  const segmentsX = 480;
+  const segmentsZ = 320;
   const positions: number[] = [];
   const indices: number[] = [];
   const uvs: number[] = [];
@@ -1112,6 +1107,7 @@ export function buildForestInstancedMeshes(
       });
 
       instanced.instanceMatrix.needsUpdate = true;
+      instanced.instanceMatrix.setUsage(THREE.StaticDrawUsage);
       if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
       instanced.computeBoundingSphere();
       meshes.push(instanced);
@@ -1544,11 +1540,11 @@ export function makeForestTreePlacements(): ForestInstancePlacement[] {
 
   // Intermediate pine canopy (7.0m - 11.5m), well-distributed
   // LOW density zone
-  addPopulation(65, 12.0, 8.5, 11.5, 0.82, false);
+  addPopulation(95, 10.0, 8.5, 11.5, 0.82, false);
   // MEDIUM density zone
-  addPopulation(100, 8.0, 7.5, 10.0, 0.84, false);
+  addPopulation(140, 6.5, 7.5, 10.0, 0.84, false);
   // HIGHER density zone
-  addPopulation(130, 4.5, 7.0, 9.0, 0.88, false);
+  addPopulation(180, 3.8, 7.0, 9.0, 0.88, false);
 
   console.log(`TREE243 Placements: ${placements.length} total added.`);
   return placements;
@@ -1931,6 +1927,7 @@ export function buildMapleInstancedMeshes(
         });
 
         instanced.instanceMatrix.needsUpdate = true;
+        instanced.instanceMatrix.setUsage(THREE.StaticDrawUsage);
         if (instanced.instanceColor) instanced.instanceColor.needsUpdate = true;
         instanced.computeBoundingSphere();
         result.push(instanced);
@@ -2035,9 +2032,10 @@ export function makeFernPlacements(): FernInstancePlacement[] {
     return macroDensity * coastalFade * borderFade;
   }
 
-  const cellSize = 3.2;
-  const xMin = -105, xMax = 105;
-  const zMin = -138, zMax = 16;
+  // Dense old-growth understory grid (doubled density, tighter cell size)
+  const cellSize = 1.8;
+  const xMin = -120, xMax = 120;
+  const zMin = -142, zMax = 16;
 
   for (let cz = zMin; cz <= zMax; cz += cellSize) {
     for (let cx = xMin; cx <= xMax; cx += cellSize) {
@@ -2111,11 +2109,14 @@ export type StElmoMossMaps = { color: THREE.Texture; normal: THREE.Texture; roug
 export function applyStElmoMossShader(
   material: THREE.MeshStandardMaterial,
   mossMaps: StElmoMossMaps,
-  options: { coverage?: number; scale?: number; vertical?: number } = {},
+  options: { coverage?: number; scale?: number; vertical?: number; greenVariation?: number; mossRoughnessMin?: number; mossRoughnessMax?: number } = {},
 ) {
   const coverage = options.coverage ?? 0.22;
   const scale = options.scale ?? 0.10;
   const vertical = options.vertical ?? 0.35;
+  const greenVariation = options.greenVariation ?? 0.0;
+  const mossRoughnessMin = options.mossRoughnessMin ?? 0.24;
+  const mossRoughnessMax = options.mossRoughnessMax ?? 0.36;
 
   const previousCompile = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
@@ -2129,6 +2130,9 @@ export function applyStElmoMossShader(
     shader.uniforms.uStElmoMossCoverage = { value: coverage };
     shader.uniforms.uStElmoMossScale = { value: scale };
     shader.uniforms.uStElmoMossVertical = { value: vertical };
+    shader.uniforms.uStElmoMossGreenVariation = { value: greenVariation };
+    shader.uniforms.uStElmoMossRoughnessMin = { value: mossRoughnessMin };
+    shader.uniforms.uStElmoMossRoughnessMax = { value: mossRoughnessMax };
 
     shader.vertexShader = shader.vertexShader.replace(
       '#include <common>',
@@ -2139,10 +2143,11 @@ varying vec3 vStElmoMossWorldPosition;\n` +
     shader.vertexShader = shader.vertexShader.replace(
       '#include <worldpos_vertex>',
       `#include <worldpos_vertex>
-vStElmoMossWorldPosition = worldPosition.xyz;
 #if defined( USE_INSTANCING )
+vStElmoMossWorldPosition = (modelMatrix * (instanceMatrix * vec4(transformed, 1.0))).xyz;
 vStElmoMossWorldNormal = normalize(mat3(modelMatrix * instanceMatrix) * objectNormal);
 #else
+vStElmoMossWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;
 vStElmoMossWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
 #endif`,
     );
@@ -2160,6 +2165,9 @@ uniform sampler2D uStElmoMossAO;
 uniform float uStElmoMossCoverage;
 uniform float uStElmoMossScale;
 uniform float uStElmoMossVertical;
+uniform float uStElmoMossGreenVariation;
+uniform float uStElmoMossRoughnessMin;
+uniform float uStElmoMossRoughnessMax;
 
 float stElmoMossHash(vec2 p) {
   p = fract(p * vec2(127.1, 311.7));
@@ -2211,7 +2219,27 @@ float stElmoMossHeightMask = smoothstep(0.18, 0.65, stElmoMossH);
 float stElmoMossUp = clamp(dot(stElmoMossNorm, vec3(0.0, 1.0, 0.0)), 0.0, 1.0);
 float stElmoMossSurface = mix(uStElmoMossVertical, 1.15, smoothstep(0.0, 0.75, stElmoMossUp));
 float stElmoMossMask = clamp(stElmoMossColony * stElmoMossHeightMask * stElmoMossSurface, 0.0, 1.0);
-diffuseColor.rgb = mix(diffuseColor.rgb, stElmoMossTex, stElmoMossMask * 0.88);\n#include <color_fragment>`,
+
+// Rain-saturated damp coastal moss grading (rich emerald/olive tones with natural moisture shadows):
+vec3 stElmoMossDamp = stElmoMossTex * vec3(0.15, 0.22, 0.16); // Desaturated dark rain-soaked moss
+float stElmoMossLuma = dot(stElmoMossTex, vec3(0.299, 0.587, 0.114));
+vec3 stElmoMossOlive = vec3(0.06, 0.13, 0.08) * (stElmoMossLuma * 1.8 + 0.38);
+stElmoMossDamp = mix(stElmoMossDamp, stElmoMossOlive, 0.45);
+float stElmoMossShelter = mix(1.08, 0.92, stElmoMossUp) * mix(1.06, 0.90, stElmoMossH);
+stElmoMossDamp = clamp(stElmoMossDamp * stElmoMossShelter, 0.0, 1.0);
+// Optional house-only colony variation: irregular cool greens and muted olive patches.
+float stElmoMossGreenNoise = stElmoMossFbm(vStElmoMossWorldPosition.xz * 0.19 + vec2(7.3, 21.7));
+vec3 stElmoMossDeepGreen = vec3(0.12, 0.25, 0.13);
+vec3 stElmoMossMidGreen = vec3(0.25, 0.39, 0.19);
+vec3 stElmoMossLightGreen = vec3(0.39, 0.48, 0.23);
+vec3 stElmoMossVariedGreen = mix(stElmoMossDeepGreen, stElmoMossMidGreen, smoothstep(0.22, 0.56, stElmoMossGreenNoise));
+stElmoMossVariedGreen = mix(stElmoMossVariedGreen, stElmoMossLightGreen, smoothstep(0.62, 0.84, stElmoMossGreenNoise));
+stElmoMossDamp = mix(stElmoMossDamp, stElmoMossVariedGreen, uStElmoMossGreenVariation);
+
+// Organic blend into underlying stone, wood, or terrain:
+float stElmoMossEdge = smoothstep(0.02, 0.88, stElmoMossMask);
+vec3 stElmoMossRainDark = stElmoMossDamp * vec3(0.90, 0.96, 0.91);
+diffuseColor.rgb = mix(diffuseColor.rgb, stElmoMossRainDark, stElmoMossEdge * 0.86);\n#include <color_fragment>`,
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -2220,7 +2248,10 @@ diffuseColor.rgb = mix(diffuseColor.rgb, stElmoMossTex, stElmoMossMask * 0.88);\
 float stElmoMossR = texture2D(uStElmoMossRoughness, fract(stElmoMossUvX)).r * stElmoMossBlend.x +
                     texture2D(uStElmoMossRoughness, fract(stElmoMossUvY)).r * stElmoMossBlend.y +
                     texture2D(uStElmoMossRoughness, fract(stElmoMossUvZ)).r * stElmoMossBlend.z;
-roughnessFactor = mix(roughnessFactor, stElmoMossR, stElmoMossMask * 0.30);`,
+// Wet moss: keep the authored roughness texture detail, but compress it
+// into a wetter range so small flashlight highlights catch on the moss itself.
+float stElmoDampMossRoughness = mix(uStElmoMossRoughnessMin, uStElmoMossRoughnessMax, stElmoMossR);
+roughnessFactor = mix(roughnessFactor, stElmoDampMossRoughness, stElmoMossMask * 0.88);`,
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
@@ -2238,8 +2269,14 @@ if (stElmoMossMask > 0.01) {
 #endif`,
     );
   };
+  material.userData.stElmoHasMossShader = true;
+  material.userData.stElmoSkipGlobalWeathering = true;
+  material.userData.stElmoSkipGlobalWetPass = true;
+  material.userData.stElmoGlobalDownpourApplied = true;
+  material.userData.stElmoWetPbrApplied = true;
+
   const previousCacheKey = material.customProgramCacheKey.bind(material);
-  material.customProgramCacheKey = () => `${previousCacheKey()}|st-elmo-moss-triplanar-v4-post-color-map-${coverage}-${scale}-${vertical}`;
+  material.customProgramCacheKey = () => `${previousCacheKey()}|st-elmo-moss-triplanar-v7-green-roughness-${coverage}-${scale}-${vertical}-${greenVariation}-${mossRoughnessMin}-${mossRoughnessMax}`;
   material.needsUpdate = true;
   return material;
 }
@@ -2325,6 +2362,18 @@ float getTrailWidth(float z) {
       `#include <map_fragment>
 
 	vec2 worldPos = vStElmoWorldPosition.xz;
+	
+	// Non-repeating stochastic texture sampling to completely eliminate visible tile repetition
+	vec2 uvA = vStElmoWorldPosition.xz * 0.25;
+	vec2 uvB = vStElmoWorldPosition.xz * 0.08 + vec2(17.3, 41.2);
+	vec4 colA = texture2D(map, uvA);
+	vec4 colB = texture2D(map, uvB);
+	float blendWeight = smoothstep(0.2, 0.8, stElmoNoise2D(worldPos * 0.08));
+	vec3 nonRepeatingTex = mix(colA.rgb, colB.rgb, blendWeight);
+	
+	// Blend non-repeating texture variation with original map while retaining lighting/shadows
+	float tileBreakup = stElmoFbm2D(worldPos * 0.15) * 0.4 + stElmoNoise2D(worldPos * 0.5) * 0.2;
+	diffuseColor.rgb = mix(diffuseColor.rgb, nonRepeatingTex * (0.85 + tileBreakup), 0.75);
 	float trailZ = worldPos.y;
 	float trailX = worldPos.x;
 
@@ -2475,7 +2524,7 @@ if (stElmoUplandMask > 0.001) {
       shader.uniforms.uStElmoMossNormal = { value: mossMaps.normal };
       shader.uniforms.uStElmoMossRoughness = { value: mossMaps.roughness };
       shader.uniforms.uStElmoMossHeight = { value: mossMaps.height };
-      shader.uniforms.uStElmoMossCoverage = { value: 0.16 };
+      shader.uniforms.uStElmoMossCoverage = { value: 0.35 };
       shader.uniforms.uStElmoMossScale = { value: 0.085 };
 
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -2490,26 +2539,44 @@ uniform float uStElmoMossScale;
 `,
       );
       shader.fragmentShader = shader.fragmentShader.replace(
-        '#include <map_fragment>',
-        `#include <map_fragment>
-vec2 stElmoMossUv = vStElmoWorldPosition.xz * uStElmoMossScale;
+        '#include <color_fragment>',
+        `vec2 stElmoMossUv = vStElmoWorldPosition.xz * uStElmoMossScale;
 float stElmoMossH = texture2D(uStElmoMossHeight, fract(stElmoMossUv)).r;
 vec3 stElmoMossTex = texture2D(uStElmoMossColor, fract(stElmoMossUv)).rgb;
 float mossN = stElmoNoise2D(vStElmoWorldPosition.xz * 0.075);
 float mossN2 = stElmoNoise2D(vStElmoWorldPosition.xz * 0.025 + vec2(17.0, 5.0));
-float mossMask = smoothstep(0.48 - uStElmoMossCoverage, 0.64, mossN * 0.72 + mossN2 * 0.28) * smoothstep(0.28, 0.70, stElmoMossH);
-diffuseColor.rgb = mix(diffuseColor.rgb, stElmoMossTex, mossMask * 0.65);`,
+float mossColony = smoothstep(0.48 - uStElmoMossCoverage * 0.58, 0.58, mossN * 0.70 + mossN2 * 0.30);
+float mossHeightMask = smoothstep(0.18, 0.65, stElmoMossH);
+float mossMask = clamp(mossColony * mossHeightMask, 0.0, 1.0) * (1.0 - stElmoPathMask * 0.85);
+// Rain-saturated damp coastal moss grading for terrain:
+vec3 terrainMossDamp = stElmoMossTex * vec3(0.38, 0.60, 1.15);
+float terrainMossLuma = dot(stElmoMossTex, vec3(0.299, 0.587, 0.114));
+vec3 terrainMossOlive = vec3(0.09, 0.18, 0.11) * (terrainMossLuma * 1.8 + 0.38);
+terrainMossDamp = mix(terrainMossDamp, terrainMossOlive, 0.45);
+float terrainMossShelter = mix(1.05, 0.90, stElmoMossH);
+terrainMossDamp = clamp(terrainMossDamp * terrainMossShelter, 0.0, 1.0);
+
+float terrainMossEdge = smoothstep(0.02, 0.88, mossMask);
+diffuseColor.rgb = mix(diffuseColor.rgb, terrainMossDamp, terrainMossEdge * 0.86);
+#include <color_fragment>`,
       );
       shader.fragmentShader = shader.fragmentShader.replace(
         '#include <roughnessmap_fragment>',
         `#include <roughnessmap_fragment>
 float mossR = texture2D(uStElmoMossRoughness, fract(stElmoMossUv)).r;
-roughnessFactor = mix(roughnessFactor, mossR, mossMask * 0.16);`,
+float terrainDampMossRoughness = mix(0.44, 0.54, mossR);
+roughnessFactor = mix(roughnessFactor, terrainDampMossRoughness, mossMask * 0.72);`,
       );
     }
   };
 
-  material.customProgramCacheKey = () => "st-elmo-terrain-with-abandoned-trail-v2";
+  material.userData.stElmoHasMossShader = true;
+  material.userData.stElmoSkipGlobalWeathering = true;
+  material.userData.stElmoSkipGlobalWetPass = true;
+  material.userData.stElmoGlobalDownpourApplied = true;
+  material.userData.stElmoWetPbrApplied = true;
+
+  material.customProgramCacheKey = () => "st-elmo-terrain-with-abandoned-trail-v5";
   material.needsUpdate = true;
   return material;
 }
@@ -2730,7 +2797,7 @@ function buildGroundedBoulderInstance(
   instance.traverse((object) => {
     const mesh = object as THREE.Mesh;
     if (!mesh.isMesh) return;
-    mesh.castShadow = true;
+    mesh.castShadow = false;
     mesh.receiveShadow = true;
     mesh.frustumCulled = true;
     mesh.layers.set(0);
@@ -2750,28 +2817,30 @@ function buildGroundedBoulderInstance(
           alphaTest: basic.alphaTest,
           side: basic.side,
           vertexColors: basic.vertexColors,
-          roughness: 0.95,
-          metalness: 0.05,
+          roughness: 0.96,
+          metalness: 0.0,
         });
       } else if ((mat as THREE.Material & { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial) {
         stdMat = (mat as THREE.MeshStandardMaterial).clone();
-        stdMat.roughness = 0.95;
-        stdMat.metalness = 0.05;
+        stdMat.roughness = 0.96;
+        stdMat.metalness = 0.0;
       } else {
         stdMat = new THREE.MeshStandardMaterial({ color: 0x55534d, roughness: 0.95, metalness: 0.05 });
       }
 
       if (stdMat.color) {
-        stdMat.color.multiplyScalar(0.72);
+        stdMat.color.multiplyScalar(0.42); // Darken raw boulder/rock albedo so it does not reflect white plastic glare
       }
 
       if (mossMaps) {
         applyStElmoMossShader(stdMat, mossMaps, {
-          coverage: 0.35,
-          scale: 0.10,
-          vertical: 0.70,
+          coverage: 0.42,
+          scale: 0.09,
+          vertical: 0.65,
         });
       }
+      // Add a subtle ground-contact darkening / damp soil transition at the base of boulders
+      stdMat.roughness = Math.max(0.92, stdMat.roughness);
 
       return stdMat;
     });
@@ -2980,7 +3049,7 @@ export function makeProceduralRockPlacements(): ProceduralRockPlacement[] {
       const rollAngle = dhdx * 0.35 + (random() - 0.5) * 0.10;
 
       // Natural burial depth: embedded into terrain, extra depth on slopes to prevent hovering downhill
-      const buryDepth = (scaleY * 0.65) * buryFrac + (slope * scale * 0.25);
+      const buryDepth = (scaleY * 0.65) * buryFrac + (slope * scale * 0.25) + 0.12;
 
       // Asset kind selection: tiny stones use lightweight boulder mesh; medium/large use boulder or mossy
       const kind: "boulder" | "mossy" = sizeClass === "tiny" ? "boulder" : (random() < 0.72 ? "boulder" : "mossy");
@@ -3257,19 +3326,19 @@ function extractNormalizedPrototypes(
         alphaTest: basic.alphaTest,
         side: basic.side,
         vertexColors: basic.vertexColors,
-        roughness: 0.92,
-        metalness: 0.04,
+        roughness: 0.96,
+        metalness: 0.0,
       });
     } else if (rawMat && (rawMat as THREE.Material & { isMeshStandardMaterial?: boolean }).isMeshStandardMaterial) {
       stdMat = (rawMat as THREE.MeshStandardMaterial).clone();
-      stdMat.roughness = 0.92;
-      stdMat.metalness = 0.04;
+      stdMat.roughness = 0.96;
+      stdMat.metalness = 0.0;
     } else {
       stdMat = new THREE.MeshStandardMaterial({ color: 0x55534d, roughness: 0.92, metalness: 0.04 });
     }
 
     if (stdMat.color) {
-      stdMat.color.multiplyScalar(0.72);
+      stdMat.color.multiplyScalar(0.42); // Darken raw boulder/rock albedo so it does not reflect white plastic glare
     }
 
     // 3 Moss Tiers
@@ -3340,63 +3409,66 @@ export function StElmoDirectBoulderField({ mossMaps }: { mossMaps?: StElmoMossMa
     const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
     const kinds: ("boulder" | "mossy")[] = ["boulder", "mossy"];
-    const shadowOptions = [true, false];
     const tiers = [0, 1, 2];
 
     kinds.forEach((kind) => {
       const prototypes = kind === "boulder" ? boulderPrototypes : mossyPrototypes;
       if (!prototypes.length) return;
 
-      shadowOptions.forEach((isCaster) => {
-        tiers.forEach((tier) => {
-          const groupPlacements = proceduralPlacements.filter(
-            (p) => p.kind === kind && p.castShadow === isCaster && p.mossTier === tier,
-          );
-          if (!groupPlacements.length) return;
+      tiers.forEach((tier) => {
+        const groupPlacements = proceduralPlacements.filter(
+          (p) => p.kind === kind && p.mossTier === tier,
+        );
+        if (!groupPlacements.length) return;
 
-          // Partition groupPlacements into 40m x 40m spatial chunks
-          const CHUNK_SIZE = 40;
-          const chunkMap = new Map<string, typeof groupPlacements>();
-          groupPlacements.forEach((p) => {
-            const cx = Math.floor(p.x / CHUNK_SIZE);
-            const cz = Math.floor(p.z / CHUNK_SIZE);
-            const key = `${cx}_${cz}`;
-            let chunkList = chunkMap.get(key);
-            if (!chunkList) {
-              chunkList = [];
-              chunkMap.set(key, chunkList);
-            }
-            chunkList.push(p);
-          });
+        // Partition groupPlacements into 40m x 40m spatial chunks
+        const CHUNK_SIZE = 40;
+        const chunkMap = new Map<string, typeof groupPlacements>();
+        groupPlacements.forEach((p) => {
+          const cx = Math.floor(p.x / CHUNK_SIZE);
+          const cz = Math.floor(p.z / CHUNK_SIZE);
+          const key = `${cx}_${cz}`;
+          let chunkList = chunkMap.get(key);
+          if (!chunkList) {
+            chunkList = [];
+            chunkMap.set(key, chunkList);
+          }
+          chunkList.push(p);
+        });
 
-          chunkMap.forEach((chunkPlacements, chunkKey) => {
-            prototypes.forEach((proto, protoIdx) => {
-              const inst = new THREE.InstancedMesh(
-                proto.geometry,
-                proto.materials[tier],
-                chunkPlacements.length,
-              );
-              inst.name = `st-elmo-proc-rock-${kind}-${protoIdx}-caster${isCaster}-tier${tier}-c${chunkKey}`;
-              inst.castShadow = isCaster;
-              inst.receiveShadow = true;
-              inst.frustumCulled = true;
-              inst.layers.set(0);
+        chunkMap.forEach((chunkPlacements, chunkKey) => {
+          const chunkCenterX = chunkPlacements.reduce((sum, p) => sum + p.x, 0) / chunkPlacements.length;
+          const chunkCenterZ = chunkPlacements.reduce((sum, p) => sum + p.z, 0) / chunkPlacements.length;
 
-              chunkPlacements.forEach((p, idx) => {
-                const terrainY = stElmoTerrainHeight(p.x, p.z);
-                pos.set(p.x, terrainY - p.buryDepth, p.z);
-                euler.set(p.pitch, p.yaw, p.roll, "YXZ");
-                quat.setFromEuler(euler);
-                sca.set(p.scaleX, p.scaleY, p.scaleZ);
-                mat4.compose(pos, quat, sca);
-                inst.setMatrixAt(idx, mat4);
-              });
+          prototypes.forEach((proto, protoIdx) => {
+            const inst = new THREE.InstancedMesh(
+              proto.geometry,
+              proto.materials[tier],
+              chunkPlacements.length,
+            );
+            inst.name = `st-elmo-proc-rock-${kind}-${protoIdx}-tier${tier}-c${chunkKey}`;
+            inst.castShadow = false;
+            inst.receiveShadow = true;
+            inst.frustumCulled = true;
+            inst.layers.set(0);
+            inst.userData.stElmoChunkCenterX = chunkCenterX;
+            inst.userData.stElmoChunkCenterZ = chunkCenterZ;
 
-              inst.instanceMatrix.needsUpdate = true;
-              inst.computeBoundingSphere();
-              meshes.push(inst);
-
+            chunkPlacements.forEach((p, idx) => {
+              const terrainY = stElmoTerrainHeight(p.x, p.z);
+              pos.set(p.x, terrainY - p.buryDepth, p.z);
+              euler.set(p.pitch, p.yaw, p.roll, "YXZ");
+              quat.setFromEuler(euler);
+              sca.set(p.scaleX, p.scaleY, p.scaleZ);
+              mat4.compose(pos, quat, sca);
+              inst.setMatrixAt(idx, mat4);
             });
+
+            inst.instanceMatrix.needsUpdate = true;
+            inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+            inst.computeBoundingSphere();
+            meshes.push(inst);
+
           });
         });
       });
@@ -3404,6 +3476,27 @@ export function StElmoDirectBoulderField({ mossMaps }: { mossMaps?: StElmoMossMa
 
     return meshes;
   }, [proceduralPlacements, boulderPrototypes, mossyPrototypes]);
+
+  const lastCameraPositionRef = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
+  useFrame((state) => {
+    const cam = state.camera;
+    const dx = cam.position.x - lastCameraPositionRef.current.x;
+    const dz = cam.position.z - lastCameraPositionRef.current.z;
+    if (dx * dx + dz * dz < 1.0) return;
+    lastCameraPositionRef.current.copy(cam.position);
+
+    const maxDistSq = 85 * 85;
+    for (let i = 0; i < instancedMeshes.length; i++) {
+      const mesh = instancedMeshes[i];
+      const cx = mesh.userData.stElmoChunkCenterX;
+      const cz = mesh.userData.stElmoChunkCenterZ;
+      if (typeof cx === "number" && typeof cz === "number") {
+        const ddx = cx - cam.position.x;
+        const ddz = cz - cam.position.z;
+        mesh.visible = ddx * ddx + ddz * ddz <= maxDistSq;
+      }
+    }
+  });
 
   return (
     <group name="st-elmo-direct-boulder-field">
@@ -3589,50 +3682,260 @@ function StElmoHeadstone({
 
 // [OPTIMIZATION: On-demand load] 
 
-function applyShedGroundContactMudShader(material: THREE.Material, terrainY: number) {
-  if (!(material instanceof THREE.MeshStandardMaterial) && !(material instanceof THREE.MeshPhysicalMaterial)) return;
+function installShedWeatheringShader(
+  material: THREE.MeshStandardMaterial,
+  terrainY: number
+) {
   const previousCompile = material.onBeforeCompile;
+
   material.onBeforeCompile = (shader, renderer) => {
-    if (previousCompile) previousCompile(shader, renderer);
+    if (previousCompile) previousCompile.call(material, shader, renderer);
 
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
       `#include <common>
-varying float vShedHeightAboveGround;`,
+varying vec3 vShedWorldPos;
+varying vec3 vShedWorldNorm;`
     );
 
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-vShedHeightAboveGround = (modelMatrix * vec4(transformed, 1.0)).y - (${terrainY.toFixed(3)});`,
+vShedWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+vShedWorldNorm = normalize(mat3(modelMatrix) * normal);`
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <common>",
       `#include <common>
-varying float vShedHeightAboveGround;`,
+varying vec3 vShedWorldPos;
+varying vec3 vShedWorldNorm;
+
+float stElmoShedPeelingMask = 0.0;
+float stElmoShedMoldMask = 0.0;
+float stElmoShedRainMask = 0.0;
+
+float shedHash(vec2 p) {
+  return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453123);
+}
+
+float shedNoise(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+
+  float a = shedHash(i);
+  float b = shedHash(i + vec2(1.0, 0.0));
+  float c = shedHash(i + vec2(0.0, 1.0));
+  float d = shedHash(i + vec2(1.0, 1.0));
+
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float shedFbm(vec2 p) {
+  float v = 0.0;
+  float a = 0.5;
+
+  for (int i = 0; i < 5; i++) {
+    v += a * shedNoise(p);
+    p = p * 2.0 + vec2(17.3, 31.1);
+    a *= 0.5;
+  }
+
+  return v;
+}`
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-if (vShedHeightAboveGround < 0.25 && vShedHeightAboveGround > -0.6) {
-  float groundFactor = 1.0 - smoothstep(0.02, 0.25, vShedHeightAboveGround);
-  vec3 dampGroundColor = vec3(0.0392, 0.0314, 0.0235); // #0a0806
-  diffuseColor.rgb = mix(diffuseColor.rgb, dampGroundColor, groundFactor * 0.88);
-}`,
+
+vec3 shedAbsN = abs(normalize(vShedWorldNorm));
+
+vec2 shedUv;
+if (shedAbsN.y > 0.65) {
+  shedUv = vShedWorldPos.xz;
+} else if (shedAbsN.z > shedAbsN.x) {
+  shedUv = vShedWorldPos.xy;
+} else {
+  shedUv = vShedWorldPos.zy;
+}
+
+float shedY = vShedWorldPos.y - (${terrainY.toFixed(3)});
+
+float broadNoise = shedFbm(vShedWorldPos.xz * 0.85);
+float mediumNoise = shedFbm(shedUv * vec2(3.2, 5.0));
+float fineNoise = shedFbm(shedUv * vec2(14.0, 19.0));
+float microNoise = shedNoise(shedUv * vec2(41.0, 47.0));
+
+float heightVariation =
+  (broadNoise - 0.5) * 1.1 +
+  (mediumNoise - 0.5) * 0.55;
+
+float contactHeight = 0.55 + heightVariation;
+
+float contactBand = 1.0 - smoothstep(
+  contactHeight - 0.20,
+  contactHeight + 0.35,
+  shedY
+);
+
+float groundPattern =
+  broadNoise * 0.35 +
+  mediumNoise * 0.35 +
+  fineNoise * 0.20 +
+  microNoise * 0.10;
+
+float groundGrowth = smoothstep(0.38, 0.65, groundPattern);
+
+float filamentField = shedFbm(vec2(
+  shedUv.x * 16.0 + mediumNoise * 2.5,
+  shedUv.y * 2.0
+));
+
+float filaments = smoothstep(0.55, 0.78, filamentField);
+filaments *= 1.0 - smoothstep(0.3, 2.5, shedY);
+filaments *= smoothstep(-0.25, 0.10, shedY);
+
+float groundMold = contactBand * groundGrowth;
+
+groundMold = clamp(
+  groundMold * 1.1 +
+  filaments * 0.35 * contactBand,
+  0.0,
+  1.0
+);
+
+float rainWarp = shedNoise(vec2(
+  shedUv.x * 3.8 + broadNoise * 2.0,
+  shedUv.y * 0.8
+));
+
+float rainField = shedFbm(vec2(
+  shedUv.x * 8.0 + rainWarp * 1.5,
+  shedUv.y * 1.1
+));
+
+float rainTracks = smoothstep(0.50, 0.80, rainField);
+rainTracks *= 1.0 - smoothstep(0.15, 4.0, shedY);
+rainTracks *= smoothstep(-0.35, 0.30, shedY);
+
+float upperDamp = smoothstep(
+  0.22,
+  0.65,
+  mediumNoise * 0.6 + broadNoise * 0.4
+);
+
+float wallStain = rainTracks *
+  smoothstep(0.10, 0.55, upperDamp) *
+  (0.5 + 0.5 * fineNoise);
+
+float lowerDamp = 1.0 - smoothstep(0.20, 1.5, shedY);
+
+float generalMold = smoothstep(
+  0.55,
+  0.82,
+  mediumNoise * 0.6 + fineNoise * 0.25 + broadNoise * 0.15
+) * lowerDamp;
+
+float peelNoise =
+  shedFbm(shedUv * vec2(6.0, 9.0)) * 0.75 +
+  shedNoise(shedUv * vec2(25.0, 31.0)) * 0.25;
+
+float peelThreshold = mix(
+  0.68,
+  0.45,
+  1.0 - smoothstep(-0.1, 3.0, shedY)
+);
+
+float peeling = smoothstep(
+  peelThreshold - 0.07,
+  peelThreshold + 0.07,
+  peelNoise
+);
+
+float exposureWear = mix(
+  0.5,
+  0.95,
+  1.0 - smoothstep(0.4, 3.5, shedY)
+);
+
+float verticalSurface =
+  1.0 - smoothstep(0.5, 0.82, shedAbsN.y);
+
+stElmoShedPeelingMask =
+  peeling * exposureWear * verticalSurface * 0.88;
+
+stElmoShedMoldMask = clamp(
+  groundMold * 1.0 +
+  generalMold * 0.4 +
+  wallStain * 0.45,
+  0.0,
+  0.98
+) * verticalSurface;
+
+stElmoShedRainMask = wallStain * verticalSurface;
+
+// Weathered wood underneath shed paint
+vec3 shedBareWood = vec3(0.32, 0.35, 0.36) * (0.8 + 0.2 * shedNoise(shedUv * 18.0));
+float exposedTimber = stElmoShedPeelingMask * (0.75 + 0.25 * fineNoise);
+
+diffuseColor.rgb = mix(
+  diffuseColor.rgb,
+  shedBareWood,
+  exposedTimber
+);
+
+// Dark mold on shed
+vec3 moldDeep = vec3(0.015, 0.02, 0.012);
+vec3 moldSurface = vec3(0.06, 0.08, 0.06);
+
+vec3 moldVariation = mix(
+  moldDeep,
+  moldSurface,
+  smoothstep(0.3, 0.75, fineNoise)
+);
+
+diffuseColor.rgb = mix(
+  diffuseColor.rgb,
+  moldVariation,
+  stElmoShedMoldMask * 0.95
+);
+
+diffuseColor.rgb *= 1.0 - clamp(
+  stElmoShedRainMask * 0.30,
+  0.0,
+  0.30
+);
+`
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
       `#include <roughnessmap_fragment>
-if (vShedHeightAboveGround < 0.25 && vShedHeightAboveGround > -0.6) {
-  float groundFactor = 1.0 - smoothstep(0.02, 0.25, vShedHeightAboveGround);
-  roughnessFactor = mix(roughnessFactor, 0.92, groundFactor * 0.88);
-}`,
+
+roughnessFactor = mix(
+  roughnessFactor,
+  0.95,
+  stElmoShedPeelingMask * 0.90
+);
+
+float dampness = clamp(stElmoShedMoldMask * 0.5, 0.0, 0.5);
+
+roughnessFactor = mix(
+  roughnessFactor,
+  0.68,
+  dampness
+);
+
+roughnessFactor = clamp(roughnessFactor, 0.12, 1.0);
+`
     );
   };
-  material.customProgramCacheKey = () => "st-elmo-shed-base-mud-v1";
+
+  material.customProgramCacheKey = () =>
+    "st-elmo-shed-heavy-weathering-v3";
+
   material.needsUpdate = true;
 }
 
@@ -3652,9 +3955,6 @@ function StElmoMaintenanceShed({
     const root = shedScene.clone(true);
     const ownedMaterials = new Set<THREE.Material>();
 
-    // The supplied GLB carries a 100x exporter transform and a rotated
-    // coordinate basis. Normalize the imported scene once so the asset
-    // lands at its real physical size and sits cleanly on the terrain.
     root.updateMatrixWorld(true);
     const bounds = new THREE.Box3().setFromObject(root);
     const center = new THREE.Vector3();
@@ -3705,32 +4005,27 @@ function StElmoMaintenanceShed({
         const material = sourceMaterial.clone();
         ownedMaterials.add(material);
         material.side = THREE.FrontSide;
+        
         if (material instanceof THREE.MeshStandardMaterial || material instanceof THREE.MeshPhysicalMaterial) {
           const isGlass = material.name.includes("Glass") || child.name.includes("Glass");
+          
           if (isGlass) {
-            material.normalMap = null;
-          } else if (sharedShedNormal) {
-            material.normalMap = sharedShedNormal;
-          }
-          material.roughness = 0.12;
-          material.metalness = 0.18;
-          material.roughnessMap = null;
-          material.metalnessMap = null;
-          material.aoMap = null;
-          if (material instanceof THREE.MeshPhysicalMaterial) {
-            material.clearcoat = 1.0;
-            material.clearcoatRoughness = 0.05;
-            material.ior = 1.333;
-            material.reflectivity = 0.95;
-          }
-          if (!isGlass) {
-            applyShedGroundContactMudShader(material, terrainY);
-            if (material instanceof THREE.MeshStandardMaterial) {
-              // Broad, irregular colonies for an 80-year-abandoned coastal shed.
-              applyStElmoMossShader(material, mossMaps, { coverage: 0.34, scale: 0.11, vertical: 0.76 });
-              // Keep the combined shed-mud + moss shader program distinct from other materials.
-              material.customProgramCacheKey = () => "st-elmo-shed-mud-moss-v1";
+            installShedWindowGrime(material);
+            material.userData.stElmoSkipGlobalWeathering = true;
+            material.userData.stElmoSkipGlobalWetPass = true;
+          } else {
+            if (sharedShedNormal && !(material as any).normalMap) {
+              (material as any).normalMap = sharedShedNormal;
             }
+
+            if (material.color) {
+              material.color.multiplyScalar(0.75);
+            }
+
+            installShedWeatheringShader(material, terrainY);
+
+            material.userData.stElmoSkipGlobalWeathering = true;
+            material.userData.stElmoSkipGlobalWetPass = true;
           }
         }
         material.needsUpdate = true;
@@ -3765,6 +4060,7 @@ function StElmoMaintenanceShed({
   );
 }
 
+
 export default function StElmoLocationTerrain() {
   // Ground source: mat0 from the supplied "Grass, Mud, and Puddles" asset.
   // mat1 is the separate grass-card material. The burned_ground_01 maps below
@@ -3779,9 +4075,11 @@ export default function StElmoLocationTerrain() {
       albedo.colorSpace = THREE.SRGBColorSpace;
       normal.colorSpace = THREE.NoColorSpace;
       roughness.colorSpace = THREE.NoColorSpace;
-      configureGroundTexture(albedo, 72, 36);
-      configureGroundTexture(normal, 72, 36);
-      configureGroundTexture(roughness, 72, 36);
+      // 3x UV tiling frequency (216, 108): reduces ground repeat from 6.11m down to 2.04m,
+      // resolving oversized grass blades into realistic, fine ground cover while keeping maps aligned.
+      configureGroundTexture(albedo, 216, 108);
+      configureGroundTexture(normal, 216, 108);
+      configureGroundTexture(roughness, 216, 108);
     },
   );
 
@@ -4339,6 +4637,7 @@ export default function StElmoLocationTerrain() {
       inst.setMatrixAt(i, mat4);
     }
     inst.instanceMatrix.needsUpdate = true;
+    inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     inst.computeBoundingSphere();
     return inst;
   }, [materials.rockDark]);
@@ -4418,8 +4717,10 @@ export default function StElmoLocationTerrain() {
     });
 
     boxInst.instanceMatrix.needsUpdate = true;
+    boxInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     boxInst.computeBoundingSphere();
     rockInst.instanceMatrix.needsUpdate = true;
+    rockInst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     rockInst.computeBoundingSphere();
 
     return [boxInst, rockInst];
@@ -4491,6 +4792,7 @@ export default function StElmoLocationTerrain() {
       inst.setMatrixAt(i, mat4);
     });
     inst.instanceMatrix.needsUpdate = true;
+    inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
     inst.computeBoundingSphere();
     return inst;
   }, []);
@@ -4682,6 +4984,7 @@ export default function StElmoLocationTerrain() {
       </mesh>
       <StElmoJettyBushRecovery />
       <StElmoJettyBushLandwardFill />
+      {/* Understory vegetation handled via instanced forest scatter */}
 
 
   <group name="st-elmo-secondary-discoveries">
@@ -4850,7 +5153,7 @@ export default function StElmoLocationTerrain() {
       {/* ROCKY PACIFIC COAST — AUTHORITATIVE INSTANCED SHORELINE SYSTEM     */}
       {/* ================================================================== */}
       <StElmoRockyShoreline mossMaps={mossMaps} />
-      <StElmoCoastalBoulderJetty />
+      <StElmoCoastalBoulderJetty mossMaps={mossMaps} />
 
 
 

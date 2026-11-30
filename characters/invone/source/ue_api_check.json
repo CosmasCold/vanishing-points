@@ -1,0 +1,39 @@
+{
+  "ppv_unbound": [
+    "get_actor_bounds",
+    "get_actor_bounds_pcg",
+    "get_actor_local_bounds_pcg",
+    "unbound"
+  ],
+  "cc_capture": [
+    "capture_every_frame",
+    "capture_gpu_next_render",
+    "capture_on_movement",
+    "capture_scene",
+    "capture_sort_priority",
+    "capture_source",
+    "set_capture_sort_priority"
+  ],
+  "light_units": [
+    "CANDELAS",
+    "EV",
+    "LUMENS",
+    "NITS",
+    "UNITLESS"
+  ],
+  "groom_dir": [
+    "deformed_skeletal_mesh",
+    "enable_global_interpolation",
+    "enable_simulation_cache",
+    "hair_groups_cards",
+    "hair_groups_interpolation",
+    "hair_groups_lod",
+    "hair_groups_materials",
+    "hair_groups_meshes",
+    "hair_groups_physics",
+    "hair_groups_rendering",
+    "hair_interpolation_type",
+    "rigged_skeletal_mesh"
+  ],
+  "groom_card_dir": []
+}

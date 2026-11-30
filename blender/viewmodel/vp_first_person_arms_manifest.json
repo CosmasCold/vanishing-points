@@ -1,0 +1,16 @@
+{
+  "objects": 13,
+  "meshes": 4,
+  "triangles": 47114,
+  "bones": 263,
+  "actions": [
+    "VP_Idle_Relaxed",
+    "VP_Walk_ArmSwing",
+    "VP_Flashlight_Hold",
+    "VP_Flashlight_RaiseLower",
+    "VP_Lantern_Hold",
+    "VP_Reach_Interactive",
+    "VP_Grasp_Release"
+  ],
+  "source": "public/models/invone_fbx/InvOne_FullBody.fbx (MetaHuman hand source; see docs/viewmodel-arms.md for licensing)"
+}

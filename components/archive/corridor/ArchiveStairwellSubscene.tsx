@@ -1,7 +1,9 @@
 import React, { useMemo } from "react";
 import * as THREE from "three";
+import { useTexture } from "@react-three/drei";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { applyBrassPatina } from "../shaders/ArchiveAgingShaders";
+import { excludeArchiveCoolAmbient } from "./ArchiveCorridorMaterials";
 
 export interface StairwellSubsceneProps {
   position?: [number, number, number];
@@ -79,6 +81,36 @@ function createBox(
   return mesh;
 }
 
+/** The shaft walls are single tall boxes, so their authored 0..1 UVs would stretch
+ * one texture across ~16 m. Bake world-aligned planar UVs instead, using the
+ * vertex's dominant world normal: u/v are metres along the two tangent axes, so
+ * every wall section shares one continuous, equal-density mapping. */
+export const STAIR_CONCRETE_TILE_METRES = 2.4;
+
+function applyStairConcreteWorldUVs(mesh: THREE.Mesh, tile = STAIR_CONCRETE_TILE_METRES) {
+  mesh.updateWorldMatrix(true, false);
+  const geometry = mesh.geometry;
+  const position = geometry.attributes.position;
+  const normal = geometry.attributes.normal;
+  if (!position || !normal) return;
+  const uv = new Float32Array(position.count * 2);
+  const point = new THREE.Vector3();
+  const vertexNormal = new THREE.Vector3();
+  const normalMatrix = new THREE.Matrix3().getNormalMatrix(mesh.matrixWorld);
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i).applyMatrix4(mesh.matrixWorld);
+    vertexNormal.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize();
+    const ax = Math.abs(vertexNormal.x), ay = Math.abs(vertexNormal.y), az = Math.abs(vertexNormal.z);
+    let u: number, v: number;
+    if (ax >= ay && ax >= az) { u = point.z; v = point.y; }
+    else if (ay >= ax && ay >= az) { u = point.x; v = point.z; }
+    else { u = point.x; v = point.y; }
+    uv[i * 2] = u / tile;
+    uv[i * 2 + 1] = v / tile;
+  }
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+}
+
 /** Refined architectural breadloaf handrail cross-section with beveled/eased top edges */
 function createHandrailGeometry(
   length: number,
@@ -122,14 +154,14 @@ function createNewelPost(
   // 1. Grounded Plinth Base Block
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.12, 0.10), mat);
   plinth.position.set(0, 0.06, 0);
-  plinth.castShadow = true;
+  plinth.castShadow = false;
   plinth.receiveShadow = true;
   group.add(plinth);
 
   // Transition collar
   const baseCollar = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.02, 0.09), mat);
   baseCollar.position.set(0, 0.13, 0);
-  baseCollar.castShadow = true;
+  baseCollar.castShadow = false;
   baseCollar.receiveShadow = true;
   group.add(baseCollar);
 
@@ -143,28 +175,34 @@ function createNewelPost(
   // 3. Necking Moulding at rail junction height
   const necking = new THREE.Mesh(new THREE.BoxGeometry(0.092, 0.024, 0.092), mat);
   necking.position.set(0, 1.002, 0);
-  necking.castShadow = true;
+  necking.castShadow = false;
   necking.receiveShadow = true;
   group.add(necking);
 
   // 4. Molded Cap Plate
   const cap = new THREE.Mesh(new THREE.BoxGeometry(0.104, 0.028, 0.104), mat);
   cap.position.set(0, 1.028, 0);
-  cap.castShadow = true;
+  cap.castShadow = false;
   cap.receiveShadow = true;
   group.add(cap);
 
   // 5. Faceted Finial Peak
   const finial = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.025, 0.075), mat);
   finial.position.set(0, 1.0545, 0);
-  finial.castShadow = true;
+  finial.castShadow = false;
   finial.receiveShadow = true;
   group.add(finial);
 
   return group;
 }
 
+const STAIRWELL_PLAQUE_TEXTURE_CACHE = new Map<string, THREE.CanvasTexture>();
+
 function createPlaqueTexture(line1: string, line2: string): THREE.CanvasTexture | null {
+  const cacheKey = `${line1}|${line2}`;
+  if (STAIRWELL_PLAQUE_TEXTURE_CACHE.has(cacheKey)) {
+    return STAIRWELL_PLAQUE_TEXTURE_CACHE.get(cacheKey)!;
+  }
   if (typeof document === "undefined") return null;
   const canvas = document.createElement("canvas");
   canvas.width = 512;
@@ -216,31 +254,25 @@ function createPlaqueTexture(line1: string, line2: string): THREE.CanvasTexture 
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.needsUpdate = true;
+  STAIRWELL_PLAQUE_TEXTURE_CACHE.set(cacheKey, texture);
   return texture;
 }
 
-function batchStaticMeshes(root: THREE.Group): THREE.Group {
+function batchStaticMeshes(root: THREE.Group, extraObjects: THREE.Object3D[] = []): THREE.Group {
   root.updateMatrixWorld(true);
   const batchedGroup = new THREE.Group();
   batchedGroup.name = root.name;
 
   const geometriesByMaterial = new Map<THREE.Material, THREE.BufferGeometry[]>();
-  const specialObjects: THREE.Object3D[] = [];
+  const specialObjects: THREE.Object3D[] = [...extraObjects];
 
   root.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
 
-    const matKey = (node.material as THREE.Material)?.customProgramCacheKey?.() || "";
-    const hasLocalShader = matKey.includes("tread-wear") || matKey.includes("rail-wear");
-
     if (
-      node.userData.isStairCollider ||
-      node.userData.archiveStairwellCollider ||
       node.name?.includes("plaque") ||
-      node.name?.includes("door-leaf") ||
       Array.isArray(node.material) ||
-      !node.geometry ||
-      hasLocalShader
+      !node.geometry
     ) {
       const specialMesh = node.clone();
       node.updateWorldMatrix(true, false);
@@ -282,6 +314,8 @@ function batchStaticMeshes(root: THREE.Group): THREE.Group {
         geosToMerge.forEach((g) => g.dispose());
       }
       if (merged) {
+        merged.computeBoundingBox();
+        merged.computeBoundingSphere();
         geos.forEach((g) => g.dispose());
         const mesh = new THREE.Mesh(merged, mat);
         mesh.receiveShadow = true;
@@ -303,11 +337,53 @@ function batchStaticMeshes(root: THREE.Group): THREE.Group {
 }
 
 export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotationY = 0 }: StairwellSubsceneProps) {
+  // Borovsko bridge concrete, shared (same URLs -> same cached texture objects,
+  // no duplicate GPU upload). Its ARM map is packed: R ambient occlusion,
+  // G roughness, B metalness. Bind the one texture to all three slots so each
+  // channel is read by the shader slot that owns it.
+  const [concreteAlbedo, concreteNormal, concreteArm] = useTexture([
+    "/textures/case03/concrete_floor_damaged_01_diff_2k.jpg",
+    "/textures/case03/concrete_floor_damaged_01_nor_gl_2k.jpg",
+    "/textures/case03/concrete_floor_damaged_01_arm_2k.jpg",
+  ]);
+
+  const concreteTextures = useMemo(() => {
+    const configure = (texture: THREE.Texture, srgb: boolean) => {
+      if (texture.wrapS !== THREE.RepeatWrapping) texture.wrapS = THREE.RepeatWrapping;
+      if (texture.wrapT !== THREE.RepeatWrapping) texture.wrapT = THREE.RepeatWrapping;
+      // Repeat is baked into the geometry UVs, so the shared transform stays 1:1
+      // and the bridge material is never altered.
+      if (!texture.userData.archiveStairConcreteConfigured) {
+        texture.userData.archiveStairConcreteConfigured = true;
+        if (texture.anisotropy < 8) texture.anisotropy = 8;
+      }
+      const colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+      if (texture.colorSpace !== colorSpace) {
+        texture.colorSpace = colorSpace;
+        texture.needsUpdate = true;
+      }
+    };
+    // nor_gl is OpenGL-convention (green = +Y), which is Three's normalMap default.
+    configure(concreteAlbedo, true);
+    configure(concreteNormal, false);
+    configure(concreteArm, false);
+    return { concreteAlbedo, concreteNormal, concreteArm };
+  }, [concreteAlbedo, concreteNormal, concreteArm]);
+
   const materials = useMemo(() => {
+    const { concreteAlbedo: albedo, concreteNormal: albedoNormal, concreteArm: arm } = concreteTextures;
     const plaster = new THREE.MeshStandardMaterial({
-      color: "#6b6456",
-      roughness: 0.94,
-      metalness: 0.05,
+      color: "#a2a4a0",
+      map: albedo,
+      normalMap: albedoNormal,
+      normalScale: new THREE.Vector2(1.15, 1.15),
+      roughnessMap: arm,
+      metalnessMap: arm,
+      aoMap: arm,
+      aoMapIntensity: 0.65,
+      roughness: 1.0,
+      metalness: 0.0,
+      envMapIntensity: 0.4,
     });
     plaster.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader.replace(
@@ -328,16 +404,17 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-        // Subtle vertical airflow soot/dust striations in shaft plaster corners
+        // Sheltered shaft corners collect damp grime and lose light; keep this
+        // subtle so the concrete relief and albedo stay readable.
         float cornerMaskX = smoothstep(0.85, 1.10, abs(vStairPlasterWorldPos.x));
         float cornerMaskZ = max(smoothstep(0.40, 0.05, vStairPlasterWorldPos.z), smoothstep(4.24, 4.64, vStairPlasterWorldPos.z));
         float inCorner = cornerMaskX * cornerMaskZ;
         float striation = sin(vStairPlasterWorldPos.y * 6.28318) * 0.5 + 0.5;
         striation = striation * 0.6 + sin(vStairPlasterWorldPos.y * 24.0) * 0.4;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.68, 0.64, 0.58), inCorner * striation * 0.50);`
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.60, 0.56), inCorner * striation * 0.30);`
       );
     };
-    plaster.customProgramCacheKey = () => "archive-stairwell-plaster-striations-v1";
+    plaster.customProgramCacheKey = () => "archive-stairwell-concrete-damaged-v1";
 
     const floor = new THREE.MeshStandardMaterial({
       color: "#3a281a",
@@ -497,11 +574,11 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
     const lampGlass = new THREE.MeshStandardMaterial({
       color: "#fff1d0",
       emissive: "#e69b3f",
-      emissiveIntensity: 1.6,
+      emissiveIntensity: 1.05,
       roughness: 0.30,
     });
 
-    return {
+    const stairwellMats = {
       plaster,
       floor,
       treadWood,
@@ -516,6 +593,10 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       brassHardware,
       lampGlass,
     };
+    Object.entries(stairwellMats).forEach(([k, m]) => {
+      if (k !== "lampGlass") excludeArchiveCoolAmbient(m);
+    });
+    return stairwellMats;
   }, []);
 
   const architecture = useMemo(() => {
@@ -800,6 +881,28 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
     }
 
     // 5. EIGHT STAIR FLIGHTS (4 Storeys x 2 Switchback Flights)
+    const stairTreadGeo = new THREE.BoxGeometry(FLIGHT_WIDTH - 0.02, 0.035, TREAD_DEPTH + 0.025);
+    const stairScotiaGeo = new THREE.BoxGeometry(FLIGHT_WIDTH - 0.02, 0.012, 0.012);
+    const stairRiserGeo = new THREE.BoxGeometry(FLIGHT_WIDTH - 0.02, RISER_HEIGHT, 0.022);
+
+    const treadsInstanced = new THREE.InstancedMesh(stairTreadGeo, treadWood, 64);
+    treadsInstanced.name = "stairwell-treads-instanced";
+    treadsInstanced.castShadow = true;
+    treadsInstanced.receiveShadow = true;
+
+    const scotiasInstanced = new THREE.InstancedMesh(stairScotiaGeo, treadWood, 64);
+    scotiasInstanced.name = "stairwell-scotias-instanced";
+    scotiasInstanced.castShadow = true;
+    scotiasInstanced.receiveShadow = true;
+
+    const risersInstanced = new THREE.InstancedMesh(stairRiserGeo, riserWood, 72);
+    risersInstanced.name = "stairwell-risers-instanced";
+    risersInstanced.castShadow = true;
+    risersInstanced.receiveShadow = true;
+
+    let treadIdx = 0;
+    let riserIdx = 0;
+
     for (const storey of STOREYS) {
       const { index, yUpper, yMid, yLower } = storey;
 
@@ -842,32 +945,22 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
         const stepZ = LANDING_DEPTH + (i + 0.5) * TREAD_DEPTH;
 
         // Tread: 0.305m deep with 0.025m front nosing overhang (overhanging in +Z)
-        root.add(
-          createBox(
-            [flightAX, stepY - 0.0175, stepZ + 0.0125],
-            [FLIGHT_WIDTH - 0.02, 0.035, TREAD_DEPTH + 0.025],
-            treadWood,
-            `tread-A-s${index}-step${i}`,
-            true
-          )
+        treadsInstanced.setMatrixAt(
+          treadIdx,
+          new THREE.Matrix4().setPosition(flightAX, stepY - 0.0175, stepZ + 0.0125)
         );
 
         // Architectural Scotia cove fillet supporting tread nosing directly under overhang
-        root.add(
-          createBox(
-            [flightAX, stepY - 0.041, stepZ + 0.146],
-            [FLIGHT_WIDTH - 0.02, 0.012, 0.012],
-            treadWood
-          )
+        scotiasInstanced.setMatrixAt(
+          treadIdx,
+          new THREE.Matrix4().setPosition(flightAX, stepY - 0.041, stepZ + 0.146)
         );
+        treadIdx++;
 
         // Riser behind tread
-        root.add(
-          createBox(
-            [flightAX, stepY + RISER_HEIGHT / 2 - 0.0175, LANDING_DEPTH + i * TREAD_DEPTH + 0.011],
-            [FLIGHT_WIDTH - 0.02, RISER_HEIGHT, 0.022],
-            riserWood
-          )
+        risersInstanced.setMatrixAt(
+          riserIdx++,
+          new THREE.Matrix4().setPosition(flightAX, stepY + RISER_HEIGHT / 2 - 0.0175, LANDING_DEPTH + i * TREAD_DEPTH + 0.011)
         );
 
         // Balusters on inner stringer (fitted precisely under handrail bottom mortise)
@@ -883,12 +976,9 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
         }
       }
       // Riser 9 connecting Step 8 down to intermediate landing
-      root.add(
-        createBox(
-          [flightAX, yMid + RISER_HEIGHT / 2, LANDING_DEPTH + FLIGHT_RUN - 0.011],
-          [FLIGHT_WIDTH - 0.02, RISER_HEIGHT, 0.022],
-          riserWood
-        )
+      risersInstanced.setMatrixAt(
+        riserIdx++,
+        new THREE.Matrix4().setPosition(flightAX, yMid + RISER_HEIGHT / 2, LANDING_DEPTH + FLIGHT_RUN - 0.011)
       );
 
       // Stringer landing plinth blocks (transitioning stringers into floor decks and newel bases)
@@ -971,32 +1061,22 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
         const stepZ = LANDING_DEPTH + FLIGHT_RUN - (i + 0.5) * TREAD_DEPTH;
 
         // Tread: 0.305m deep with 0.025m front nosing overhang (overhanging in -Z)
-        root.add(
-          createBox(
-            [flightBX, stepY - 0.0175, stepZ - 0.0125],
-            [FLIGHT_WIDTH - 0.02, 0.035, TREAD_DEPTH + 0.025],
-            treadWood,
-            `tread-B-s${index}-step${i}`,
-            true
-          )
+        treadsInstanced.setMatrixAt(
+          treadIdx,
+          new THREE.Matrix4().setPosition(flightBX, stepY - 0.0175, stepZ - 0.0125)
         );
 
         // Architectural Scotia cove fillet supporting tread nosing directly under overhang
-        root.add(
-          createBox(
-            [flightBX, stepY - 0.041, stepZ - 0.146],
-            [FLIGHT_WIDTH - 0.02, 0.012, 0.012],
-            treadWood
-          )
+        scotiasInstanced.setMatrixAt(
+          treadIdx,
+          new THREE.Matrix4().setPosition(flightBX, stepY - 0.041, stepZ - 0.146)
         );
+        treadIdx++;
 
         // Riser behind tread (at greater Z)
-        root.add(
-          createBox(
-            [flightBX, stepY + RISER_HEIGHT / 2 - 0.0175, LANDING_DEPTH + FLIGHT_RUN - i * TREAD_DEPTH - 0.011],
-            [FLIGHT_WIDTH - 0.02, RISER_HEIGHT, 0.022],
-            riserWood
-          )
+        risersInstanced.setMatrixAt(
+          riserIdx++,
+          new THREE.Matrix4().setPosition(flightBX, stepY + RISER_HEIGHT / 2 - 0.0175, LANDING_DEPTH + FLIGHT_RUN - i * TREAD_DEPTH - 0.011)
         );
 
         // Balusters (fitted precisely under handrail bottom mortise)
@@ -1012,12 +1092,9 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
         }
       }
       // Riser 9 connecting Step 8 down to lower floor landing
-      root.add(
-        createBox(
-          [flightBX, yLower + RISER_HEIGHT / 2, LANDING_DEPTH + 0.011],
-          [FLIGHT_WIDTH - 0.02, RISER_HEIGHT, 0.022],
-          riserWood
-        )
+      risersInstanced.setMatrixAt(
+        riserIdx++,
+        new THREE.Matrix4().setPosition(flightBX, yLower + RISER_HEIGHT / 2, LANDING_DEPTH + 0.011)
       );
 
       // Stringer landing plinth blocks
@@ -1066,7 +1143,26 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       root.add(createNewelPost([innerRailX_B, yLower, LANDING_DEPTH + 0.04], railWood, `newel-B-bot-s${index}`));
     }
 
-    return batchStaticMeshes(root);
+    // Concrete wall sections only; stairs, rails, doors, brass and floor keep
+    // their authored materials and UVs.
+    root.updateWorldMatrix(true, true);
+    root.traverse((object) => {
+      if (object instanceof THREE.Mesh && object.material === plaster) applyStairConcreteWorldUVs(object);
+    });
+
+    treadsInstanced.instanceMatrix.needsUpdate = true;
+    treadsInstanced.computeBoundingBox();
+    treadsInstanced.computeBoundingSphere();
+
+    scotiasInstanced.instanceMatrix.needsUpdate = true;
+    scotiasInstanced.computeBoundingBox();
+    scotiasInstanced.computeBoundingSphere();
+
+    risersInstanced.instanceMatrix.needsUpdate = true;
+    risersInstanced.computeBoundingBox();
+    risersInstanced.computeBoundingSphere();
+
+    return batchStaticMeshes(root, [treadsInstanced, scotiasInstanced, risersInstanced]);
   }, [materials]);
 
   // RESTRAINED PRACTICAL LIGHTING (3 Lights across the entire shaft to protect shader uniforms)
@@ -1075,6 +1171,9 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
     root.name = "stairwell-practical-lights";
     const { metalTrim, brassHardware, lampGlass } = materials;
 
+    const decorativeRoot = new THREE.Group();
+    decorativeRoot.name = "stairwell-sconces-decorative";
+
     // Sconces placed on each floor landing and intermediate landing for visual atmosphere
     for (const lvl of FLOOR_LEVELS) {
       const y = lvl.y;
@@ -1082,12 +1181,12 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       const lz = LANDING_DEPTH / 2;
       const ly = y + 2.25;
 
-      root.add(createBox([lx + 0.02, ly, lz], [0.04, 0.18, 0.12], metalTrim));
-      root.add(createBox([lx + 0.10, ly + 0.04, lz], [0.14, 0.03, 0.03], brassHardware));
-      root.add(createBox([lx + 0.18, ly + 0.08, lz], [0.08, 0.04, 0.08], brassHardware));
+      decorativeRoot.add(createBox([lx + 0.02, ly, lz], [0.04, 0.18, 0.12], metalTrim));
+      decorativeRoot.add(createBox([lx + 0.10, ly + 0.04, lz], [0.14, 0.03, 0.03], brassHardware));
+      decorativeRoot.add(createBox([lx + 0.18, ly + 0.08, lz], [0.08, 0.04, 0.08], brassHardware));
       const shade = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampGlass);
       shade.position.set(lx + 0.18, ly + 0.02, lz);
-      root.add(shade);
+      decorativeRoot.add(shade);
     }
 
     for (const storey of STOREYS) {
@@ -1096,12 +1195,14 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       const lx = 0.00;
       const ly = yMid + 2.25;
 
-      root.add(createBox([lx, ly, lz - 0.02], [0.12, 0.18, 0.04], metalTrim));
-      root.add(createBox([lx, ly + 0.04, lz - 0.10], [0.03, 0.03, 0.14], brassHardware));
+      decorativeRoot.add(createBox([lx, ly, lz - 0.02], [0.12, 0.18, 0.04], metalTrim));
+      decorativeRoot.add(createBox([lx, ly + 0.04, lz - 0.10], [0.03, 0.03, 0.14], brassHardware));
       const shade = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampGlass);
       shade.position.set(lx, ly + 0.02, lz - 0.18);
-      root.add(shade);
+      decorativeRoot.add(shade);
     }
+
+    root.add(batchStaticMeshes(decorativeRoot));
 
     // Dedicated landing sconce lights for each of the five levels
     for (const lvl of FLOOR_LEVELS) {
@@ -1110,9 +1211,14 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       const lz = LANDING_DEPTH / 2;
       const ly = y + 2.25;
       const col = lvl.level === -3 ? "#e8b87a" : lvl.level === 1 ? "#fae2be" : "#f5d7a6";
-      const light = new THREE.PointLight(col, 2.2, 6.0, 2.0);
+      const light = new THREE.PointLight(col, 1.45, 6.0, 2.0);
       light.position.set(lx, ly, lz);
-      light.castShadow = false;
+      light.castShadow = true;
+      light.shadow.mapSize.set(512, 512);
+      light.shadow.camera.near = 0.05;
+      light.shadow.normalBias = 0.018;
+      light.shadow.autoUpdate = false;
+      light.shadow.needsUpdate = true;
       root.add(light);
     }
 
@@ -1122,9 +1228,14 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       const lz = SHAFT_CLEAR_LENGTH - 0.25;
       const lx = 0.00;
       const ly = yMid + 2.25;
-      const midLight = new THREE.PointLight("#eed1a0", 1.8, 5.2, 2.0);
+      const midLight = new THREE.PointLight("#eed1a0", 1.18, 5.2, 2.0);
       midLight.position.set(lx, ly, lz);
-      midLight.castShadow = false;
+      midLight.castShadow = true;
+      midLight.shadow.mapSize.set(512, 512);
+      midLight.shadow.camera.near = 0.05;
+      midLight.shadow.normalBias = 0.018;
+      midLight.shadow.autoUpdate = false;
+      midLight.shadow.needsUpdate = true;
       root.add(midLight);
     }
 

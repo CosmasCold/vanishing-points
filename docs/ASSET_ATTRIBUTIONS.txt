@@ -11,6 +11,14 @@ relevant
 
 CURRENT ASSETS
 
+Overcast Soil (Pure Sky) HDRI
+Creator: Sergej Majboroda (original asset); Jarod Guest (sky edit)
+Source: Poly Haven
+Source URL: https://polyhaven.com/a/overcast_soil_puresky
+License: CC0
+Attribution required: No (appreciated)
+Project path: public/hdri/overcast_soil_puresky_1k.hdr
+
 First-Person Hands Rig
 Creator: David Fischer
 Source: Project-supplied asset
@@ -175,7 +183,7 @@ Source: Sketchfab Cornices
 
 Desk lamp
 HASSAN
-License: CC BY 
+License: CC BY
 
 Persian Tabriz Pictorial Carpet
 3D Model

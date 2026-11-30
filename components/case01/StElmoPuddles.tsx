@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef } from "react";
+import { useMemo, useRef, useEffect } from "react";
 import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -395,32 +395,58 @@ export default function StElmoPuddles() {
     puddleUniformsRef.current.uTime.value = state.clock.getElapsedTime();
   });
 
-  const waterGeometry = useMemo(() => {
+  const regionalGeometries = useMemo(() => {
     const defs = generatePuddleDefinitions();
-    const waterGeos: THREE.BufferGeometry[] = [];
+    const southGeos: THREE.BufferGeometry[] = [];
+    const midGeos: THREE.BufferGeometry[] = [];
+    const northGeos: THREE.BufferGeometry[] = [];
 
     for (const p of defs) {
-      waterGeos.push(
-        createPuddleWaterGeometry(p.x, p.z, p.r, p.yaw, p.seed, p.depthPool, p.isRut),
-      );
+      const geo = createPuddleWaterGeometry(p.x, p.z, p.r, p.yaw, p.seed, p.depthPool, p.isRut);
+      if (p.z < -50) {
+        southGeos.push(geo);
+      } else if (p.z < -10) {
+        midGeos.push(geo);
+      } else {
+        northGeos.push(geo);
+      }
     }
 
-    const waterMerged = mergeGeometries(waterGeos, false);
-    waterGeos.forEach((g) => g.dispose());
-    return waterMerged;
+    const buildMerged = (geos: THREE.BufferGeometry[]) => {
+      if (geos.length === 0) return null;
+      const merged = mergeGeometries(geos, false);
+      geos.forEach((g) => g.dispose());
+      merged.computeBoundingSphere();
+      merged.computeBoundingBox();
+      return merged;
+    };
+
+    return {
+      south: buildMerged(southGeos),
+      mid: buildMerged(midGeos),
+      north: buildMerged(northGeos),
+    };
   }, []);
+
+  useEffect(() => {
+    return () => {
+      regionalGeometries.south?.dispose();
+      regionalGeometries.mid?.dispose();
+      regionalGeometries.north?.dispose();
+    };
+  }, [regionalGeometries]);
 
   // Photorealistic Liquid Water Material with Dynamic Rain Ripples and Flashlight Specular Shine
   const waterMaterial = useMemo(() => {
     const mat = new THREE.MeshPhysicalMaterial({
-      color: new THREE.Color(0x20272b),  // Dark cool peat water; terrain remains visible through alpha
-      roughness: 0.10,                   // Smooth standing water with restrained highlights
+      color: new THREE.Color(0x181e22),  // Dark cool peat water; terrain remains visible through alpha
+      roughness: 0.14,                   // Natural standing water with restrained, physically sensible highlights
       metalness: 0.0,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.06,
+      clearcoat: 0.45,
+      clearcoatRoughness: 0.12,
       ior: 1.333,                        // Physical IOR of liquid water
-      reflectivity: 1.0,
-      envMapIntensity: 1.5,              // Keep reflections restrained across different scene environments
+      reflectivity: 0.5,
+      envMapIntensity: 0.2,              // Restrained ambient/IBL response; avoids glowing in unlit shadows
       transparent: true,
       premultipliedAlpha: false,         // Shader outputs straight alpha for NormalBlending
       depthWrite: false,                 // Eliminates all depth conflicts with underlying terrain
@@ -431,7 +457,7 @@ export default function StElmoPuddles() {
     mat.userData.isPuddle = true;
     mat.userData.stElmoPuddleWater = true;
 
-    mat.customProgramCacheKey = () => "st-elmo-puddles-v24-straight-alpha-water";
+    mat.customProgramCacheKey = () => "st-elmo-puddles-v25-natural-lighting";
 
     mat.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = puddleUniformsRef.current.uTime;
@@ -508,7 +534,7 @@ export default function StElmoPuddles() {
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <color_fragment>",
         `#include <color_fragment>
-         diffuseColor.rgb = vec3(0.055, 0.062, 0.066);`
+         diffuseColor.rgb = vec3(0.04, 0.05, 0.06);`
       );
 
       shader.fragmentShader = shader.fragmentShader.replace(
@@ -518,27 +544,17 @@ export default function StElmoPuddles() {
          float NdotV = clamp(dot(normal, geometryViewDir), 0.001, 1.0);
          float fresnel = 0.02 + 0.98 * pow(1.0 - NdotV, 5.0);
 
-         // Nocturnal overcast sky reflection term (subtle cool ambient bounce on water surface)
-         vec3 nocturnalSkyReflect = vec3(0.040, 0.065, 0.095) * fresnel;
-
-         // Flashlight reactive specular sparkle across ripples:
-         vec3 toCam = cameraPosition - vPuddleWorldPos;
-         float camDist = length(toCam);
-         vec3 viewDirWorld = toCam / max(0.001, camDist);
-         vec3 normalWorld = normalize(vec3(rippleSlope.x, 1.0, rippleSlope.y));
-         float NdotVWorld = max(0.0, dot(normalWorld, viewDirWorld));
-         float rippleFlashGlint = pow(NdotVWorld, 28.0) * (3.5 / (1.0 + 0.08 * camDist + 0.015 * camDist * camDist));
-         vec3 flashHighlight = vec3(1.0, 0.92, 0.75) * rippleFlashGlint * 0.85;
-
          // Water layer absorption opacity:
-         // 0.40 at normal incidence (lets 60% of terrain mud/grass show through with wet saturation)
-         // up to 0.94 at grazing angles (reflecting sky/trees like a natural mirror)
-         float waterAlpha = vPuddleAlpha * mix(0.40, 0.94, fresnel);
+         // 0.14 at normal incidence (lets underlying terrain mud/grass show through with wet saturation)
+         // up to 0.42 at grazing angles, reflecting actual illuminated scene lights
+         float waterAlpha = vPuddleAlpha * mix(0.14, 0.42, fresnel);
 
-         // Straight-alpha output: do not multiply RGB by alpha here.
-         // NormalBlending applies waterAlpha once, allowing the underlying ground to show through.
-         vec3 finalColor = outgoingLight + nocturnalSkyReflect + flashHighlight;
-         gl_FragColor = vec4(finalColor, clamp(waterAlpha, 0.0, 0.94));`,
+         // Straight-alpha output: NormalBlending applies waterAlpha once,
+         // allowing the underlying ground to remain clearly visible and wet.
+         // Final illumination strictly responds to actual scene lighting (flashlight, lanterns, direct lights)
+         // without artificial emissive sky bounce or faked retro-reflections in pitch blackness.
+         vec3 finalColor = outgoingLight;
+         gl_FragColor = vec4(finalColor, clamp(waterAlpha, 0.0, 0.70));`,
       );
     };
 
@@ -548,14 +564,36 @@ export default function StElmoPuddles() {
 
   return (
     <group name="st-elmo-puddles-system">
-      <mesh
-        name="st-elmo-puddle-water-mesh"
-        userData={{ isPuddle: true, stElmoPuddleWater: true }}
-        geometry={waterGeometry}
-        material={waterMaterial}
-        renderOrder={2}
-        receiveShadow
-      />
+      {regionalGeometries.south && (
+        <mesh
+          name="st-elmo-puddle-water-south"
+          userData={{ isPuddle: true, stElmoPuddleWater: true }}
+          geometry={regionalGeometries.south}
+          material={waterMaterial}
+          renderOrder={2}
+          receiveShadow
+        />
+      )}
+      {regionalGeometries.mid && (
+        <mesh
+          name="st-elmo-puddle-water-mid"
+          userData={{ isPuddle: true, stElmoPuddleWater: true }}
+          geometry={regionalGeometries.mid}
+          material={waterMaterial}
+          renderOrder={2}
+          receiveShadow
+        />
+      )}
+      {regionalGeometries.north && (
+        <mesh
+          name="st-elmo-puddle-water-north"
+          userData={{ isPuddle: true, stElmoPuddleWater: true }}
+          geometry={regionalGeometries.north}
+          material={waterMaterial}
+          renderOrder={2}
+          receiveShadow
+        />
+      )}
     </group>
   );
 }

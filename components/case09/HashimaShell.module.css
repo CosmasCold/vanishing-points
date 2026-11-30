@@ -1,0 +1,180 @@
+.shell {
+  position: fixed;
+  inset: 0;
+  background: #697d88;
+  color: #e9e7da;
+  font-family: Arial, sans-serif;
+}
+.shell canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.heading {
+  position: absolute;
+  top: 28px;
+  left: 30px;
+  pointer-events: none;
+  text-shadow: 0 2px 9px #172128;
+}
+.heading small {
+  font-size: 10px;
+  letter-spacing: 0.2em;
+}
+.heading h1 {
+  font:
+    normal 28px Georgia,
+    serif;
+  margin: 8px 0;
+}
+.heading p {
+  font-size: 10px;
+  letter-spacing: 0.13em;
+  margin: 0;
+}
+.controls {
+  position: absolute;
+  bottom: 24px;
+  left: 30px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.controls button,
+.panel button,
+.prompt {
+  background: #18242ad9;
+  color: #e6e6db;
+  border: 1px solid #b6bdaf66;
+  padding: 10px 14px;
+  font: 11px monospace;
+  cursor: pointer;
+}
+.controls span {
+  font: 10px monospace;
+  background: #18242ab0;
+  padding: 10px;
+}
+.reticle {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 3px;
+  height: 3px;
+  background: #f7f3db99;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.prompt {
+  position: absolute;
+  bottom: 95px;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  background: linear-gradient(150deg, #2d3c44, #111b23);
+  color: #e0ded0;
+}
+.loading h1 {
+  font:
+    normal 44px Georgia,
+    serif;
+}
+.loading small {
+  font: 10px monospace;
+  letter-spacing: 0.2em;
+}
+.loading p {
+  font: 12px monospace;
+  color: #b9c1be;
+}
+.backdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #0c171e88;
+  backdrop-filter: var(--vp-interaction-backdrop, none);
+}
+.panel {
+  background: #e5e1d4;
+  color: #303a39;
+  padding: 28px;
+  width: min(620px, 94vw);
+  box-shadow: 0 20px 80px #0007;
+}
+.panel h2 {
+  font:
+    normal 27px Georgia,
+    serif;
+  margin: 0 0 15px;
+}
+.panel p {
+  font:
+    13px/1.6 Georgia,
+    serif;
+}
+.map {
+  width: 100%;
+  height: min(55vh, 540px);
+  background: #c2c6b8;
+}
+.map polygon {
+  fill: #a1a99a;
+  stroke: #5c6960;
+  stroke-width: 1;
+}
+.map rect {
+  fill: #5c6861;
+}
+.map polyline {
+  fill: none;
+  stroke: #8d624c;
+  stroke-width: 2;
+  stroke-dasharray: 3 3;
+}
+.map text {
+  fill: #26372f;
+  font: 8px monospace;
+}
+.map circle {
+  fill: #e9dfb9;
+  stroke: #685c3b;
+}
+.status {
+  position: absolute;
+  top: 28px;
+  right: 28px;
+  font: 9px monospace;
+  letter-spacing: 0.13em;
+  text-shadow: 0 1px 6px #142128;
+  pointer-events: none;
+}
+@media (max-width: 650px) {
+  .heading {
+    left: 18px;
+    top: 18px;
+  }
+  .heading h1 {
+    font-size: 24px;
+  }
+  .status {
+    display: none;
+  }
+  .controls {
+    left: 18px;
+    right: 18px;
+    bottom: 18px;
+  }
+  .controls span {
+    font-size: 9px;
+  }
+}

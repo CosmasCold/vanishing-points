@@ -31,6 +31,20 @@ vAgingWorldNormal = vec3(0.0, 1.0, 0.0);
 #endif
 `;
 
+function getBaseMaterialKey(material: THREE.Material): string {
+  if (
+    Object.prototype.hasOwnProperty.call(material, "customProgramCacheKey") &&
+    typeof material.customProgramCacheKey === "function"
+  ) {
+    try {
+      return material.customProgramCacheKey.call(material);
+    } catch {
+      return material.name || "";
+    }
+  }
+  return material.name || "";
+}
+
 /**
  * 1. Directional Dust Shader
  * Accumulates fine paper dust (#9E9586) on upward-facing surfaces (worldNormal.y > 0.65).
@@ -108,7 +122,7 @@ export function applyDirectionalDust(
     );
   };
 
-  const prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : "";
+  const prevKey = getBaseMaterialKey(material);
   material.customProgramCacheKey = () => `${prevKey}-aging-dust-${keySuffix}`;
   material.needsUpdate = true;
 }
@@ -222,7 +236,7 @@ export function applyDeskAging(
     );
   };
 
-  const prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : "";
+  const prevKey = getBaseMaterialKey(material);
   material.customProgramCacheKey = () => `${prevKey}-desk-friction-tea-aging-v1`;
   material.needsUpdate = true;
 }
@@ -317,7 +331,7 @@ export function applyBrassPatina(
     );
   };
 
-  const prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : "";
+  const prevKey = getBaseMaterialKey(material);
   material.customProgramCacheKey = () => `${prevKey}-brass-patina-${keySuffix}`;
   material.needsUpdate = true;
 }
@@ -388,7 +402,7 @@ export function applyBaseboardScuffs(
     );
   };
 
-  const prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : "";
+  const prevKey = getBaseMaterialKey(material);
   material.customProgramCacheKey = () => `${prevKey}-baseboard-scuffs-v1`;
   material.needsUpdate = true;
 }
@@ -451,7 +465,7 @@ export function applyUnderRackGrime(
     );
   };
 
-  const prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : "";
+  const prevKey = getBaseMaterialKey(material);
   material.customProgramCacheKey = () => `${prevKey}-underrack-grime-v1`;
   material.needsUpdate = true;
 }
@@ -513,7 +527,7 @@ export function applyCeilingSootHalos(
     );
   };
 
-  const prevKey = material.customProgramCacheKey ? material.customProgramCacheKey() : "";
+  const prevKey = getBaseMaterialKey(material);
   material.customProgramCacheKey = () => `${prevKey}-ceiling-soot-halos-v1`;
   material.needsUpdate = true;
 }

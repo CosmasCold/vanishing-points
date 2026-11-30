@@ -1,15 +1,23 @@
 "use client";
+import { springObjectAxis } from "@/lib/cinematics/physicalMotion";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { useFrame } from "@react-three/fiber";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { useFrame, useThree } from "@react-three/fiber";
+import { triggerShadowUpdate, registerShadowLight, invalidateMovingShadowCaster } from "@/hooks/useShadowOptimization";
 import { useGLTF } from "@react-three/drei";
 import { getSharedTexture } from "@/lib/sharedTextureCache";
+import { applyCorridorWalnut } from "../corridor/ArchiveCorridorMaterials";
+import { archiveLifecycle } from "./ArchiveLifecycleStore";
 import { buildFlowerStyleCeilingLamp } from "../corridor/ArchiveCorridorNetwork";
 import {
   ROOM_FLOOR_Y,
   ROOM_WIDTH,
   ROOM_HEIGHT,
+  DOOR_OPENING_WIDTH,
+  DOOR_OPENING_HEIGHT,
+  DOOR_OPENING_CENTER_X,
   REPOSITORY_WIDTH,
   REPOSITORY_DEPTH,
   REPOSITORY_SIDE_WALL_INSET,
@@ -22,7 +30,6 @@ import {
   REPOSITORY_RETURN_WIDTH,
   REPOSITORY_RETURN_CENTER_X,
   REPOSITORY_CEILING_LAMP_POSITION,
-  REPOSITORY_CEILING_LIGHT_POSITION,
   REPOSITORY_DOOR_TARGET_HEIGHT,
   REPOSITORY_DOOR_OPENING_WIDTH,
   REPOSITORY_DOOR_OPENING_HEIGHT,
@@ -30,28 +37,41 @@ import {
   REPOSITORY_RIGHT_DOOR_CENTER_Z,
   STATIC_ASSET_BAKE_CACHE,
   REPOSITORY_SHELF_PROP_TEMPLATE_CACHE,
+  clearRepositoryShelfPropCache,
   optimizeArchivalMaterial,
-  applyArchiveUvTransform,
-  HalationCorona,
   ArchiveFloorAgingOverlay,
 } from "./ArchiveRoomShared";
 import { ChairAsset } from "./ArchiveCarrelZone";
+import { WallSconceAsset } from "./ArchiveArchitecture";
+import ArchiveDeskLampLight, { REPOSITORY_DESK_EMITTER, REPOSITORY_DESK_TARGET, archiveDeskLampOptics } from './ArchiveDeskLampLight';
+import { ARCHIVE_PENDANT_COLOR, ARCHIVE_PENDANT_OUTPUT_GAIN, ARCHIVE_PENDANT_EMITTER, archiveLampIntensity, useArchivePendantResponse } from "./ArchivePendantResponse";
 
-useGLTF.preload("/objects/repository/circular_wooden_bookshelf.glb");
-useGLTF.preload("/objects/repository/artifactbookshelf.glb");
-useGLTF.preload("/objects/repository/game_ready_pbr_microscope.glb");
-useGLTF.preload("/objects/repository/pestle_and_mortar.glb");
-useGLTF.preload("/objects/repository/reel-to-reel_tape_recorder.glb");
-useGLTF.preload("/objects/repository/vintage_radio.glb");
-useGLTF.preload("/objects/repository/camera.glb");
-useGLTF.preload("/objects/repository/latex_gloves_fallen.glb");
-useGLTF.preload("/objects/repository/electronic_scale.glb");
-useGLTF.preload("/objects/repository/digital_measuring_caliper_preciva.glb");
-useGLTF.preload("/objects/repository/1920s_gooseneck_desk_lamp.glb");
-useGLTF.preload("/objects/repository/vintage_wooden_table_with_lower_shelf.glb");
-useGLTF.preload("/objects/repository/ceiling_lamp_flower_style.glb");
-useGLTF.preload("/objects/repository/sci-fi_wall_light.glb");
-useGLTF.preload("/objects/repository/classic_wooden_double_door_-_4096px2.glb");
+if (typeof window !== "undefined") {
+  const repoPreloads = [
+    "/objects/repository/circular_wooden_bookshelf.glb",
+    "/objects/repository/artifactbookshelf.glb",
+    "/objects/repository/game_ready_pbr_microscope.glb",
+    "/objects/repository/pestle_and_mortar.glb",
+    "/objects/repository/reel-to-reel_tape_recorder.glb",
+    "/objects/repository/vintage_radio.glb",
+    "/objects/repository/camera.glb",
+    "/objects/repository/latex_gloves_fallen.glb",
+    "/objects/repository/electronic_scale.glb",
+    "/objects/repository/digital_measuring_caliper_preciva.glb",
+    "/objects/repository/1920s_gooseneck_desk_lamp.glb",
+    "/objects/repository/vintage_wooden_table_with_lower_shelf.glb",
+    "/objects/repository/ceiling_lamp_flower_style.glb",
+    "/objects/repository/classic_wooden_double_door_-_4096px2.glb",
+  ];
+  const defer = (fn: () => void) => {
+    if (typeof (window as any).requestIdleCallback === "function") {
+      (window as any).requestIdleCallback(fn, { timeout: 3000 });
+    } else {
+      setTimeout(fn, 50);
+    }
+  };
+  repoPreloads.forEach((p, i) => defer(() => { try { useGLTF.preload(p); } catch {} }));
+}
 
 /* ============================================================
    ARCHIVAL CEILING SPOTLIGHT COMPONENT
@@ -67,6 +87,7 @@ export function ArchivalCeilingSpotLight({
   corridorDoorOpen,
   cookieTexture,
   castShadow = false,
+  lightRef,
 }: {
   position: [number, number, number] | readonly [number, number, number];
   targetPosition: [number, number, number] | readonly [number, number, number];
@@ -79,33 +100,67 @@ export function ArchivalCeilingSpotLight({
   deskLampOn?: boolean;
   cookieTexture?: THREE.CanvasTexture | null;
   castShadow?: boolean;
+  lightRef?: React.RefObject<THREE.SpotLight | null>;
 }) {
-  const spotRef = useRef<THREE.SpotLight>(null);
+  const ownSpotRef = useRef<THREE.SpotLight>(null);
+  const spotRef = lightRef ?? ownSpotRef;
+  const target = useMemo(() => {
+    const object = new THREE.Object3D();
+    object.position.set(targetPosition[0], targetPosition[1], targetPosition[2]);
+    return object;
+  }, [targetPosition[0], targetPosition[1], targetPosition[2]]);
+  const gl = useThree(state => state.gl);
+  const shadowPosition = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
+  const positionScratch = useRef(new THREE.Vector3());
+  const doorState = useRef(corridorDoorOpen);
+  const movingUntil = useRef(0);
 
   useEffect(() => {
     if (!castShadow) return;
+    const cleanup = spotRef.current ? registerShadowLight(spotRef.current) : undefined;
     const timer = setTimeout(() => {
       if (spotRef.current) {
+        // Renderer-level caching is authoritative. Per-light autoUpdate is disabled
+        // so practicals only update when explicitly dirtied (moving or door swing).
         spotRef.current.shadow.autoUpdate = false;
         spotRef.current.shadow.needsUpdate = true;
+        triggerShadowUpdate(gl);
       }
     }, 120);
-    return () => clearTimeout(timer);
-  }, [castShadow]);
+    return () => {
+      clearTimeout(timer);
+      cleanup?.();
+    };
+  }, [castShadow, gl]);
 
   useEffect(() => {
     if (!castShadow) return;
     if (spotRef.current) {
       spotRef.current.shadow.needsUpdate = true;
+      triggerShadowUpdate(gl);
+      doorState.current = corridorDoorOpen;
     }
-  }, [corridorDoorOpen, castShadow]);
+  }, [corridorDoorOpen, castShadow, gl]);
+
+  useFrame(() => {
+    const light = spotRef.current;
+    if (!castShadow || !light) return;
+    light.getWorldPosition(positionScratch.current);
+    if (positionScratch.current.distanceToSquared(shadowPosition.current) > 0.000004) {
+      shadowPosition.current.copy(positionScratch.current);
+      light.shadow.needsUpdate = true;
+      triggerShadowUpdate(gl);
+    }
+  });
 
   return (
+    <>
+    <primitive object={target} />
     <spotLight
       ref={spotRef}
       map={cookieTexture ?? undefined}
       position={position}
-      target-position={targetPosition}
+      target={target}
       intensity={intensity}
       distance={distance}
       angle={angle}
@@ -113,13 +168,15 @@ export function ArchivalCeilingSpotLight({
       decay={2}
       color={color}
       castShadow={castShadow}
+      shadow-autoUpdate={false}
       shadow-mapSize-width={1024}
       shadow-mapSize-height={1024}
       shadow-bias={-0.00005}
-      shadow-normalBias={0.022}
-      shadow-camera-near={0.1}
+      shadow-normalBias={0.006}
+      shadow-camera-near={0.05}
       shadow-camera-far={distance}
     />
+    </>
   );
 }
 
@@ -246,13 +303,25 @@ export function RepositoryNewBookshelves() {
 /* ============================================================
    REPOSITORY SHELF PROPS
    ============================================================ */
+export let REPOSITORY_PROP_BATCHING_ENABLED = true;
+let batchingVersion = 0;
+const batchingListeners = new Set<() => void>();
+
+export function setRepositoryPropBatching(enabled: boolean) {
+  if (REPOSITORY_PROP_BATCHING_ENABLED === enabled) return;
+  REPOSITORY_PROP_BATCHING_ENABLED = enabled;
+  clearRepositoryShelfPropCache();
+  batchingVersion++;
+  batchingListeners.forEach((l) => l());
+}
+
 export function getRepositoryShelfPropTemplate(
   scene: THREE.Group,
   path: string,
   targetSize: number,
   keepPositiveXOnly: boolean,
 ): THREE.Group {
-  const cacheKey = `${path}:${targetSize}:${keepPositiveXOnly}`;
+  const cacheKey = `${path}:${targetSize}:${keepPositiveXOnly}:${REPOSITORY_PROP_BATCHING_ENABLED}`;
   const existing = REPOSITORY_SHELF_PROP_TEMPLATE_CACHE.get(cacheKey);
   if (existing) {
     return existing;
@@ -261,19 +330,109 @@ export function getRepositoryShelfPropTemplate(
   scene.updateMatrixWorld(true);
   const baked = new THREE.Group();
 
-  scene.traverse((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
-    if (keepPositiveXOnly) {
-      const worldBox = new THREE.Box3().setFromObject(node, true);
-      if (worldBox.getCenter(new THREE.Vector3()).x <= 0) return;
-    }
+  if (!REPOSITORY_PROP_BATCHING_ENABLED) {
+    // Unmerged baseline implementation
+    scene.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      if (keepPositiveXOnly) {
+        const worldBox = new THREE.Box3().setFromObject(node, true);
+        if (worldBox.getCenter(new THREE.Vector3()).x <= 0) return;
+      }
 
-    const mesh = new THREE.Mesh(node.geometry, node.material);
-    node.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
-    mesh.castShadow = true;
-    mesh.receiveShadow = true;
-    baked.add(mesh);
-  });
+      const mesh = new THREE.Mesh(node.geometry, node.material);
+      node.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      baked.add(mesh);
+    });
+  } else {
+    // Group static candidate meshes by material to merge geometries
+    const groupsByMaterial = new Map<
+      THREE.Material,
+      { geometries: THREE.BufferGeometry[]; matrices: THREE.Matrix4[] }
+    >();
+
+    scene.traverse((node) => {
+      if (!(node instanceof THREE.Mesh)) return;
+      if (keepPositiveXOnly) {
+        const worldBox = new THREE.Box3().setFromObject(node, true);
+        if (worldBox.getCenter(new THREE.Vector3()).x <= 0) return;
+      }
+
+      // If mesh has multiple materials or geometry has multiple groups, preserve as-is
+      if (
+        Array.isArray(node.material) ||
+        (node.geometry.groups && node.geometry.groups.length > 1)
+      ) {
+        const mesh = new THREE.Mesh(node.geometry, node.material);
+        node.matrixWorld.decompose(mesh.position, mesh.quaternion, mesh.scale);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        baked.add(mesh);
+        return;
+      }
+
+      const mat = node.material;
+      if (!mat) return;
+
+      let entry = groupsByMaterial.get(mat);
+      if (!entry) {
+        entry = { geometries: [], matrices: [] };
+        groupsByMaterial.set(mat, entry);
+      }
+      entry.geometries.push(node.geometry);
+      entry.matrices.push(node.matrixWorld);
+    });
+
+    groupsByMaterial.forEach(({ geometries, matrices }, mat) => {
+      if (geometries.length === 1) {
+        const mesh = new THREE.Mesh(geometries[0], mat);
+        matrices[0].decompose(mesh.position, mesh.quaternion, mesh.scale);
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        baked.add(mesh);
+      } else if (geometries.length > 1) {
+        const transformedGeometries: THREE.BufferGeometry[] = [];
+        for (let i = 0; i < geometries.length; i++) {
+          const cloned = geometries[i].clone();
+          cloned.applyMatrix4(matrices[i]);
+          transformedGeometries.push(cloned);
+        }
+
+        let merged: THREE.BufferGeometry | null = null;
+        try {
+          merged = mergeGeometries(transformedGeometries, false);
+        } catch (err) {
+          console.warn("mergeGeometries failed, falling back to unmerged meshes", err);
+        }
+
+        for (const g of transformedGeometries) {
+          g.dispose();
+        }
+
+        if (merged) {
+          merged.userData.isOwnedMergedGeometry = true;
+          const mesh = new THREE.Mesh(merged, mat);
+          mesh.castShadow = true;
+          mesh.receiveShadow = true;
+          baked.add(mesh);
+        } else {
+          // Safe fallback: never silently discard geometry
+          for (let i = 0; i < geometries.length; i++) {
+            const fallbackMesh = new THREE.Mesh(geometries[i], mat);
+            matrices[i].decompose(
+              fallbackMesh.position,
+              fallbackMesh.quaternion,
+              fallbackMesh.scale,
+            );
+            fallbackMesh.castShadow = true;
+            fallbackMesh.receiveShadow = true;
+            baked.add(fallbackMesh);
+          }
+        }
+      }
+    });
+  }
 
   baked.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(baked, true);
@@ -306,6 +465,15 @@ export function RepositoryShelfPropAsset({
   keepPositiveXOnly?: boolean;
 }) {
   const { scene } = useGLTF(path);
+  const [version, setVersion] = useState(batchingVersion);
+
+  useEffect(() => {
+    const onUpdate = () => setVersion(batchingVersion);
+    batchingListeners.add(onUpdate);
+    return () => {
+      batchingListeners.delete(onUpdate);
+    };
+  }, []);
 
   const object = useMemo(() => {
     const template = getRepositoryShelfPropTemplate(
@@ -315,7 +483,7 @@ export function RepositoryShelfPropAsset({
       keepPositiveXOnly,
     );
     return template.clone(true);
-  }, [scene, path, targetSize, keepPositiveXOnly]);
+  }, [scene, path, targetSize, keepPositiveXOnly, version]);
 
   return (
     <group
@@ -375,21 +543,22 @@ export function useRepositoryArchiveDesk(targetWidth: number) {
           const tablePhys = new THREE.MeshPhysicalMaterial({
             color: woodTint,
             map: m.map,
-            roughness: isTableMesh ? 0.34 : 0.38,
+            roughness: isTableMesh ? 0.46 : 0.5,
             roughnessMap: m.roughnessMap,
             metalness: 0.0,
             metalnessMap: m.metalnessMap,
             normalMap: m.normalMap,
             normalScale: new THREE.Vector2(0.55, 0.55),
-            clearcoat: 0.42,
-            clearcoatRoughness: 0.20,
+            clearcoat: isTableMesh ? 0.17 : 0.12,
+            clearcoatRoughness: isTableMesh ? 0.33 : 0.4,
+            envMapIntensity: isTableMesh ? 0.92 : 0.78,
             aoMap: m.aoMap,
             aoMapIntensity: 0.25,
           });
           optimizeArchivalMaterial(tablePhys, {
             anisotropy: 16,
-            clearcoat: 0.42,
-            clearcoatRoughness: 0.20,
+            clearcoat: isTableMesh ? 0.17 : 0.12,
+            clearcoatRoughness: isTableMesh ? 0.33 : 0.4,
             specularAntiAliasing: true,
           });
           return tablePhys;
@@ -571,6 +740,10 @@ export function RepositoryReelStation({
         distance={0.6}
         decay={2}
         castShadow={false}
+        shadow-mapSize-width={512}
+        shadow-mapSize-height={512}
+        shadow-camera-near={0.01}
+        shadow-normalBias={0.003}
       />
     </group>
   );
@@ -637,8 +810,24 @@ export function RepositoryExaminationDeskStation() {
         "1920s_gooseneck_desk_lamp.glb is missing the selected lamp variant.",
       );
     }
-    return makeProp(variant, 0.62);
+    const object=makeProp(variant, 0.62);
+    object.traverse(child => {
+      if (!(child instanceof THREE.Mesh)) return;
+      const clone = (material: THREE.Material) => {
+        const copy = material.clone() as THREE.MeshStandardMaterial;
+        if (copy.isMeshStandardMaterial) {copy.emissive.set(0);copy.emissiveIntensity=0;}
+        return copy;
+      };
+      child.material=Array.isArray(child.material)?child.material.map(clone):clone(child.material);
+    });
+    return object;
   }, [lampScene, makeProp]);
+  const lampOptics=useMemo(()=>archiveDeskLampOptics(lamp,REPOSITORY_DESK_EMITTER,REPOSITORY_DESK_TARGET),[lamp]);
+  useEffect(()=>()=>{
+    lamp.traverse(child=>{
+      if(child instanceof THREE.Mesh)for(const material of [child.material].flat())material.dispose();
+    });
+  },[lamp]);
 
   const deskX = 0.0;
   const deskZ = REPOSITORY_BACK_Z - 3.0;
@@ -709,8 +898,12 @@ export function RepositoryExaminationDeskStation() {
         position={[-1.52, topY, deskZ + 0.52]}
         rotation={[0, 0.28, 0]}
         name="repository-examination-lamp"
+        userData={{ interactable: 'repository-desk-lamp' }}
       >
         <primitive object={lamp} />
+        <ArchiveDeskLampLight on eventName="repository:toggle-desk-lamp"
+          emitter={lampOptics.emitter} targetPosition={lampOptics.target}
+          intensity={6.5} phase={2.1} />
       </group>
     </group>
   );
@@ -780,10 +973,15 @@ export function RepositoryUVStation() {
   );
 }
 
-export function RepositoryCeilingLamp() {
+export function RepositoryCeilingLamp({corridorDoorOpen}: {corridorDoorOpen?: boolean}) {
   const { scene } = useGLTF("/objects/repository/ceiling_lamp_flower_style.glb");
 
   const lamp = useMemo(() => buildFlowerStyleCeilingLamp(scene), [scene]);
+  const spotRef = useRef<THREE.SpotLight>(null);
+  const spotIntensity = ARCHIVE_PENDANT_OUTPUT_GAIN * (
+    archiveLampIntensity(5.8, '#edc892', ARCHIVE_PENDANT_COLOR)
+    + archiveLampIntensity(4.8, '#ffe5ab', ARCHIVE_PENDANT_COLOR));
+  useArchivePendantResponse(lamp, spotRef, spotIntensity, 1.9);
 
   return (
     <group
@@ -791,21 +989,49 @@ export function RepositoryCeilingLamp() {
       name="repository-ceiling-lamp"
     >
       <primitive object={lamp} />
-      <HalationCorona
-        position={[0, -1.05, 0]}
-        scale={[1.15, 1.15]}
-        color="#ffcc77"
-        intensity={0.22}
-        visible={true}
+      <ArchivalCeilingSpotLight lightRef={spotRef}
+        position={ARCHIVE_PENDANT_EMITTER}
+        targetPosition={[ARCHIVE_PENDANT_EMITTER[0], 0.15 - ROOM_HEIGHT, ARCHIVE_PENDANT_EMITTER[2]]}
+        intensity={spotIntensity} distance={9.0} angle={Math.PI / 2.8}
+        penumbra={0.72} color={ARCHIVE_PENDANT_COLOR}
+        corridorDoorOpen={corridorDoorOpen} castShadow />
+      {/* Repository-only ambient fill: a wide, shadowless pool beneath the
+          pendant that lifts the room's base level (and reaches the outer walls)
+          without touching the carrel, the corridor or the authored global
+          hemisphere/ambient balance. */}
+      <pointLight
+        name="repository-ceiling-lamp-soft-spill"
+        position={ARCHIVE_PENDANT_EMITTER}
+        color="#f3c58f"
+        intensity={spotIntensity * 0.1}
+        distance={7.0}
+        decay={2}
+        castShadow={false}
       />
     </group>
   );
 }
 
 export function RepositoryUVWallLamp() {
-  const { scene } = useGLTF("/objects/repository/sci-fi_wall_light.glb");
   const [uvOn, setUvOn] = useState(false);
-  const target = useMemo(() => new THREE.Object3D(), []);
+  const targets = useMemo(() => [-0.09, 0.09].map((x) => {
+    const target = new THREE.Object3D();
+    target.position.set(x, -0.63, -0.43);
+    return target;
+  }), []);
+  const housing = useMemo(() => {
+    // Rounded, folded-enamel rear plate; a downward-open hood shields the
+    // discharge tube rather than presenting an exposed glowing rectangle.
+    const shape = new THREE.Shape();
+    const w = .25, h = .065, r = .014;
+    shape.moveTo(-w + r, -h);
+    shape.lineTo(w-r, -h); shape.quadraticCurveTo(w,-h,w,-h+r);
+    shape.lineTo(w,h-r); shape.quadraticCurveTo(w,h,w-r,h);
+    shape.lineTo(-w+r,h); shape.quadraticCurveTo(-w,h,-w,h-r);
+    shape.lineTo(-w,-h+r); shape.quadraticCurveTo(-w,-h,-w+r,-h);
+    return new THREE.ExtrudeGeometry(shape, {depth:.018, bevelEnabled:true, bevelSize:.003, bevelThickness:.003, bevelSegments:2, curveSegments:4});
+  }, []);
+  useEffect(() => () => housing.dispose(), [housing]);
 
   useEffect(() => {
     const toggle = () => setUvOn((on) => !on);
@@ -813,83 +1039,68 @@ export function RepositoryUVWallLamp() {
     return () => window.removeEventListener("repository:toggle-uv", toggle);
   }, []);
 
-  const lamp = useMemo(() => {
-    const source = scene.clone(true);
-    source.updateMatrixWorld(true);
-
-    source.traverse((child) => {
-      if (child instanceof THREE.Light) {
-        child.visible = false;
-        child.intensity = 0;
-        return;
-      }
-
-      if (!(child instanceof THREE.Mesh)) return;
-
-      child.castShadow = true;
-      child.receiveShadow = true;
-
-      const materials = Array.isArray(child.material)
-        ? child.material
-        : [child.material];
-
-      const nextMaterials = materials.map((material) => {
-        const next = material.clone();
-        if ("emissiveIntensity" in next) {
-          next.emissiveIntensity = 0;
-        }
-        if ("emissiveMap" in next) {
-          next.emissiveMap = null;
-        }
-        return next;
-      });
-
-      child.material = Array.isArray(child.material)
-        ? nextMaterials
-        : nextMaterials[0];
-    });
-
-    return source;
-  }, [scene]);
+  const uvLampMaterials = useMemo(() => ({
+    darkMetal: new THREE.MeshStandardMaterial({ color: "#282b2c", roughness: 0.48, metalness: 0.6 }),
+    topMetal: new THREE.MeshStandardMaterial({ color: "#343739", roughness: 0.42, metalness: 0.55 }),
+    silverMetal: new THREE.MeshStandardMaterial({ color: "#a9a7b2", roughness: 0.5, metalness: 0.3 }),
+    trimStone: new THREE.MeshStandardMaterial({ color: "#9d988b", roughness: 0.72, metalness: 0 }),
+    rivet: new THREE.MeshStandardMaterial({ color: "#787b7d", roughness: 0.36, metalness: 0.8 }),
+  }), []);
+  useEffect(() => () => {
+    uvLampMaterials.darkMetal.dispose();
+    uvLampMaterials.topMetal.dispose();
+    uvLampMaterials.silverMetal.dispose();
+    uvLampMaterials.trimStone.dispose();
+    uvLampMaterials.rivet.dispose();
+  }, [uvLampMaterials]);
 
   const stationX = REPOSITORY_WIDTH / 2 - 2.75;
-  const wallY = ROOM_FLOOR_Y + 1.6548;
+  const wallY = ROOM_FLOOR_Y + 1.92;
   const wallZ = REPOSITORY_FRONT_Z + 0.159;
 
   return (
     <group
       position={[stationX, wallY, wallZ]}
       rotation={[0, Math.PI, 0]}
-      scale={0.5}
       name="repository-uv-wall-lamp"
       userData={{ interactable: "repository-uv-lamp" }}
     >
-      <primitive object={lamp} />
-      <primitive object={target} position={[0, -0.95, -0.95]} />
-      <spotLight
-        position={[0, 0, -0.12]}
-        target={target}
-        color="#756cff"
-        intensity={uvOn ? 24 : 0}
-        distance={4.0}
-        angle={0.72}
-        penumbra={0.62}
-        decay={2}
-        castShadow={false}
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
-        shadow-camera-near={0.01}
-        shadow-camera-far={3.5}
-        shadow-bias={-0.00015}
-        shadow-normalBias={0.015}
-      />
-      <HalationCorona
-        position={[0, 0, -0.22]}
-        scale={[0.85, 0.85]}
-        color="#8855ff"
-        intensity={uvOn ? 0.42 : 0}
-        visible={uvOn}
-      />
+      <mesh geometry={housing} material={uvLampMaterials.darkMetal} castShadow receiveShadow />
+      <mesh position={[0,.045,-.095]} material={uvLampMaterials.topMetal} castShadow receiveShadow>
+        <boxGeometry args={[.49,.022,.20]} />
+      </mesh>
+      <mesh position={[0,.026,-.10]} material={uvLampMaterials.silverMetal}>
+        <boxGeometry args={[.41,.01,.15]} />
+      </mesh>
+      <mesh position={[0,.018,-.194]} material={uvLampMaterials.darkMetal} castShadow>
+        <boxGeometry args={[.49,.054,.012]} />
+      </mesh>
+      {[-1,1].map((side) => <group key={side}>
+        <mesh position={[side*.236,.006,-.10]} material={uvLampMaterials.darkMetal} castShadow>
+          <boxGeometry args={[.018,.075,.18]} />
+        </mesh>
+        <mesh position={[side*.191,-.014,-.11]} rotation={[0,0,Math.PI/2]} material={uvLampMaterials.trimStone}>
+          <cylinderGeometry args={[.021,.021,.037,16]} />
+        </mesh>
+        <mesh position={[side*.223,0,-.004]} rotation={[Math.PI/2,0,0]} material={uvLampMaterials.rivet}>
+          <cylinderGeometry args={[.006,.006,.006,12]} />
+        </mesh>
+      </group>)}
+      {/* Wood's-glass tube: modest violet emission, not a white neon source.
+          Visible spill approximates the lamp's small visible-light leakage;
+          UV itself is invisible, so no atmospheric beam or halo is drawn. */}
+      <mesh position={[0,-.014,-.11]} rotation={[0,0,Math.PI/2]}>
+        <cylinderGeometry args={[.012,.012,.35,24]} />
+        <meshStandardMaterial color="#171028" roughness={.26} metalness={0}
+          emissive="#6b36ce" emissiveIntensity={uvOn ? .35 : 0} />
+      </mesh>
+      {targets.map((target,index) => <group key={target.uuid}>
+        <primitive object={target} />
+        <spotLight name={`repository-uv-inspection-${index+1}`}
+          position={[index === 0 ? -.09 : .09,-.03,-.11]} target={target}
+          color="#8962ef" intensity={uvOn ? 2.2 : 0} distance={1.3}
+          angle={.62} penumbra={.95} decay={2} castShadow={false} />
+      </group>)}
     </group>
   );
 }
@@ -899,13 +1110,16 @@ export function RepositoryUVWallLamp() {
    ============================================================ */
 export function ArchiveRepositoryEnvelope() {
   const materials = useMemo(() => {
+    const repeatX = REPOSITORY_WIDTH / 1.75;
+    const repeatY = REPOSITORY_DEPTH / 1.75;
+
     const floorDiffuse = getSharedTexture(
       "/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg",
       {
         colorSpace: THREE.SRGBColorSpace,
         wrapS: THREE.RepeatWrapping,
         wrapT: THREE.RepeatWrapping,
-        repeat: [REPOSITORY_DEPTH / 1.75, REPOSITORY_WIDTH / 1.75],
+        repeat: [repeatX, repeatY],
         anisotropy: 8,
       },
     );
@@ -915,7 +1129,7 @@ export function ArchiveRepositoryEnvelope() {
         colorSpace: THREE.NoColorSpace,
         wrapS: THREE.RepeatWrapping,
         wrapT: THREE.RepeatWrapping,
-        repeat: [REPOSITORY_DEPTH / 1.75, REPOSITORY_WIDTH / 1.75],
+        repeat: [repeatX, repeatY],
         anisotropy: 8,
       },
     );
@@ -925,7 +1139,7 @@ export function ArchiveRepositoryEnvelope() {
         colorSpace: THREE.NoColorSpace,
         wrapS: THREE.RepeatWrapping,
         wrapT: THREE.RepeatWrapping,
-        repeat: [REPOSITORY_DEPTH / 1.75, REPOSITORY_WIDTH / 1.75],
+        repeat: [repeatX, repeatY],
         anisotropy: 8,
       },
     );
@@ -935,12 +1149,15 @@ export function ArchiveRepositoryEnvelope() {
       normalMap: floorNormal,
       roughnessMap: floorArm,
       metalnessMap: floorArm,
-      roughness: 0.45,
-      metalness: 0.02,
-      clearcoat: 0.50,
-      clearcoatRoughness: 0.16,
+      roughness: 0.43,
+      metalness: 0.0,
+      clearcoat: 0.17,
+      clearcoatRoughness: 0.3,
       normalScale: new THREE.Vector2(0.42, 0.42),
+      envMapIntensity: 0.85,
     });
+    floor.name = "archive-repository-floor";
+    floor.userData = { isArchitecturalMaterial: true, preventSanitization: true, archiveWoodRole: "floor" };
 
     floor.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader.replace(
@@ -1059,47 +1276,35 @@ roughnessFactor = clamp(
       },
     );
 
-    const makeRepositoryWoodMaterial = (
-      worldWidth: number,
-      worldHeight: number,
-      worldOffsetU = 0,
-      worldOffsetV = 0,
-    ) => {
-      const material = new THREE.MeshStandardMaterial({
-        map: repositoryWoodBaseColor,
-        normalMap: repositoryWoodNormal,
-        roughnessMap: repositoryWoodMetallicRoughness,
-        color: "#6b3f25",
-        roughness: 0.82,
-        metalness: 0,
-        normalScale: new THREE.Vector2(0.55, 0.55),
-      });
+    const wood = new THREE.MeshStandardMaterial({
+      map: repositoryWoodBaseColor,
+      normalMap: repositoryWoodNormal,
+      roughnessMap: repositoryWoodMetallicRoughness,
+      color: "#6b3f25",
+      roughness: 0.63,
+      metalness: 0,
+      normalScale: new THREE.Vector2(0.55, 0.55),
+      envMapIntensity: 0.6,
+    });
+    wood.name = "archive-repository-wood";
+    wood.userData = { isArchitecturalMaterial: true, preventSanitization: true, archiveWoodRole: "panel" };
 
-      applyArchiveUvTransform(
-        material,
-        worldWidth / 1.1,
-        worldHeight / 1.1,
-        worldOffsetU / 1.1,
-        worldOffsetV / 1.1,
-        "archive-repository-wood-uv-v1",
+    wood.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <common>",
+        `#include <common>
+varying vec3 vRepositoryAgingWorldPosition;`,
       );
 
-      material.onBeforeCompile = (shader) => {
-        shader.vertexShader = shader.vertexShader.replace(
-          "#include <common>",
-          `#include <common>
-varying vec3 vRepositoryAgingWorldPosition;`,
-        );
-
-        shader.vertexShader = shader.vertexShader.replace(
-          "#include <begin_vertex>",
-          `#include <begin_vertex>
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `#include <begin_vertex>
 vRepositoryAgingWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
-        );
+      );
 
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <common>",
-          `#include <common>
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <common>",
+        `#include <common>
 varying vec3 vRepositoryAgingWorldPosition;
 
 float repositoryHash(vec2 p) {
@@ -1120,11 +1325,11 @@ float repositoryNoise(vec2 p) {
 
   return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
 }`,
-        );
+      );
 
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <color_fragment>",
-          `#include <color_fragment>
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <color_fragment>",
+        `#include <color_fragment>
 
 vec2 repositoryXZ = vRepositoryAgingWorldPosition.xz;
 float broadAge = repositoryNoise(repositoryXZ * 0.42);
@@ -1158,30 +1363,28 @@ float ageSpeckle = smoothstep(0.68, 0.90, fineAge) * 0.07;
 agedWood *= 1.0 - ageSpeckle;
 
 diffuseColor.rgb = agedWood;`,
-        );
+      );
 
-        shader.fragmentShader = shader.fragmentShader.replace(
-          "#include <roughnessmap_fragment>",
-          `#include <roughnessmap_fragment>
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <roughnessmap_fragment>",
+        `#include <roughnessmap_fragment>
 float repositoryRoughnessAge =
   0.08 * smoothstep(0.48, 0.86, broadAge) +
   0.035 * lowerWear +
   0.025 * fineAge;
 roughnessFactor = clamp(roughnessFactor + repositoryRoughnessAge, 0.0, 1.0);`,
-        );
-      };
-
-      material.customProgramCacheKey = () =>
-        "archive-repository-aged-wood-v2";
-
-      return material;
+      );
     };
+
+    wood.customProgramCacheKey = () => "archive-repository-aged-wood-v2";
 
     const ceiling = new THREE.MeshStandardMaterial({
       color: "#5a4a3c",
       roughness: 0.88,
       metalness: 0,
     });
+    ceiling.name = "archive-repository-ceiling";
+    ceiling.userData = { isArchitecturalMaterial: true, preventSanitization: true };
 
     ceiling.onBeforeCompile = (shader) => {
       shader.vertexShader = shader.vertexShader.replace(
@@ -1274,19 +1477,172 @@ roughnessFactor = clamp(
     ceiling.customProgramCacheKey = () =>
       "archive-repository-aged-ceiling-v2";
 
-    return { floor, makeRepositoryWoodMaterial, ceiling };
+    return { floor, wood, ceiling };
   }, []);
+
+  const mergedEnvelope = useMemo(() => {
+    const floorGeos: THREE.BufferGeometry[] = [];
+    const addFloorBox = (pos: [number, number, number], size: [number, number, number]) => {
+      const g = new THREE.BoxGeometry(size[0], size[1], size[2]);
+      g.translate(pos[0], pos[1], pos[2]);
+      floorGeos.push(g);
+    };
+    // Carries the finished floor through both door openings to the outer wall faces
+    // (X = +/-4.55) so the corridor slabs butt against it edge to edge, with no gap
+    // under the leaves and no shared coplanar surface.
+    addFloorBox([0, -0.08, REPOSITORY_CENTER_Z], [REPOSITORY_WIDTH + 0.10, 0.16, REPOSITORY_DEPTH]);
+    addFloorBox([-REPOSITORY_RETURN_CENTER_X, -0.08, REPOSITORY_FRONT_Z], [REPOSITORY_RETURN_WIDTH, 0.16, 0.18]);
+    addFloorBox([REPOSITORY_RETURN_CENTER_X, -0.08, REPOSITORY_FRONT_Z], [REPOSITORY_RETURN_WIDTH, 0.16, 0.18]);
+    addFloorBox([0, 0.01, REPOSITORY_BACK_Z - 0.12], [REPOSITORY_WIDTH - 0.3, 0.03, 0.24]);
+    const floorGeo = mergeGeometries(floorGeos, false);
+    floorGeos.forEach((g) => g.dispose());
+    floorGeo.computeBoundingBox();
+    floorGeo.computeBoundingSphere();
+
+    const wallGeos: THREE.BufferGeometry[] = [];
+    const addWoodWall = (
+      pos: [number, number, number],
+      size: [number, number, number],
+      worldW: number,
+      worldH: number,
+      offU: number,
+      offV: number,
+    ) => {
+      const g = new THREE.BoxGeometry(size[0], size[1], size[2]);
+      const sx = worldW / 1.1;
+      const sy = worldH / 1.1;
+      const ox = offU / 1.1;
+      const oy = offV / 1.1;
+      const uv = g.attributes.uv;
+      for (let i = 0; i < uv.count; i++) {
+        uv.setXY(i, uv.getX(i) * sx + ox, uv.getY(i) * sy + oy);
+      }
+      uv.needsUpdate = true;
+      g.translate(pos[0], pos[1], pos[2]);
+      wallGeos.push(g);
+    };
+
+    // Unify the entire Repository front wall from corner to corner (-REPOSITORY_WIDTH/2
+    // to +REPOSITORY_WIDTH/2) on a single flush plane (Z = 6.09..6.19) so it cleanly
+    // covers Carrel's front baffle (+6.18, including its ±0.12m side wings) with zero
+    // exposed plaster strips, step seams, or UV shifts.
+    const frontSideWidth = (REPOSITORY_WIDTH - DOOR_OPENING_WIDTH) / 2;
+    const frontWallZ = REPOSITORY_FRONT_Z + 0.14;
+    const frontWallDepth = 0.10;
+    const frontHeaderHeight = REPOSITORY_WALL_TOP - DOOR_OPENING_HEIGHT;
+    const frontHeaderOffV = DOOR_OPENING_HEIGHT + REPOSITORY_SEAM_OVERLAP / 2;
+    addWoodWall(
+      [
+        DOOR_OPENING_CENTER_X - DOOR_OPENING_WIDTH / 2 - frontSideWidth / 2,
+        REPOSITORY_WALL_HEIGHT / 2,
+        frontWallZ,
+      ],
+      [frontSideWidth, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, frontWallDepth],
+      frontSideWidth,
+      REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
+      -REPOSITORY_WIDTH / 2,
+      0,
+    );
+    addWoodWall(
+      [
+        DOOR_OPENING_CENTER_X + DOOR_OPENING_WIDTH / 2 + frontSideWidth / 2,
+        REPOSITORY_WALL_HEIGHT / 2,
+        frontWallZ,
+      ],
+      [frontSideWidth, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, frontWallDepth],
+      frontSideWidth,
+      REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
+      DOOR_OPENING_WIDTH / 2,
+      0,
+    );
+    addWoodWall(
+      [
+        DOOR_OPENING_CENTER_X,
+        DOOR_OPENING_HEIGHT + frontHeaderHeight / 2,
+        frontWallZ,
+      ],
+      [DOOR_OPENING_WIDTH, frontHeaderHeight, frontWallDepth],
+      DOOR_OPENING_WIDTH,
+      frontHeaderHeight,
+      -DOOR_OPENING_WIDTH / 2,
+      frontHeaderOffV,
+    );
+
+    const sideWalls = [
+      { wallX: -REPOSITORY_WIDTH / 2 + REPOSITORY_SIDE_WALL_INSET, openingCenterZ: REPOSITORY_LEFT_DOOR_CENTER_Z },
+      { wallX: REPOSITORY_WIDTH / 2 - REPOSITORY_SIDE_WALL_INSET, openingCenterZ: REPOSITORY_RIGHT_DOOR_CENTER_Z },
+    ];
+    for (const { wallX, openingCenterZ } of sideWalls) {
+      const openingMinZ = openingCenterZ - REPOSITORY_DOOR_OPENING_WIDTH / 2;
+      const openingMaxZ = openingCenterZ + REPOSITORY_DOOR_OPENING_WIDTH / 2;
+      const frontSectionDepth = openingMinZ - REPOSITORY_FRONT_Z;
+      const rearSectionDepth = REPOSITORY_BACK_Z - openingMaxZ;
+      if (frontSectionDepth > 0) {
+        addWoodWall(
+          [wallX, REPOSITORY_WALL_HEIGHT / 2, REPOSITORY_FRONT_Z + frontSectionDepth / 2],
+          [0.18, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, frontSectionDepth],
+          frontSectionDepth,
+          REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
+          REPOSITORY_FRONT_Z,
+          0,
+        );
+      }
+      if (rearSectionDepth > 0) {
+        addWoodWall(
+          [wallX, REPOSITORY_WALL_HEIGHT / 2, openingMaxZ + rearSectionDepth / 2],
+          [0.18, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, rearSectionDepth],
+          rearSectionDepth,
+          REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
+          openingMaxZ,
+          0,
+        );
+      }
+      addWoodWall(
+        [
+          wallX,
+          REPOSITORY_DOOR_OPENING_HEIGHT + (REPOSITORY_WALL_TOP - REPOSITORY_DOOR_OPENING_HEIGHT) / 2,
+          openingCenterZ,
+        ],
+        [0.18, REPOSITORY_WALL_TOP - REPOSITORY_DOOR_OPENING_HEIGHT, REPOSITORY_DOOR_OPENING_WIDTH],
+        REPOSITORY_DOOR_OPENING_WIDTH,
+        REPOSITORY_WALL_TOP - REPOSITORY_DOOR_OPENING_HEIGHT,
+        openingMinZ,
+        REPOSITORY_DOOR_OPENING_HEIGHT + REPOSITORY_SEAM_OVERLAP / 2,
+      );
+    }
+
+    addWoodWall(
+      [0, REPOSITORY_WALL_HEIGHT / 2, REPOSITORY_BACK_Z + 0.09],
+      [REPOSITORY_WIDTH, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, 0.18],
+      REPOSITORY_WIDTH,
+      REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
+      -REPOSITORY_WIDTH / 2,
+      0,
+    );
+
+    const woodGeo = mergeGeometries(wallGeos, false);
+    wallGeos.forEach((g) => g.dispose());
+    woodGeo.computeBoundingBox();
+    woodGeo.computeBoundingSphere();
+    return { floorGeo, woodGeo };
+  }, []);
+
+  useEffect(() => () => {
+    mergedEnvelope.floorGeo.dispose();
+    mergedEnvelope.woodGeo.dispose();
+    materials.floor.dispose();
+    materials.wood.dispose();
+    materials.ceiling.dispose();
+  }, [mergedEnvelope, materials]);
 
   return (
     <group>
       <mesh
-        position={[0, -0.08, REPOSITORY_CENTER_Z]}
+        geometry={mergedEnvelope.floorGeo}
         material={materials.floor}
         castShadow
         receiveShadow
-      >
-        <boxGeometry args={[REPOSITORY_WIDTH, 0.16, REPOSITORY_DEPTH]} />
-      </mesh>
+      />
 
       <ArchiveFloorAgingOverlay
         width={REPOSITORY_WIDTH}
@@ -1297,191 +1653,11 @@ roughnessFactor = clamp(
       />
 
       <mesh
-        position={[
-          -REPOSITORY_RETURN_CENTER_X,
-          -0.08,
-          REPOSITORY_FRONT_Z,
-        ]}
-        material={materials.floor}
+        geometry={mergedEnvelope.woodGeo}
+        material={materials.wood}
         castShadow
         receiveShadow
-      >
-        <boxGeometry
-          args={[REPOSITORY_RETURN_WIDTH, 0.16, 0.18]}
-        />
-      </mesh>
-
-      <mesh
-        position={[
-          REPOSITORY_RETURN_CENTER_X,
-          -0.08,
-          REPOSITORY_FRONT_Z,
-        ]}
-        material={materials.floor}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry
-          args={[REPOSITORY_RETURN_WIDTH, 0.16, 0.18]}
-        />
-      </mesh>
-
-      <mesh
-        position={[
-          -REPOSITORY_RETURN_CENTER_X,
-          REPOSITORY_WALL_HEIGHT / 2,
-          REPOSITORY_FRONT_Z + 0.03,
-        ]}
-        material={materials.makeRepositoryWoodMaterial(
-          REPOSITORY_RETURN_WIDTH,
-          REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
-          -REPOSITORY_WIDTH / 2,
-          0,
-        )}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry
-          args={[
-            REPOSITORY_RETURN_WIDTH,
-            REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
-            0.22,
-          ]}
-        />
-      </mesh>
-
-      <mesh
-        position={[
-          REPOSITORY_RETURN_CENTER_X,
-          REPOSITORY_WALL_HEIGHT / 2,
-          REPOSITORY_FRONT_Z + 0.03,
-        ]}
-        material={materials.makeRepositoryWoodMaterial(
-          REPOSITORY_RETURN_WIDTH,
-          REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
-          ROOM_WIDTH / 2,
-          0,
-        )}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry
-          args={[
-            REPOSITORY_RETURN_WIDTH,
-            REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
-            0.22,
-          ]}
-        />
-      </mesh>
-
-      {[
-        {
-          wallX: -REPOSITORY_WIDTH / 2 + REPOSITORY_SIDE_WALL_INSET,
-          openingCenterZ: REPOSITORY_LEFT_DOOR_CENTER_Z,
-        },
-        {
-          wallX: REPOSITORY_WIDTH / 2 - REPOSITORY_SIDE_WALL_INSET,
-          openingCenterZ: REPOSITORY_RIGHT_DOOR_CENTER_Z,
-        },
-      ].map(({ wallX, openingCenterZ }) => {
-        const openingMinZ =
-          openingCenterZ - REPOSITORY_DOOR_OPENING_WIDTH / 2;
-        const openingMaxZ =
-          openingCenterZ + REPOSITORY_DOOR_OPENING_WIDTH / 2;
-        const frontSectionDepth = openingMinZ - REPOSITORY_FRONT_Z;
-        const rearSectionDepth = REPOSITORY_BACK_Z - openingMaxZ;
-
-        return (
-          <group key={wallX}>
-            {frontSectionDepth > 0 && (
-              <mesh
-                position={[
-                  wallX,
-                  REPOSITORY_WALL_HEIGHT / 2,
-                  REPOSITORY_FRONT_Z + frontSectionDepth / 2,
-                ]}
-                material={materials.makeRepositoryWoodMaterial(
-                  frontSectionDepth,
-                  REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
-                  REPOSITORY_FRONT_Z,
-                  0,
-                )}
-                castShadow
-                receiveShadow
-              >
-                <boxGeometry
-                  args={[0.18, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, frontSectionDepth]}
-                />
-              </mesh>
-            )}
-
-            {rearSectionDepth > 0 && (
-              <mesh
-                position={[
-                  wallX,
-                  REPOSITORY_WALL_HEIGHT / 2,
-                  openingMaxZ + rearSectionDepth / 2,
-                ]}
-                material={materials.makeRepositoryWoodMaterial(
-                  rearSectionDepth,
-                  REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
-                  openingMaxZ,
-                  0,
-                )}
-                castShadow
-                receiveShadow
-              >
-                <boxGeometry
-                  args={[0.18, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, rearSectionDepth]}
-                />
-              </mesh>
-            )}
-
-            <mesh
-              position={[
-                wallX,
-                REPOSITORY_DOOR_OPENING_HEIGHT +
-                  (REPOSITORY_WALL_TOP -
-                    REPOSITORY_DOOR_OPENING_HEIGHT) /
-                    2,
-                openingCenterZ,
-              ]}
-              material={materials.makeRepositoryWoodMaterial(
-                REPOSITORY_DOOR_OPENING_WIDTH,
-                REPOSITORY_WALL_TOP - REPOSITORY_DOOR_OPENING_HEIGHT,
-                openingMinZ,
-                REPOSITORY_DOOR_OPENING_HEIGHT,
-              )}
-              castShadow
-              receiveShadow
-            >
-              <boxGeometry
-                args={[
-                  0.18,
-                  REPOSITORY_WALL_TOP - REPOSITORY_DOOR_OPENING_HEIGHT,
-                  REPOSITORY_DOOR_OPENING_WIDTH,
-                ]}
-              />
-            </mesh>
-          </group>
-        );
-      })}
-
-      <mesh
-        position={[0, REPOSITORY_WALL_HEIGHT / 2, REPOSITORY_BACK_Z + 0.09]}
-        material={materials.makeRepositoryWoodMaterial(
-          REPOSITORY_WIDTH,
-          REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP,
-          -REPOSITORY_WIDTH / 2,
-          0,
-        )}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry
-          args={[REPOSITORY_WIDTH, REPOSITORY_WALL_HEIGHT + REPOSITORY_SEAM_OVERLAP, 0.18]}
-        />
-      </mesh>
+      />
 
       <mesh
         position={[0, ROOM_HEIGHT + 0.04, REPOSITORY_CENTER_Z]}
@@ -1493,15 +1669,6 @@ roughnessFactor = clamp(
           args={[REPOSITORY_WIDTH, 0.08, REPOSITORY_DEPTH]}
         />
       </mesh>
-
-      <mesh
-        position={[0, 0.01, REPOSITORY_BACK_Z - 0.12]}
-        material={materials.floor}
-        castShadow
-        receiveShadow
-      >
-        <boxGeometry args={[REPOSITORY_WIDTH - 0.3, 0.03, 0.24]} />
-      </mesh>
     </group>
   );
 }
@@ -1509,51 +1676,99 @@ roughnessFactor = clamp(
 /* ============================================================
    REPOSITORY DOORS & THRESHOLDS
    ============================================================ */
+const REPOSITORY_DOOR_WALNUT = "#352116";
+const REPOSITORY_DOOR_ROUGHNESS = 0.34;
+const REPOSITORY_DOOR_LUMA_REF = 0.24;
+
 const SIMPLIFIED_REPOSITORY_MATERIAL_CACHE = new WeakMap<
   THREE.Material,
   THREE.Material
 >();
+const ownedRepositoryMaterials = new Set<THREE.Material>();
 
 function simplifyRepositoryMaterial(material: THREE.Material): THREE.Material {
   const cached = SIMPLIFIED_REPOSITORY_MATERIAL_CACHE.get(material);
-  if (cached) return cached;
+  if (cached) { ownedRepositoryMaterials.add(cached); return cached; }
 
-  const simplified = material.clone();
-  const physical = simplified as THREE.MeshPhysicalMaterial;
+  const matName = (material.name || "").toLowerCase();
+  const origPhys = material as THREE.MeshPhysicalMaterial;
+  const isGlass =
+    matName.includes("glass") ||
+    origPhys.transparent ||
+    origPhys.opacity < 0.99 ||
+    (origPhys.isMeshPhysicalMaterial && origPhys.transmission > 0);
 
-  if (physical.isMeshPhysicalMaterial) {
-    physical.clearcoat = 0;
-    physical.clearcoatMap = null;
-    physical.clearcoatNormalMap = null;
-    physical.clearcoatRoughnessMap = null;
+  let simplified: THREE.Material;
 
-    physical.sheen = 0;
-    physical.sheenColorMap = null;
-    physical.sheenRoughnessMap = null;
-
-    physical.iridescence = 0;
-    physical.iridescenceMap = null;
-    physical.iridescenceThicknessMap = null;
-
-    physical.transmission = 0;
-    physical.transmissionMap = null;
-    physical.thickness = 0;
-    physical.thicknessMap = null;
-
-    physical.anisotropy = 0;
-    physical.anisotropyMap = null;
-
-    physical.specularIntensityMap = null;
-    physical.specularColorMap = null;
-
-    physical.metalness = 0;
-    physical.metalnessMap = null;
-
-    physical.emissiveMap = null;
-    physical.emissiveIntensity = 0;
+  if (isGlass) {
+    // Clear, restrained architectural glass: zero diffuse albedo eliminates milky/frosted
+    // haze under pendant and flashlight illumination, while clearcoat + IOR 1.5 + envMap
+    // provide crisp Fresnel reflections without obscuring visibility through the panes.
+    const glass = new THREE.MeshPhysicalMaterial({
+      name: (origPhys.name || "door_glass") + "_clear_glazing",
+      color: new THREE.Color("#000000"),
+      map: null,
+      alphaMap: null,
+      normalMap: null,
+      roughness: 0.035,
+      metalness: 0.0,
+      reflectivity: 0.9,
+      ior: 1.5,
+      transmission: 0,
+      thickness: 0,
+      clearcoat: 1.0,
+      clearcoatRoughness: 0.03,
+      specularIntensity: 1.0,
+      specularColor: new THREE.Color("#ffffff"),
+      envMapIntensity: 1.35,
+      transparent: true,
+      opacity: 0.14,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    glass.userData = { isArchitecturalMaterial: true, preventSanitization: true };
+    SIMPLIFIED_REPOSITORY_MATERIAL_CACHE.set(material, glass);
+    ownedRepositoryMaterials.add(glass);
+    return glass;
   }
 
+  if ((material as THREE.MeshPhysicalMaterial).isMeshPhysicalMaterial) {
+    const orig = material as THREE.MeshPhysicalMaterial;
+    const std = new THREE.MeshStandardMaterial({
+      color: orig.color ? orig.color.clone() : new THREE.Color(1, 1, 1),
+      map: orig.map,
+      normalMap: orig.normalMap,
+      normalScale: orig.normalScale ? orig.normalScale.clone() : new THREE.Vector2(1, 1),
+      roughnessMap: orig.roughnessMap,
+      roughness: orig.roughness ?? 0.7,
+      metalness: 0,
+      aoMap: orig.aoMap,
+      aoMapIntensity: orig.aoMapIntensity ?? 1.0,
+      transparent: false,
+      opacity: 1.0,
+      side: orig.side ?? THREE.FrontSide,
+    });
+    std.name = (orig.name || "simplified") + "_standard";
+    simplified = std;
+  } else {
+    simplified = material.clone();
+  }
+
+  // Repository double doors: harmonize the bright oak scan with the deep
+  // mahogany-walnut Repository paneling while keeping carved relief and sheen.
+  applyCorridorWalnut(
+    simplified,
+    REPOSITORY_DOOR_WALNUT,
+    REPOSITORY_DOOR_ROUGHNESS,
+    0.24,
+    REPOSITORY_DOOR_LUMA_REF,
+  );
+  if (simplified instanceof THREE.MeshStandardMaterial) {
+    simplified.roughness = REPOSITORY_DOOR_ROUGHNESS;
+    simplified.envMapIntensity = 1.1;
+  }
   SIMPLIFIED_REPOSITORY_MATERIAL_CACHE.set(material, simplified);
+  ownedRepositoryMaterials.add(simplified);
   return simplified;
 }
 
@@ -1579,9 +1794,21 @@ function getRepositoryDoorTemplate(
   const template = scene.clone(true);
   template.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return;
-    child.castShadow = true;
-    child.receiveShadow = true;
+    // The source asset ships a second, frame-mounted glazing sheet that spans the whole
+    // aperture behind the leaves. It is not part of the door joinery: stacked in front of
+    // the leaf panes it doubled the haze, and it left a film across the opening when the
+    // doors were open. The leaves carry their own glazing, so the sheet is removed.
+    if (child.name.includes("Glass") && (child.parent?.name || "").includes("Frame")) {
+      child.visible = false;
+      child.castShadow = false;
+      child.receiveShadow = false;
+      return;
+    }
+    const isFrame = child.name.includes("Frame") || (child.parent?.name || "").includes("Frame");
     child.material = simplifyRepositoryMeshMaterials(child.material);
+    const hasGlass = (Array.isArray(child.material) ? child.material : [child.material]).some((m) => m.transparent);
+    child.castShadow = !isFrame && !hasGlass;
+    child.receiveShadow = true;
   });
 
   const bounds = new THREE.Box3().setFromObject(template);
@@ -1625,22 +1852,38 @@ export function RepositoryDoorAsset({
   );
 }
 
-export function RepositoryEastDoubleDoorAsset({
+export function RepositoryDoubleDoorAsset({
   corridorDoorOpen = true,
+  position,
+  rotation,
+  interactableId,
 }: {
   corridorDoorOpen?: boolean;
+  position: [number, number, number];
+  rotation: [number, number, number];
+  interactableId: string;
 }) {
   const { scene } = useGLTF("/objects/repository/classic_wooden_double_door_-_4096px2.glb");
   const leftDoorRef = useRef<THREE.Object3D | null>(null);
   const rightDoorRef = useRef<THREE.Object3D | null>(null);
+  const isMovingRef = useRef(false);
 
   const object = useMemo(() => {
     const cloned = scene.clone(true);
     cloned.traverse((child) => {
       if (child instanceof THREE.Mesh) {
-        child.castShadow = true;
-        child.receiveShadow = true;
+        // Remove the redundant frame-mounted glazing sheet (see getRepositoryDoorTemplate).
+        if (child.name.includes("Glass") && (child.parent?.name || "").includes("Frame")) {
+          child.visible = false;
+          child.castShadow = false;
+          child.receiveShadow = false;
+          return;
+        }
+        const isFrame = child.name.includes("Frame") || (child.parent?.name || "").includes("Frame");
         child.material = simplifyRepositoryMeshMaterials(child.material);
+        const hasGlass = (Array.isArray(child.material) ? child.material : [child.material]).some((m) => m.transparent);
+        child.castShadow = !isFrame && !hasGlass;
+        child.receiveShadow = true;
       }
     });
 
@@ -1663,32 +1906,43 @@ export function RepositoryEastDoubleDoorAsset({
     };
   }, [object]);
 
-  useFrame((_, delta) => {
+  useFrame((state, delta) => {
     const leftDoor = leftDoorRef.current;
     const rightDoor = rightDoorRef.current;
     if (!leftDoor || !rightDoor) return;
 
-    const blend = 1 - Math.exp(-3.5 * delta);
     const targetLeft = corridorDoorOpen ? -Math.PI * 0.48 : 0;
     const targetRight = corridorDoorOpen ? Math.PI * 0.48 : 0;
 
-    leftDoor.rotation.z = THREE.MathUtils.lerp(leftDoor.rotation.z, targetLeft, blend);
-    rightDoor.rotation.z = THREE.MathUtils.lerp(rightDoor.rotation.z, targetRight, blend);
+    const prevLeft = leftDoor.rotation.z;
+    const prevRight = rightDoor.rotation.z;
+    springObjectAxis(leftDoor, "rotation", "z", targetLeft, delta, 7);
+    springObjectAxis(rightDoor, "rotation", "z", targetRight, delta, 7);
+    const moved = Math.abs(leftDoor.rotation.z - prevLeft) > 0.0001 || Math.abs(rightDoor.rotation.z - prevRight) > 0.0001;
+
+    if (moved) {
+      isMovingRef.current = true;
+      leftDoor.updateWorldMatrix(true, true);
+      rightDoor.updateWorldMatrix(true, true);
+      invalidateMovingShadowCaster(object, state.gl);
+    } else if (isMovingRef.current) {
+      // Authoritative settle frame
+      isMovingRef.current = false;
+      leftDoor.updateWorldMatrix(true, true);
+      rightDoor.updateWorldMatrix(true, true);
+      invalidateMovingShadowCaster(object, state.gl);
+    }
   });
 
   return (
     <group
-      position={[
-        REPOSITORY_WIDTH / 2 - 0.06,
-        ROOM_FLOOR_Y,
-        REPOSITORY_CENTER_Z + 0.2,
-      ]}
-      rotation={[0, -Math.PI / 2, 0]}
+      position={position}
+      rotation={rotation}
     >
       <primitive object={object} />
       <mesh
         position={[0, REPOSITORY_DOOR_TARGET_HEIGHT / 2, 0]}
-        userData={{ interactable: "repository-corridor-door" }}
+        userData={{ interactable: interactableId }}
       >
         <boxGeometry args={[0.3, REPOSITORY_DOOR_TARGET_HEIGHT, REPOSITORY_DOOR_OPENING_WIDTH]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
@@ -1697,22 +1951,43 @@ export function RepositoryEastDoubleDoorAsset({
   );
 }
 
-export function RepositorySideDoors({
+export function RepositoryEastDoubleDoorAsset({
   corridorDoorOpen = true,
 }: {
   corridorDoorOpen?: boolean;
+}) {
+  return (
+    <RepositoryDoubleDoorAsset
+      corridorDoorOpen={corridorDoorOpen}
+      position={[
+        REPOSITORY_WIDTH / 2 - 0.06,
+        ROOM_FLOOR_Y,
+        REPOSITORY_CENTER_Z + 0.2,
+      ]}
+      rotation={[0, -Math.PI / 2, 0]}
+      interactableId="repository-corridor-door"
+    />
+  );
+}
+
+export function RepositorySideDoors({
+  corridorDoorOpen = true,
+  westCorridorDoorOpen = true,
+}: {
+  corridorDoorOpen?: boolean;
+  westCorridorDoorOpen?: boolean;
 } = {}) {
   return (
     <group>
-      <RepositoryDoorAsset
-        path="/objects/repository/classic_wooden_double_door_-_4096px2.glb"
+      <RepositoryDoubleDoorAsset
+        corridorDoorOpen={westCorridorDoorOpen}
         position={[
           -REPOSITORY_WIDTH / 2 + 0.06,
           ROOM_FLOOR_Y,
           REPOSITORY_CENTER_Z - 0.2,
         ]}
-        targetHeight={REPOSITORY_DOOR_TARGET_HEIGHT}
         rotation={[0, Math.PI / 2, 0]}
+        interactableId="repository-west-corridor-door"
       />
       <RepositoryEastDoubleDoorAsset corridorDoorOpen={corridorDoorOpen} />
     </group>
@@ -1726,13 +2001,83 @@ export interface ArchiveRepositoryZoneProps {
   isSeated?: boolean;
   seatedChairId?: string | null;
   corridorDoorOpen?: boolean;
+  westCorridorDoorOpen?: boolean;
+}
+
+/* ============================================================
+   DOUBLE-DOOR SCONCES
+   The carrel's antique wall light — authored model, cloned materials and
+   its paired up/down practical spotlights — repeated symmetrically on the
+   Repository's east and west paneling either side of each double-door
+   surround. Mounted at the carrel's 1.55 m centre height, flush to the wall
+   face and 0.44 m clear of the architraves (east z 8.48 .. 11.92, west
+   z 8.08 .. 11.52).
+   ============================================================ */
+const REPOSITORY_DOOR_SCONCE_WALL_FACE =
+  REPOSITORY_WIDTH / 2 - REPOSITORY_SIDE_WALL_INSET - 0.09; // 4.37
+const REPOSITORY_DOOR_SCONCE_MOUNT_OFFSET =
+  0.18; // half the fixture depth, so the back plate sits on the paneling
+const REPOSITORY_DOOR_SCONCE_MOUNT_Y = 1.55; // matches both carrel sconces
+const REPOSITORY_DOOR_SCONCE_OFFSET_Z = 2.3; // 0.44 m beyond the door casing, mirrored about its centre
+
+function RepositoryDoorSconcePair({
+  side,
+  centerZ,
+}: {
+  side: 1 | -1;
+  centerZ: number;
+}) {
+  const x = side * (REPOSITORY_DOOR_SCONCE_WALL_FACE - REPOSITORY_DOOR_SCONCE_MOUNT_OFFSET);
+  const rotation: [number, number, number] = [0, (side * Math.PI) / 2, 0];
+  return (
+    <>
+      <WallSconceAsset
+        position={[x, REPOSITORY_DOOR_SCONCE_MOUNT_Y, centerZ - REPOSITORY_DOOR_SCONCE_OFFSET_Z]}
+        rotation={rotation}
+        hasPracticalLight
+      />
+      <WallSconceAsset
+        position={[x, REPOSITORY_DOOR_SCONCE_MOUNT_Y, centerZ + REPOSITORY_DOOR_SCONCE_OFFSET_Z]}
+        rotation={rotation}
+        hasPracticalLight
+      />
+    </>
+  );
+}
+
+export function RepositoryDoorSconces() {
+  return (
+    <group name="repository-door-sconces">
+      <group name="repository-corridor-door-sconces">
+        <RepositoryDoorSconcePair side={1} centerZ={REPOSITORY_RIGHT_DOOR_CENTER_Z} />
+      </group>
+      <group name="repository-west-door-sconces">
+        <RepositoryDoorSconcePair side={-1} centerZ={REPOSITORY_LEFT_DOOR_CENTER_Z} />
+      </group>
+    </group>
+  );
 }
 
 export default function ArchiveRepositoryZone({
   isSeated = false,
   seatedChairId = null,
   corridorDoorOpen = true,
+  westCorridorDoorOpen = true,
 }: ArchiveRepositoryZoneProps) {
+  useEffect(() => {
+    archiveLifecycle.reportComponentReady("repository");
+    if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+      (window as unknown as { __setRepositoryPropBatching?: typeof setRepositoryPropBatching }).__setRepositoryPropBatching = setRepositoryPropBatching;
+    }
+    return () => {
+      ownedRepositoryMaterials.forEach(material => material.dispose());
+      ownedRepositoryMaterials.clear();
+      if (typeof window !== "undefined" && process.env.NODE_ENV !== "production") {
+        delete (window as unknown as { __setRepositoryPropBatching?: typeof setRepositoryPropBatching }).__setRepositoryPropBatching;
+      }
+    };
+  }, []);
+
   return (
     <group name="archive-repository-zone">
       <group name="repository-room">
@@ -1741,33 +2086,13 @@ export default function ArchiveRepositoryZone({
         <RepositoryCircularShelfContents />
         <RepositoryExaminationDeskStation />
         <RepositoryReelStation isSeated={isSeated} seatedChairId={seatedChairId} />
-        <RepositoryCeilingLamp />
+        <RepositoryCeilingLamp corridorDoorOpen={corridorDoorOpen} />
         <RepositoryUVStation />
         <RepositoryUVWallLamp />
-        <RepositorySideDoors corridorDoorOpen={corridorDoorOpen} />
+        <RepositorySideDoors corridorDoorOpen={corridorDoorOpen} westCorridorDoorOpen={westCorridorDoorOpen} />
+        <RepositoryDoorSconces />
       </group>
 
-      <pointLight
-        position={REPOSITORY_CEILING_LIGHT_POSITION}
-        intensity={4.8}
-        distance={6.8}
-        decay={2}
-        color="#ffe5ab"
-        castShadow={false}
-      />
-
-      <ArchivalCeilingSpotLight
-        position={REPOSITORY_CEILING_LIGHT_POSITION}
-        targetPosition={[0, 0.15, REPOSITORY_CENTER_Z]}
-        intensity={5.8}
-        distance={9.0}
-        angle={Math.PI / 3.5}
-        penumbra={0.90}
-        color="#edc892"
-        corridorDoorOpen={corridorDoorOpen}
-        cookieTexture={undefined}
-        castShadow={false}
-      />
     </group>
   );
 }

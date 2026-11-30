@@ -1,33 +1,35 @@
-
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { createCorniceGeometry, buildFlowerStyleCeilingLamp } from "./ArchiveCorridorNetwork";
 import { applyBrassPatina, applyUnderRackGrime } from "../shaders/ArchiveAgingShaders";
 import { getSharedTexture } from "@/lib/sharedTextureCache";
+import {
+  ARCHIVE_PENDANT_COLOR,
+  ARCHIVE_PENDANT_OUTPUT_GAIN,
+  ARCHIVE_PENDANT_EMITTER,
+  archiveLampIntensity,
+  useArchivePendantResponse,
+} from "../room/ArchivePendantResponse";
+import { registerShadowLight } from "@/hooks/useShadowOptimization";
+import {
+  createPlasteredWallMaterial,
+  getCorridorWainscotMaterial,
+} from "./ArchiveCorridorMaterials";
+import { ChairAsset, ComputerTerminalAsset, DeskAsset } from "../room/ArchiveCarrelZone";
+import { useRegisterInteractable } from "../room/ArchiveInteractionRegistry";
 
 export interface RecordsRoomProps {
-
-position?: [number, number, number];
-
-rotationY?: number;
-
+  position?: [number, number, number];
+  rotationY?: number;
 }
 
-export const RECORDS_ROOM_WIDTH = 7.2;
-
-export const RECORDS_ROOM_LENGTH = 9.0;
-
+export const RECORDS_ROOM_WIDTH = 10.8;
+export const RECORDS_ROOM_LENGTH = 28.8;
 export const RECORDS_ROOM_HEIGHT = 3.6;
 
-function RecordsRoomCeilingLamp({
-  position,
-  castShadow = false,
-}: {
-  position: [number, number, number];
-  castShadow?: boolean;
-}) {
+function RecordsRoomCeilingLamp({ position }: { position: [number, number, number] }) {
   const { scene } = useGLTF("/objects/repository/ceiling_lamp_flower_style.glb");
 
   const lightTarget = useMemo(() => {
@@ -37,44 +39,81 @@ function RecordsRoomCeilingLamp({
   }, []);
 
   const lamp = useMemo(() => buildFlowerStyleCeilingLamp(scene), [scene]);
+  const spotRef = useRef<THREE.SpotLight>(null);
+  const spotIntensity =
+    ARCHIVE_PENDANT_OUTPUT_GAIN * archiveLampIntensity(2.6, "#ffe5ab", ARCHIVE_PENDANT_COLOR);
+  useArchivePendantResponse(lamp, spotRef, spotIntensity, position[2] * 0.41 + 2.7);
+
+  useEffect(() => {
+    if (spotRef.current) {
+      spotRef.current.shadow.autoUpdate = false;
+      spotRef.current.shadow.needsUpdate = true;
+      return registerShadowLight(spotRef.current);
+    }
+  }, []);
 
   return (
     <group position={position} name="records-room-repository-ceiling-lamp">
       <primitive object={lamp} />
       <primitive object={lightTarget} />
-      {/* Broad non-shadowing warm practical fill directly below fixture bulb (bulb center is at y = -1.05) */}
-      <pointLight
-        position={[0, -1.05, 0]}
-        color="#ffe5ab"
-        intensity={2.6}
-        distance={5.5}
+      <spotLight
+        ref={spotRef}
+        position={ARCHIVE_PENDANT_EMITTER}
+        target={lightTarget}
+        color={ARCHIVE_PENDANT_COLOR}
+        intensity={spotIntensity}
+        distance={9.5}
+        angle={Math.PI / 2.4}
+        penumbra={0.78}
         decay={2}
+        castShadow={true}
+        shadow-autoUpdate={false}
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-bias={-0.00012}
+        shadow-normalBias={0.006}
+        shadow-camera-near={0.05}
+        shadow-camera-far={9.5}
+        shadow-radius={3}
+      />
+      <pointLight
+        name="records-room-ceiling-lamp-soft-spill"
+        position={ARCHIVE_PENDANT_EMITTER}
+        color="#f3c58f"
+        intensity={spotIntensity * 0.34}
+        distance={6.5}
+        decay={1.8}
         castShadow={false}
       />
-      {/* Aimed downward spotlight creating directional cabinet and aisle shadows on key fixture */}
-      {castShadow && (
-        <spotLight
-          position={[0, -1.05, 0]}
-          target={lightTarget}
-          color="#edc892"
-          intensity={3.8}
-          distance={6.5}
-          angle={Math.PI / 3.6}
-          penumbra={0.88}
-          decay={2}
-          castShadow={true}
-          shadow-mapSize-width={1024}
-          shadow-mapSize-height={1024}
-          shadow-bias={-0.00012}
-          shadow-normalBias={0.018}
-          shadow-radius={3}
-        />
-      )}
     </group>
   );
 }
 
 const BOX_CARDBOARD_TINTS = ["#8e8473", "#837966", "#948a78", "#887e6a", "#8d8371"];
+const LEDGER_BINDING_TINTS = ["#4b2323", "#24303c", "#3b3a29", "#583c26"];
+
+// Textures for Archival Document Boxes & Bound Ledgers
+const boxClothDiff = getSharedTexture("/textures/Fabric029_1K-JPG_Color.jpg", {
+  colorSpace: THREE.SRGBColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [4, 4],
+  anisotropy: 8,
+});
+const boxClothRough = getSharedTexture("/textures/Fabric029_1K-JPG_Roughness.jpg", {
+  colorSpace: THREE.NoColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [4, 4],
+  anisotropy: 8,
+});
+const boxClothNor = getSharedTexture("/textures/Fabric029_1K-JPG_NormalGL.jpg", {
+  colorSpace: THREE.NoColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [4, 4],
+  anisotropy: 8,
+});
 
 // Shared geometries for ArchivalDocumentBox
 const boxBodyGeo = new THREE.BoxGeometry(0.32, 0.28, 0.44);
@@ -82,9 +121,21 @@ const boxLidGeo = new THREE.BoxGeometry(0.326, 0.058, 0.446);
 const boxLabelGeo = new THREE.PlaneGeometry(0.16, 0.08);
 const boxGrommetGeo = new THREE.RingGeometry(0.014, 0.024, 16);
 
+// Shared geometries for Bound Ledgers, Folio Stacks, Document Bundles & Aisle Plaques
+const ledgerGeo = new THREE.BoxGeometry(0.056, 0.34, 0.26);
+const folioStackGeo = new THREE.BoxGeometry(0.36, 0.09, 0.28);
+const bundleGeo = new THREE.BoxGeometry(0.34, 0.14, 0.26);
+const bundleTieGeo = new THREE.BoxGeometry(0.025, 0.144, 0.264);
+const plaqueFrameGeo = new THREE.BoxGeometry(0.16, 0.09, 0.016);
+const plaqueCardGeo = new THREE.PlaneGeometry(0.13, 0.064);
+
 // Shared materials for ArchivalDocumentBox with oxidized edges and fiber texture
-const sharedBoxMaterials = BOX_CARDBOARD_TINTS.map((tint, idx) => {
+const sharedBoxMaterials = BOX_CARDBOARD_TINTS.map((tint) => {
   const mat = new THREE.MeshStandardMaterial({
+    map: boxClothDiff,
+    roughnessMap: boxClothRough,
+    normalMap: boxClothNor,
+    normalScale: new THREE.Vector2(0.25, 0.25),
     color: new THREE.Color(tint),
     roughness: 0.94,
     metalness: 0.0,
@@ -93,39 +144,40 @@ const sharedBoxMaterials = BOX_CARDBOARD_TINTS.map((tint, idx) => {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
       `#include <common>
-      varying vec3 vBoxLocalPos;`
+      varying vec3 vBoxLocalPos;`,
     );
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-      vBoxLocalPos = position;`
+      vBoxLocalPos = position;`,
     );
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <common>",
       `#include <common>
-      varying vec3 vBoxLocalPos;`
+      varying vec3 vBoxLocalPos;`,
     );
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
       `#include <color_fragment>
-      // Edge yellowing, oxidation and corner darkening on archival boxes
       vec3 halfDim = vec3(0.16, 0.14, 0.22);
       vec3 distToEdge = halfDim - abs(vBoxLocalPos);
       float edgeProximity = min(distToEdge.x, min(distToEdge.y, distToEdge.z));
       float edgeOxidation = 1.0 - smoothstep(0.005, 0.045, edgeProximity);
-      
-      // Paper fiber tooth variation
       float fiberNoise = sin(vBoxLocalPos.x * 120.0 + vBoxLocalPos.z * 110.0) * 0.02;
       vec3 oxidizedEdgeColor = diffuseColor.rgb * vec3(0.82, 0.74, 0.60) + vec3(0.02, 0.015, 0.005);
-      diffuseColor.rgb = mix(diffuseColor.rgb, oxidizedEdgeColor, edgeOxidation * 0.65) + fiberNoise;`
+      diffuseColor.rgb = mix(diffuseColor.rgb, oxidizedEdgeColor, edgeOxidation * 0.65) + fiberNoise;`,
     );
   };
-  mat.customProgramCacheKey = () => `archive-document-box-aging-${idx}`;
+  mat.customProgramCacheKey = () => "archive-document-box-aging";
   return mat;
 });
 
-const sharedLidMaterials = BOX_CARDBOARD_TINTS.map((tint, idx) => {
+const sharedLidMaterials = BOX_CARDBOARD_TINTS.map((tint) => {
   const mat = new THREE.MeshStandardMaterial({
+    map: boxClothDiff,
+    roughnessMap: boxClothRough,
+    normalMap: boxClothNor,
+    normalScale: new THREE.Vector2(0.25, 0.25),
     color: new THREE.Color(tint).multiplyScalar(0.96),
     roughness: 0.92,
     metalness: 0.0,
@@ -134,17 +186,17 @@ const sharedLidMaterials = BOX_CARDBOARD_TINTS.map((tint, idx) => {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
       `#include <common>
-      varying vec3 vLidLocalPos;`
+      varying vec3 vLidLocalPos;`,
     );
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-      vLidLocalPos = position;`
+      vLidLocalPos = position;`,
     );
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <common>",
       `#include <common>
-      varying vec3 vLidLocalPos;`
+      varying vec3 vLidLocalPos;`,
     );
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <color_fragment>",
@@ -154,16 +206,59 @@ const sharedLidMaterials = BOX_CARDBOARD_TINTS.map((tint, idx) => {
       float edgeProximity = min(distToEdge.x, min(distToEdge.y, distToEdge.z));
       float edgeOxidation = 1.0 - smoothstep(0.004, 0.035, edgeProximity);
       vec3 oxidizedEdgeColor = diffuseColor.rgb * vec3(0.80, 0.72, 0.58);
-      diffuseColor.rgb = mix(diffuseColor.rgb, oxidizedEdgeColor, edgeOxidation * 0.70);`
+      diffuseColor.rgb = mix(diffuseColor.rgb, oxidizedEdgeColor, edgeOxidation * 0.70);`,
     );
   };
-  mat.customProgramCacheKey = () => `archive-document-lid-aging-${idx}`;
+  mat.customProgramCacheKey = () => "archive-document-lid-aging";
   return mat;
 });
 
+const sharedLedgerMaterials = LEDGER_BINDING_TINTS.map(
+  (tint) =>
+    new THREE.MeshStandardMaterial({
+      map: boxClothDiff,
+      roughnessMap: boxClothRough,
+      normalMap: boxClothNor,
+      normalScale: new THREE.Vector2(0.32, 0.32),
+      color: new THREE.Color(tint),
+      roughness: 0.78,
+      metalness: 0.04,
+    }),
+);
+
+// Textures for Record Labels & Paper Bundles
+const cardDiff = getSharedTexture("/textures/Fabric029_1K-JPG_Color.jpg", {
+  colorSpace: THREE.SRGBColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [1.0, 1.0],
+  anisotropy: 8,
+});
+const cardRough = getSharedTexture("/textures/Fabric029_1K-JPG_Roughness.jpg", {
+  colorSpace: THREE.NoColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [1.0, 1.0],
+  anisotropy: 8,
+});
+
 const sharedLabelMaterial = new THREE.MeshStandardMaterial({
+  map: cardDiff,
+  roughnessMap: cardRough,
   color: new THREE.Color("#d4cbba"),
   roughness: 0.92,
+  metalness: 0.0,
+});
+const sharedBundleMaterial = new THREE.MeshStandardMaterial({
+  map: cardDiff,
+  roughnessMap: cardRough,
+  color: new THREE.Color("#bfb296"),
+  roughness: 0.93,
+  metalness: 0.0,
+});
+const sharedTwineMaterial = new THREE.MeshStandardMaterial({
+  color: new THREE.Color("#524535"),
+  roughness: 0.88,
   metalness: 0.0,
 });
 const sharedGrommetMaterial = new THREE.MeshStandardMaterial({
@@ -171,21 +266,79 @@ const sharedGrommetMaterial = new THREE.MeshStandardMaterial({
   roughness: 0.38,
   metalness: 0.82,
 });
+const sharedBrassPlaqueMaterial = new THREE.MeshStandardMaterial({
+  color: new THREE.Color("#ba9e55"),
+  roughness: 0.28,
+  metalness: 0.88,
+});
+applyBrassPatina(sharedBrassPlaqueMaterial, { keySuffix: "records-room-brass-plaques" });
 
-// Shared geometries and materials for ArchivalStorageRack
+// PBR Textures for Storage Racks & Shelves
+const shelfWoodDiff = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg", {
+  colorSpace: THREE.SRGBColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [2.0, 1.0],
+  anisotropy: 8,
+});
+const shelfWoodArm = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg", {
+  colorSpace: THREE.NoColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [2.0, 1.0],
+  anisotropy: 8,
+});
+const shelfWoodNor = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg", {
+  colorSpace: THREE.NoColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [2.0, 1.0],
+  anisotropy: 8,
+});
+
+const metalPostDiff = getSharedTexture("/textures/archive/ceiling/ceiling_interior_diff_1k.jpg", {
+  colorSpace: THREE.SRGBColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [0.2, 5.0],
+  anisotropy: 8,
+});
+const metalPostArm = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg", {
+  colorSpace: THREE.NoColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [0.2, 5.0],
+  anisotropy: 8,
+});
+const metalPostNor = getSharedTexture("/textures/archive/painted-plaster-015/PaintedPlaster015_1K-JPG_NormalGL.jpg", {
+  colorSpace: THREE.NoColorSpace,
+  wrapS: THREE.RepeatWrapping,
+  wrapT: THREE.RepeatWrapping,
+  repeat: [0.5, 8.0],
+  anisotropy: 8,
+});
+
 const rackPostGeo = new THREE.BoxGeometry(0.05, 2.8, 0.05);
 const rackShelfGeo = new THREE.BoxGeometry(2.28, 0.04, 0.68);
 const sharedMetalFrameMaterial = new THREE.MeshStandardMaterial({
-  color: new THREE.Color("#3a3d38"), // olive-dark institutional painted steel
+  map: metalPostDiff,
+  color: new THREE.Color("#3a3d38"),
+  roughnessMap: metalPostArm,
+  normalMap: metalPostNor,
+  normalScale: new THREE.Vector2(0.18, 0.18),
   roughness: 0.60,
   metalness: 0.35,
 });
 applyUnderRackGrime(sharedMetalFrameMaterial, { floorY: 0.0, grimeHeight: 0.18, intensity: 0.75 });
 
 const sharedShelfWoodMaterial = new THREE.MeshStandardMaterial({
-  color: new THREE.Color("#4d3b2c"),
-  roughness: 0.74,
-  metalness: 0.05,
+  map: shelfWoodDiff,
+  roughnessMap: shelfWoodArm,
+  normalMap: shelfWoodNor,
+  normalScale: new THREE.Vector2(0.45, 0.45),
+  color: new THREE.Color("#6e553f"),
+  roughness: 0.72,
+  metalness: 0.04,
 });
 applyUnderRackGrime(sharedShelfWoodMaterial, { floorY: 0.0, grimeHeight: 0.18, intensity: 0.65 });
 
@@ -198,179 +351,307 @@ const RACK_POST_OFFSETS: [number, number][] = [
 ];
 const RACK_BOX_X_OFFSETS = [-0.8, -0.4, 0.0, 0.4, 0.8];
 
-// Shared geometries and materials for FilingCabinetCluster
-const cabinetCarcassGeo = new THREE.BoxGeometry(0.5, 1.7, 0.65);
-const cabinetCapGeo = new THREE.BoxGeometry(0.51, 0.02, 0.66);
-const drawerFaceGeo = new THREE.BoxGeometry(0.47, 0.375, 0.015);
-const brassCardHolderGeo = new THREE.BoxGeometry(0.14, 0.055, 0.006);
-const cardLabelInsertGeo = new THREE.PlaneGeometry(0.12, 0.042);
-const brassCupHandleGeo = new THREE.BoxGeometry(0.13, 0.035, 0.022);
-
-const sharedCabinetMaterial = new THREE.MeshStandardMaterial({
-  color: new THREE.Color("#3e423d"), // institutional olive-tinted painted steel
-  roughness: 0.50,
-  metalness: 0.32,
-});
-
-const sharedDrawerFaceMaterial = new THREE.MeshStandardMaterial({
-  color: new THREE.Color("#363a34"), // recessed drawer panel face
-  roughness: 0.48,
-  metalness: 0.30,
-});
-sharedDrawerFaceMaterial.onBeforeCompile = (shader) => {
-  shader.vertexShader = shader.vertexShader.replace(
-    "#include <common>",
-    `#include <common>
-    varying vec3 vDrawerFaceLocalPos;`
-  );
-  shader.vertexShader = shader.vertexShader.replace(
-    "#include <begin_vertex>",
-    `#include <begin_vertex>
-    vDrawerFaceLocalPos = position;`
-  );
-  shader.fragmentShader = shader.fragmentShader.replace(
-    "#include <common>",
-    `#include <common>
-    varying vec3 vDrawerFaceLocalPos;`
-  );
-  shader.fragmentShader = shader.fragmentShader.replace(
-    "#include <color_fragment>",
-    `#include <color_fragment>
-    // Localized paint loss around brass handles and drawer lip exposing bare dark steel
-    float distToHandle = length(vDrawerFaceLocalPos.xy - vec2(0.0, 0.04));
-    float handleWear = 1.0 - smoothstep(0.05, 0.16, distToHandle);
-    float lipWear = smoothstep(0.12, 0.185, vDrawerFaceLocalPos.y);
-    float paintLoss = clamp(handleWear * 0.90 + lipWear * 0.75, 0.0, 1.0);
-    vec3 bareSteel = vec3(0.13, 0.14, 0.13);
-    diffuseColor.rgb = mix(diffuseColor.rgb, bareSteel, paintLoss * 0.85);`
-  );
-  shader.fragmentShader = shader.fragmentShader.replace(
-    "#include <roughnessmap_fragment>",
-    `#include <roughnessmap_fragment>
-    float distToHandleR = length(vDrawerFaceLocalPos.xy - vec2(0.0, 0.04));
-    float handleWearR = 1.0 - smoothstep(0.05, 0.16, distToHandleR);
-    float lipWearR = smoothstep(0.12, 0.185, vDrawerFaceLocalPos.y);
-    float paintLossR = clamp(handleWearR * 0.90 + lipWearR * 0.75, 0.0, 1.0);
-    roughnessFactor = mix(roughnessFactor, 0.62, paintLossR * 0.70);`
-  );
-};
-sharedDrawerFaceMaterial.customProgramCacheKey = () => "archive-records-drawer-paint-loss-v1";
-
-const sharedBrassHandleMaterial = new THREE.MeshStandardMaterial({
-  color: new THREE.Color("#ba9e55"), // aged institutional brass
-  roughness: 0.25,
-  metalness: 0.90,
-});
-applyBrassPatina(sharedBrassHandleMaterial, { keySuffix: "records-room-brass-handles" });
-
-const sharedCardMaterial = new THREE.MeshStandardMaterial({
-  color: new THREE.Color("#dfd6c0"),
-  roughness: 0.92,
-  metalness: 0.0,
-});
-
-const CABINET_X_OFFSETS = [-0.55, 0.0, 0.55];
-const DRAWER_Y_OFFSETS = [0.25, 0.65, 1.05, 1.45];
-
-const RACK_CONFIGS: { position: [number, number, number]; rotationY: number }[] = [
-  { position: [-2.4, 0, -1.8], rotationY: 0 },
-  { position: [-2.4, 0, 1.8], rotationY: 0 },
-  { position: [0, 0, -3.8], rotationY: Math.PI / 2 },
+const recordsRoomResources = [
+  ...sharedBoxMaterials,
+  ...sharedLidMaterials,
+  ...sharedLedgerMaterials,
+  sharedLabelMaterial,
+  sharedBundleMaterial,
+  sharedTwineMaterial,
+  sharedGrommetMaterial,
+  sharedBrassPlaqueMaterial,
+  sharedMetalFrameMaterial,
+  sharedShelfWoodMaterial,
+  boxBodyGeo,
+  boxLidGeo,
+  boxLabelGeo,
+  boxGrommetGeo,
+  ledgerGeo,
+  folioStackGeo,
+  bundleGeo,
+  bundleTieGeo,
+  plaqueFrameGeo,
+  plaqueCardGeo,
+  rackPostGeo,
+  rackShelfGeo,
 ];
+let recordsRoomOwners = 0;
+export function retainArchiveRecordsResources() {
+  recordsRoomOwners++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    if (--recordsRoomOwners === 0) recordsRoomResources.forEach((resource) => resource.dispose());
+  };
+}
 
-const CABINET_CLUSTER_CONFIGS: { position: [number, number, number]; rotationY: number }[] = [
-  { position: [2.7, 0, -1.8], rotationY: -Math.PI / 2 },
-  { position: [2.7, 0, 0.6], rotationY: -Math.PI / 2 },
-  { position: [2.7, 0, 3.0], rotationY: -Math.PI / 2 },
+// 43 archival shelving units (perimeter + 3 navigable double-faced central blocks)
+// leaving 2.18m central nave, 2.12m side aisles, 1.92m cross-aisles, and an open
+// south workstation bay.
+const RACK_CONFIGS: { position: [number, number, number]; rotationY: number; aisleEnd?: "south" | "north" }[] = [
+  // West Perimeter (8 units facing +X)
+  { position: [-4.95, 0, -12.5], rotationY: Math.PI / 2 },
+  { position: [-4.95, 0, -9.5], rotationY: Math.PI / 2 },
+  { position: [-4.95, 0, -6.5], rotationY: Math.PI / 2 },
+  { position: [-4.95, 0, -3.5], rotationY: Math.PI / 2 },
+  { position: [-4.95, 0, -0.5], rotationY: Math.PI / 2 },
+  { position: [-4.95, 0, 2.5], rotationY: Math.PI / 2 },
+  { position: [-4.95, 0, 5.5], rotationY: Math.PI / 2 },
+  { position: [-4.95, 0, 8.5], rotationY: Math.PI / 2 },
+  // East Perimeter (8 units facing -X)
+  { position: [4.95, 0, -12.5], rotationY: -Math.PI / 2 },
+  { position: [4.95, 0, -9.5], rotationY: -Math.PI / 2 },
+  { position: [4.95, 0, -6.5], rotationY: -Math.PI / 2 },
+  { position: [4.95, 0, -3.5], rotationY: -Math.PI / 2 },
+  { position: [4.95, 0, -0.5], rotationY: -Math.PI / 2 },
+  { position: [4.95, 0, 2.5], rotationY: -Math.PI / 2 },
+  { position: [4.95, 0, 5.5], rotationY: -Math.PI / 2 },
+  { position: [4.95, 0, 8.5], rotationY: -Math.PI / 2 },
+  // North Back Wall (3 units facing +Z)
+  { position: [-3.0, 0, -13.95], rotationY: 0 },
+  { position: [0.0, 0, -13.95], rotationY: 0 },
+  { position: [3.0, 0, -13.95], rotationY: 0 },
+  // West-Central Double-Row (3 blocks x 2 bays = 12 units)
+  { position: [-2.15, 0, -11.4], rotationY: -Math.PI / 2, aisleEnd: "north" },
+  { position: [-1.43, 0, -11.4], rotationY: Math.PI / 2 },
+  { position: [-2.15, 0, -8.8], rotationY: -Math.PI / 2, aisleEnd: "south" },
+  { position: [-1.43, 0, -8.8], rotationY: Math.PI / 2 },
+  { position: [-2.15, 0, -4.6], rotationY: -Math.PI / 2, aisleEnd: "north" },
+  { position: [-1.43, 0, -4.6], rotationY: Math.PI / 2 },
+  { position: [-2.15, 0, -2.0], rotationY: -Math.PI / 2, aisleEnd: "south" },
+  { position: [-1.43, 0, -2.0], rotationY: Math.PI / 2 },
+  { position: [-2.15, 0, 2.2], rotationY: -Math.PI / 2, aisleEnd: "north" },
+  { position: [-1.43, 0, 2.2], rotationY: Math.PI / 2 },
+  { position: [-2.15, 0, 4.8], rotationY: -Math.PI / 2, aisleEnd: "south" },
+  { position: [-1.43, 0, 4.8], rotationY: Math.PI / 2 },
+  // East-Central Double-Row (3 blocks x 2 bays = 12 units)
+  { position: [1.43, 0, -11.4], rotationY: -Math.PI / 2 },
+  { position: [2.15, 0, -11.4], rotationY: Math.PI / 2, aisleEnd: "north" },
+  { position: [1.43, 0, -8.8], rotationY: -Math.PI / 2 },
+  { position: [2.15, 0, -8.8], rotationY: Math.PI / 2, aisleEnd: "south" },
+  { position: [1.43, 0, -4.6], rotationY: -Math.PI / 2 },
+  { position: [2.15, 0, -4.6], rotationY: Math.PI / 2, aisleEnd: "north" },
+  { position: [1.43, 0, -2.0], rotationY: -Math.PI / 2 },
+  { position: [2.15, 0, -2.0], rotationY: Math.PI / 2, aisleEnd: "south" },
+  { position: [1.43, 0, 2.2], rotationY: -Math.PI / 2 },
+  { position: [2.15, 0, 2.2], rotationY: Math.PI / 2, aisleEnd: "north" },
+  { position: [1.43, 0, 4.8], rotationY: -Math.PI / 2 },
+  { position: [2.15, 0, 4.8], rotationY: Math.PI / 2, aisleEnd: "south" },
 ];
 
 function InstancedArchivalStorageRacks() {
-  const { postsMesh, shelvesMesh, bodyMeshes, lidMeshes, labelMesh, grommetMesh } = useMemo(() => {
-    // 1. Merged posts geometry (12 posts)
+  const registerRef = useRef<THREE.Mesh>(null);
+  useRegisterInteractable(registerRef, "archive-expedition-register");
+  const {
+    postsMesh,
+    shelvesMesh,
+    bodyMeshes,
+    lidMeshes,
+    labelMesh,
+    grommetMesh,
+    ledgerMeshes,
+    expeditionRegister,
+    bundleMesh,
+    bundleTieMesh,
+    plaqueFrameMesh,
+    plaqueCardMesh,
+  } = useMemo(() => {
     const postGeometries: THREE.BufferGeometry[] = [];
+    const shelfGeometries: THREE.BufferGeometry[] = [];
     RACK_CONFIGS.forEach((rack) => {
       const rackMat = new THREE.Matrix4().makeRotationY(rack.rotationY).setPosition(...rack.position);
       RACK_POST_OFFSETS.forEach(([x, z]) => {
         const postMat = rackMat.clone().multiply(new THREE.Matrix4().setPosition(x, 1.4, z));
         postGeometries.push(rackPostGeo.clone().applyMatrix4(postMat));
       });
-    });
-    const mergedPosts = mergeGeometries(postGeometries, false);
-    const postsMeshObj = new THREE.Mesh(mergedPosts, sharedMetalFrameMaterial);
-    postsMeshObj.castShadow = false;
-    postsMeshObj.receiveShadow = true;
-
-    // 2. Merged shelves geometry (15 shelves)
-    const shelfGeometries: THREE.BufferGeometry[] = [];
-    RACK_CONFIGS.forEach((rack) => {
-      const rackMat = new THREE.Matrix4().makeRotationY(rack.rotationY).setPosition(...rack.position);
       SHELF_LEVELS.forEach((y) => {
         const shelfMat = rackMat.clone().multiply(new THREE.Matrix4().setPosition(0, y, 0));
         shelfGeometries.push(rackShelfGeo.clone().applyMatrix4(shelfMat));
       });
     });
-    const mergedShelves = mergeGeometries(shelfGeometries, false);
-    const shelvesMeshObj = new THREE.Mesh(mergedShelves, sharedShelfWoodMaterial);
+
+    const postsMeshObj = new THREE.Mesh(mergeGeometries(postGeometries, false), sharedMetalFrameMaterial);
+    postsMeshObj.castShadow = true;
+    postsMeshObj.receiveShadow = true;
+    postGeometries.forEach((g) => g.dispose());
+
+    const shelvesMeshObj = new THREE.Mesh(mergeGeometries(shelfGeometries, false), sharedShelfWoodMaterial);
     shelvesMeshObj.receiveShadow = true;
+    shelvesMeshObj.castShadow = true;
+    shelfGeometries.forEach((g) => g.dispose());
 
-    // 3. Document boxes instanced (75 boxes total, 15 per tint)
-    const bMeshes = BOX_CARDBOARD_TINTS.map((_, t) => {
-      const m = new THREE.InstancedMesh(boxBodyGeo, sharedBoxMaterials[t], 15);
-      m.receiveShadow = true;
-      return m;
-    });
-    const lMeshes = BOX_CARDBOARD_TINTS.map((_, t) => {
-      const m = new THREE.InstancedMesh(boxLidGeo, sharedLidMaterials[t], 15);
-      m.receiveShadow = true;
-      return m;
-    });
-    const lblMesh = new THREE.InstancedMesh(boxLabelGeo, sharedLabelMaterial, 75);
-    const grmMesh = new THREE.InstancedMesh(boxGrommetGeo, sharedGrommetMaterial, 75);
+    // Collect transforms deterministically per item type so every shelf is richly populated
+    const boxTransforms: { tint: number; body: THREE.Matrix4; lid: THREE.Matrix4; label: THREE.Matrix4; grommet: THREE.Matrix4 }[] = [];
+    const ledgerTransforms: { tint: number; mat: THREE.Matrix4 }[] = [];
+    let registerTransform: { tint: number; mat: THREE.Matrix4 } | undefined;
+    const bundleTransforms: { body: THREE.Matrix4; tie: THREE.Matrix4 }[] = [];
+    const plaqueTransforms: { frame: THREE.Matrix4; card: THREE.Matrix4 }[] = [];
 
-    const tintCounters = [0, 0, 0, 0, 0];
-    let globalBoxIdx = 0;
-
-    RACK_CONFIGS.forEach((rack) => {
+    RACK_CONFIGS.forEach((rack, rIdx) => {
       const rackMat = new THREE.Matrix4().makeRotationY(rack.rotationY).setPosition(...rack.position);
-      SHELF_LEVELS.forEach((y, idx) => {
-        RACK_BOX_X_OFFSETS.forEach((bx, bIdx) => {
-          const boxRotY = (idx + bIdx) % 2 === 0 ? 0 : Math.PI;
-          const tint = (idx * 5 + bIdx) % BOX_CARDBOARD_TINTS.length;
-          const boxMat = rackMat.clone().multiply(
-            new THREE.Matrix4().makeRotationY(boxRotY).setPosition(bx, y + 0.02, 0)
+
+      if (rack.aisleEnd) {
+        // Brass section plaque mounted on the center aisle end-post at eye height
+        const endZ = rack.aisleEnd === "south" ? 1.125 : -1.125;
+        const rotY = rack.aisleEnd === "south" ? 0 : Math.PI;
+        const plaqueBase = new THREE.Matrix4()
+          .makeRotationY(rotY)
+          .setPosition(
+            rack.position[0] + (rack.position[0] < 0 ? 0.36 : -0.36),
+            1.68,
+            rack.position[2] + endZ,
           );
-
-          const bodyMat = boxMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.14, 0));
-          const lidMat = boxMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.252, 0));
-          const labelMat = boxMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.14, 0.222));
-          const grommetMat = boxMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.08, 0.224));
-
-          const tIdx = tintCounters[tint]++;
-          bMeshes[tint].setMatrixAt(tIdx, bodyMat);
-          lMeshes[tint].setMatrixAt(tIdx, lidMat);
-          lblMesh.setMatrixAt(globalBoxIdx, labelMat);
-          grmMesh.setMatrixAt(globalBoxIdx, grommetMat);
-          globalBoxIdx++;
+        plaqueTransforms.push({
+          frame: plaqueBase,
+          card: plaqueBase.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0, 0.009)),
         });
+      }
+
+      SHELF_LEVELS.forEach((y, sIdx) => {
+        const mode = (rIdx * 5 + sIdx) % 4;
+        if (mode === 0 || mode === 1) {
+          // Archival document boxes (leave occasional slot empty on upper shelf for realism)
+          RACK_BOX_X_OFFSETS.forEach((bx, bIdx) => {
+            if (sIdx === 4 && (rIdx + bIdx) % 6 === 0) return;
+            const boxRotY = (sIdx + bIdx) % 2 === 0 ? 0 : Math.PI;
+            const jitterX = ((rIdx + bIdx) % 3 - 1) * 0.012;
+            const tint = (rIdx + sIdx * 3 + bIdx) % BOX_CARDBOARD_TINTS.length;
+            const boxMat = rackMat.clone().multiply(
+              new THREE.Matrix4().makeRotationY(boxRotY).setPosition(bx + jitterX, y + 0.02, 0),
+            );
+            boxTransforms.push({
+              tint,
+              body: boxMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.14, 0)),
+              lid: boxMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.252, 0)),
+              label: boxMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.14, 0.222)),
+              grommet: boxMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.08, 0.224)),
+            });
+          });
+        } else if (mode === 2) {
+          // Standing bound ledgers & record books along the shelf
+          for (let lx = -0.92; lx <= 0.92; lx += 0.068) {
+            if (Math.abs(lx - 0.14) < 0.05 && rIdx % 2 === 0) continue; // subtle break
+            const tint = Math.abs(Math.round(lx * 13 + rIdx + sIdx)) % LEDGER_BINDING_TINTS.length;
+            const hScale = 0.88 + ((Math.abs(Math.round(lx * 17)) + sIdx) % 4) * 0.05;
+            const m = rackMat
+              .clone()
+              .multiply(new THREE.Matrix4().makeTranslation(lx, y + 0.02 + 0.17 * hScale, 0))
+              .multiply(new THREE.Matrix4().makeScale(1, hScale, 1));
+            // Give one existing volume its own interaction root, keeping its
+            // original transform/material and every other ledger instanced.
+            if (rIdx === 41 && sIdx === 1 && lx === -0.92) {
+              registerTransform = { tint, mat: m };
+            } else {
+              ledgerTransforms.push({ tint, mat: m });
+            }
+          }
+        } else {
+          // Mixed horizontal folio stacks & tied archival paper bundles
+          RACK_BOX_X_OFFSETS.forEach((bx, bIdx) => {
+            if (bIdx % 2 === 0) {
+              // Stack of 2 oversized ledgers lying flat
+              for (let k = 0; k < 2; k++) {
+                const tint = (rIdx + sIdx + bIdx + k) % LEDGER_BINDING_TINTS.length;
+                const yaw = k === 1 ? 0.05 : -0.03;
+                const m = rackMat
+                  .clone()
+                  .multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(bx, y + 0.065 + k * 0.09, 0))
+                  .multiply(new THREE.Matrix4().makeScale(0.95, 1.0, 0.95));
+                ledgerTransforms.push({ tint, mat: m });
+              }
+              // Wait: use folio-proportioned scale (0.36 wide, 0.09 tall, 0.28 deep) via bundle/folio
+            } else {
+              const yaw = (bIdx % 3 - 1) * 0.06;
+              const bMat = rackMat
+                .clone()
+                .multiply(new THREE.Matrix4().makeRotationY(yaw).setPosition(bx, y + 0.09, 0));
+              bundleTransforms.push({
+                body: bMat,
+                tie: bMat,
+              });
+            }
+          });
+        }
       });
     });
 
-    bMeshes.forEach((m) => {
+    const finalize = (m: THREE.InstancedMesh) => {
       m.instanceMatrix.needsUpdate = true;
       m.computeBoundingBox();
       m.computeBoundingSphere();
+      return m;
+    };
+
+    const boxByTint = BOX_CARDBOARD_TINTS.map((_, t) => boxTransforms.filter((b) => b.tint === t));
+    const bMeshes = boxByTint.map((items, t) => {
+      const m = new THREE.InstancedMesh(boxBodyGeo, sharedBoxMaterials[t], Math.max(1, items.length));
+      m.count = items.length;
+      m.receiveShadow = true;
+      m.castShadow = true;
+      items.forEach((it, i) => m.setMatrixAt(i, it.body));
+      return finalize(m);
     });
-    lMeshes.forEach((m) => {
-      m.instanceMatrix.needsUpdate = true;
-      m.computeBoundingBox();
-      m.computeBoundingSphere();
+    const lMeshes = boxByTint.map((items, t) => {
+      const m = new THREE.InstancedMesh(boxLidGeo, sharedLidMaterials[t], Math.max(1, items.length));
+      m.count = items.length;
+      m.receiveShadow = true;
+      m.castShadow = true;
+      items.forEach((it, i) => m.setMatrixAt(i, it.lid));
+      return finalize(m);
     });
-    lblMesh.instanceMatrix.needsUpdate = true;
-    lblMesh.computeBoundingBox();
-    lblMesh.computeBoundingSphere();
-    grmMesh.instanceMatrix.needsUpdate = true;
-    grmMesh.computeBoundingBox();
-    grmMesh.computeBoundingSphere();
+
+    const lblMesh = new THREE.InstancedMesh(boxLabelGeo, sharedLabelMaterial, Math.max(1, boxTransforms.length));
+    lblMesh.count = boxTransforms.length;
+    boxTransforms.forEach((it, i) => lblMesh.setMatrixAt(i, it.label));
+    finalize(lblMesh);
+
+    const grmMesh = new THREE.InstancedMesh(boxGrommetGeo, sharedGrommetMaterial, Math.max(1, boxTransforms.length));
+    grmMesh.count = boxTransforms.length;
+    boxTransforms.forEach((it, i) => grmMesh.setMatrixAt(i, it.grommet));
+    finalize(grmMesh);
+
+    const ledByTint = LEDGER_BINDING_TINTS.map((_, t) => ledgerTransforms.filter((l) => l.tint === t));
+    const ledMeshes = ledByTint.map((items, t) => {
+      const m = new THREE.InstancedMesh(ledgerGeo, sharedLedgerMaterials[t], Math.max(1, items.length));
+      m.count = items.length;
+      m.receiveShadow = true;
+      m.castShadow = true;
+      items.forEach((it, i) => m.setMatrixAt(i, it.mat));
+      return finalize(m);
+    });
+
+    const register = new THREE.Mesh(ledgerGeo, sharedLedgerMaterials[registerTransform!.tint]);
+    register.name = "records-room-expedition-register";
+    register.matrix.copy(registerTransform!.mat);
+    register.matrixAutoUpdate = false;
+    register.castShadow = true;
+    register.receiveShadow = true;
+    register.userData.onInteract = () => {
+      window.dispatchEvent(new CustomEvent("archive:expedition-register-open"));
+    };
+
+    const bunMesh = new THREE.InstancedMesh(bundleGeo, sharedBundleMaterial, Math.max(1, bundleTransforms.length));
+    bunMesh.count = bundleTransforms.length;
+    bunMesh.receiveShadow = true;
+    bunMesh.castShadow = true;
+    bundleTransforms.forEach((it, i) => bunMesh.setMatrixAt(i, it.body));
+    finalize(bunMesh);
+
+    const tieMesh = new THREE.InstancedMesh(bundleTieGeo, sharedTwineMaterial, Math.max(1, bundleTransforms.length));
+    tieMesh.count = bundleTransforms.length;
+    bundleTransforms.forEach((it, i) => tieMesh.setMatrixAt(i, it.tie));
+    finalize(tieMesh);
+
+    const pFrameMesh = new THREE.InstancedMesh(plaqueFrameGeo, sharedBrassPlaqueMaterial, Math.max(1, plaqueTransforms.length));
+    pFrameMesh.count = plaqueTransforms.length;
+    plaqueTransforms.forEach((it, i) => pFrameMesh.setMatrixAt(i, it.frame));
+    finalize(pFrameMesh);
+
+    const pCardMesh = new THREE.InstancedMesh(plaqueCardGeo, sharedLabelMaterial, Math.max(1, plaqueTransforms.length));
+    pCardMesh.count = plaqueTransforms.length;
+    plaqueTransforms.forEach((it, i) => pCardMesh.setMatrixAt(i, it.card));
+    finalize(pCardMesh);
 
     return {
       postsMesh: postsMeshObj,
@@ -379,6 +660,12 @@ function InstancedArchivalStorageRacks() {
       lidMeshes: lMeshes,
       labelMesh: lblMesh,
       grommetMesh: grmMesh,
+      ledgerMeshes: ledMeshes,
+      expeditionRegister: register,
+      bundleMesh: bunMesh,
+      bundleTieMesh: tieMesh,
+      plaqueFrameMesh: pFrameMesh,
+      plaqueCardMesh: pCardMesh,
     };
   }, []);
 
@@ -394,701 +681,394 @@ function InstancedArchivalStorageRacks() {
       ))}
       <primitive object={labelMesh} />
       <primitive object={grommetMesh} />
+      {ledgerMeshes.map((m, i) => (
+        <primitive key={`ld-${i}`} object={m} />
+      ))}
+      <primitive ref={registerRef} object={expeditionRegister} />
+      <primitive object={bundleMesh} />
+      <primitive object={bundleTieMesh} />
+      <primitive object={plaqueFrameMesh} />
+      <primitive object={plaqueCardMesh} />
     </group>
   );
 }
 
-function InstancedFilingCabinets() {
-  const { cabinetsMesh, drawerFaceMesh, cardHolderMesh, labelMesh, cupHandleMesh } = useMemo(() => {
-    // 1. Merged Carcass + Cap for 9 cabinet units (3 clusters * 3 units)
-    const carcassPart = cabinetCarcassGeo.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(0, 0.85, 0));
-    const capPart = cabinetCapGeo.clone().applyMatrix4(new THREE.Matrix4().makeTranslation(0, 1.705, 0));
-    const unitFrameGeo = mergeGeometries([carcassPart, capPart], false);
-
-    const cabinetGeometries: THREE.BufferGeometry[] = [];
-    CABINET_CLUSTER_CONFIGS.forEach((cluster) => {
-      const clusterMat = new THREE.Matrix4().makeRotationY(cluster.rotationY).setPosition(...cluster.position);
-      CABINET_X_OFFSETS.forEach((xOffset) => {
-        const unitMat = clusterMat.clone().multiply(new THREE.Matrix4().makeTranslation(xOffset, 0, 0));
-        cabinetGeometries.push(unitFrameGeo.clone().applyMatrix4(unitMat));
-      });
-    });
-    const mergedCabinets = mergeGeometries(cabinetGeometries, false);
-    const cabMesh = new THREE.Mesh(mergedCabinets, sharedCabinetMaterial);
-    cabMesh.castShadow = false;
-    cabMesh.receiveShadow = true;
-
-    // 2. Instanced Drawers (9 units * 4 drawers = 36)
-    const dfMesh = new THREE.InstancedMesh(drawerFaceGeo, sharedDrawerFaceMaterial, 36);
-    dfMesh.receiveShadow = true;
-    const chMesh = new THREE.InstancedMesh(brassCardHolderGeo, sharedBrassHandleMaterial, 36);
-    const lblMesh = new THREE.InstancedMesh(cardLabelInsertGeo, sharedCardMaterial, 36);
-    const hdlMesh = new THREE.InstancedMesh(brassCupHandleGeo, sharedBrassHandleMaterial, 36);
-
-    let drawerIdx = 0;
-    CABINET_CLUSTER_CONFIGS.forEach((cluster) => {
-      const clusterMat = new THREE.Matrix4().makeRotationY(cluster.rotationY).setPosition(...cluster.position);
-      CABINET_X_OFFSETS.forEach((xOffset) => {
-        const unitMat = clusterMat.clone().multiply(new THREE.Matrix4().makeTranslation(xOffset, 0, 0));
-        DRAWER_Y_OFFSETS.forEach((dy) => {
-          const drawerBaseMat = unitMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, dy, 0.326));
-          dfMesh.setMatrixAt(drawerIdx, drawerBaseMat);
-          chMesh.setMatrixAt(drawerIdx, drawerBaseMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.055, 0.01)));
-          lblMesh.setMatrixAt(drawerIdx, drawerBaseMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, 0.055, 0.014)));
-          hdlMesh.setMatrixAt(drawerIdx, drawerBaseMat.clone().multiply(new THREE.Matrix4().makeTranslation(0, -0.045, 0.016)));
-          drawerIdx++;
-        });
-      });
-    });
-
-    dfMesh.instanceMatrix.needsUpdate = true;
-    dfMesh.computeBoundingBox();
-    dfMesh.computeBoundingSphere();
-    chMesh.instanceMatrix.needsUpdate = true;
-    chMesh.computeBoundingBox();
-    chMesh.computeBoundingSphere();
-    lblMesh.instanceMatrix.needsUpdate = true;
-    lblMesh.computeBoundingBox();
-    lblMesh.computeBoundingSphere();
-    hdlMesh.instanceMatrix.needsUpdate = true;
-    hdlMesh.computeBoundingBox();
-    hdlMesh.computeBoundingSphere();
-
-    return {
-      cabinetsMesh: cabMesh,
-      drawerFaceMesh: dfMesh,
-      cardHolderMesh: chMesh,
-      labelMesh: lblMesh,
-      cupHandleMesh: hdlMesh,
+function RecordsCarrelWorkstation({ woodMaterial }: { woodMaterial: THREE.Material }) {
+  const stoolGeo = useMemo(() => {
+    const addBox = (list: THREE.BufferGeometry[], x: number, y: number, z: number, w: number, h: number, d: number) => {
+      const g = new THREE.BoxGeometry(w, h, d);
+      g.translate(x, y, z);
+      list.push(g);
     };
+    const sParts: THREE.BufferGeometry[] = [];
+    const addStoolAt = (sx: number, sz: number, rotY: number) => {
+      const local: THREE.BufferGeometry[] = [];
+      addBox(local, 0, 0.48, -0.06, 0.42, 0.03, 0.26);
+      addBox(local, 0, 0.24, 0.12, 0.42, 0.03, 0.20);
+      addBox(local, -0.19, 0.24, 0.02, 0.03, 0.48, 0.40);
+      addBox(local, 0.19, 0.24, 0.02, 0.03, 0.48, 0.40);
+      const rot = new THREE.Matrix4().makeRotationY(rotY).setPosition(sx, 0, sz);
+      local.forEach((g) => {
+        g.applyMatrix4(rot);
+        sParts.push(g);
+      });
+    };
+    addStoolAt(-1.02, -3.3, Math.PI / 2);
+    addStoolAt(3.35, 3.5, -Math.PI / 2);
+    const mergedStools = mergeGeometries(sParts, false);
+    sParts.forEach((g) => g.dispose());
+    return mergedStools;
   }, []);
 
   return (
-    <group name="records-room-cabinets-instanced">
-      <primitive object={cabinetsMesh} />
-      <primitive object={drawerFaceMesh} />
-      <primitive object={cardHolderMesh} />
-      <primitive object={labelMesh} />
-      <primitive object={cupHandleMesh} />
+    <group name="records-room-workstation-group">
+      {/* Carrel-style archive workstation centered in the south intake bay */}
+      <group position={[0, 0, 11.4]}>
+        <DeskAsset />
+        <ChairAsset />
+        <ComputerTerminalAsset
+          position={[0.05, 1.01, -0.36]}
+          targetHeight={0.48}
+          rotation={[0, 0, 0]}
+        />
+        {/* Modest brass task lamp on the desk corner */}
+        <group position={[-0.95, 1.04, -0.58]}>
+          <mesh position={[0, 0.015, 0]} material={sharedBrassPlaqueMaterial} castShadow>
+            <cylinderGeometry args={[0.085, 0.095, 0.03, 16]} />
+          </mesh>
+          <mesh position={[0, 0.19, 0]} material={sharedBrassPlaqueMaterial} castShadow>
+            <cylinderGeometry args={[0.014, 0.016, 0.34, 12]} />
+          </mesh>
+          <mesh position={[0.04, 0.35, 0.02]} rotation={[0.25, 0, -0.35]} material={sharedBrassPlaqueMaterial} castShadow>
+            <coneGeometry args={[0.10, 0.11, 16, 1, true]} />
+          </mesh>
+          <pointLight
+            position={[0.05, 0.30, 0.03]}
+            color="#ffdba0"
+            intensity={0.75}
+            distance={4.5}
+            decay={2}
+            castShadow={false}
+          />
+        </group>
+      </group>
+
+      {/* Library step stools */}
+      <mesh geometry={stoolGeo} material={woodMaterial} castShadow receiveShadow />
     </group>
   );
 }
 
 export default function ArchiveRecordsRoom({ position = [0, 0, 0], rotationY = 0 }: RecordsRoomProps) {
+  useEffect(retainArchiveRecordsResources, []);
 
-const floorMaterial = useMemo(() => {
-  const diff = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg", {
-    colorSpace: THREE.SRGBColorSpace,
-    wrapS: THREE.RepeatWrapping,
-    wrapT: THREE.RepeatWrapping,
-    anisotropy: 8,
-  });
-  const arm = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_arm_1k.jpg", {
-    colorSpace: THREE.NoColorSpace,
-    wrapS: THREE.RepeatWrapping,
-    wrapT: THREE.RepeatWrapping,
-    anisotropy: 8,
-  });
-  const nor = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg", {
-    colorSpace: THREE.NoColorSpace,
-    wrapS: THREE.RepeatWrapping,
-    wrapT: THREE.RepeatWrapping,
-    anisotropy: 8,
-  });
-  const material = new THREE.MeshStandardMaterial({
-    map: diff,
-    roughnessMap: arm,
-    normalMap: nor,
-    normalScale: new THREE.Vector2(0.42, 0.42),
-    color: new THREE.Color("#c8baa2"),
-    roughness: 0.80,
-    metalness: 0.02,
-  });
-  material.onBeforeCompile = (shader) => {
-    shader.fragmentShader = shader.fragmentShader.replace(
-      "material.roughness += geometryRoughness;",
-      `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
-      vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
-      float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
-      geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
-      #endif
-      material.roughness += geometryRoughness;`
-    );
-  };
-  material.customProgramCacheKey = () => "archive-records-floor-spec-aa";
-  return material;
-}, []);
-
-const wallPlasterMaterial = useMemo(() => {
-const diff = getSharedTexture("/textures/archive/painted-plaster-015/PaintedPlaster015_1K-JPG_Color.jpg", {
-  colorSpace: THREE.SRGBColorSpace,
-  wrapS: THREE.RepeatWrapping,
-  wrapT: THREE.RepeatWrapping,
-  anisotropy: 8,
-});
-const nor = getSharedTexture("/textures/archive/painted-plaster-015/PaintedPlaster015_1K-JPG_NormalGL.jpg", {
-  colorSpace: THREE.NoColorSpace,
-  wrapS: THREE.RepeatWrapping,
-  wrapT: THREE.RepeatWrapping,
-  anisotropy: 8,
-});
-const rough = getSharedTexture("/textures/archive/painted-plaster-015/PaintedPlaster015_1K-JPG_Roughness.jpg", {
-  colorSpace: THREE.NoColorSpace,
-  wrapS: THREE.RepeatWrapping,
-  wrapT: THREE.RepeatWrapping,
-  anisotropy: 8,
-});
-return new THREE.MeshStandardMaterial({
-map: diff,
-normalMap: nor,
-normalScale: new THREE.Vector2(0.35, 0.35),
-roughnessMap: rough,
-color: new THREE.Color("#d2cfc4"), // institutional cream plaster
-roughness: 0.88,
-metalness: 0.02,
-});
-}, []);
-
-const ceilingMaterial = useMemo(() => {
-const diff = getSharedTexture("/textures/archive/ceiling/ceiling_interior_diff_1k.jpg", {
-  colorSpace: THREE.SRGBColorSpace,
-  wrapS: THREE.RepeatWrapping,
-  wrapT: THREE.RepeatWrapping,
-  anisotropy: 8,
-});
-const arm = getSharedTexture("/textures/archive/ceiling/ceiling_interior_arm_1k.jpg", {
-  colorSpace: THREE.NoColorSpace,
-  wrapS: THREE.RepeatWrapping,
-  wrapT: THREE.RepeatWrapping,
-  anisotropy: 8,
-});
-return new THREE.MeshStandardMaterial({
-map: diff,
-roughnessMap: arm,
-roughness: 0.9,
-color: new THREE.Color("#aba596"),
-});
-}, []);
-
-  const wainscotWoodMaterial = useMemo(() => {
-    const diff = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg", {
+  const floorMaterial = useMemo(() => {
+    const repeatX = (RECORDS_ROOM_WIDTH + 0.36) / 1.75;
+    const repeatY = (RECORDS_ROOM_LENGTH + 0.36) / 1.75;
+    const diff = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_diff_1k.jpg", {
       colorSpace: THREE.SRGBColorSpace,
       wrapS: THREE.RepeatWrapping,
       wrapT: THREE.RepeatWrapping,
       anisotropy: 8,
+      repeat: [repeatX, repeatY],
     });
-    const arm = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg", {
+    const nor = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_nor_gl_1k.jpg", {
       colorSpace: THREE.NoColorSpace,
       wrapS: THREE.RepeatWrapping,
       wrapT: THREE.RepeatWrapping,
       anisotropy: 8,
+      repeat: [repeatX, repeatY],
     });
-    const nor = getSharedTexture("/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg", {
+    const arm = getSharedTexture("/textures/archive/floor/old_wooden_floor_02_arm_1k.jpg", {
       colorSpace: THREE.NoColorSpace,
       wrapS: THREE.RepeatWrapping,
       wrapT: THREE.RepeatWrapping,
       anisotropy: 8,
+      repeat: [repeatX, repeatY],
     });
-    const material = new THREE.MeshStandardMaterial({
+    const mat = new THREE.MeshStandardMaterial({
       map: diff,
+      normalMap: nor,
       roughnessMap: arm,
       aoMap: arm,
-      aoMapIntensity: 1.0,
-      normalMap: nor,
-      normalScale: new THREE.Vector2(0.48, 0.48),
-      roughness: 0.68,
+      color: new THREE.Color("#ffffff"),
+      roughness: 0.44,
       metalness: 0.0,
-      color: new THREE.Color("#c8c0b4"), // Calibrated to coordinate with antique walnut door finish
+      envMapIntensity: 1.25,
+      normalScale: new THREE.Vector2(0.85, 0.85),
     });
-    material.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vWainscotWorldPosition;
-        varying vec3 vWainscotWorldNormal;`
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <beginnormal_vertex>",
-        `#include <beginnormal_vertex>
-        vWainscotWorldNormal = normalize(mat3(modelMatrix) * objectNormal);`
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <worldpos_vertex>",
-        `#include <worldpos_vertex>
-        vWainscotWorldPosition = (modelMatrix * vec4(transformed, 1.0)).xyz;`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vWainscotWorldPosition;
-        varying vec3 vWainscotWorldNormal;
-        vec2 computeWainscotWorldUv(vec3 worldPos, vec3 worldNorm, vec2 tileSize) {
-          vec3 absNorm = abs(worldNorm);
-          float u;
-          float v;
-          if (absNorm.y > 0.7) {
-            u = worldPos.x;
-            v = worldPos.z;
-          } else if (absNorm.x >= absNorm.z) {
-            u = worldNorm.x > 0.0 ? worldPos.z : -worldPos.z;
-            v = worldPos.y;
-          } else {
-            u = worldNorm.z > 0.0 ? -worldPos.x : worldPos.x;
-            v = worldPos.y;
-          }
-          return vec2(u / tileSize.x, v / tileSize.y);
-        }`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <map_fragment>",
-        `#ifdef USE_MAP
-        vec3 wNorm = normalize(vWainscotWorldNormal);
-        vec2 wainscotUv = computeWainscotWorldUv(vWainscotWorldPosition, wNorm, vec2(1.0, 1.2));
-        vec4 sampledDiffuseColor = texture2D( map, wainscotUv );
-        #ifdef DECODE_VIDEO_TEXTURE
-        sampledDiffuseColor = sRGBTransferEOTF( sampledDiffuseColor );
-        #endif
-        // Antique walnut umber color calibration matching GLB door frames and doors
-        sampledDiffuseColor.rgb *= vec3(0.88, 1.34, 1.30);
-        diffuseColor *= sampledDiffuseColor;
-        #endif`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <normal_fragment_maps>",
-        `#ifdef USE_NORMALMAP_TANGENTSPACE
-        vec3 wNormN = normalize(vWainscotWorldNormal);
-        vec2 wainscotNormUv = computeWainscotWorldUv(vWainscotWorldPosition, wNormN, vec2(1.0, 1.2));
-        vec3 mapN = texture2D( normalMap, wainscotNormUv ).xyz * 2.0 - 1.0;
-        #if defined( USE_PACKED_NORMALMAP )
-        mapN = vec3( mapN.xy, sqrt( saturate( 1.0 - dot( mapN.xy, mapN.xy ) ) ) );
-        #endif
-        mapN.xy *= normalScale;
-        #ifndef USE_TANGENT
-        tbn = getTangentFrame( - vViewPosition, normal, wainscotNormUv );
-        #endif
-        normal = normalize( tbn * mapN );
-        #elif defined( USE_BUMPMAP )
-        normal = perturbNormalArb( - vViewPosition, normal, dHdxy_fwd(), faceDirection );
-        #endif`
-      );
+    mat.name = "archive-records-floor-oak";
+    mat.userData = { isArchitecturalMaterial: true, preventSanitization: true };
+    mat.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader.replace(
         "#include <roughnessmap_fragment>",
-        `float roughnessFactor = roughness;
-        #ifdef USE_ROUGHNESSMAP
-        vec3 wNormR = normalize(vWainscotWorldNormal);
-        vec2 wainscotRoughUv = computeWainscotWorldUv(vWainscotWorldPosition, wNormR, vec2(1.0, 1.2));
-        vec4 texelRoughness = texture2D( roughnessMap, wainscotRoughUv );
-        roughnessFactor *= texelRoughness.g;
-        #endif`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <aomap_fragment>",
-        `#ifdef USE_AOMAP
-        vec3 wNormAO = normalize(vWainscotWorldNormal);
-        vec2 wainscotAoUv = computeWainscotWorldUv(vWainscotWorldPosition, wNormAO, vec2(1.0, 1.2));
-        float ambientOcclusion = ( texture2D( aoMap, wainscotAoUv ).r - 1.0 ) * aoMapIntensity + 1.0;
-        reflectedLight.indirectDiffuse *= ambientOcclusion;
-        #endif`
+        `#include <roughnessmap_fragment>
+        roughnessFactor = max(roughnessFactor, 0.28);`,
       );
       shader.fragmentShader = shader.fragmentShader.replace(
         "material.roughness += geometryRoughness;",
         `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
-        vec3 dNxy = max( abs( dFdx( normal ) ), abs( dFdy( normal ) ) );
-        float normalRoughness = max( max( dNxy.x, dNxy.y ), dNxy.z );
-        geometryRoughness = max( geometryRoughness, clamp( normalRoughness * 0.75, 0.0, 0.22 ) );
+        vec3 dNdx = dFdx( normal );
+        vec3 dNdy = dFdy( normal );
+        geometryRoughness = max( geometryRoughness, clamp( 0.35 * sqrt( dot( dNdx, dNdx ) + dot( dNdy, dNdy ) ), 0.0, 0.22 ) );
         #endif
-        material.roughness += geometryRoughness;`
+        material.roughness += geometryRoughness;`,
       );
     };
-    material.customProgramCacheKey = () => "archive-records-wainscot-v3-spec-aa";
-    return material;
+    mat.customProgramCacheKey = () => "archive-records-floor-spec-aa-v2";
+    return mat;
   }, []);
 
-const DOORWAY_WIDTH = 1.26;
-
-const DOORWAY_HEIGHT = 2.45;
-
-const recordsWidthCorniceGeo = useMemo(() => createCorniceGeometry(RECORDS_ROOM_WIDTH), []);
-const recordsLengthCorniceGeo = useMemo(() => createCorniceGeometry(RECORDS_ROOM_LENGTH), []);
-
-const mergedCornicesAndPlinthsGeo = useMemo(() => {
-  const geos: THREE.BufferGeometry[] = [];
-  // North Wall Cornice
-  geos.push(
-    recordsWidthCorniceGeo.clone().applyMatrix4(
-      new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(0, RECORDS_ROOM_HEIGHT - 0.001, RECORDS_ROOM_LENGTH / 2 - 0.001)
-    )
-  );
-  // South Wall Cornice
-  geos.push(
-    recordsWidthCorniceGeo.clone().applyMatrix4(
-      new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, RECORDS_ROOM_HEIGHT - 0.001, -RECORDS_ROOM_LENGTH / 2 + 0.001)
-    )
-  );
-  // East Wall Cornice
-  geos.push(
-    recordsLengthCorniceGeo.clone().applyMatrix4(
-      new THREE.Matrix4().makeRotationY(Math.PI).setPosition(RECORDS_ROOM_WIDTH / 2 - 0.001, RECORDS_ROOM_HEIGHT - 0.001, 0)
-    )
-  );
-  // West Wall Cornice
-  geos.push(
-    recordsLengthCorniceGeo.clone().applyMatrix4(
-      new THREE.Matrix4().setPosition(-RECORDS_ROOM_WIDTH / 2 + 0.001, RECORDS_ROOM_HEIGHT - 0.001, 0)
-    )
+  const wallPlasterMaterial = useMemo(
+    () =>
+      createPlasteredWallMaterial({
+        name: "archive-records-slate-plaster",
+        targetHex: "#626B70",
+        doubleSide: true,
+        keySuffix: "records",
+      }),
+    [],
   );
 
-  // 4 Internal Miter Corner Plinths
-  const plinthGeo = new THREE.BoxGeometry(0.162, 0.165, 0.162).toNonIndexed();
-  const py = RECORDS_ROOM_HEIGHT - 0.0825;
-  const px = RECORDS_ROOM_WIDTH / 2 - 0.081;
-  const pz = RECORDS_ROOM_LENGTH / 2 - 0.081;
-  geos.push(plinthGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(px, py, pz)));
-  geos.push(plinthGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(-px, py, pz)));
-  geos.push(plinthGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(px, py, -pz)));
-  geos.push(plinthGeo.clone().applyMatrix4(new THREE.Matrix4().setPosition(-px, py, -pz)));
+  const ceilingMaterial = useMemo(() => {
+    const diff = getSharedTexture("/textures/archive/ceiling/ceiling_interior_diff_1k.jpg", {
+      colorSpace: THREE.SRGBColorSpace,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      anisotropy: 8,
+      repeat: [4, 5],
+    });
+    const arm = getSharedTexture("/textures/archive/ceiling/ceiling_interior_arm_1k.jpg", {
+      colorSpace: THREE.NoColorSpace,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      anisotropy: 8,
+      repeat: [4, 5],
+    });
+    const mat = new THREE.MeshStandardMaterial({
+      map: diff,
+      roughnessMap: arm,
+      color: new THREE.Color("#b5af9f"),
+      roughness: 0.9,
+      metalness: 0.0,
+    });
+    mat.name = "archive-records-ceiling";
+    mat.userData = { isArchitecturalMaterial: true, preventSanitization: true };
+    return mat;
+  }, []);
 
-  return mergeGeometries(geos, false);
-}, [recordsWidthCorniceGeo, recordsLengthCorniceGeo]);
+  const wainscotWoodMaterial = useMemo(() => getCorridorWainscotMaterial(1.0, 1.2), []);
 
-const mergedCeilingBeamsGeo = useMemo(() => {
-  const geos = [-2.5, 0, 2.5].map((z) => {
-    const geo = new THREE.BoxGeometry(RECORDS_ROOM_WIDTH, 0.24, 0.32);
-    geo.applyMatrix4(new THREE.Matrix4().makeTranslation(0, RECORDS_ROOM_HEIGHT - 0.12, z));
-    return geo;
-  });
-  return mergeGeometries(geos, false);
-}, []);
+  const conduitMaterial = useMemo(() => {
+    const mat = new THREE.MeshStandardMaterial({
+      color: new THREE.Color("#2b2926"),
+      roughness: 0.6,
+      metalness: 0.85,
+    });
+    mat.name = "archive-records-conduit";
+    return mat;
+  }, []);
 
-return (
+  const recordsWidthCorniceGeo = useMemo(() => createCorniceGeometry(RECORDS_ROOM_WIDTH), []);
+  const recordsLengthCorniceGeo = useMemo(() => createCorniceGeometry(RECORDS_ROOM_LENGTH), []);
 
-<group position={position} rotation={[0, rotationY, 0]} name="archive-records-room">
+  const mergedCornicesAndPlinthsGeo = useMemo(() => {
+    const geos: THREE.BufferGeometry[] = [];
+    const addGeo = (geo: THREE.BufferGeometry, mat4: THREE.Matrix4) => {
+      const cloned = geo.clone().applyMatrix4(mat4);
+      geos.push(cloned.index ? cloned.toNonIndexed() : cloned);
+    };
 
-      {/* Floor - Solid overlapping slab preventing boundary light leaks */}
+    addGeo(
+      recordsWidthCorniceGeo,
+      new THREE.Matrix4().makeRotationY(Math.PI / 2).setPosition(0, RECORDS_ROOM_HEIGHT - 0.001, RECORDS_ROOM_LENGTH / 2 - 0.001),
+    );
+    addGeo(
+      recordsWidthCorniceGeo,
+      new THREE.Matrix4().makeRotationY(-Math.PI / 2).setPosition(0, RECORDS_ROOM_HEIGHT - 0.001, -RECORDS_ROOM_LENGTH / 2 + 0.001),
+    );
+    addGeo(
+      recordsLengthCorniceGeo,
+      new THREE.Matrix4().makeRotationY(Math.PI).setPosition(RECORDS_ROOM_WIDTH / 2 - 0.001, RECORDS_ROOM_HEIGHT - 0.001, 0),
+    );
+    addGeo(
+      recordsLengthCorniceGeo,
+      new THREE.Matrix4().setPosition(-RECORDS_ROOM_WIDTH / 2 + 0.001, RECORDS_ROOM_HEIGHT - 0.001, 0),
+    );
+
+    const plinthGeo = new THREE.BoxGeometry(0.162, 0.165, 0.162);
+    const py = RECORDS_ROOM_HEIGHT - 0.0825;
+    const px = RECORDS_ROOM_WIDTH / 2 - 0.081;
+    const pz = RECORDS_ROOM_LENGTH / 2 - 0.081;
+    for (const cx of [-px, px]) {
+      for (const cz of [-pz, pz]) {
+        addGeo(plinthGeo, new THREE.Matrix4().setPosition(cx, py, cz));
+      }
+    }
+    plinthGeo.dispose();
+
+    const merged = mergeGeometries(geos, false);
+    geos.forEach((g) => g.dispose());
+    return merged;
+  }, [recordsWidthCorniceGeo, recordsLengthCorniceGeo]);
+
+  const DOORWAY_WIDTH = 1.26;
+  const DOORWAY_HEIGHT = 2.45;
+
+  const mergedRecordsArchitectureGeo = useMemo(() => {
+    const plasterGeos: THREE.BufferGeometry[] = [];
+    const wainscotGeos: THREE.BufferGeometry[] = [];
+    const conduitGeos: THREE.BufferGeometry[] = [];
+
+    const pushBox = (
+      list: THREE.BufferGeometry[],
+      pos: [number, number, number],
+      size: [number, number, number],
+      stripTangent = false,
+    ) => {
+      const g = new THREE.BoxGeometry(size[0], size[1], size[2]);
+      const ng = g.index ? g.toNonIndexed() : g;
+      if (ng !== g) g.dispose();
+      if (stripTangent && ng.attributes.tangent) ng.deleteAttribute("tangent");
+      ng.translate(pos[0], pos[1], pos[2]);
+      list.push(ng);
+    };
+
+    const addNonIdx = (list: THREE.BufferGeometry[], g: THREE.BufferGeometry) => {
+      const ng = g.index ? g.toNonIndexed() : g;
+      if (ng !== g) g.dispose();
+      if (ng.attributes.tangent) ng.deleteAttribute("tangent");
+      list.push(ng);
+    };
+
+    const sWall = new THREE.PlaneGeometry(RECORDS_ROOM_WIDTH, RECORDS_ROOM_HEIGHT);
+    sWall.translate(0, RECORDS_ROOM_HEIGHT / 2, -RECORDS_ROOM_LENGTH / 2);
+    addNonIdx(plasterGeos, sWall);
+
+    const eWall = new THREE.PlaneGeometry(RECORDS_ROOM_LENGTH, RECORDS_ROOM_HEIGHT);
+    eWall.rotateY(-Math.PI / 2);
+    eWall.translate(RECORDS_ROOM_WIDTH / 2, RECORDS_ROOM_HEIGHT / 2, 0);
+    addNonIdx(plasterGeos, eWall);
+
+    const wWall = new THREE.PlaneGeometry(RECORDS_ROOM_LENGTH, RECORDS_ROOM_HEIGHT);
+    wWall.rotateY(Math.PI / 2);
+    wWall.translate(-RECORDS_ROOM_WIDTH / 2, RECORDS_ROOM_HEIGHT / 2, 0);
+    addNonIdx(plasterGeos, wWall);
+
+    pushBox(
+      plasterGeos,
+      [-(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4, RECORDS_ROOM_HEIGHT / 2, RECORDS_ROOM_LENGTH / 2],
+      [(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, RECORDS_ROOM_HEIGHT, 0.18],
+      true,
+    );
+    pushBox(
+      plasterGeos,
+      [(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4, RECORDS_ROOM_HEIGHT / 2, RECORDS_ROOM_LENGTH / 2],
+      [(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, RECORDS_ROOM_HEIGHT, 0.18],
+      true,
+    );
+    pushBox(
+      plasterGeos,
+      [0, DOORWAY_HEIGHT + (RECORDS_ROOM_HEIGHT - DOORWAY_HEIGHT) / 2, RECORDS_ROOM_LENGTH / 2],
+      [DOORWAY_WIDTH, RECORDS_ROOM_HEIGHT - DOORWAY_HEIGHT, 0.18],
+      true,
+    );
+
+    // Wainscot panels
+    pushBox(wainscotGeos, [0, 0.6, -RECORDS_ROOM_LENGTH / 2 + 0.0215], [RECORDS_ROOM_WIDTH - 0.08, 1.2, 0.04]);
+    pushBox(wainscotGeos, [-(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4, 0.61, RECORDS_ROOM_LENGTH / 2 - 0.13], [(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, 1.18, 0.04]);
+    pushBox(wainscotGeos, [(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4, 0.61, RECORDS_ROOM_LENGTH / 2 - 0.13], [(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, 1.18, 0.04]);
+    pushBox(wainscotGeos, [RECORDS_ROOM_WIDTH / 2 - 0.0215, 0.6, 0], [0.04, 1.2, RECORDS_ROOM_LENGTH]);
+    pushBox(wainscotGeos, [-RECORDS_ROOM_WIDTH / 2 + 0.0215, 0.6, 0], [0.04, 1.2, RECORDS_ROOM_LENGTH]);
+
+    // Conduit run & junction boxes along expanded 28.8m central nave
+    const cRun = new THREE.CylinderGeometry(0.014, 0.014, 24.8, 8);
+    cRun.rotateX(Math.PI / 2);
+    cRun.translate(0, RECORDS_ROOM_HEIGHT - 0.02, 0);
+    conduitGeos.push(cRun);
+    for (const cz of [-12.0, -8.0, -4.0, 0.0, 4.0, 8.0, 12.0]) {
+      const jb = new THREE.CylinderGeometry(0.05, 0.05, 0.035, 12);
+      jb.translate(0, RECORDS_ROOM_HEIGHT - 0.025, cz);
+      conduitGeos.push(jb);
+    }
+
+    const plaster = mergeGeometries(plasterGeos, false);
+    const wainscot = mergeGeometries(wainscotGeos, false);
+    const conduit = mergeGeometries(conduitGeos, false);
+    plasterGeos.forEach((g) => g.dispose());
+    wainscotGeos.forEach((g) => g.dispose());
+    conduitGeos.forEach((g) => g.dispose());
+    plaster.computeBoundingBox();
+    plaster.computeBoundingSphere();
+    wainscot.computeBoundingBox();
+    wainscot.computeBoundingSphere();
+    conduit.computeBoundingBox();
+    conduit.computeBoundingSphere();
+    return { plaster, wainscot, conduit };
+  }, []);
+
+  const mergedCeilingBeamsGeo = useMemo(() => {
+    const geos = [-12.5, -10.0, -7.5, -5.0, -2.5, 0, 2.5, 5.0, 7.5, 10.0, 12.5].map((z) => {
+      const geo = new THREE.BoxGeometry(RECORDS_ROOM_WIDTH, 0.24, 0.32);
+      geo.applyMatrix4(new THREE.Matrix4().makeTranslation(0, RECORDS_ROOM_HEIGHT - 0.12, z));
+      return geo;
+    });
+    return mergeGeometries(geos, false);
+  }, []);
+
+  return (
+    <group position={position} rotation={[0, rotationY, 0]} name="archive-records-room">
       <mesh position={[0, -0.08, 0]} material={floorMaterial} receiveShadow castShadow>
         <boxGeometry args={[RECORDS_ROOM_WIDTH + 0.36, 0.16, RECORDS_ROOM_LENGTH + 0.36]} />
       </mesh>
 
-      {/* Ceiling - Solid overlapping slab preventing upward/downward seam leaks */}
-      <mesh
-        position={[0, RECORDS_ROOM_HEIGHT + 0.08, 0]}
-        material={ceilingMaterial}
-        receiveShadow
-        castShadow
-      >
+      <mesh position={[0, RECORDS_ROOM_HEIGHT + 0.08, 0]} material={ceilingMaterial} receiveShadow castShadow>
         <boxGeometry args={[RECORDS_ROOM_WIDTH + 0.36, 0.16, RECORDS_ROOM_LENGTH + 0.36]} />
       </mesh>
 
-      {/* Merged Records Room Restrained Institutional Cornice Mouldings & Plinths (1 Draw Call) */}
       {mergedCornicesAndPlinthsGeo && (
-        <mesh
-          geometry={mergedCornicesAndPlinthsGeo}
-          material={wainscotWoodMaterial}
-          castShadow={false}
-          receiveShadow
-        />
+        <mesh geometry={mergedCornicesAndPlinthsGeo} material={wainscotWoodMaterial} castShadow receiveShadow />
       )}
 
-      {/* Merged Ceiling Beams (1 Draw Call) */}
       {mergedCeilingBeamsGeo && (
-        <mesh
-          geometry={mergedCeilingBeamsGeo}
-          material={wainscotWoodMaterial}
-          castShadow={false}
-          receiveShadow
-        />
+        <mesh geometry={mergedCeilingBeamsGeo} material={wainscotWoodMaterial} castShadow receiveShadow />
       )}
 
-{/* Repository-style ceiling fixtures along the Records Room */}
-{[-3.0, 0, 3.0].map((z) => (
-  <RecordsRoomCeilingLamp
-    key={z}
-    position={[0, RECORDS_ROOM_HEIGHT, z]}
-    castShadow={false}
-  />
-))}
-{/* Surface-Mounted Electrical Conduit along Ceiling Centerline */}
-<mesh position={[0, RECORDS_ROOM_HEIGHT - 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}>
-  <cylinderGeometry args={[0.014, 0.014, 6.4, 8]} />
-  <meshStandardMaterial color="#353733" roughness={0.82} metalness={0.15} />
-</mesh>
-{[-3.0, 0, 3.0].map((cz) => (
-  <mesh key={`records-junction-${cz}`} position={[0, RECORDS_ROOM_HEIGHT - 0.025, cz]}>
-    <cylinderGeometry args={[0.05, 0.05, 0.035, 12]} />
-    <meshStandardMaterial color="#353733" roughness={0.80} metalness={0.15} />
-  </mesh>
-))}
+      {[-12.0, -8.0, -4.0, 0.0, 4.0, 8.0, 12.0].map((z) => (
+        <RecordsRoomCeilingLamp key={z} position={[0, RECORDS_ROOM_HEIGHT, z]} />
+      ))}
+
+      {/* Subtle warm aisle fill lights so the oak floor remains readable down both side aisles */}
+      {[-10.0, -3.3, 3.5].flatMap((z) =>
+        [-3.55, 3.55].map((x) => (
+          <pointLight
+            key={`aisle-fill-${x}-${z}`}
+            position={[x, 2.8, z]}
+            color="#e8c088"
+            intensity={0.45}
+            distance={6.5}
+            decay={1.8}
+            castShadow={false}
+          />
+        )),
+      )}
+
+      <mesh geometry={mergedRecordsArchitectureGeo.conduit} material={conduitMaterial} />
+
+      <mesh geometry={mergedRecordsArchitectureGeo.plaster} material={wallPlasterMaterial} receiveShadow />
+
+      <mesh
+        geometry={mergedRecordsArchitectureGeo.wainscot}
+        material={wainscotWoodMaterial}
+        castShadow
+        receiveShadow
+      />
 
-{/* South Wall (Far Deep End) */}
-
-<mesh
-
-position={[0, RECORDS_ROOM_HEIGHT / 2, -RECORDS_ROOM_LENGTH / 2]}
-
-rotation={[0, 0, 0]}
-
-material={wallPlasterMaterial}
-
-receiveShadow
-
->
-
-<planeGeometry args={[RECORDS_ROOM_WIDTH, RECORDS_ROOM_HEIGHT]} />
-
-</mesh>
-
-{/* South Wall Wainscot (fitted between East and West wainscots with 1.5mm wall clearance to eliminate z-fighting) */}
-
-<mesh
-
-position={[0, 0.6, -RECORDS_ROOM_LENGTH / 2 + 0.0215]}
-
-material={wainscotWoodMaterial}
-
-receiveShadow
-
->
-
-<boxGeometry args={[RECORDS_ROOM_WIDTH - 0.08, 1.2, 0.04]} />
-
-</mesh>
-
-{/* North Wall (Entrance from T-Junction with Doorway Opening) */}
-
-{/* North Wall Left of Door */}
-
-<mesh
-
-position={[
-
--(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4,
-
-RECORDS_ROOM_HEIGHT / 2,
-
-RECORDS_ROOM_LENGTH / 2,
-
-]}
-
-material={wallPlasterMaterial}
-
-receiveShadow
-
->
-
-<boxGeometry args={[(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, RECORDS_ROOM_HEIGHT, 0.18]} />
-
-</mesh>
-
-{/* North Wall Right of Door */}
-
-<mesh
-
-position={[
-
-(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4,
-
-RECORDS_ROOM_HEIGHT / 2,
-
-RECORDS_ROOM_LENGTH / 2,
-
-]}
-
-material={wallPlasterMaterial}
-
-receiveShadow
-
->
-
-<boxGeometry args={[(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, RECORDS_ROOM_HEIGHT, 0.18]} />
-
-</mesh>
-
-{/* North Wall Header above Door */}
-
-<mesh
-
-position={[
-
-0,
-
-DOORWAY_HEIGHT + (RECORDS_ROOM_HEIGHT - DOORWAY_HEIGHT) / 2,
-
-RECORDS_ROOM_LENGTH / 2,
-
-]}
-
-material={wallPlasterMaterial}
-
-receiveShadow
-
->
-
-<boxGeometry args={[DOORWAY_WIDTH, RECORDS_ROOM_HEIGHT - DOORWAY_HEIGHT, 0.18]} />
-
-</mesh>
-
-{/* North-wall wainscoting: two continuous side panels, ending exactly at the
-
-    doorway edges. They sit just proud of the corridor-facing wall face and start
-
-    2cm above the floor to prevent coplanar floor/wall z-fighting. */}
-
-<mesh
-
-  position={[-(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4, 0.61, RECORDS_ROOM_LENGTH / 2 - 0.13]}
-
-  material={wainscotWoodMaterial}
-
-  castShadow
-
-  receiveShadow
-
->
-
-  <boxGeometry args={[(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, 1.18, 0.04]} />
-
-</mesh>
-
-<mesh
-
-  position={[(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4, 0.61, RECORDS_ROOM_LENGTH / 2 - 0.13]}
-
-  material={wainscotWoodMaterial}
-
-  castShadow
-
-  receiveShadow
-
->
-
-  <boxGeometry args={[(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, 1.18, 0.04]} />
-
-</mesh>
-
-{/* Hallway-facing wainscoting: preserve the corridor-side finish as well.
-
-    These matching panels stop at the same door-opening edges. */}
-
-<mesh
-
-  position={[-(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4, 0.61, RECORDS_ROOM_LENGTH / 2 + 0.115]}
-
-  material={wainscotWoodMaterial}
-
-  castShadow
-
-  receiveShadow
-
->
-
-  <boxGeometry args={[(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, 1.18, 0.04]} />
-
-</mesh>
-
-<mesh
-
-  position={[(RECORDS_ROOM_WIDTH + DOORWAY_WIDTH) / 4, 0.61, RECORDS_ROOM_LENGTH / 2 + 0.115]}
-
-  material={wainscotWoodMaterial}
-
-  castShadow
-
-  receiveShadow
-
->
-
-  <boxGeometry args={[(RECORDS_ROOM_WIDTH - DOORWAY_WIDTH) / 2, 1.18, 0.04]} />
-
-</mesh>
-
-{/* The GLB door includes its own casing. Do not add a second, overlapping trim frame. */}
-
-{/* East Wall (Right) */}
-
-<mesh
-
-position={[RECORDS_ROOM_WIDTH / 2, RECORDS_ROOM_HEIGHT / 2, 0]}
-
-rotation={[0, -Math.PI / 2, 0]}
-
-material={wallPlasterMaterial}
-
-receiveShadow
-
->
-
-<planeGeometry args={[RECORDS_ROOM_LENGTH, RECORDS_ROOM_HEIGHT]} />
-
-</mesh>
-
-<mesh
-
-position={[RECORDS_ROOM_WIDTH / 2 - 0.0215, 0.6, 0]}
-
-material={wainscotWoodMaterial}
-
-receiveShadow
-
->
-
-<boxGeometry args={[0.04, 1.2, RECORDS_ROOM_LENGTH]} />
-
-</mesh>
-
-{/* West Wall (Left) */}
-
-<mesh
-
-position={[-RECORDS_ROOM_WIDTH / 2, RECORDS_ROOM_HEIGHT / 2, 0]}
-
-rotation={[0, Math.PI / 2, 0]}
-
-material={wallPlasterMaterial}
-
-receiveShadow
-
->
-
-<planeGeometry args={[RECORDS_ROOM_LENGTH, RECORDS_ROOM_HEIGHT]} />
-
-</mesh>
-
-<mesh
-
-position={[-RECORDS_ROOM_WIDTH / 2 + 0.0215, 0.6, 0]}
-
-material={wainscotWoodMaterial}
-
-receiveShadow
-
->
-
-<boxGeometry args={[0.04, 1.2, RECORDS_ROOM_LENGTH]} />
-
-</mesh>
-
-      {/* Instanced Archival Storage Racks & Boxes (14 Draw Calls Total instead of 327) */}
       <InstancedArchivalStorageRacks />
 
-      {/* Instanced Filing Cabinets & Brass Hardware (5 Draw Calls Total instead of 162) */}
-      <InstancedFilingCabinets />
-
-      {/* Top-of-Cabinet Stacked Archival Folders & Records Storytelling */}
-      <group position={[2.7, 1.72, 0.6]}>
-        <mesh castShadow={false} receiveShadow position={[0, 0.015, -0.12]}>
-          <boxGeometry args={[0.34, 0.03, 0.44]} />
-          <meshStandardMaterial color="#c2b69d" roughness={0.92} />
-        </mesh>
-        <mesh castShadow={false} receiveShadow position={[0.01, 0.035, -0.10]} rotation={[0, 0.06, 0]}>
-          <boxGeometry args={[0.33, 0.02, 0.42]} />
-          <meshStandardMaterial color="#b8ab90" roughness={0.94} />
-        </mesh>
-      </group>
+      <RecordsCarrelWorkstation woodMaterial={wainscotWoodMaterial} />
     </group>
-
-);
-
+  );
 }
 
 useGLTF.preload("/objects/repository/ceiling_lamp_flower_style.glb");
-

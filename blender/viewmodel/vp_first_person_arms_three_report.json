@@ -1,0 +1,31 @@
+{
+  "file": "blender/viewmodel/vp_first_person_arms.glb",
+  "gltfTransform": {
+    "meshes": 4,
+    "skins": 1,
+    "animations": [
+      "VP_Flashlight_Hold",
+      "VP_Flashlight_RaiseLower",
+      "VP_Grasp_Release",
+      "VP_Idle_Relaxed",
+      "VP_Lantern_Hold",
+      "VP_Reach_Interactive",
+      "VP_Walk_ArmSwing"
+    ]
+  },
+  "three": {
+    "sceneChildren": 3,
+    "skinnedBones": 264,
+    "animations": [
+      "VP_Flashlight_Hold",
+      "VP_Flashlight_RaiseLower",
+      "VP_Grasp_Release",
+      "VP_Idle_Relaxed",
+      "VP_Lantern_Hold",
+      "VP_Reach_Interactive",
+      "VP_Walk_ArmSwing"
+    ],
+    "mixerAdvanced": true
+  },
+  "pass": true
+}

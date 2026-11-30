@@ -1,207 +1,261 @@
 "use client";
 
-import { useMemo, useRef, useEffect } from "react";
+import React, { useMemo, useRef, useEffect } from "react";
+import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
-import { useFrame, useThree } from "@react-three/fiber";
 
-/**
- * Lightweight, subtle coastal rain for St. Elmo.
- *
- * Performance choices:
- * - 4,800 GPU-instanced ribbons in a compact, player-centered volume
- * - no per-drop time-varying trigonometry
- * - minimal vertex/fragment shader work
- * - no CPU-side particle updates or per-frame allocations
- */
+const _stElmoRainVecA = new THREE.Vector3();
+const _stElmoRainVecB = new THREE.Vector3();
+const _stElmoRainColor = new THREE.Color();
 
-const RAIN_PARTICLE_COUNT = 4800;
-const BOX_SIZE = new THREE.Vector3(28.0, 16.0, 28.0);
-const WIND_TILT = new THREE.Vector3(-0.75, -19.5, 0.5);
-const BASE_WIDTH = 0.0048;
-
-function createPRNG(seed: number) {
-  let s = seed >>> 0;
-  return () => {
-    s = (Math.imul(1664525, s) + 1013904223) >>> 0;
-    return s / 4294967296;
-  };
+export interface StElmoRainOptimizedProps {
+  count?: number;
+  areaSize?: number;
+  speed?: number;
+  opacity?: number;
+  flashlightOn?: boolean;
+  lightPos?: [number, number, number];
+  cameraDir?: [number, number, number];
 }
 
-export default function StElmoRainOptimized() {
-  const { camera } = useThree();
-  const materialRef = useRef<THREE.ShaderMaterial | null>(null);
-  const cameraPositionRef = useRef(new THREE.Vector3());
-  const cameraDirectionRef = useRef(new THREE.Vector3());
+const rainVertexShader = /* glsl */ `
+  uniform float uTime;
+  uniform float uSpeed;
+  uniform float uAreaSize;
+  uniform float uViewportHeight;
+  uniform vec3 uCameraPos;
 
-  const geometry = useMemo(() => {
-    const rng = createPRNG(19420815);
-    const halfW = BASE_WIDTH * 0.5;
-    const instGeo = new THREE.InstancedBufferGeometry();
+  varying vec2 vUv;
+  varying vec3 vRainWorldPos;
+  varying vec3 vRainStreakDir;
+  varying float vViewDist;
+  varying float vWrapFade;
+  varying float vDropCoverage;
 
-    instGeo.setAttribute(
-      "position",
-      new THREE.BufferAttribute(
-        new Float32Array([
-          -halfW, 0, 0,
-           halfW, 0, 0,
-          -halfW, 1, 0,
-           halfW, 1, 0,
-        ]),
-        3,
-      ),
-    );
-    instGeo.setAttribute(
-      "uv",
-      new THREE.BufferAttribute(new Float32Array([0, 0, 1, 0, 0, 1, 1, 1]), 2),
-    );
-    instGeo.setIndex(new THREE.BufferAttribute(new Uint16Array([0, 1, 2, 2, 1, 3]), 1));
-    instGeo.instanceCount = RAIN_PARTICLE_COUNT;
+  float random(float n) {
+    return fract(sin(n) * 43758.5453123);
+  }
 
-    const offsets = new Float32Array(RAIN_PARTICLE_COUNT * 3);
-    const speeds = new Float32Array(RAIN_PARTICLE_COUNT);
-    const scales = new Float32Array(RAIN_PARTICLE_COUNT);
-    const wander = new Float32Array(RAIN_PARTICLE_COUNT * 2);
+  void main() {
+    vUv = uv;
 
-    for (let i = 0; i < RAIN_PARTICLE_COUNT; i++) {
-      offsets[i * 3] = (rng() - 0.5) * BOX_SIZE.x;
-      offsets[i * 3 + 1] = (rng() - 0.5) * BOX_SIZE.y;
-      offsets[i * 3 + 2] = (rng() - 0.5) * BOX_SIZE.z;
-      speeds[i] = 0.9 + rng() * 0.2;
-      scales[i] = 0.72 + rng() * 0.38;
-      wander[i * 2] = (rng() - 0.5) * 0.45;
-      wander[i * 2 + 1] = (rng() - 0.5) * 0.45;
+    float particleId = float(gl_InstanceID);
+
+    float halfArea = uAreaSize * 0.5;
+    float rx = (random(particleId * 1.3) - 0.5) * uAreaSize;
+    float rz = (random(particleId * 2.7) - 0.5) * uAreaSize;
+
+    // Integrate the same slow gust for every drop, preserving a coherent gale.
+    vec2 wind = vec2(-1.8, -0.75);
+    vec2 gustTravel = vec2(1.1, 0.45) * sin(uTime * 0.35);
+    vec2 velocityXZ = wind + vec2(0.385, 0.1575) * cos(uTime * 0.35);
+    float x = uCameraPos.x + mod(rx + wind.x * uTime + gustTravel.x - uCameraPos.x + halfArea, uAreaSize) - halfArea;
+    float z = uCameraPos.z + mod(rz + wind.y * uTime + gustTravel.y - uCameraPos.z + halfArea, uAreaSize) - halfArea;
+
+    float heightRange = 24.0;
+    float fallSpeed = (6.0 + random(particleId) * 4.0) * uSpeed;
+    float phase = random(particleId * 3.1) * heightRange;
+    float y = uCameraPos.y + mod(phase - uTime * fallSpeed - uCameraPos.y + 12.0, heightRange) - 12.0;
+
+    vec3 basePos = vec3(x, y, z);
+    vec3 relativePosition = abs(basePos - uCameraPos);
+    vWrapFade = (1.0 - smoothstep(halfArea - 4.0, halfArea, max(relativePosition.x, relativePosition.z)))
+      * (1.0 - smoothstep(9.0, 12.0, relativePosition.y));
+
+    vec3 streakDir = vec3(velocityXZ.x, -fallSpeed, velocityXZ.y);
+    vRainStreakDir = streakDir;
+
+    vec3 toCamera = cameraPosition - basePos;
+    vec3 viewNormal = toCamera / max(length(toCamera), 0.001);
+    // Front-face normal must point toward the camera; the former cross order
+    // back-face culled every streak. Guard the rare view parallel to rainfall.
+    vec3 side = cross(normalize(streakDir), viewNormal);
+    vec3 sideVector = length(side) > 0.0001 ? normalize(side) : vec3(1.0, 0.0, 0.0);
+    
+    // A short photographic exposure turns terminal velocity into streak length.
+    // Keep subpixel drops visible without giving distant rain a thick white core:
+    // widen to a fraction of a pixel and conserve coverage in the fragment alpha.
+    float dropWidth = mix(0.0018, 0.0055, random(particleId * 5.7 + 0.4));
+    float viewDepth = max(0.1, -(viewMatrix * vec4(basePos, 1.0)).z);
+    float pixelWidth = 2.0 * viewDepth / max(projectionMatrix[1][1] * uViewportHeight, 1.0);
+    float filteredWidth = max(dropWidth, pixelWidth * 0.8);
+    vDropCoverage = dropWidth / filteredWidth;
+    float exposure = mix(0.012, 0.022, random(particleId * 7.1 + 0.8));
+    vec3 localVertPos = sideVector * (position.x * filteredWidth)
+      + streakDir * (position.y * exposure);
+    vec3 finalWorldPos = basePos + localVertPos;
+
+    vRainWorldPos = finalWorldPos;
+
+    vec4 mvPosition = modelViewMatrix * vec4(finalWorldPos, 1.0);
+    vViewDist = -mvPosition.z;
+
+    gl_Position = projectionMatrix * mvPosition;
+  }
+`;
+
+const rainFragmentShader = /* glsl */ `
+  uniform float uOpacity;
+  uniform int uFlashlightOn;
+  uniform vec3 uLightPos;
+  uniform vec3 uCameraDir;
+  uniform float uConeCosOuter;
+  uniform float uConeCosInner;
+  uniform float uConeRange;
+  uniform float uGlintStrength;
+  uniform vec3 uFlashGlintColor;
+  uniform float uLightStrength;
+
+  varying vec2 vUv;
+  varying vec3 vRainWorldPos;
+  varying vec3 vRainStreakDir;
+  varying float vViewDist;
+  varying float vWrapFade;
+  varying float vDropCoverage;
+
+  void main() {
+    float centerDist = abs(vUv.x - 0.5) * 2.0;
+    float edgeFade = exp(-centerDist * centerDist * 4.5) * (1.0 - smoothstep(0.65, 1.0, centerDist));
+    float verticalFade = smoothstep(0.0, 0.28, vUv.y) * (1.0 - smoothstep(0.72, 1.0, vUv.y));
+    float alpha = edgeFade * verticalFade * uOpacity * vDropCoverage;
+
+    float fogFactor = exp(-pow(0.038 * vViewDist, 2.0));
+    alpha *= fogFactor * vWrapFade;
+
+    alpha *= smoothstep(0.35, 1.2, vViewDist);
+    vec3 col = vec3(0.09, 0.10, 0.10);
+
+    if (uFlashlightOn == 1) {
+      vec3 toParticle = vRainWorldPos - uLightPos;
+      float dist = length(toParticle);
+      if (dist < uConeRange) {
+        vec3 dirToParticle = toParticle / max(dist, 0.001);
+
+        float cosTheta = dot(dirToParticle, uCameraDir);
+        float spotlightFactor = smoothstep(0.0, 1.0, clamp((cosTheta - uConeCosOuter) / max(uConeCosInner - uConeCosOuter, 0.0001), 0.0, 1.0));
+
+        float glint = (0.35 + 0.65 * pow(abs(dot(normalize(vRainStreakDir), -uCameraDir)), 2.0)) * uGlintStrength;
+        float attenuation = 1.0 / (1.0 + dist * dist * 0.035);
+        float rangeFade = 1.0 - smoothstep(uConeRange * 0.75, uConeRange, dist);
+        col += uFlashGlintColor * glint * spotlightFactor * attenuation * rangeFade * uLightStrength;
+      }
     }
 
-    instGeo.setAttribute("aOffset", new THREE.InstancedBufferAttribute(offsets, 3));
-    instGeo.setAttribute("aSpeed", new THREE.InstancedBufferAttribute(speeds, 1));
-    instGeo.setAttribute("aScale", new THREE.InstancedBufferAttribute(scales, 1));
-    instGeo.setAttribute("aWander", new THREE.InstancedBufferAttribute(wander, 2));
-    return instGeo;
+    gl_FragColor = vec4(col, alpha);
+    if (gl_FragColor.a < 0.001) discard;
+  }
+`;
+
+export const StElmoRainOptimized: React.FC<StElmoRainOptimizedProps> = ({
+  count = 1500,
+  areaSize = 36,
+  speed = 1.0,
+  opacity = 0.35,
+  flashlightOn = false,
+  lightPos = [0, 2, 0],
+  cameraDir = [0, 0, -1],
+}) => {
+  const meshRef = useRef<THREE.InstancedMesh>(null);
+  const materialRef = useRef<THREE.ShaderMaterial>(null);
+
+  useEffect(() => {
+    if (meshRef.current) {
+      meshRef.current.frustumCulled = false;
+      meshRef.current.boundingSphere = new THREE.Sphere(new THREE.Vector3(), Infinity);
+    }
   }, []);
 
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        depthTest: true,
-        blending: THREE.NormalBlending,
-        side: THREE.DoubleSide,
-        uniforms: {
-          uTime: { value: 0 },
-          uCameraPos: { value: new THREE.Vector3() },
-          uCameraDir: { value: new THREE.Vector3(0, 0, -1) },
-          uBoxSize: { value: BOX_SIZE },
-          uWindTilt: { value: WIND_TILT },
-          uStreakLength: { value: 0.30 },
-          uRainColor: { value: new THREE.Color("#aebbc5") },
-          uGlintColor: { value: new THREE.Color("#dce5eb") },
-          uBaseAlpha: { value: 0.11 },
-        },
-        vertexShader: `
-          attribute vec3 aOffset;
-          attribute float aSpeed;
-          attribute float aScale;
-          attribute vec2 aWander;
-
-          uniform float uTime;
-          uniform vec3 uCameraPos;
-          uniform vec3 uCameraDir;
-          uniform vec3 uBoxSize;
-          uniform vec3 uWindTilt;
-          uniform float uStreakLength;
-
-          varying vec2 vUv;
-          varying float vDistToCam;
-          varying float vLightFactor;
-
-          void main() {
-            vUv = uv;
-            vec3 velocity = (uWindTilt + vec3(aWander.x, 0.0, aWander.y)) * aSpeed;
-            vec3 p = aOffset + velocity * uTime;
-
-            // Wrap each drop into a camera-centered volume without CPU particle updates.
-            // Bias the local rain volume slightly upward so more drops occupy the
-            // visible air above ground instead of being wasted below the terrain.
-            vec3 rainCenter = uCameraPos + vec3(0.0, uBoxSize.y * 0.18, 0.0);
-            vec3 rel = p - rainCenter;
-            vec3 wrappedRel = mod(rel + 0.5 * uBoxSize, uBoxSize) - 0.5 * uBoxSize;
-            vec3 dropCenter = wrappedRel + rainCenter;
-
-            vec3 tangent = normalize(velocity);
-            vec3 toCam = normalize(uCameraPos - dropCenter);
-            vec3 sideVector = cross(tangent, toCam);
-            float sideLength = length(sideVector);
-            vec3 ribbonRight = sideLength > 0.0001 ? sideVector / sideLength : vec3(1.0, 0.0, 0.0);
-
-            float streakLen = uStreakLength * aSpeed * aScale;
-            vec3 worldVertexPos = dropCenter + ribbonRight * (position.x * aScale)
-              - tangent * (position.y * streakLen);
-
-            vDistToCam = length(uCameraPos - worldVertexPos);
-            vec3 toDrop = normalize(worldVertexPos - uCameraPos);
-            vLightFactor = smoothstep(0.84, 0.98, dot(toDrop, normalize(uCameraDir)));
-
-            gl_Position = projectionMatrix * viewMatrix * vec4(worldVertexPos, 1.0);
-          }
-        `,
-        fragmentShader: `
-          uniform vec3 uRainColor;
-          uniform vec3 uGlintColor;
-          uniform float uBaseAlpha;
-
-          varying vec2 vUv;
-          varying float vDistToCam;
-          varying float vLightFactor;
-
-          void main() {
-            float along = smoothstep(0.0, 0.12, vUv.y) * (1.0 - smoothstep(0.72, 1.0, vUv.y));
-            float across = 1.0 - smoothstep(0.18, 0.5, abs(vUv.x - 0.5));
-            float nearFade = smoothstep(0.35, 1.0, vDistToCam);
-            float alpha = uBaseAlpha * along * across * nearFade * (0.78 + 0.30 * vLightFactor);
-            if (alpha < 0.004) discard;
-
-            vec3 color = mix(uRainColor, uGlintColor, vLightFactor * 0.22);
-            gl_FragColor = vec4(color, alpha);
-            #include <tonemapping_fragment>
-            #include <colorspace_fragment>
-          }
-        `,
-      }),
+  const uniforms = useMemo(
+    () => ({
+      uTime: { value: 0 },
+      uSpeed: { value: speed },
+      uAreaSize: { value: areaSize },
+      uViewportHeight: { value: 1 },
+      uOpacity: { value: opacity },
+      uFlashlightOn: { value: flashlightOn ? 1 : 0 },
+      uLightPos: { value: _stElmoRainVecA.set(...lightPos).clone() },
+      uCameraDir: { value: _stElmoRainVecB.set(...cameraDir).clone() },
+      uCameraPos: { value: new THREE.Vector3() },
+      uConeCosOuter: { value: Math.cos(Math.PI / 6) },
+      uConeCosInner: { value: Math.cos(Math.PI / 8) },
+      uConeRange: { value: 25.0 },
+      uGlintStrength: { value: 5.0 },
+      uLightStrength: { value: 1 },
+      uFlashGlintColor: { value: _stElmoRainColor.set(0xd9f0ff).clone() },
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     [],
   );
 
-  useEffect(() => {
-    materialRef.current = material;
-    return () => {
-      if (materialRef.current === material) materialRef.current = null;
-      // Strict Mode replays effect cleanup/setup without replacing useMemo values.
-      // Dispose only if this material was not reclaimed by the next setup.
-      window.setTimeout(() => {
-        if (materialRef.current === material) return;
-        geometry.dispose();
-        material.dispose();
-      }, 0);
-    };
-  }, [geometry, material]);
+  const geom = useMemo(() => new THREE.PlaneGeometry(1, 1), []);
+  const currentOpacityRef = useRef(opacity);
 
-  useFrame((state) => {
-    // Update the actual material directly. A cleanup/setup replay can briefly
-    // clear materialRef during development, but must never freeze the rain clock.
-    // Use the same clock accessor as the vegetation wind system.
-    material.uniforms.uTime.value = state.clock.getElapsedTime();
-    camera.getWorldPosition(cameraPositionRef.current);
-    camera.getWorldDirection(cameraDirectionRef.current);
-    material.uniforms.uCameraPos.value.copy(cameraPositionRef.current);
-    material.uniforms.uCameraDir.value.copy(cameraDirectionRef.current);
+  useFrame((state, delta) => {
+    if (materialRef.current) {
+      const u = materialRef.current.uniforms;
+      u.uTime.value = state.clock.getElapsedTime();
+      u.uSpeed.value = speed;
+      u.uAreaSize.value = areaSize;
+
+      const controls = typeof window !== "undefined" ? (window as unknown as {
+        __stElmoSubsceneActive?: boolean;
+        __stElmoIsInterior?: boolean;
+        __stElmoCameraControls?: { isInterior?: () => boolean };
+      }) : undefined;
+      const isInterior = Boolean(
+        controls?.__stElmoSubsceneActive ||
+          controls?.__stElmoIsInterior ||
+          controls?.__stElmoCameraControls?.isInterior?.()
+      );
+
+      const targetOpacity = isInterior ? 0.0 : opacity;
+      currentOpacityRef.current = THREE.MathUtils.damp(
+        currentOpacityRef.current,
+        targetOpacity,
+        6.0,
+        Math.min(delta, 0.05)
+      );
+      u.uOpacity.value = currentOpacityRef.current;
+      u.uViewportHeight.value = state.gl.domElement.height;
+      const light = state.scene.userData.investigatorFlashlight as THREE.SpotLight | undefined;
+      u.uFlashlightOn.value = light ? Number(light.visible && light.intensity > 0.01) : Number(flashlightOn);
+      if (light) {
+        light.getWorldPosition(u.uLightPos.value);
+        light.target.getWorldPosition(_stElmoRainVecB);
+        u.uCameraDir.value.subVectors(_stElmoRainVecB, u.uLightPos.value).normalize();
+        u.uConeCosOuter.value = Math.cos(light.angle);
+        u.uConeCosInner.value = Math.cos(light.angle * (1.0 - light.penumbra));
+        u.uConeRange.value = light.distance;
+        u.uFlashGlintColor.value.copy(light.color);
+        u.uLightStrength.value = Math.min(2, Math.max(0, light.intensity / 650));
+      } else {
+        u.uLightPos.value.set(...lightPos);
+        u.uCameraDir.value.set(...cameraDir);
+      }
+      u.uCameraPos.value.copy(state.camera.position);
+    }
   });
 
+  useEffect(() => {
+    return () => {
+      geom.dispose();
+      materialRef.current?.dispose();
+    };
+  }, [geom]);
+
   return (
-    <mesh
-      geometry={geometry}
-      material={material}
-      frustumCulled={false}
-      renderOrder={950}
-    />
+    <instancedMesh name="st-elmo-rain" ref={meshRef} args={[geom, undefined, count]} frustumCulled={false}>
+      <shaderMaterial
+        ref={materialRef}
+        vertexShader={rainVertexShader}
+        fragmentShader={rainFragmentShader}
+        uniforms={uniforms}
+        transparent
+        depthWrite={false}
+        blending={THREE.NormalBlending}
+      />
+    </instancedMesh>
   );
-}
+};
+
+export default StElmoRainOptimized;

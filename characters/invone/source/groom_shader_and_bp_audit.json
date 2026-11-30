@@ -1,0 +1,410 @@
+{
+  "manny_meshes": [
+    "/Game/MetaHumans/InvOne_Body",
+    "/Game/MetaHumans/InvOne_FullBody",
+    "/Game/MetaHumans/InvOne_Head",
+    "/Game/Jacket/Meshes/SKM_Manny",
+    "/Game/Jacket/Meshes/SKM_Manny_Jacket",
+    "/Game/Jacket/Meshes/SKM_Quinn",
+    "/Game/Jacket/Meshes/SKM_Quinn_Jacket",
+    "/Game/CrewTee/Meshes/SKM_TShirt_Manny",
+    "/Game/CrewTee/Meshes/SKM_TShirt_Quinn",
+    "/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple",
+    "/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/SKM_Face",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/SKM_InvOne_BodyMesh",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_2",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_4",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/SKM_InvOne_FaceMesh",
+    "/Game/CrewTee/Characters/Mannequins/Meshes/SKM_Manny_Simple",
+    "/Game/CrewTee/Characters/Mannequins/Meshes/SKM_Quinn_Simple"
+  ],
+  "pistol_ads_skel": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin",
+  "groom_mats": {
+    "MI_WI_Beard_S_Curly_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vec": {}
+    },
+    "MI_WI_Beard_S_Curly_Hair_Cards": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Cards.MI_Hair_Cards",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vec": {}
+    },
+    "MI_WI_Beard_S_Curly_Hair_Helmet": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vec": {}
+    },
+    "MI_WI_Eyebrows_M_Dense_Facial_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Facial_Hair.MI_Facial_Hair",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vec": {}
+    },
+    "MI_WI_Eyebrows_M_Dense_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vec": {}
+    },
+    "MI_WI_Eyelashes_S_Fine_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vec": {}
+    },
+    "MI_WI_Hair_S_Messy_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "tex": {
+        "HighlightsMask": "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin"
+      },
+      "scalar": {},
+      "vec": {}
+    },
+    "MI_WI_Hair_S_Messy_Hair_Cards": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Cards.MI_Hair_Cards",
+      "tex": {
+        "HighlightsMask": "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin"
+      },
+      "scalar": {},
+      "vec": {}
+    },
+    "MI_WI_Hair_S_Messy_Hair_Helmet": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet",
+      "tex": {
+        "HighlightsMask": "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin"
+      },
+      "scalar": {},
+      "vec": {}
+    },
+    "MI_WI_Mustache_S_Horseshoe_Facial_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Facial_Hair.MI_Facial_Hair",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "HighlightsRootDistance": 0.0,
+        "WhiteAmount": 0.4000000059604645,
+        "hairMelanin": 0.8999999761581421
+      },
+      "vec": {
+        "hairDye": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    },
+    "MI_WI_Mustache_S_Horseshoe_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "hairMelanin": 0.8999999761581421,
+        "HighlightsRootDistance": 0.0,
+        "WhiteAmount": 0.4000000059604645
+      },
+      "vec": {}
+    },
+    "MI_WI_Mustache_S_Horseshoe_Hair_Helmet": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet",
+      "tex": {
+        "HighlightsMask": null
+      },
+      "scalar": {
+        "hairMelanin": 0.8999999761581421,
+        "HighlightsRootDistance": 0.0,
+        "WhiteAmount": 0.4000000059604645
+      },
+      "vec": {}
+    }
+  },
+  "cards_parent_expressions": [],
+  "tick_funcs": [
+    "ActorComponentTickFunction",
+    "ActorTextureStreamingBuildDataComponent",
+    "ActorTickFunction",
+    "AnimStreamable",
+    "AnimStreamableFactory",
+    "ArithmeticKeyOperation",
+    "AssetCompileData",
+    "AudioMixerStreamDataFormatType",
+    "AutomationScreenshotOptions",
+    "BlueprintCompileMode",
+    "BodyInstanceAsyncPhysicsTickHandle",
+    "ChaosSolverTickMode",
+    "CompileCallbackParams",
+    "CompileDelegate",
+    "CompileParams",
+    "ControllerAnalogStick",
+    "FNiagaraCompileEventSeverity",
+    "FunctionalUIScreenshotTest",
+    "GeometryCacheStreamerSettings",
+    "GeometryCacheTrackStreamable",
+    "InputDeviceAnalogStickMask",
+    "InterchangeTestScreenshotParameters",
+    "LandscapeLODStreamingProxy_DEPRECATED",
+    "LandscapeStreamingProxy",
+    "LevelStreaming",
+    "LevelStreamingAlwaysLoaded",
+    "LevelStreamingDynamic",
+    "LevelStreamingKismet",
+    "LevelStreamingLevelInstance",
+    "LevelStreamingLevelInstanceEditor",
+    "LevelStreamingLevelInstanceEditorPropertyOverride",
+    "LevelStreamingLoadedStatus",
+    "LevelStreamingPersistent",
+    "LevelStreamingVisibilityStatus",
+    "LevelStreamingVolume",
+    "LiveLinkTickDelegate",
+    "LiveLinkTickSignature",
+    "MaterialExpressionRecordTextureStreamingInfo",
+    "MontageNotifyTickType",
+    "MovieSceneSequenceTickInterval",
+    "MutableCompileMeshType",
+    "NiagaraCompileErrorSeverity",
+    "NiagaraExt_CompileEvent",
+    "NiagaraExt_CompileEventSeverity",
+    "NiagaraExt_ScriptCompileInfo",
+    "NiagaraExt_ScriptCompileStatus",
+    "NiagaraExt_SystemCompileState",
+    "NiagaraTickBehavior",
+    "OverrideBlockOnSlowStreaming",
+    "PCGGenSourceWPStreamingSource",
+    "PCGGridStreamingDependencyMode",
+    "PyTestSlateTickDelegate",
+    "RandomStream",
+    "RigVMCompileSettings",
+    "RigVMCompiler",
+    "RuntimeVirtualTextureStreamingProxy",
+    "RuntimeVirtualTextureUseStreamingMipsInEditorMode",
+    "SSAMTestStreamableAsset",
+    "ScreenshotFunctionalTest",
+    "ScreenshotFunctionalTestBase",
+    "ServerStreamingLevelsVisibility",
+    "SoundWaveCloudStreamingPlatformEnableType",
+    "SoundWaveCloudStreamingPlatformSettings",
+    "StaticMeshLODStreaming",
+    "StreamMediaSource",
+    "StreamMediaSourceFactoryNew",
+    "StreamableRenderAsset",
+    "StreamableSparseVolumeTexture",
+    "StreamingSourcePriority",
+    "StreamingSourceShape",
+    "StreamingSourceTargetBehavior",
+    "StreamingSourceTargetState",
+    "StreamingVolumeUsage",
+    "TextureStreamingMethod",
+    "TickFunction",
+    "TickMode",
+    "TickableConstraint",
+    "TickableLookAtConstraint",
+    "TickableParentConstraint",
+    "TickableRotationConstraint",
+    "TickableScaleConstraint",
+    "TickableTransformConstraint",
+    "TickableTranslationConstraint",
+    "TickableWorldSubsystem",
+    "TickingGroup",
+    "VisibilityBasedAnimTickOption",
+    "WidgetTickFrequency",
+    "WorldPartitionLevelStreamingDynamic",
+    "WorldPartitionServerStreamingMode",
+    "WorldPartitionServerStreamingOutMode",
+    "WorldPartitionStreamingQuerySource",
+    "WorldPartitionStreamingSourceComponent",
+    "register_slate_post_tick_callback",
+    "register_slate_pre_tick_callback",
+    "register_ticker_callback",
+    "unregister_slate_post_tick_callback",
+    "unregister_slate_pre_tick_callback",
+    "unregister_ticker_callback"
+  ],
+  "groom_parents": [
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Facial_Hair.MI_Facial_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Cards.MI_Hair_Cards",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet"
+  ],
+  "acm_dir": [],
+  "slow_task_dir": [
+    "enter_progress_frame",
+    "make_dialog",
+    "make_dialog_delayed",
+    "should_cancel",
+    "tick_progress"
+  ],
+  "bp_cdo_grooms": [
+    {
+      "name": "Hair",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy.Hair_S_Messy",
+      "binding": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_Binding.Hair_S_Messy_Binding",
+      "comp_materials": [
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair.MI_WI_Hair_S_Messy_Hair",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair_Cards.MI_WI_Hair_S_Messy_Hair_Cards",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair_Helmet.MI_WI_Hair_S_Messy_Hair_Helmet"
+      ],
+      "ga_props": [
+        "deformed_skeletal_mesh",
+        "hair_groups_cards",
+        "hair_groups_interpolation",
+        "hair_groups_lod",
+        "hair_groups_materials",
+        "hair_groups_meshes",
+        "hair_groups_physics",
+        "hair_groups_rendering",
+        "rigged_skeletal_mesh"
+      ]
+    },
+    {
+      "name": "Eyebrows",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense.Eyebrows_M_Dense",
+      "binding": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_Binding.Eyebrows_M_Dense_Binding",
+      "comp_materials": [
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyebrows_M_Dense_Hair.MI_WI_Eyebrows_M_Dense_Hair",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyebrows_M_Dense_Facial_Hair.MI_WI_Eyebrows_M_Dense_Facial_Hair"
+      ],
+      "ga_props": [
+        "deformed_skeletal_mesh",
+        "hair_groups_cards",
+        "hair_groups_interpolation",
+        "hair_groups_lod",
+        "hair_groups_materials",
+        "hair_groups_meshes",
+        "hair_groups_physics",
+        "hair_groups_rendering",
+        "rigged_skeletal_mesh"
+      ]
+    },
+    {
+      "name": "Fuzz",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Peachfuzz_M_Thin.Peachfuzz_M_Thin",
+      "binding": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Peachfuzz_M_Thin_Binding.Peachfuzz_M_Thin_Binding",
+      "comp_materials": [
+        "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_PeachFuzz.MI_PeachFuzz"
+      ],
+      "ga_props": [
+        "deformed_skeletal_mesh",
+        "hair_groups_cards",
+        "hair_groups_interpolation",
+        "hair_groups_lod",
+        "hair_groups_materials",
+        "hair_groups_meshes",
+        "hair_groups_physics",
+        "hair_groups_rendering",
+        "rigged_skeletal_mesh"
+      ]
+    },
+    {
+      "name": "Eyelashes",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyelashes_S_Fine.Eyelashes_S_Fine",
+      "binding": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyelashes_S_Fine_Binding.Eyelashes_S_Fine_Binding",
+      "comp_materials": [
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyelashes_S_Fine_Hair.MI_WI_Eyelashes_S_Fine_Hair"
+      ],
+      "ga_props": [
+        "deformed_skeletal_mesh",
+        "hair_groups_cards",
+        "hair_groups_interpolation",
+        "hair_groups_lod",
+        "hair_groups_materials",
+        "hair_groups_meshes",
+        "hair_groups_physics",
+        "hair_groups_rendering",
+        "rigged_skeletal_mesh"
+      ]
+    },
+    {
+      "name": "Mustache",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe.Mustache_S_Horseshoe",
+      "binding": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_Binding.Mustache_S_Horseshoe_Binding",
+      "comp_materials": [
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Hair.MI_WI_Mustache_S_Horseshoe_Hair",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Facial_Hair.MI_WI_Mustache_S_Horseshoe_Facial_Hair",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Hair_Helmet.MI_WI_Mustache_S_Horseshoe_Hair_Helmet"
+      ],
+      "ga_props": [
+        "deformed_skeletal_mesh",
+        "hair_groups_cards",
+        "hair_groups_interpolation",
+        "hair_groups_lod",
+        "hair_groups_materials",
+        "hair_groups_meshes",
+        "hair_groups_physics",
+        "hair_groups_rendering",
+        "rigged_skeletal_mesh"
+      ]
+    },
+    {
+      "name": "Beard",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly.Beard_S_Curly",
+      "binding": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_Binding.Beard_S_Curly_Binding",
+      "comp_materials": [
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair.MI_WI_Beard_S_Curly_Hair",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair_Cards.MI_WI_Beard_S_Curly_Hair_Cards",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair_Helmet.MI_WI_Beard_S_Curly_Hair_Helmet"
+      ],
+      "ga_props": [
+        "deformed_skeletal_mesh",
+        "hair_groups_cards",
+        "hair_groups_interpolation",
+        "hair_groups_lod",
+        "hair_groups_materials",
+        "hair_groups_meshes",
+        "hair_groups_physics",
+        "hair_groups_rendering",
+        "rigged_skeletal_mesh"
+      ]
+    }
+  ]
+}

@@ -54,6 +54,10 @@ export default function StElmoPacificGerstnerOcean() {
     // About 21.5k vertices instead of 41k: fewer animated wave vertices per frame.
     const geo = new THREE.PlaneGeometry(OCEAN_SIZE[0], OCEAN_SIZE[1], 128, 72);
     geo.rotateX(-Math.PI / 2);
+    geo.computeBoundingBox();
+    // Enclose the complete shader displacement, including horizontal chop.
+    geo.boundingBox!.expandByScalar(4.2);
+    geo.boundingSphere = geo.boundingBox!.getBoundingSphere(new THREE.Sphere());
     return geo;
   }, []);
 
@@ -66,13 +70,15 @@ export default function StElmoPacificGerstnerOcean() {
           uNormalMap: { value: normalTexture },
           uCameraPosition: { value: new THREE.Vector3() },
           uCameraDirection: { value: new THREE.Vector3() },
+          uFlashlightPosition: { value: new THREE.Vector3() },
+          uFlashlightOptics: { value: new THREE.Vector4(0, 1, 0, 65) },
           uDeepColor: { value: new THREE.Color("#02070c") },       // Deep Pacific blue-black
           uShallowColor: { value: new THREE.Color("#051622") },    // Translucent slate shelf water
           uSkyHorizon: { value: new THREE.Color("#162838") },      // Low nocturnal sky reflection
           uSkyZenith: { value: new THREE.Color("#020508") },       // Dark zenith
           uMoonColor: { value: new THREE.Color("#cce0f0") },       // Bright moon glint
           uMoonDir: { value: new THREE.Vector3(0.35, 0.72, -0.6).normalize() },
-          uFlashlightColor: { value: new THREE.Color(0xffdda0) },   // Matches FlashlightRig incandescent beam
+          uFlashlightColor: { value: new THREE.Color(0xffe6b8) },   // Matches FlashlightRig incandescent beam
         },
       ]),
       vertexShader: `
@@ -176,6 +182,8 @@ export default function StElmoPacificGerstnerOcean() {
         uniform vec3 uFlashlightColor;
         uniform vec3 uCameraPosition;
         uniform vec3 uCameraDirection;
+        uniform vec3 uFlashlightPosition;
+        uniform vec4 uFlashlightOptics; // outer cosine, inner cosine, intensity, reach
         uniform float uTime;
 
         varying vec3 vWorldPosition;
@@ -217,28 +225,39 @@ export default function StElmoPacificGerstnerOcean() {
           vec3 L = normalize(uMoonDir);
           vec3 H = normalize(V + L);
           float NdotH = max(dot(N, H), 0.0);
-          float moonSharp = pow(NdotH, 160.0) * 3.8;
-          float moonBroad = pow(NdotH, 16.0) * 0.45;
+          float normalVariance = max(dot(dFdx(N), dFdx(N)), dot(dFdy(N), dFdy(N)));
+          float waterRoughness = clamp(sqrt(0.12 * 0.12 + normalVariance * 0.25), 0.12, 0.65);
+          float moonSharp = pow(NdotH, mix(160.0, 12.0, waterRoughness)) * 0.06;
+          float moonBroad = pow(NdotH, 16.0) * 0.025;
           vec3 moonSpecular = uMoonColor * (moonSharp + moonBroad);
 
           // 5. Reactive Handheld Flashlight Specular
-          vec3 toSurface = vWorldPosition - uCameraPosition;
+          vec3 toSurface = vWorldPosition - uFlashlightPosition;
           float lightDist = length(toSurface);
           vec3 dirToSurface = normalize(toSurface);
 
           // Conical spotlight alignment
           float beamAngleCos = dot(dirToSurface, uCameraDirection);
-          float flashCone = smoothstep(0.82, 0.94, beamAngleCos);
-          float flashAtten = 1.0 / (1.0 + 0.025 * lightDist + 0.0035 * lightDist * lightDist);
-          float flashPower = flashCone * flashAtten * 4.2;
+          float flashCone = smoothstep(uFlashlightOptics.x, uFlashlightOptics.y, beamAngleCos);
+          float rangeAtten = pow(clamp(1.0 - pow(lightDist / max(uFlashlightOptics.w, 0.01), 4.0), 0.0, 1.0), 2.0);
+          float flashPower = flashCone * rangeAtten * uFlashlightOptics.z / max(lightDist * lightDist, 0.25);
 
           vec3 flashH = normalize(V - dirToSurface);
           float flashNdotH = max(dot(N, flashH), 0.0);
-          float flashSpec = (pow(flashNdotH, 96.0) * 2.6 + pow(flashNdotH, 12.0) * 0.3) * flashPower;
+          float nL = max(dot(N, -dirToSurface), 0.0);
+          float alphaGGX = waterRoughness * waterRoughness;
+          float alphaSq = alphaGGX * alphaGGX;
+          float denom = flashNdotH * flashNdotH * (alphaSq - 1.0) + 1.0;
+          float distribution = alphaSq / max(3.14159265 * denom * denom, 0.00001);
+          float gv = nL * sqrt(NdotV * NdotV * (1.0 - alphaSq) + alphaSq);
+          float gl = NdotV * sqrt(nL * nL * (1.0 - alphaSq) + alphaSq);
+          float visibility = 0.5 / max(gv + gl, 0.00001);
+          float flashFresnel = 0.02 + 0.98 * pow(1.0 - max(dot(V, flashH), 0.0), 5.0);
+          float flashSpec = distribution * visibility * flashFresnel * nL * flashPower;
           vec3 flashlightSpecular = uFlashlightColor * flashSpec;
 
           // 6. Water Body Absorption and Subsurface Translucency
-          float crestHeight = clamp(vWorldPosition.y * 0.25 + 0.5, 0.0, 1.0);
+          float crestHeight = clamp((vWorldPosition.y + 6.48) / 8.24 + 0.5, 0.0, 1.0);
           vec3 waterBody = mix(uDeepColor, uShallowColor, crestHeight);
 
           // Translucent backlit swell glow (green-blue light trapped in peaks)
@@ -250,8 +269,10 @@ export default function StElmoPacificGerstnerOcean() {
           surfaceColor += moonSpecular + flashlightSpecular;
 
           // 8. Dynamic Breaking Crest Foam
-          float foamMask = smoothstep(0.35, -0.05, vJacobian);
-          vec3 foamColor = vec3(0.42, 0.55, 0.65) * (0.25 + 0.75 * max(dot(N, L), 0.0) + flashPower * 0.35);
+          float compression = 1.0 - smoothstep(0.65, 0.96, vJacobian);
+          float foamBreakup = smoothstep(0.32, 0.70, texture2D(uNormalMap, uv1 * 0.42 + uv2 * 0.18).r);
+          float foamMask = compression * smoothstep(0.35, 0.72, crestHeight) * foamBreakup;
+          vec3 foamColor = vec3(0.42, 0.49, 0.51) * (0.045 + flashPower * nL * 0.20);
           vec3 finalColor = mix(surfaceColor, foamColor, foamMask * 0.55);
 
           gl_FragColor = vec4(finalColor, 1.0);
@@ -275,6 +296,16 @@ export default function StElmoPacificGerstnerOcean() {
 
       state.camera.getWorldDirection(camDirection);
       mat.uniforms.uCameraDirection.value.copy(camDirection);
+      const light = state.scene.userData.investigatorFlashlight as THREE.SpotLight | undefined;
+      if (light) {
+        light.getWorldPosition(mat.uniforms.uFlashlightPosition.value);
+        light.target.getWorldPosition(camDirection);
+        mat.uniforms.uCameraDirection.value.subVectors(camDirection, mat.uniforms.uFlashlightPosition.value).normalize();
+        mat.uniforms.uFlashlightColor.value.copy(light.color);
+        mat.uniforms.uFlashlightOptics.value.set(Math.cos(light.angle), Math.cos(light.angle * (1.0-light.penumbra)), light.visible ? light.intensity : 0, light.distance);
+      } else {
+        mat.uniforms.uFlashlightOptics.value.z = 0;
+      }
     }
   });
 

@@ -1,0 +1,70 @@
+{
+  "steps": {
+    "export_dna": {
+      "ok": true,
+      "files": [
+        "InvOne_Body.dna",
+        "InvOne_Head.dna"
+      ]
+    },
+    "export_dcc": {
+      "ok": true,
+      "file_count": 2,
+      "files": [
+        "InvOne\\body.dna",
+        "InvOne\\head.dna"
+      ]
+    },
+    "export_materials": {
+      "ok": true,
+      "count": 34,
+      "assets": [
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Materials/MI_Body_Skin.MI_Body_Skin",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Body_Basecolor.T_Body_Body_Basecolor",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Body_Cavity.T_Body_Body_Cavity",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Body_Normal.T_Body_Body_Normal",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Body_Underwear_Basecolor.T_Body_Body_Underwear_Basecolor",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Body_Underwear_Mask.T_Body_Body_Underwear_Mask",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Body_Underwear_Normal.T_Body_Body_Underwear_Normal",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Chest_Basecolor.T_Body_Chest_Basecolor",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Chest_Cavity.T_Body_Chest_Cavity",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Chest_Normal.T_Body_Chest_Normal",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Chest_Underwear_Basecolor.T_Body_Chest_Underwear_Basecolor",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Body/Textures/T_Body_Chest_Underwear_Normal.T_Body_Chest_Underwear_Normal",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Eye_Left.MI_Face_Eye_Left",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Eye_Right.MI_Face_Eye_Right",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Eyelashes.MI_Face_Eyelashes",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_EyelashesHiLODs.MI_Face_EyelashesHiLODs",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_EyeShell.MI_Face_EyeShell",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_LacrimalFluid.MI_Face_LacrimalFluid",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Skin_LOD0.MI_Face_Skin_LOD0",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Skin_LOD1.MI_Face_Skin_LOD1",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Skin_LOD2.MI_Face_Skin_LOD2",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Skin_LOD3.MI_Face_Skin_LOD3",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Skin_LOD4.MI_Face_Skin_LOD4",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Skin_LOD5to7.MI_Face_Skin_LOD5to7",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Materials/MI_Face_Teeth.MI_Face_Teeth",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Basecolor.T_Face_Basecolor",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Basecolor_Animated_CM1.T_Face_Basecolor_Animated_CM1",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Basecolor_Animated_CM2.T_Face_Basecolor_Animated_CM2",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Basecolor_Animated_CM3.T_Face_Basecolor_Animated_CM3",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Cavity.T_Face_Cavity",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Normal.T_Face_Normal",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Normal_Animated_WM1.T_Face_Normal_Animated_WM1",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Normal_Animated_WM2.T_Face_Normal_Animated_WM2",
+        "/Game/_CleanInvOneAudit/Materials/InvOne_MaterialsExport/Face/Textures/T_Face_Normal_Animated_WM3.T_Face_Normal_Animated_WM3"
+      ]
+    },
+    "build_meta_human": {
+      "ok": true,
+      "count": 1,
+      "assets": [
+        "/Game/_CleanInvOneAudit/Assembled/InvOne/BP_InvOne.BP_InvOne"
+      ]
+    }
+  },
+  "char_loaded": true,
+  "has_high_res_textures": true,
+  "try_add_object_to_edit": true,
+  "can_build_meta_human": true
+}

@@ -1,7 +1,8 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
-
+import { useEffect, useRef, useState, useCallback, useLayoutEffect } from "react";
+import ArchiveLoadingOverlay from "@/components/archive/ArchiveLoadingOverlay";
+import { archiveLifecycle } from "@/components/archive/room/ArchiveLifecycleStore";
 export type TransitionStage = "idle" | "fade-out" | "black" | "mounting" | "fade-in";
 
 interface SceneTransitionProps {
@@ -21,6 +22,13 @@ export default function SceneTransition({
   const [isDestinationReady, setIsDestinationReady] = useState(false);
 
   const prevSceneKeyRef = useRef(activeSceneKey);
+  const requestedKey = useRef(activeSceneKey);
+  requestedKey.current = activeSceneKey;
+  const generation = useRef(0);
+  const [mountedGeneration, setMountedGeneration] = useState(0);
+  useLayoutEffect(() => {
+    if (activeSceneKey !== prevSceneKeyRef.current) generation.current++;
+  }, [activeSceneKey]);
 
   const isBlocking = transitionStage !== "idle";
 
@@ -53,13 +61,34 @@ export default function SceneTransition({
 
   // Destination reports readiness via a normal state setter.
   const handleReady = useCallback(() => {
+    if (displayedSceneKey !== requestedKey.current || mountedGeneration !== generation.current) return;
     setIsDestinationReady(true);
-  }, []);
+  }, [displayedSceneKey, mountedGeneration]);
+
+  // A cold boot may already display its destination, with no fade transition.
+  useEffect(() => {
+    if (transitionStage !== "idle" || !isDestinationReady || displayedSceneKey !== activeSceneKey) return;
+    setIsDestinationReady(false);
+    window.dispatchEvent(new CustomEvent("vp:scene-ready", { detail: { sceneKey: displayedSceneKey } }));
+  }, [transitionStage, isDestinationReady, displayedSceneKey, activeSceneKey]);
 
   // Step 1: Detect activeSceneKey change -> start fade-out.
   useEffect(() => {
     if (activeSceneKey === prevSceneKeyRef.current) return;
+
+    const prevKey = prevSceneKeyRef.current;
     prevSceneKeyRef.current = activeSceneKey;
+
+    const isReturningToArchive = activeSceneKey === "archive" && prevKey !== "archive";
+    const isLeavingArchive = activeSceneKey !== "archive" && prevKey === "archive";
+
+    if (isReturningToArchive) {
+      archiveLifecycle.reset();
+      archiveLifecycle.setStage("loading-assets", "Returning to Archive...", 0.1);
+      archiveLifecycle.setTransitionOverlayActive(true);
+    } else if (isLeavingArchive) {
+      archiveLifecycle.setTransitionOverlayActive(false);
+    }
 
     setTransitionStage("fade-out");
     setOverlayOpacity(1);
@@ -76,7 +105,10 @@ export default function SceneTransition({
       setDisplayedSceneKey(null);
     }, fadeDurationMs);
 
-    return () => clearTimeout(fadeOutTimer);
+    return () => {
+      clearTimeout(fadeOutTimer);
+      archiveLifecycle.setTransitionOverlayActive(false);
+    };
   }, [activeSceneKey, fadeDurationMs]);
 
   // Step 3: While black, give the old Canvas time to finish WebGL disposal
@@ -86,8 +118,9 @@ export default function SceneTransition({
 
     const mountTimer = setTimeout(() => {
       setDisplayedSceneKey(prevSceneKeyRef.current);
+      setMountedGeneration(generation.current);
       setTransitionStage("mounting");
-    }, 220);
+    }, 450);
 
     return () => clearTimeout(mountTimer);
   }, [transitionStage]);
@@ -96,24 +129,31 @@ export default function SceneTransition({
   useEffect(() => {
     if (transitionStage !== "mounting") return;
 
-    let timer: ReturnType<typeof setTimeout> | null = null;
+    // For return-to-Archive transitions, reveal the Archive loading overlay immediately
+    // by making the black overlay transparent (it fades out via CSS transition).
+    if (activeSceneKey === "archive" && archiveLifecycle.getTransitionOverlayActive()) {
+      setOverlayOpacity(0);
+    }
 
     if (isDestinationReady) {
-      requestAnimationFrame(() => {
+      const frame = requestAnimationFrame(() => {
         setTransitionStage("fade-in");
         setOverlayOpacity(0);
       });
-    } else {
-      timer = setTimeout(() => {
-        setTransitionStage("fade-in");
-        setOverlayOpacity(0);
-      }, 500);
+      return () => cancelAnimationFrame(frame);
     }
 
     return () => {
-      if (timer) clearTimeout(timer);
+      archiveLifecycle.setTransitionOverlayActive(false);
     };
-  }, [transitionStage, isDestinationReady]);
+  }, [transitionStage, isDestinationReady, activeSceneKey]);
+
+  // Clear the transition overlay flag when leaving the Archive.
+  useEffect(() => {
+    if (activeSceneKey !== "archive") {
+      archiveLifecycle.setTransitionOverlayActive(false);
+    }
+  }, [activeSceneKey]);
 
   // Step 5: After fade-in completes, return to idle.
   useEffect(() => {
@@ -122,10 +162,12 @@ export default function SceneTransition({
     const idleTimer = setTimeout(() => {
       setTransitionStage("idle");
       setIsDestinationReady(false);
+      archiveLifecycle.setTransitionOverlayActive(false);
+      window.dispatchEvent(new CustomEvent("vp:scene-ready", { detail: { sceneKey: displayedSceneKey } }));
     }, fadeDurationMs);
 
     return () => clearTimeout(idleTimer);
-  }, [transitionStage, fadeDurationMs]);
+  }, [transitionStage, fadeDurationMs, displayedSceneKey]);
 
   return (
     <div
@@ -136,7 +178,15 @@ export default function SceneTransition({
         overflow: "hidden",
       }}
     >
-      {displayedSceneKey && children(displayedSceneKey, handleReady)}
+      {displayedSceneKey && (
+        <div key={`${displayedSceneKey}:${mountedGeneration}`} style={{ position: "absolute", inset: 0 }}>
+          {children(displayedSceneKey, handleReady)}
+        </div>
+      )}
+
+      {activeSceneKey === "archive" && transitionStage !== "idle" && transitionStage !== "fade-out" && (
+        <ArchiveLoadingOverlay onTransitionComplete={handleReady} />
+      )}
 
       <div
         aria-hidden="true"

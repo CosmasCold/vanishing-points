@@ -1,0 +1,82 @@
+{
+  "armature": "InvOne_Rig",
+  "bones": 1185,
+  "total_polygons": 133864,
+  "head_morph_targets": 53,
+  "glb_path": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\public\\models\\invone\\invone.glb",
+  "glb_size_bytes": 20915508,
+  "meshes": {
+    "Beard_S_Curly": {
+      "polygons": 16164,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_Beard"
+      ]
+    },
+    "Chelseaboots": {
+      "polygons": 1324,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_Chelseaboots"
+      ]
+    },
+    "Crew_Neck_TShirt": {
+      "polygons": 10366,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_TShirt"
+      ]
+    },
+    "Custom_Gloves": {
+      "polygons": 1111,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_Gloves"
+      ]
+    },
+    "Eyebrows_M_Dense": {
+      "polygons": 3494,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_Eyebrows"
+      ]
+    },
+    "Hair_S_Messy": {
+      "polygons": 18724,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_Hair"
+      ]
+    },
+    "InvOne_Body": {
+      "polygons": 13313,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_Skin"
+      ]
+    },
+    "InvOne_Head": {
+      "polygons": 59426,
+      "shape_keys": 54,
+      "materials": [
+        "M_InvOne_Skin",
+        "M_InvOne_Teeth",
+        "M_InvOne_Eyes"
+      ]
+    },
+    "Jeans": {
+      "polygons": 2014,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_Jeans"
+      ]
+    },
+    "Mustache_S_Horseshoe": {
+      "polygons": 7928,
+      "shape_keys": 0,
+      "materials": [
+        "M_InvOne_Mustache"
+      ]
+    }
+  }
+}

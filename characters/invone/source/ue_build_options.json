@@ -1,0 +1,57 @@
+{
+  "pipeline_types": [
+    "CINEMATIC",
+    "OPTIMIZED",
+    "UEFN"
+  ],
+  "quality_levels": [
+    "CINEMATIC",
+    "HIGH",
+    "LOW",
+    "MEDIUM"
+  ],
+  "build_params_props": [
+    "absolute_build_path",
+    "animation_system_name",
+    "common_folder_path",
+    "enable_wardrobe_item_validation",
+    "name_override",
+    "pipeline_quality",
+    "pipeline_type"
+  ],
+  "rendering_lib": [
+    "begin_draw_canvas_to_render_target",
+    "clear_render_target2d",
+    "convert_render_target_to_texture2d_array_editor_only",
+    "convert_render_target_to_texture2d_editor_only",
+    "convert_render_target_to_texture_cube_editor_only",
+    "convert_render_target_to_texture_volume_editor_only",
+    "create_render_target2d",
+    "create_render_target2d_array",
+    "create_render_target_volume",
+    "draw_material_to_render_target",
+    "end_draw_canvas_to_render_target",
+    "export_render_target",
+    "export_texture2d",
+    "read_render_target",
+    "read_render_target_pixel",
+    "read_render_target_raw",
+    "read_render_target_raw_pixel",
+    "read_render_target_raw_pixel_area",
+    "read_render_target_raw_uv",
+    "read_render_target_raw_uv_area",
+    "read_render_target_uv",
+    "release_render_target2d",
+    "render_target_create_static_texture2d_array_editor_only",
+    "render_target_create_static_texture2d_editor_only",
+    "render_target_create_static_texture_cube_editor_only",
+    "render_target_create_static_volume_texture_editor_only",
+    "resize_render_target2d"
+  ],
+  "oa_jeans_dir": [
+    "global_force_mip_levels_to_be_resident",
+    "never_stream",
+    "num_cinematic_mip_levels",
+    "shadow_physics_asset"
+  ]
+}

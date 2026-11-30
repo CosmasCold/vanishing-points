@@ -1,0 +1,94 @@
+{
+  "retarget": {
+    "count": 1,
+    "paths": [
+      "/Game/_CleanInvOneAudit/Anims/RTG_InvOne_MF_Pistol_Idle_ADS"
+    ],
+    "glb_ok": true,
+    "glb_size": 6880316,
+    "frames": 271
+  },
+  "grooms": [
+    {
+      "name": "Hair",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "Hair_S_Messy",
+      "parent": "Face"
+    },
+    {
+      "name": "Eyebrows",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "Eyebrows_M_Dense",
+      "parent": "Face"
+    },
+    {
+      "name": "Fuzz",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "Peachfuzz_M_Thin",
+      "parent": "Face"
+    },
+    {
+      "name": "Eyelashes",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "Eyelashes_S_Fine",
+      "parent": "Face"
+    },
+    {
+      "name": "Mustache",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "Mustache_S_Horseshoe",
+      "parent": "Face"
+    },
+    {
+      "name": "Beard",
+      "visible": true,
+      "hidden_in_game": false,
+      "use_cards": false,
+      "groom": "Beard_S_Curly",
+      "parent": "Face"
+    }
+  ],
+  "captures": [
+    {
+      "name": "ue_clean_front_body.png",
+      "exists": true,
+      "size": 1624447
+    },
+    {
+      "name": "ue_clean_34_body.png",
+      "exists": true,
+      "size": 1624447
+    },
+    {
+      "name": "ue_clean_profile_body.png",
+      "exists": true,
+      "size": 1622014
+    },
+    {
+      "name": "ue_clean_front_face.png",
+      "exists": true,
+      "size": 2244875
+    },
+    {
+      "name": "ue_clean_34_face.png",
+      "exists": true,
+      "size": 2244875
+    },
+    {
+      "name": "ue_clean_profile_face.png",
+      "exists": true,
+      "size": 2244875
+    }
+  ],
+  "errors": []
+}

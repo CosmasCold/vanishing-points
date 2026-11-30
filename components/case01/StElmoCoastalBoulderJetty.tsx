@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { useGLTF, useTexture } from "@react-three/drei";
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame } from "@react-three/fiber";
 import { applyStElmoMossShader, type StElmoMossMaps } from "./StElmoLocationTerrain";
 
 /**
@@ -11,7 +12,7 @@ import { applyStElmoMossShader, type StElmoMossMaps } from "./StElmoLocationTerr
  * density can be tuned without touching the terrain/cliff geometry.
  *
  * Asset sources:
- *   /objects/case01/forest_boulder.glb
+ *   /objects/case01/forest_boulder_runtime.glb (derived runtime asset; source forest_boulder.glb preserved)
  *   /objects/case01/rock.glb
  *
  * Ocean surface: Y = -6.48
@@ -19,7 +20,7 @@ import { applyStElmoMossShader, type StElmoMossMaps } from "./StElmoLocationTerr
  * Coastal toe:   Z ~= 32-35
  */
 
-const BOULDER_PATH = "/objects/case01/forest_boulder.glb";
+const BOULDER_PATH = "/objects/case01/forest_boulder_runtime.glb";
 const SECONDARY_PATH = "/objects/case01/rock.glb";
 
 type RockPlacement = {
@@ -51,42 +52,89 @@ function applyRockGroundContactMudShader(material: THREE.MeshStandardMaterial) {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
       `#include <common>
-varying float vRockLocalY;`,
+varying vec3 vRockWorldPos;`,
     );
 
     shader.vertexShader = shader.vertexShader.replace(
       "#include <begin_vertex>",
       `#include <begin_vertex>
-vRockLocalY = position.y;`,
+#ifdef USE_INSTANCING
+vRockWorldPos = (modelMatrix * (instanceMatrix * vec4(transformed, 1.0))).xyz;
+#else
+vRockWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+#endif`,
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <common>",
       `#include <common>
-varying float vRockLocalY;`,
+varying vec3 vRockWorldPos;
+
+float stElmoSmoothstep(float edge0, float edge1, float x) {
+  float t = clamp((x - edge0) / (edge1 - edge0), 0.0, 1.0);
+  return t * t * (3.0 - 2.0 * t);
+}
+
+float getStElmoTerrainHeight(float x, float z) {
+  float leftHill = 7.5 * exp(-(((x + 82.0) * (x + 82.0)) / 1568.0 + ((z + 52.0) * (z + 52.0)) / 2312.0));
+  float rightHill = 7.0 * exp(-(((x - 84.0) * (x - 84.0)) / 1682.0 + ((z + 50.0) * (z + 50.0)) / 2178.0));
+  float leftRearHill = 5.2 * exp(-(((x + 126.0) * (x + 126.0)) / 1800.0 + ((z + 94.0) * (z + 94.0)) / 2592.0));
+  float rightRearHill = 5.0 * exp(-(((x - 128.0) * (x - 128.0)) / 1922.0 + ((z + 92.0) * (z + 92.0)) / 2450.0));
+  float leftRidge = 2.2 * exp(-(((x + 55.0) * (x + 55.0)) / 648.0 + ((z + 102.0) * (z + 102.0)) / 1458.0));
+  float rightRidge = 2.4 * exp(-(((x - 58.0) * (x - 58.0)) / 722.0 + ((z + 106.0) * (z + 106.0)) / 1568.0));
+  float rolling = 0.42 * sin(x * 0.075 + z * 0.031) + 0.30 * cos(x * 0.041 - z * 0.068) + 0.16 * sin(x * 0.17 - z * 0.11);
+  float clearingMask = 1.0 - 0.82 * exp(-((x * x) / 1250.0 + ((z + 1.0) * (z + 1.0)) / 2312.0));
+  float arrivalMask = 1.0 - 0.60 * exp(-((x * x) / 242.0 + ((z + 43.0) * (z + 43.0)) / 578.0));
+  float centralCliffFade = clamp((16.0 - z) / 8.0, 0.0, 1.0);
+  centralCliffFade = centralCliffFade * centralCliffFade * (3.0 - 2.0 * centralCliffFade);
+  float shaped = (leftHill + rightHill + leftRearHill + rightRearHill + leftRidge + rightRidge) * clearingMask * arrivalMask + rolling * 0.72;
+  float westEdge = stElmoSmoothstep(0.0, 1.0, max(0.0, (-150.0 - x) / 38.0));
+  float eastEdge = stElmoSmoothstep(0.0, 1.0, max(0.0, (x - 150.0) / 38.0));
+  float southEdge = stElmoSmoothstep(0.0, 1.0, max(0.0, (-108.0 - z) / 48.0));
+  float perimeterRise = westEdge * 3.8 + eastEdge * 4.0 + southEdge * 3.2;
+  float base = shaped * centralCliffFade + perimeterRise * (1.0 - centralCliffFade);
+  float absX = abs(x);
+  float lateralWeight = stElmoSmoothstep(42.0, 80.0, absX);
+  float coastalT = clamp((z - (-25.0)) / 45.0, 0.0, 1.0);
+  float shoulderRoll = coastalT * coastalT * (3.0 - 2.0 * coastalT);
+  float southDistance = max(0.0, -138.0 - z);
+  float eastWestDistance = max(0.0, absX - 62.0);
+  float coastalCurtainFade = 1.0 - lateralWeight * shoulderRoll;
+  float edgeDistance = max(eastWestDistance * coastalCurtainFade, southDistance);
+  float curtainRise = min(10.5, edgeDistance * 0.30);
+  float currentHeight = base + curtainRise;
+  return currentHeight - currentHeight * shoulderRoll * lateralWeight;
+}`,
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <map_fragment>",
       `#include <map_fragment>
-if (vRockLocalY < 0.44) {
-  vec3 dampGroundColor = vec3(0.048, 0.038, 0.028); // #0c0a07 damp coastal peat
-  float groundFactor = 1.0 - smoothstep(0.04, 0.44, vRockLocalY);
-  diffuseColor.rgb = mix(diffuseColor.rgb, dampGroundColor, groundFactor * 0.90);
+float groundY = getStElmoTerrainHeight(vRockWorldPos.x, vRockWorldPos.z);
+float heightAboveTerrain = vRockWorldPos.y - groundY;
+if (heightAboveTerrain < 0.38) {
+  float contactNoise = sin(vRockWorldPos.x * 2.8 + vRockWorldPos.z * 3.1) * 0.035
+                     + cos(vRockWorldPos.x * 5.6 - vRockWorldPos.z * 5.2) * 0.015;
+  float contactFactor = 1.0 - smoothstep(-0.02 + contactNoise, 0.30 + contactNoise, heightAboveTerrain);
+  vec3 dampGroundSoil = vec3(0.048, 0.040, 0.030); // damp coastal peat / soil
+  diffuseColor.rgb = mix(diffuseColor.rgb, dampGroundSoil, contactFactor * 0.88);
 }`,
     );
 
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
       `#include <roughnessmap_fragment>
-if (vRockLocalY < 0.44) {
-  float groundFactor = 1.0 - smoothstep(0.04, 0.44, vRockLocalY);
-  roughnessFactor = mix(roughnessFactor, 0.94, groundFactor * 0.90);
+float groundYR = getStElmoTerrainHeight(vRockWorldPos.x, vRockWorldPos.z);
+float heightAboveTerrainR = vRockWorldPos.y - groundYR;
+if (heightAboveTerrainR < 0.38) {
+  float contactNoiseR = sin(vRockWorldPos.x * 2.8 + vRockWorldPos.z * 3.1) * 0.035;
+  float contactFactor = 1.0 - smoothstep(-0.02 + contactNoiseR, 0.30 + contactNoiseR, heightAboveTerrainR);
+  roughnessFactor = mix(roughnessFactor, 0.94, contactFactor * 0.90);
 }`,
     );
   };
 
-  material.customProgramCacheKey = () => "st-elmo-boulder-base-mud-v2";
+  material.customProgramCacheKey = () => "st-elmo-boulder-base-mud-world-v3";
   material.needsUpdate = true;
 }
 
@@ -96,6 +144,8 @@ function prepareMaterial(raw: THREE.Material | THREE.Material[], mossMaps: StElm
   const prepared = mats.map((mat) => {
     if ((mat as THREE.MeshBasicMaterial).isMeshBasicMaterial) {
       const basic = mat as THREE.MeshBasicMaterial;
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
       const standard = new THREE.MeshStandardMaterial({
         map: basic.map ?? null,
         color: basic.color.clone(),
@@ -108,15 +158,15 @@ function prepareMaterial(raw: THREE.Material | THREE.Material[], mossMaps: StElm
         roughness: 0.92,
         metalness: 0.04,
       });
+      standard.userData.stElmoOwnedByBoulderJetty = true;
       standard.depthWrite = basic.depthWrite;
       standard.depthTest = basic.depthTest;
       standard.premultipliedAlpha = basic.premultipliedAlpha;
       applyRockGroundContactMudShader(standard);
       applyStElmoMossShader(standard, mossMaps, { coverage: 0.46, scale: 0.16, vertical: 0.82 });
       return standard;
-    }
-
-    const clone = mat.clone();
+    }      const clone = mat.clone();
+      clone.userData.stElmoOwnedByBoulderJetty = true;
     if ((clone as THREE.MeshStandardMaterial).isMeshStandardMaterial) {
       const standard = clone as THREE.MeshStandardMaterial;
       standard.roughness = 0.92;
@@ -155,6 +205,8 @@ function extractPrototypes(source: THREE.Group, mossMaps: StElmoMossMaps): RockP
 
   return meshes.map((mesh) => {
     const geometry = mesh.geometry.clone();
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any    geometry.stElmoOwnedByBoulderJetty = true;
     geometry.applyMatrix4(mesh.matrixWorld);
     geometry.translate(-center.x, -sourceBox.min.y, -center.z);
     geometry.scale(1 / maxDim, 1 / maxDim, 1 / maxDim);
@@ -552,6 +604,9 @@ function buildInstancedMesh(
   const scale = new THREE.Vector3();
   const euler = new THREE.Euler(0, 0, 0, "YXZ");
 
+  let sumX = 0;
+  let sumZ = 0;
+
   placements.forEach((p, i) => {
     position.set(p.x, p.y, p.z);
     euler.set(p.pitch, p.yaw, p.roll, "YXZ");
@@ -560,17 +615,20 @@ function buildInstancedMesh(
 
     matrix.compose(position, quaternion, scale);
     inst.setMatrixAt(i, matrix);
+    sumX += p.x;
+    sumZ += p.z;
   });
 
   inst.instanceMatrix.needsUpdate = true;
+  inst.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+  inst.userData.chunkCenterX = placements.length > 0 ? sumX / placements.length : 0;
+  inst.userData.chunkCenterZ = placements.length > 0 ? sumZ / placements.length : 0;
   inst.computeBoundingBox();
   inst.computeBoundingSphere();
   return inst;
 }
 
-const BOULDER_CHUNK_SIZE = 40;
-const CHUNK_MIN_X = -140;
-const CHUNK_MAX_X = 140;
+const BOULDER_CHUNK_SIZE = 35;
 
 function buildChunkedInstancedMeshes(
   prototype: RockPrototype,
@@ -578,26 +636,32 @@ function buildChunkedInstancedMeshes(
   baseName: string,
 ): THREE.InstancedMesh[] {
   const meshes: THREE.InstancedMesh[] = [];
-  const numChunks = Math.ceil((CHUNK_MAX_X - CHUNK_MIN_X) / BOULDER_CHUNK_SIZE);
+  const chunkMap = new Map<string, RockPlacement[]>();
 
-  for (let c = 0; c < numChunks; c++) {
-    const xMin = CHUNK_MIN_X + c * BOULDER_CHUNK_SIZE;
-    const xMax = xMin + BOULDER_CHUNK_SIZE;
-    const chunkPlacements = placements.filter((p) => p.x >= xMin && p.x < xMax);
-    if (chunkPlacements.length > 0) {
-      meshes.push(
-        buildInstancedMesh(
-          prototype,
-          chunkPlacements,
-          `${baseName}-chunk-${c}`,
-        ),
-      );
+  for (let i = 0; i < placements.length; i++) {
+    const p = placements[i];
+    const key = `${Math.floor(p.x / BOULDER_CHUNK_SIZE)}_${Math.floor(p.z / BOULDER_CHUNK_SIZE)}`;
+    let list = chunkMap.get(key);
+    if (!list) {
+      list = [];
+      chunkMap.set(key, list);
     }
+    list.push(p);
+  }
+
+  for (const [key, chunkPlacements] of chunkMap.entries()) {
+    meshes.push(
+      buildInstancedMesh(
+        prototype,
+        chunkPlacements,
+        `${baseName}-chunk-${key}`,
+      ),
+    );
   }
   return meshes;
 }
 
-export default function StElmoCoastalBoulderJetty() {
+export default function StElmoCoastalBoulderJetty({ mossMaps: externalMossMaps }: { mossMaps?: StElmoMossMaps } = {}) {
   const boulderScene = useGLTF(BOULDER_PATH).scene as THREE.Group;
   const secondaryScene = useGLTF(SECONDARY_PATH).scene as THREE.Group;
   const mossTextures = useTexture({
@@ -608,12 +672,13 @@ export default function StElmoCoastalBoulderJetty() {
     ao: "/objects/case01/moss_01a/Moss01A_1K/Moss01A _AO_1K.png",
   });
   const mossMaps = useMemo<StElmoMossMaps>(() => {
+    if (externalMossMaps) return externalMossMaps;
     const maps: StElmoMossMaps = {
-      color: mossTextures.color.clone(),
-      normal: mossTextures.normal.clone(),
-      roughness: mossTextures.roughness.clone(),
-      height: mossTextures.height.clone(),
-      ao: mossTextures.ao.clone(),
+      color: mossTextures.color,
+      normal: mossTextures.normal,
+      roughness: mossTextures.roughness,
+      height: mossTextures.height,
+      ao: mossTextures.ao,
     };
     maps.color.colorSpace = THREE.SRGBColorSpace;
     for (const texture of [maps.color, maps.normal, maps.roughness, maps.height, maps.ao]) {
@@ -626,13 +691,7 @@ export default function StElmoCoastalBoulderJetty() {
       texture.colorSpace = THREE.NoColorSpace;
     }
     return maps;
-  }, [mossTextures]);
-
-  useEffect(() => {
-    return () => {
-      Object.values(mossMaps).forEach((texture) => texture.dispose());
-    };
-  }, [mossMaps]);
+  }, [externalMossMaps, mossTextures]);
 
   const meshes = useMemo(() => {
     const placements = makePlacements();
@@ -674,21 +733,52 @@ export default function StElmoCoastalBoulderJetty() {
 
   useEffect(() => {
     return () => {
-      // These cloned prototype resources are component-owned. Cached GLTF
+      // Dispose cloned prototype geometries/materials. Shared GLTF scene
       // resources and their shared texture maps remain cache-owned.
       const geometries = new Set<THREE.BufferGeometry>();
       const materials = new Set<THREE.Material>();
 
       for (const mesh of meshes) {
-        geometries.add(mesh.geometry);
+        if (mesh.geometry.stElmoOwnedByBoulderJetty) {
+          geometries.add(mesh.geometry);
+        }
         const meshMaterials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-        meshMaterials.forEach((material) => materials.add(material));
+        for (const material of meshMaterials) {
+          if (material?.userData?.stElmoOwnedByBoulderJetty) {
+            materials.add(material);
+          }
+        }
       }
 
       geometries.forEach((geometry) => geometry.dispose());
       materials.forEach((material) => material.dispose());
     };
   }, [meshes]);
+
+  const lastCamPos = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
+  // 48m threshold: completely occluded by the central island landmass/forest when standing
+  // on the southern arrival trail (z < -25), but seamlessly visible as the player approaches
+  // the lighthouse apron, house, or shoreline paths.
+  const MAX_JETTY_CULL_DIST_SQ = 48 * 48;
+
+  useFrame((state) => {
+    const cam = state.camera;
+    const dx = cam.position.x - lastCamPos.current.x;
+    const dz = cam.position.z - lastCamPos.current.z;
+    if (dx * dx + dz * dz < 0.64) return;
+    lastCamPos.current.copy(cam.position);
+
+    const camX = cam.position.x;
+    const camZ = cam.position.z;
+    for (let i = 0; i < meshes.length; i++) {
+      const mesh = meshes[i];
+      const cx = (mesh.userData.chunkCenterX as number) ?? 0;
+      const cz = (mesh.userData.chunkCenterZ as number) ?? 0;
+      const ddx = cx - camX;
+      const ddz = cz - camZ;
+      mesh.visible = ddx * ddx + ddz * ddz < MAX_JETTY_CULL_DIST_SQ;
+    }
+  });
 
   return (
     <group name="st-elmo-coastal-boulder-jetty-v3-more-bigger">

@@ -1,0 +1,47 @@
+{
+  "exported": [
+    {
+      "tag": "shirt_mh",
+      "path": "/Game/Shirts_pack/Meshes/Shirt_04/SK_Shirt_04_MH_m_tal_nrw",
+      "file": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue\\mesh_glb\\shirt_mh.glb",
+      "bytes": 1051864
+    },
+    {
+      "tag": "shirt_mh_open",
+      "path": "/Game/Shirts_pack/Meshes/Shirt_03/SK_Shirt_03_MH_m_tal_nrw",
+      "file": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue\\mesh_glb\\shirt_mh_open.glb",
+      "bytes": 993328
+    },
+    {
+      "tag": "tee_mh",
+      "path": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Mesh/MH_SKM_Crew_Neck_T-Shirt",
+      "file": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue\\mesh_glb\\tee_mh.glb",
+      "bytes": 465324
+    },
+    {
+      "tag": "jeans_mh",
+      "path": "/Game/Fab/MetaHuman/Jeans/meshes/m_med_nrw_CombinedSkelMesh",
+      "file": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue\\mesh_glb\\jeans_mh.glb",
+      "bytes": 4322664
+    },
+    {
+      "tag": "boots_mh",
+      "path": "/Game/Fab/MetaHuman/Chelseaboots/meshes/m_med_nrw_CombinedSkelMesh",
+      "file": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue\\mesh_glb\\boots_mh.glb",
+      "bytes": 4322664
+    },
+    {
+      "tag": "gloves_mh",
+      "path": "/Game/Fab/MetaHuman/Custom_Gloves/Bodies/SK_Custom_Gloves_Body_CombinedSkelMesh",
+      "file": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue\\mesh_glb\\gloves_mh.glb",
+      "bytes": 4323720
+    },
+    {
+      "tag": "worker_jacket",
+      "path": "/Game/Fab/Worker_Jacket/worker_jacket/SkeletalMeshes/worker_jacket",
+      "file": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\raw_assets\\invone\\ue\\mesh_glb\\worker_jacket.glb",
+      "bytes": 3372680
+    }
+  ],
+  "failed": []
+}

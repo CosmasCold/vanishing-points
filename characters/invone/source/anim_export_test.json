@@ -1,0 +1,248 @@
+{
+  "body_skel": "/Game/_CleanInvOneAudit/Cinematic/Common/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+  "face_skel": "/Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_Archetype_Skeleton.Face_Archetype_Skeleton",
+  "anims": {
+    "InvOne_Idle": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/UEFNAnimPreset/Locomotion/AS_MH_Neutral_Stand_Idle_Loop",
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_frames": null,
+      "length_sec": 10.0,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 7584784
+    },
+    "InvOne_Walk_Fwd": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/UEFNAnimPreset/Locomotion/AS_MH_Neutral_Walk_Loop_F",
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_frames": null,
+      "length_sec": 4.0,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 6957744
+    },
+    "InvOne_Walk_Bwd": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/UEFNAnimPreset/Locomotion/AS_MH_Neutral_Walk_Loop_B",
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_frames": null,
+      "length_sec": 4.0333333015441895,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 6994688
+    },
+    "InvOne_Walk_Left": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/UEFNAnimPreset/Locomotion/AS_MH_Neutral_Walk_Loop_LR",
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_frames": null,
+      "length_sec": 3.9666666984558105,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 6920816
+    },
+    "InvOne_Run_Fwd": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/UEFNAnimPreset/Locomotion/AS_MH_Neutral_Run_Loop_F",
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_frames": null,
+      "length_sec": 2.5,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 5295632
+    },
+    "InvOne_Run_Bwd": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/UEFNAnimPreset/Locomotion/AS_MH_Neutral_Run_Loop_B",
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_frames": null,
+      "length_sec": 2.566666603088379,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 5369504
+    },
+    "InvOne_Walk_Start": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/UEFNAnimPreset/Locomotion/AS_MH_Neutral_Walk_Start_F_Rfoot",
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_frames": null,
+      "length_sec": 3.200000047683716,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 6071280
+    },
+    "InvOne_Walk_Stop": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/UEFNAnimPreset/Locomotion/AS_MH_Neutral_Walk_Stop_F_Lfoot",
+      "skeleton": "/MetaHumanCharacter/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+      "num_frames": null,
+      "length_sec": 1.5,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 4187552
+    },
+    "InvOne_MH_Idle": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/TemplateAnimations/Technical_Loops/Idle/mhc_mh001_fmn_f_idle",
+      "skeleton": "/MetaHumanCharacter/Face/Face_Archetype_Skeleton.Face_Archetype_Skeleton",
+      "num_frames": null,
+      "length_sec": 45.31666564941406,
+      "curve_count": 85,
+      "sample_curves": [
+        "ctrl_expressions_browdownl",
+        "ctrl_expressions_browdownr",
+        "ctrl_expressions_browlaterall",
+        "ctrl_expressions_browlateralr",
+        "ctrl_expressions_browraiseinl",
+        "ctrl_expressions_browraiseinr",
+        "ctrl_expressions_browraiseouterl",
+        "ctrl_expressions_browraiseouterr",
+        "ctrl_expressions_eyeblinkl",
+        "ctrl_expressions_eyeblinkr",
+        "ctrl_expressions_eyewidenl",
+        "ctrl_expressions_eyewidenr"
+      ],
+      "fbx_ok": true,
+      "fbx_size": 144024688
+    },
+    "InvOne_ARKit_Mapping": {
+      "loaded": true,
+      "path": "/Game/_CleanInvOneAudit/Cinematic/Common/Face/ARKit/AS_MetaHuman_ARKit_Mapping",
+      "skeleton": "/Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_Archetype_Skeleton.Face_Archetype_Skeleton",
+      "num_frames": null,
+      "length_sec": 2.7083332538604736,
+      "curve_count": 1172,
+      "sample_curves": [
+        "ctrl_expressions_browdownl",
+        "ctrl_expressions_browdownr",
+        "ctrl_expressions_browlaterall",
+        "ctrl_expressions_browlateralr",
+        "ctrl_expressions_browraiseinl",
+        "ctrl_expressions_browraiseinr",
+        "ctrl_expressions_browraiseouterl",
+        "ctrl_expressions_browraiseouterr",
+        "ctrl_expressions_earupl",
+        "ctrl_expressions_earupr",
+        "ctrl_expressions_eyeblinkl",
+        "ctrl_expressions_eyeblinkr"
+      ],
+      "fbx_ok": true,
+      "fbx_size": 6437504
+    },
+    "InvOne_Face_ROM": {
+      "loaded": true,
+      "path": "/MetaHumanCharacter/Optional/Animation/TemplateAnimations/Technical_Loops/FaceROM/mhc_mh001_fmn_rom_face",
+      "skeleton": "/MetaHumanCharacter/Face/Face_Archetype_Skeleton.Face_Archetype_Skeleton",
+      "num_frames": null,
+      "length_sec": 45.29999923706055,
+      "curve_count": 369,
+      "sample_curves": [
+        "ctrl_expressions_browdownl",
+        "ctrl_expressions_browlaterall",
+        "ctrl_expressions_browraiseinl",
+        "ctrl_expressions_browraiseinr",
+        "ctrl_expressions_browraiseouterl",
+        "ctrl_expressions_browraiseouterr",
+        "ctrl_expressions_eyeblinkl",
+        "ctrl_expressions_eyeblinkr",
+        "ctrl_expressions_eyelidpressr",
+        "ctrl_expressions_eyewidenl",
+        "ctrl_expressions_eyewidenr",
+        "ctrl_expressions_eyesquintinnerl"
+      ],
+      "fbx_ok": true,
+      "fbx_size": 144595040
+    },
+    "Manny_Idle": {
+      "loaded": true,
+      "path": "/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle",
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin",
+      "num_frames": null,
+      "length_sec": 7.566666603088379,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 2722256
+    },
+    "Manny_Walk_Fwd": {
+      "loaded": true,
+      "path": "/Game/Characters/Mannequins/Anims/Unarmed/Walk/MF_Unarmed_Walk_Fwd",
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin",
+      "num_frames": null,
+      "length_sec": 1.5,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 1280592
+    },
+    "Manny_Run_Fwd": {
+      "loaded": true,
+      "path": "/Game/Characters/Mannequins/Anims/Unarmed/Jog/MF_Unarmed_Jog_Fwd",
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin",
+      "num_frames": null,
+      "length_sec": 1.7666666507720947,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 1367856
+    },
+    "Manny_Flashlight_Idle": {
+      "loaded": true,
+      "path": "/Game/Characters/Mannequins/Anims/Pistol/MF_Pistol_Idle_ADS",
+      "skeleton": "/Game/Characters/Mannequins/Meshes/SK_Mannequin.SK_Mannequin",
+      "num_frames": null,
+      "length_sec": 9.033333778381348,
+      "curve_count": 0,
+      "sample_curves": [],
+      "fbx_ok": true,
+      "fbx_size": 2300064
+    }
+  },
+  "groom_textures": {
+    "hair_attr.png": {
+      "ok": true,
+      "size": 20321174
+    },
+    "hair_color_id.png": {
+      "ok": true,
+      "size": 434433
+    },
+    "hair_root_uv.png": {
+      "ok": true,
+      "size": 2711146
+    },
+    "eyebrows_attr.png": {
+      "ok": true,
+      "size": 2524499
+    },
+    "beard_attr.png": {
+      "ok": true,
+      "size": 3790078
+    },
+    "beard_color_id.png": {
+      "ok": true,
+      "size": 139753
+    },
+    "mustache_attr.png": {
+      "ok": true,
+      "size": 4015436
+    },
+    "mustache_color_id.png": {
+      "ok": true,
+      "size": 137104
+    },
+    "eyelashes_cov.png": {
+      "ok": true,
+      "size": 334270
+    }
+  }
+}

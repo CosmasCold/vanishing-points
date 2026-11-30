@@ -18,13 +18,20 @@ import { PerfProvider, StElmoPerfCollector, getPerfSnapshot } from "./StElmoPerf
 import { StElmoShadowToggle } from "./StElmoShadowToggle";
 import { StElmoVegetationToggle } from "./StElmoVegetationToggle";
 import { StElmoPostProcessToggle } from "./StElmoPostProcessToggle";
+import FlashlightTyndallMotes from "@/components/shared/FlashlightTyndallMotes";
+import StElmoInitialRenderGate from "./lifecycle/StElmoInitialRenderGate";
+import StElmoPrecompileWarmup from "./lifecycle/StElmoPrecompileWarmup";
+import { stElmoLifecycle } from "./lifecycle/StElmoLifecycleStore";
+import StElmoOceanAmbience from "./StElmoOceanAmbience";
 export const ST_ELMO_GLB_PATHS = [
   "/objects/case01/pinetree/pine_tree.glb",
   "/objects/case01/tree_douglas_fir.glb",
   "/objects/case01/tree_norway_spruce.glb",
-  "/objects/case01/foliage_bush.glb",
+  "/objects/case01/foliage_bush_runtime.glb",
   "/objects/case01/foliage_fern.glb",
-  "/objects/case01/lump_grass.glb",
+  "/objects/case01/lump_grass_runtime.glb",
+  "/objects/case01/forest_boulder_runtime.glb",
+  "/objects/case01/rock.glb",
   "/objects/case01/maple_tree_variants.glb",
   "/objects/case01/victorian_street_lamp.glb",
   "/objects/case01/worn_shed_pbr_game-ready.glb",
@@ -147,6 +154,14 @@ function SceneBridge() {
       triangles: gl.info.render.triangles,
     });
 
+    // Shader preparation.
+    //
+    // This used to schedule a full gl.compile(scene, camera) burst 3000ms after
+    // mount, i.e. three seconds INTO gameplay. That produced a multi-second
+    // freeze during normal traversal (measured worst frame 18.5s in the
+    // St. Elmo route benchmark) and created its programs while the player was
+    // already moving.
+    //
     const releaseRenderer = () => {
       if (useGameStore.getState().session.phase === "case") return;
       try {
@@ -172,7 +187,8 @@ function SceneBridge() {
       // disposes the outgoing scene and its GLTF resources.
       window.setTimeout(() => {
         if (activeSceneRef.current === scene) return;
-        if (useGameStore.getState().session.phase === "case") return;
+        const session = useGameStore.getState().session;
+        if (session.phase === "case" && session.currentCaseId === "case-01-st-elmo") return;
         try {
           deepDisposeScene(scene, gl, ST_ELMO_GLB_PATHS);
         } catch (err) {
@@ -193,6 +209,22 @@ function SceneBridge() {
       console.log(
         `[GPU DIAGNOSTIC] Geometries: ${mem.geometries}, Textures: ${mem.textures} | Render Calls: ${perf.drawCalls}, Tris: ${perf.triangles}${heapStr}`
       );
+    }
+  });
+
+  return null;
+}
+
+// Tiny R3F component that detects the first rendered frame and calls a callback.
+// This is the authoritative readiness signal for the loading overlay: the render
+// loop is live, the scene graph is mounted, and the player can interact.
+function StElmoReadinessRelay({ onFirstFrame }: { onFirstFrame?: React.RefObject<(() => void) | undefined> }) {
+  const firstFrameRef = useRef(true);
+
+  useFrame(() => {
+    if (firstFrameRef.current && onFirstFrame?.current) {
+      firstFrameRef.current = false;
+      onFirstFrame.current();
     }
   });
 
@@ -242,6 +274,14 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
   const [subScene, setSubScene] = useState<StElmoSubScene>("exterior");
   const [isTransitioning, setIsTransitioning] = useState(false);
   const [transitionOpacity, setTransitionOpacity] = useState(0);
+
+  // Loading lifecycle state (for loading overlay)
+  const [lifecycleStage, setLifecycleStage] = useState<"loading" | "ready" | "error">("loading");
+  const [lifecycleProgress, setLifecycleProgress] = useState(0);
+  const [lifecycleMessage, setLifecycleMessage] = useState<string>("Preparing the Lighthouse Log");
+  const [lifecycleErrorDetail, setLifecycleErrorDetail] = useState<string | null>(null);
+  const [reduceMotion, setReduceMotion] = useState(false);
+  const [overlayOpacity, setOverlayOpacity] = useState(1);
   const interactionHudRef = useRef<HTMLDivElement>(null);
 
   const [pendingSpawn, setPendingSpawn] = useState<{
@@ -255,45 +295,9 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
   const clearCase = useGameStore((s) => s.clearCase);
   const completeCase = useGameStore((s) => s.completeCase);
 
-  // Coastal ambient soundscape with smooth indoor/outdoor volume attenuation
-  const ambientAudioRef = useRef<HTMLAudioElement | null>(null);
-  useEffect(() => {
-    let audio = ambientAudioRef.current;
-    if (!audio) {
-      audio = new Audio("/audio/boot-ambience.wav");
-      audio.loop = true;
-      audio.volume = 0;
-      ambientAudioRef.current = audio;
-      audio.play().catch(() => {});
-    }
-
-    const targetVolume = subScene === "exterior" ? 0.35 : 0.08;
-    const interval = window.setInterval(() => {
-      if (!audio) return;
-      const current = audio.volume;
-      const diff = targetVolume - current;
-      if (Math.abs(diff) < 0.01) {
-        audio.volume = targetVolume;
-        clearInterval(interval);
-      } else {
-        audio.volume = Math.max(0, Math.min(1, current + Math.sign(diff) * 0.03));
-      }
-    }, 40);
-
-    return () => {
-      clearInterval(interval);
-    };
-  }, [subScene]);
-
-  useEffect(() => {
-    return () => {
-      if (ambientAudioRef.current) {
-        ambientAudioRef.current.pause();
-        ambientAudioRef.current.src = "";
-        ambientAudioRef.current = null;
-      }
-    };
-  }, []);
+  // St. Elmo's sole dedicated ambience is StElmoOceanAmbience.
+  // Do not run the legacy boot-ambience loop inside the lighthouse,
+  // Keeper's House, shed or exterior: it layered unwanted noises over the surf.
 
   useEffect(() => {
     onReady?.();
@@ -304,6 +308,31 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
       videoElements: document.querySelectorAll("video").length,
     });
   }, [onReady]);
+
+  // Dismiss the loading overlay once St. Elmo shader warmup, texture pre-upload,
+  // and render target preparation are complete and the first playable frame is ready.
+  useEffect(() => {
+    stElmoLifecycle.reset();
+    const unsub = stElmoLifecycle.subscribe(() => {
+      if (stElmoLifecycle.isPlayableReady()) {
+        setLifecycleStage("ready");
+        setOverlayOpacity(0);
+      }
+    });
+
+    const fallbackTimer = window.setTimeout(() => {
+      if (!stElmoLifecycle.isPlayableReady()) {
+        stElmoLifecycle.markPlayableReady();
+        setLifecycleStage("ready");
+        setOverlayOpacity(0);
+      }
+    }, 12000);
+
+    return () => {
+      unsub();
+      window.clearTimeout(fallbackTimer);
+    };
+  }, []);
 
   const handleInteract = useCallback((id: string) => {
     if (id === "st-elmo-exit") {
@@ -688,17 +717,27 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
       <PerfProvider>
       <div style={{ position: "relative", width: "100vw", height: "100vh", backgroundColor: "#05080c", overflow: "hidden", userSelect: "none" }}>
         <Canvas
-          shadows={{ enabled: true, type: THREE.PCFShadowMap }}
-          dpr={[1, 1.5]}
-          gl={{ antialias: true, powerPreference: "high-performance", alpha: false, toneMapping: THREE.ACESFilmicToneMapping }}
-          onCreated={({ gl }) => {
-            gl.toneMapping = THREE.ACESFilmicToneMapping;
-            gl.toneMappingExposure = 0.85;
-            applyShadowOptimization(gl);
-          }}
-        >
+          camera={{ fov: 55, near: 0.1, far: 300 }}
+          shadows={{ enabled: true, type: THREE.PCFSoftShadowMap }}
+  dpr={[1, 1.5]}
+  gl={{
+    antialias: true,
+    powerPreference: "high-performance",
+    alpha: false,
+    toneMapping: THREE.NoToneMapping,
+  }}
+  onCreated={({ gl }) => {
+    gl.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    gl.toneMapping = THREE.NoToneMapping;
+    gl.toneMappingExposure = 1.0;
+    applyShadowOptimization(gl);
+  }}
+>
+          <StElmoInitialRenderGate />
           <SceneBridge />
+          <StElmoOceanAmbience subScene={subScene} />
           <Suspense fallback={null}>
+            <StElmoPrecompileWarmup />
             <StElmoCamera
               onInteractableChange={handleInteractableChange}
               onInteract={handleInteract}
@@ -708,6 +747,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
               isInterior={subScene !== "exterior"}
               activeSubScene={subScene}
             />
+            <FlashlightTyndallMotes preset="st-elmo" />
             <SubsceneManager subScene={subScene} />
           </Suspense>
             <StElmoShadowToggle />
@@ -718,6 +758,216 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
           
         </Canvas>
           <StElmoPerfOverlay />
+        {/* St. Elmo Loading Overlay */}
+        <div
+          id="st-elmo-loading-overlay"
+          style={{
+            position: "fixed",
+            inset: 0,
+            backgroundImage: "url('/images/stelmoload.png')",
+            backgroundSize: "cover",
+            backgroundPosition: "center",
+            backgroundRepeat: "no-repeat",
+            backgroundAttachment: "fixed",
+            zIndex: 100000,
+            display: "flex",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            opacity: overlayOpacity,
+            transition: reduceMotion
+              ? "opacity 200ms ease"
+              : "opacity 450ms cubic-bezier(0.4, 0, 0.2, 1)",
+            pointerEvents: lifecycleStage === "ready" ? "none" : "all",
+          }}
+        >
+          {/* Dark gradient overlay for text legibility */}
+          <div
+            style={{
+              position: "absolute",
+              inset: 0,
+              pointerEvents: "none",
+              background: "linear-gradient(to top, rgba(5,4,3,0.85) 0%, rgba(5,4,3,0.45) 30%, rgba(5,4,3,0.15) 60%, rgba(5,4,3,0) 100%)"
+            }}
+          />
+          {/* Institutional identity */}
+          <div
+            style={{
+              fontSize: "11px",
+              letterSpacing: "0.42em",
+              textTransform: "uppercase",
+              color: "rgba(216, 207, 184, 0.9)",
+              marginBottom: "18px",
+              textAlign: "center"
+            }}
+          >
+            CASE 01
+          </div>
+
+          <h1
+            style={{
+              fontSize: "clamp(28px, 4vw, 42px)",
+              fontWeight: 400,
+              letterSpacing: "0.16em",
+              textTransform: "uppercase",
+              margin: "0 0 14px 0",
+              color: "#f5efe2",
+              textShadow: "0 18px 60px rgba(196, 163, 102, 0.12)"
+            }}
+          >
+            ST. ELMO LIGHTHOUSE
+          </h1>
+
+          <div
+            style={{
+              fontSize: "12px",
+              letterSpacing: "0.32em",
+              textTransform: "uppercase",
+              color: "rgba(216, 207, 184, 0.7)",
+              marginBottom: "42px",
+              maxWidth: "420px",
+              minHeight: "54px",
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "center"
+            }}
+          >
+            {lifecycleStage === "error" ? (
+              (<span style={{ color: "#f87171", fontStyle: "normal" }}>Access withheld · {lifecycleMessage}</span>)
+            ) : (
+              <span>
+                Catalogues are being reconciled. Records are being drawn from the lighthouse log.
+              </span>
+            )}
+          </div>
+
+          {/* Integrated loading indicator */}
+          <div
+            style={{
+              width: "320px",
+              maxWidth: "80vw",
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              gap: "14px",
+              marginBottom: "16px"
+            }}
+          >
+            <div
+              style={{
+                width: "100%",
+                height: "1px",
+                background: "linear-gradient(90deg, transparent 0%, rgba(196, 163, 102, 0.28) 15%, rgba(196, 163, 102, 0.28) 85%, transparent 100%)",
+                position: "relative",
+                overflow: "hidden"
+              }}
+            >
+              <div
+                style={{
+                  position: "absolute",
+                  top: 0,
+                  bottom: 0,
+                  left: 0,
+                  width: lifecycleStage === "error" ? "100%" : `${lifecycleProgress * 100}%`,
+                  background: lifecycleStage === "error"
+                    ? "linear-gradient(90deg, transparent, rgba(179, 48, 48, 0.9), transparent)"
+                    : "linear-gradient(90deg, transparent, rgba(196, 163, 102, 0.9), transparent)",
+                  transition: reduceMotion ? "none" : "width 320ms cubic-bezier(0.25, 0.8, 0.25, 1)",
+                  filter: "blur(0px)"
+                }}
+              />
+            {(lifecycleStage !== "error") && !reduceMotion && lifecycleProgress < 0.99 && (
+              <div
+                aria-hidden="true"
+                style={{
+                  position: "absolute",
+                  top: "-1px",
+                  bottom: "-1px",
+                  width: "38%",
+                  background: "linear-gradient(90deg, transparent 0%, rgba(240, 232, 214, 0.25) 50%, transparent 100%)",
+                  animation: "archive-trace 2.8s ease-in-out infinite",
+                  mixBlendMode: "screen"
+                }}
+              />
+            )}</div>
+
+            <div
+              style={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                gap: "6px",
+                fontSize: "11px",
+                letterSpacing: "0.26em",
+                textTransform: "uppercase",
+                color: "rgba(216, 207, 184, 0.6)"
+              }}
+            >
+              <div>
+                {lifecycleStage === "error" ? "Retrieval Interrupted" : lifecycleStage === "ready" ? "Access Granted" : "Preparing the Lighthouse Log"}
+              </div>
+              {(lifecycleStage !== "error") && (lifecycleStage !== "ready") && (
+                <div style={{ letterSpacing: "0.18em", color: "rgba(196, 163, 102, 0.8)" }}>
+                  {Math.round(lifecycleProgress * 100)}
+                </div>
+              )}
+            </div>
+
+            <div
+              style={{
+                fontSize: "12px",
+                fontStyle: "italic",
+                color: lifecycleStage === "error" ? "rgba(248, 113, 113, 0.9)" : "rgba(168, 154, 130, 0.85)",
+                minHeight: "18px",
+                textAlign: "center",
+                maxWidth: "380px"
+              }}
+            >
+              {lifecycleStage === "error" ? lifecycleErrorDetail : lifecycleMessage}
+            </div>
+          </div>
+
+          {lifecycleErrorDetail && (
+            <div
+              style={{
+                marginTop: "18px",
+                fontSize: "10px",
+                fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+                color: "rgba(156, 163, 175, 0.9)",
+                backgroundColor: "rgba(10, 8, 6, 0.6)",
+                padding: "10px 14px",
+                border: "1px solid rgba(196, 163, 102, 0.18)",
+                maxWidth: "100%",
+                wordBreak: "break-all",
+                textAlign: "left"
+              }}
+            >
+              {lifecycleErrorDetail}
+            </div>
+          )}</div>
+
+        {/* Reduced-motion media query */}
+        <style jsx>{`
+          @keyframes archive-grain-drift {
+            0% {
+              background-position: 0 0, 0 0;
+            }
+            100% {
+              background-position: 0 120px, 40px 80px;
+            }
+          }
+          @keyframes archive-trace {
+            0% {
+              transform: translateX(-120%);
+            }
+            70% {
+              transform: translateX(220%);
+            }
+            100% {
+              transform: translateX(220%);
+            }
+          }
+        `}</style>
         <div
           ref={interactionHudRef}
           aria-hidden="true"

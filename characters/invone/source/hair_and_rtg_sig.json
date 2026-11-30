@@ -1,0 +1,265 @@
+{
+  "rtg_doc": "X.duplicate_and_retarget(assets_to_retarget, source_mesh, target_mesh, ik_retarget_asset, search=\"\", replace=\"\", prefix=\"\", suffix=\"\", target_path=\"\", use_source_path=False, include_referenced_assets=True, overwrite_existing_files=False) -> Array[AssetData]\r\n\r\ndeprecated: Use RunBatchRetarget instead. It uses a struct for better future-proofing and cleaner Blueprint graphs.\r\ndeprecated: This function is deprecated. Please use RunBatchRetarget which takes a FIKRetargetBatchOperationInputs struct.\r\n\r\nArgs:\r\n    assets_to_retarget (Array[AssetData]): \r\n    source_mesh (SkeletalMesh): \r\n    target_mesh (SkeletalMesh): \r\n    ik_retarget_asset (IKRetargeter): \r\n    search (str): \r\n    replace (str): \r\n    prefix (str): \r\n    suffix (str): \r\n    target_path (str): \r\n    use_source_path (bool): \r\n    include_referenced_assets (bool): \r\n    overwrite_existing_files (bool): \r\n\r\nReturns:\r\n    Array[AssetData]:",
+  "grooms_lod": {
+    "Hair_S_Messy": [
+      [
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 1.0,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.5,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.25,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.125,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0625,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.03125,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.015625,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0078125,
+          "visible": true
+        }
+      ]
+    ],
+    "Eyebrows_M_Dense": [
+      [
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 1.0,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.5,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.25,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.125,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0625,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.03125,
+          "visible": false
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.015625,
+          "visible": false
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0078125,
+          "visible": false
+        }
+      ]
+    ],
+    "Beard_S_Curly": [
+      [
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 1.0,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.5,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.25,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.125,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0625,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.03125,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.015625,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0078125,
+          "visible": true
+        }
+      ]
+    ],
+    "Mustache_S_Horseshoe": [
+      [
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 1.0,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.5,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.25,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.125,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0625,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.03125,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.015625,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0078125,
+          "visible": true
+        }
+      ]
+    ],
+    "Eyelashes_S_Fine": [
+      [
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 1.0,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.STRANDS: 0>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.5,
+          "visible": true
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.25,
+          "visible": false
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.125,
+          "visible": false
+        },
+        {
+          "geom": "<GroomGeometryType.CARDS: 1>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0625,
+          "visible": false
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.03125,
+          "visible": false
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.015625,
+          "visible": false
+        },
+        {
+          "geom": "<GroomGeometryType.MESHES: 2>",
+          "binding": "<GroomBindingType.SKINNING: 2>",
+          "screen": 0.0078125,
+          "visible": false
+        }
+      ]
+    ]
+  }
+}

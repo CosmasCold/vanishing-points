@@ -85,7 +85,9 @@ function LampMoths() {
     material.uniforms.uTime.value = state.clock.elapsedTime;
   });
 
-  return <primitive object={useMemo(() => new THREE.Points(geometry, material), [geometry, material])} ref={pointsRef} />;
+  const pointsObject = useMemo(() => new THREE.Points(geometry, material), [geometry, material]);
+
+  return <primitive object={pointsObject} ref={pointsRef} />;
 }
 
 // Verified against the supplied Sketchfab GLB. The source asset is authored
@@ -109,7 +111,27 @@ export default function StElmoRecurringVictorianLamp({
 
   // Clone the cached GLTF so each future case can place the canonical lamp
   // independently without duplicating the underlying GPU geometry/textures.
-  const lampScene = useMemo(() => scene.clone(true), [scene]);
+  const lampScene = useMemo(() => {
+    const clone = scene.clone(true);
+    clone.userData.isSharedAsset = true;
+    clone.userData.sharedAssetPath = LAMP_ASSET_URL;
+    clone.traverse((node) => {
+      node.userData.isSharedAsset = true;
+      node.userData.sharedAssetPath = LAMP_ASSET_URL;
+    });
+    return clone;
+  }, [scene]);
+
+  useEffect(() => {
+    if (scene) {
+      scene.userData.isSharedAsset = true;
+      scene.userData.sharedAssetPath = LAMP_ASSET_URL;
+      scene.traverse((node) => {
+        node.userData.isSharedAsset = true;
+        node.userData.sharedAssetPath = LAMP_ASSET_URL;
+      });
+    }
+  }, [scene]);
 
   // Normalize the supplied Sketchfab export to sit on the ground without
   // relying on Drei's Center helper. That avoids transform-order ambiguity
@@ -131,8 +153,39 @@ export default function StElmoRecurringVictorianLamp({
   useEffect(() => {
     lampScene.traverse((object) => {
       if (!(object instanceof THREE.Mesh)) return;
-      object.castShadow = true;
-      object.receiveShadow = true;
+      const mat = object.material as THREE.MeshStandardMaterial | undefined;
+      const matName = mat?.name || "";
+      const nodeName = object.name.toLowerCase();
+
+      // Transparent lantern glass:
+      // Authoring in the original Sketchfab GLB specifies doubleSided: true with alphaMode: BLEND.
+      // Front and back faces rendering simultaneously without depth write causes internal duplicate
+      // overlapping planes. Furthermore, casting binary shadow maps from transparent glass produces
+      // dark geometric occlusions on the wall and post.
+      if (nodeName.includes("glass") || matName === "Material") {
+        object.castShadow = false;
+        object.receiveShadow = false;
+        if (mat) {
+          mat.side = THREE.FrontSide;
+          mat.depthWrite = false;
+          // Soft glass transmission tint: prevents the entire glass enclosure from blazing as an opaque emitter
+          mat.emissiveIntensity = 0.20;
+          mat.needsUpdate = true;
+        }
+      } else if (nodeName.includes("bulb") || matName === "Material_002") {
+        // The warm lantern filament / bulb inside
+        object.castShadow = false;
+        object.receiveShadow = false;
+        if (mat) {
+          mat.side = THREE.FrontSide;
+          mat.emissiveIntensity = 1.2;
+          mat.needsUpdate = true;
+        }
+      } else {
+        // Solid iron framework, post, and lantern cap
+        object.castShadow = true;
+        object.receiveShadow = true;
+      }
     });
   }, [lampScene]);
 

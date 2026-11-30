@@ -1,9 +1,8 @@
-//
 "use client";
 
 import { Environment } from "@react-three/drei";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 
 import { useThree } from "@react-three/fiber";
 
@@ -22,10 +21,12 @@ import StElmoGameplayColliders from "./StElmoGameplayColliders";
 import WetSurfaceModifier from "./WetSurfaceModifier";
 
 import PostProcessStack from "./PostProcessStack";
+import SharedPostProcessing from "@/components/shared/SharedPostProcessing";
+import { StElmoPostProfile } from "@/components/shared/PostProcessProfiles";
 
 import { StElmoVisibilityCulling } from "./StElmoVisibilityCulling";
 
-import FlashlightRig, { type FlashlightRigProps } from "./FlashlightRig";
+import FlashlightRig, { DEFAULT_FLASHLIGHT_CONFIG, type FlashlightRigProps } from "@/components/shared/FlashlightRig";
 
 import StormVegetation from "./StormVegetation";
 
@@ -185,35 +186,7 @@ function ExitMarker() {
  * turning the entire forest into a massive dynamic shadow-map pass.
  */
 
-export const FLASHLIGHT_CONFIG = {
-
-  enabled: true,
-
-  // Warm incandescent flashlight character (aged brass heavy torch)
-
-  color: 0xffdda0,
-
-  // Commanding physical beam strength calibrated for quadratic inverse-square decay (decay = 2)
-
-  intensity: 1250,
-
-  // Deep reach into the coastal forest and night mist
-
-  distance: 90,
-
-  // Wide 34° cone with natural soft penumbra
-
-  angle: THREE.MathUtils.degToRad(34),
-
-  penumbra: 0.85,
-
-  decay: 2, // Enforce physical inverse-square falloff
-
-  // Dynamic shadow coverage (tightly bound to the visible beam cone)
-
-  shadowDistance: 38,
-
-};
+export const FLASHLIGHT_CONFIG = DEFAULT_FLASHLIGHT_CONFIG;
 
 export function InvestigatorFlashlight(props?: FlashlightRigProps) {
 
@@ -249,9 +222,9 @@ export const ST_ELMO_AMBIENT_CONFIG = {
 
   name: "st-elmo-dusk-ambient-fill",
 
-  color: "#121b24",
+  color: "#1c2a38",
 
-  intensity: 0.04,
+  intensity: 0.14,
 
 };
 
@@ -499,6 +472,17 @@ export default function StElmoEnvironment() {
 
   const { scene } = useThree();
 
+  useLayoutEffect(() => {
+    // This environment renders inside a Group. A declarative attach="fog"
+    // there targets that group, which WebGLRenderer never reads for fog.
+    const previousFog = scene.fog;
+    const coastalFog = new THREE.FogExp2(0x141818, 0.026);
+    scene.fog = coastalFog;
+    return () => {
+      if (scene.fog === coastalFog) scene.fog = previousFog;
+    };
+  }, [scene]);
+
   // Diagnostic Pass: Temporarily disable EffectComposer / PostProcessStack to test raw 3D scene FPS
 
   const [enablePostProcessing, setEnablePostProcessing] = useState(true);
@@ -543,15 +527,15 @@ export default function StElmoEnvironment() {
 
     <group name="st-elmo-environment-night">
 
-      {/* 1. Pure Pitch-Black Distance Exponential Fog & Layered Coastal Mist */}
-
-      <fogExp2 attach="fog" args={[0x020508, 0.038]} />
+      {/* Height-integrated coastal atmosphere is resolved in the shared grade;
+          a restrained distance extinction remains for transparent surfaces. */}
 
       <ThinVolumetricFog />
 
       {/* 2. Night Ambient Fill (Directional Moonlight removed per instruction) */}
 
       <ambientLight color={ST_ELMO_AMBIENT_CONFIG.color} intensity={ST_ELMO_AMBIENT_CONFIG.intensity} />
+      <hemisphereLight args={["#4a5c6e", "#141c16", 0.18]} />
 
       {/* 3. Sweeping Lighthouse Lantern Beam atop the 30m tower */}
 
@@ -581,18 +565,12 @@ export default function StElmoEnvironment() {
 
       <StElmoExteriorWeatheringPass />
 
-      {/* Temporarily disable EffectComposer / PostProcessStack to test raw 3D scene FPS */}
-
+      {/* Authoritative Single SharedPostProcessing Pipeline */}
       {enablePostProcessing && (
-
         <PostProcessStack
-
           enableDroplets={true}
-
           dropletIntensity={0.85}
-
         />
-
       )}
 
       {/* 10. Dynamic Distance-Based Shadow & Visibility Culling (Foliage & InstancedMeshes) */}
@@ -647,7 +625,7 @@ export default function StElmoEnvironment() {
 
       {/* 11. Decoupled Handheld Flashlight Rig with Indirect Bounce Fill Light & Spring Lag Inertia */}
 
-      <FlashlightRig />
+      <FlashlightRig {...FLASHLIGHT_CONFIG} thermalDrift />
 
       {/* 12. Periodic Exhaled Cold Breath (Condensation Plumes in front of camera) */}
 
@@ -662,3 +640,7 @@ export default function StElmoEnvironment() {
   );
 
 }
+
+
+
+

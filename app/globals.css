@@ -4,6 +4,10 @@
 
 :root {
   --archive-black: #070707;
+  /* Interaction surfaces (dossiers, surveys, maps, terminals, modals and
+     shells) never blur the rendered scene. One switch for all of them, so
+     no individual interface can reintroduce a frosted backdrop. */
+  --vp-interaction-backdrop: none;
   --archive-ink: #10100f;
   --archive-gold: #b79a58;
   --archive-gold-soft: #8d7645;

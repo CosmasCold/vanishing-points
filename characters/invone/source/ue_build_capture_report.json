@@ -1,0 +1,812 @@
+{
+  "steps": {
+    "add_to_edit": {
+      "ok": true,
+      "can_build": true
+    },
+    "build_cinematic": {
+      "ok": false,
+      "err": "MetaHumanCharacterEditorSubsystem: /Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc : Cannot break link Multiply.Result.Z -> RerouteNode_1.Value in package /Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc\n  RuntimeError: MetaHumanCharacterEditorSubsystem: /Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc : Cannot break link RerouteNode_1.Value -> Add.C in package /Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc\n    RuntimeError: MetaHumanCharacterEditorSubsystem: /Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig : Cannot break link MathFloatAdd_6_1.Result -> RerouteNode_19_1.Value in package /Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig\n      RuntimeError: MetaHumanCharacterEditorSubsystem: /Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig : Cannot break link RerouteNode_19_1.Value -> SetControlVector2D_1_1.Vector.X in package /Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig",
+      "tb": "Traceback (most recent call last):\n  File \"C:/Users/gfrei/OneDrive/Desktop/vanishing-points/characters/invone/source/ue_build_and_capture.py\", line 45, in <module>\n    subsys.build_meta_human(character=char, params=build_params)\nRuntimeError: MetaHumanCharacterEditorSubsystem: /Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc : Cannot break link Multiply.Result.Z -> RerouteNode_1.Value in package /Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc\n  RuntimeError: MetaHumanCharacterEditorSubsystem: /Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc : Cannot break link RerouteNode_1.Value -> Add.C in package /Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc\n    RuntimeError: MetaHumanCharacterEditorSubsystem: /Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig : Cannot break link MathFloatAdd_6_1.Result -> RerouteNode_19_1.Value in package /Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig\n      RuntimeError: MetaHumanCharacterEditorSubsystem: /Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig : Cannot break link RerouteNode_19_1.Value -> SetControlVector2D_1_1.Vector.X in package /Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig\n"
+    },
+    "export_materials": {
+      "ok": false,
+      "err": "EditorAssetLibrary: /Game/_CleanInvOneAudit/Cinematic/Common/Face/ARKit/AS_MetaHuman_ARKit_Mapping : Provided Skeleton Face_Archetype_Skeleton does not match bound ControlRigObject Face_Archetype_Skeleton",
+      "tb": "Traceback (most recent call last):\n  File \"C:/Users/gfrei/OneDrive/Desktop/vanishing-points/characters/invone/source/ue_build_and_capture.py\", line 63, in <module>\n    unreal.EditorAssetLibrary.save_directory(\"/Game/_CleanInvOneAudit/Materials\", only_if_is_dirty=False, recursive=True)\nRuntimeError: EditorAssetLibrary: /Game/_CleanInvOneAudit/Cinematic/Common/Face/ARKit/AS_MetaHuman_ARKit_Mapping : Provided Skeleton Face_Archetype_Skeleton does not match bound ControlRigObject Face_Archetype_Skeleton\n"
+    },
+    "studio_lighting": {
+      "ok": true
+    },
+    "spawn_bp": {
+      "ok": true,
+      "actor": "BP_InvOne_C_UAID_60C7270B94CCDB1803_1694742725",
+      "components": 13
+    },
+    "capture_views": {
+      "ok": true,
+      "views": [
+        {
+          "name": "ue_ref_front_body_posY.png",
+          "exists": true,
+          "size": 1173227
+        },
+        {
+          "name": "ue_ref_front_body_negY.png",
+          "exists": true,
+          "size": 1624447
+        },
+        {
+          "name": "ue_ref_34_body_XY.png",
+          "exists": true,
+          "size": 1624447
+        },
+        {
+          "name": "ue_ref_side_body_posX.png",
+          "exists": true,
+          "size": 1173227
+        },
+        {
+          "name": "ue_ref_face_posY.png",
+          "exists": true,
+          "size": 1173227
+        },
+        {
+          "name": "ue_ref_face_negY.png",
+          "exists": true,
+          "size": 1173227
+        },
+        {
+          "name": "ue_ref_face_34.png",
+          "exists": true,
+          "size": 1624447
+        },
+        {
+          "name": "ue_ref_face_posX.png",
+          "exists": true,
+          "size": 1624447
+        }
+      ]
+    }
+  },
+  "built_assets": [
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Animation/ABP_Clothing_PostProcess.ABP_Clothing_PostProcess",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Animation/ABP_MH_LiveLink.ABP_MH_LiveLink",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Animation/CR_PlaceHolder.CR_PlaceHolder",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Body/ABP_Body_PostProcess.ABP_Body_PostProcess",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Body/IdentityTemplate/Body_LODSettings.Body_LODSettings",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Common/MetaHuman_ControlRig.MetaHuman_ControlRig",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Controls/CRSL_MetaHuman_Gizmo.CRSL_MetaHuman_Gizmo",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Controls/M_RigControlActor_Black.M_RigControlActor_Black",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Controls/SM_MetaHuman_Faceboard_2x.SM_MetaHuman_Faceboard_2x",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Controls/SM_MetaHuman_Faceboard_Convergence.SM_MetaHuman_Faceboard_Convergence",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Controls/SM_MetaHuman_Faceboard_FollowGrp.SM_MetaHuman_Faceboard_FollowGrp",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/ABP_Face.ABP_Face",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/ABP_Face_PostProcess.ABP_Face_PostProcess",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/ARKit/AS_MetaHuman_ARKit_Mapping.AS_MetaHuman_ARKit_Mapping",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/ARKit/PA_MetaHuman_ARKit_Mapping.PA_MetaHuman_ARKit_Mapping",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/CR_MetaHuman_HeadMovement_IK_Proc.CR_MetaHuman_HeadMovement_IK_Proc",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_Archetype_Skeleton.Face_Archetype_Skeleton",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_ControlBoard_CtrlRig.Face_ControlBoard_CtrlRig",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/Face_LODSettings.Face_LODSettings",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/PHYS_Face.PHYS_Face",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/SKM_Face.SKM_Face",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Face/SKM_Face_DNA.SKM_Face_DNA",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Female/Medium/NormalWeight/Body/metahuman_base_skel.metahuman_base_skel",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_blendNormals.MF_blendNormals",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_color_LinearTosRGB.MF_color_LinearTosRGB",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_color_sRGBToLinear.MF_color_sRGBToLinear",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_normalRotator.MF_normalRotator",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_normalStrength.MF_normalStrength",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_ruler.MF_ruler",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_UDIMs.MF_UDIMs",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_UHM_QualitySwitch_MaterialAttributes.MF_UHM_QualitySwitch_MaterialAttributes",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_UHM_QualitySwitch_Scalar.MF_UHM_QualitySwitch_Scalar",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Material_Functions/MF_UHM_QualitySwitch_Vector3.MF_UHM_QualitySwitch_Vector3",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M.T_Flat_Black_M",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Black_M_VT.T_Flat_Black_M_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_C.T_Flat_Grey_C",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_C_VT.T_Flat_Grey_C_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_HDR_C.T_Flat_Grey_HDR_C",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_Grey_linear.T_Flat_Grey_linear",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N.T_Flat_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_N_VT.T_Flat_N_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C.T_Flat_White_C",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/Placeholders/T_Flat_White_C_VT.T_Flat_White_C_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/T_MH_BentNormal_AO.T_MH_BentNormal_AO",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/T_MicroDetail001_N.T_MicroDetail001_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Common/Textures/T_TilingNoise_001.T_TilingNoise_001",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Material_Functions/MF_circularMask.MF_circularMask",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Material_Functions/MF_customIris.MF_customIris",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Material_Functions/MF_pupilScale.MF_pupilScale",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Material_Functions/MF_refractedUVs.MF_refractedUVs",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Materials/Baked/MI_EyeL_Baked.MI_EyeL_Baked",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Materials/M_eye_eyeball_unified.M_eye_eyeball_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Materials/M_eye_lacrimal_fluid_unified.M_eye_lacrimal_fluid_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Materials/M_eye_occlusion_unified.M_eye_occlusion_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Materials/MI_eye_eyeball_unified_MH_preset_left.MI_eye_eyeball_unified_MH_preset_left",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Materials/MI_eye_lacrimal_fluid_unified.MI_eye_lacrimal_fluid_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Materials/MI_eye_occlusion_unified.MI_eye_occlusion_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Materials/SSP_eye_unified.SSP_eye_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/Iris/feather_N.feather_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/Iris/T_Iris_H_M.T_Iris_H_M",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/Iris/T_iris_H_N.T_iris_H_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/Iris/T_Iris_I_M.T_Iris_I_M",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/Iris/T_iris_I_N.T_iris_I_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_alice_sun_painted.T_alice_sun_painted",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_Base_Tile_DetailNormal.T_Base_Tile_DetailNormal",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_EV_DustPanner_01.T_EV_DustPanner_01",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_Eye_N.T_Eye_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_EyeMidPlaneDisplacement.T_EyeMidPlaneDisplacement",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_EyeSclera_D.T_EyeSclera_D",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_EyeSclera_N.T_EyeSclera_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_Iris001_01_D.T_Iris001_01_D",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_iris_color_picker.T_iris_color_picker",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_lacrimal_N.T_lacrimal_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_Shared_Eye_AO.T_Shared_Eye_AO",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Eye/Textures/T_Veins_D.T_Veins_D",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_animated.MF_skin_animated",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_bakedInputs.MF_skin_bakedInputs",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_bentNormalsAO.MF_skin_bentNormalsAO",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_fakeAO.MF_skin_fakeAO",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_fuzzApply.MF_skin_fuzzApply",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_globalAdjustmentsPostBake.MF_skin_globalAdjustmentsPostBake",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_microSkinDetails.MF_skin_microSkinDetails",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_mipmapAdjustments.MF_skin_mipmapAdjustments",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_scalability.MF_skin_scalability",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_Skin_ScalableNormals.MF_Skin_ScalableNormals",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_Skin_ScalableNormals_Regions.MF_Skin_ScalableNormals_Regions",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_scatterAnisotropyPT.MF_skin_scatterAnisotropyPT",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/MF_skin_utils.MF_skin_utils",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/Skin_Animated/MF_AnimatedMaps.MF_AnimatedMaps",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/Skin_Animated/MF_HeadMask_01A.MF_HeadMask_01A",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/Skin_Animated/MF_HeadMask_02A.MF_HeadMask_02A",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/Skin_Animated/MF_HeadMask_03A.MF_HeadMask_03A",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Material_Functions/Skin_Animated/MF_HeadMask_TexArraySample.MF_HeadMask_TexArraySample",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Materials/Baked/MI_Head_Baked_LOD0_VT.MI_Head_Baked_LOD0_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Materials/M_skin_unified_baked.M_skin_unified_baked",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Materials/SSP_skin_unified.SSP_skin_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_FlowMap.T_Pores_FlowMap",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Horizontal_Normal3C.T_Pores_Horizontal_Normal3C",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Neutral_Normal3C.T_Pores_Neutral_Normal3C",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Nose_Normal3C.T_Pores_Nose_Normal3C",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_PoreMask.T_Pores_PoreMask",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_RegionMask.T_Pores_RegionMask",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Scalable_Normals/T_Pores_Vertical_Normal3C.T_Pores_Vertical_Normal3C",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm13_msk_01.T_head_wm13_msk_01",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm1_msk_01.T_head_wm1_msk_01",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm1_msk_02.T_head_wm1_msk_02",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm1_msk_03.T_head_wm1_msk_03",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm1_msk_04a.T_head_wm1_msk_04a",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm2_msk_01.T_head_wm2_msk_01",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm2_msk_02.T_head_wm2_msk_02",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm2_msk_03a.T_head_wm2_msk_03a",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm3_msk_01.T_head_wm3_msk_01",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm3_msk_02.T_head_wm3_msk_02",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/Skin_Animated/T_head_wm_msk_Array.T_head_wm_msk_Array",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/T_skinMicro3_CAV.T_skinMicro3_CAV",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Skin/Textures/T_SkinMicro3_N.T_SkinMicro3_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Materials/M_teeth_unified.M_teeth_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Materials/MI_teeth_unified.MI_teeth_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Materials/MI_teeth_unified_MH_preset.MI_teeth_unified_MH_preset",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Materials/SSP_teeth_unified.SSP_teeth_unified",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_BaseColor.T_Teeth_BaseColor",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_DetailNormal.T_Teeth_DetailNormal",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_Masks_001.T_Teeth_Masks_001",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_Masks_002.T_Teeth_Masks_002",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_Normal.T_Teeth_Normal",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Lookdev_UHM/Teeth/Textures/T_Teeth_SharpNormal.T_Teeth_SharpNormal",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_Eyelashes_Cards.M_Eyelashes_Cards",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_Facial_Hair.M_Facial_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_GrayTexture_Eyes.M_GrayTexture_Eyes",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_GrayTexture_Head.M_GrayTexture_Head",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_GrayTexture_Teeth.M_GrayTexture_Teeth",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_hair_v4.M_hair_v4",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_Hide.M_Hide",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_PeachFuzzMaster.M_PeachFuzzMaster",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_GrayNormal.MF_GrayNormal",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_Hair_Color.MF_Hair_Color",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_Hair_ColorBlending.MF_Hair_ColorBlending",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_Hair_SaltAndPeper.MF_Hair_SaltAndPeper",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_Hair_SecondaryColors.MF_Hair_SecondaryColors",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_HairAnisotropic.MF_HairAnisotropic",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_RedHairBoost.MF_RedHairBoost",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_RGB2YCbCr.MF_RGB2YCbCr",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_Variation.MF_Variation",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_YCbCr2RGB.MF_YCbCr2RGB",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MF_YCbCrAdjustments_BoostRedness.MF_YCbCrAdjustments_BoostRedness",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Eyelashes_HigherLODs.MI_Eyelashes_HigherLODs",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Eyelashes_LowerLODs.MI_Eyelashes_LowerLODs",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Facial_Hair.MI_Facial_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Cards.MI_Hair_Cards",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_PeachFuzz.MI_PeachFuzz",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/T_Black_Linear.T_Black_Linear",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/BodyTextures/T_Skin_Microtiling_M.T_Skin_Microtiling_M",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Beards/Beard_S_Curly/Beard_S_Curly_CardsAtlas_Attribute.Beard_S_Curly_CardsAtlas_Attribute",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Beards/Beard_S_Curly/Beard_S_Curly_CardsAtlas_Tangent.Beard_S_Curly_CardsAtlas_Tangent",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Beards/Beard_S_Curly/Beard_S_Curly_ColorXYDepthGroupID.Beard_S_Curly_ColorXYDepthGroupID",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Beards/Beard_S_Curly/Beard_S_Curly_RootUVSeedCoverage.Beard_S_Curly_RootUVSeedCoverage",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Beards/Beard_S_Curly/Beard_S_Curly_TangentCoordU.Beard_S_Curly_TangentCoordU",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Attribute.Eyebrows_M_Dense_CardsAtlas_Attribute",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Eyebrows/Eyebrows_M_Dense/Eyebrows_M_Dense_CardsAtlas_Tangent.Eyebrows_M_Dense_CardsAtlas_Tangent",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Hair/Hair_S_Messy/Hair_S_Messy_CardsAtlas_Attribute.Hair_S_Messy_CardsAtlas_Attribute",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Hair/Hair_S_Messy/Hair_S_Messy_CardsAtlas_Tangent.Hair_S_Messy_CardsAtlas_Tangent",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Hair/Hair_S_Messy/Hair_S_Messy_ColorXYDepthGroupID.Hair_S_Messy_ColorXYDepthGroupID",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Hair/Hair_S_Messy/Hair_S_Messy_RootUVSeedCoverage.Hair_S_Messy_RootUVSeedCoverage",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Hair/Hair_S_Messy/Hair_S_Messy_TangentStrandU.Hair_S_Messy_TangentStrandU",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_CardsAtlas_Attribute.Mustache_S_Horseshoe_CardsAtlas_Attribute",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_CardsAtlas_Tangent.Mustache_S_Horseshoe_CardsAtlas_Tangent",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_ColorXYDepthGroupID.Mustache_S_Horseshoe_ColorXYDepthGroupID",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_RooUVSeedCoverage.Mustache_S_Horseshoe_RooUVSeedCoverage",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/GroomAssets/Mustaches/Mustache_S_Horseshoe/Mustache_S_Horseshoe_TangentCoordU.Mustache_S_Horseshoe_TangentCoordU",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/Eyelashes/T_Eyelashes_S_Fine_Coverage.T_Eyelashes_S_Fine_Coverage",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/Eyelashes/T_Eyelashes_S_Sparse_Coverage.T_Eyelashes_S_Sparse_Coverage",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Black_Linear.T_Black_Linear",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Gray_Eyes_D.T_Gray_Eyes_D",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Gray_Head_D.T_Gray_Head_D",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Gray_N.T_Gray_N",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Gray_Teeth_D.T_Gray_Teeth_D",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_Skin_Bar_Color_Picker.T_Skin_Bar_Color_Picker",
+    "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/T_TilingNoise_005.T_TilingNoise_005",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Baked/T_Body_BC_VT.T_Body_BC_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Baked/T_Body_N_VT.T_Body_N_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Baked/T_Body_Scatter_VT.T_Body_Scatter_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Baked/T_Body_SRMF_VT.T_Body_SRMF_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Materials/MI_Body_Baked_VT.MI_Body_Baked_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/PHYS_InvOne.PHYS_InvOne",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/SKM_InvOne_BodyMesh.SKM_InvOne_BodyMesh",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/SKM_InvOne_BodyMesh_DNA.SKM_InvOne_BodyMesh_DNA",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/BP_InvOne.BP_InvOne",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits.InvOne_Outfits",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_2.InvOne_Outfits_2",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_3.InvOne_Outfits_3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_4.InvOne_Outfits_4",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_Custom_Gloves_Custom_Gloves.MI_WI_Custom_Gloves_Custom_Gloves",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Chelseaboots_M_shs_chelseaboots.MI_WI_OA_Chelseaboots_M_shs_chelseaboots",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Jeans_M_btm_jeans_nrm.MI_WI_OA_Jeans_M_btm_jeans_nrm",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_BakedNormal_LOD3.T_BakedNormal_LOD3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_BakedNormal_LOD4.T_BakedNormal_LOD4",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_BakedNormal_LOD5.T_BakedNormal_LOD5",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeIrisL_BC.T_EyeIrisL_BC",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeIrisL_N.T_EyeIrisL_N",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeIrisR_BC.T_EyeIrisR_BC",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeIrisR_N.T_EyeIrisR_N",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeScleraL_BC.T_EyeScleraL_BC",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeScleraL_N.T_EyeScleraL_N",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeScleraR_BC.T_EyeScleraR_BC",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeScleraR_N.T_EyeScleraR_N",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_BC_VT.T_Head_BC_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD2_BC_VT.T_Head_LOD2_BC_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD2_N_VT.T_Head_LOD2_N_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD2_Scatter_VT.T_Head_LOD2_Scatter_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD2_SRMF.T_Head_LOD2_SRMF",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD5to7_BC_VT.T_Head_LOD5to7_BC_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD5to7_N_VT.T_Head_LOD5to7_N_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD5to7_Scatter_VT.T_Head_LOD5to7_Scatter_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD5to7_SRMF.T_Head_LOD5to7_SRMF",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_N_VT.T_Head_N_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_Scatter_VT.T_Head_Scatter_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_SRMF_VT.T_Head_SRMF_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Teeth_BC.T_Teeth_BC",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Teeth_N.T_Teeth_N",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Teeth_Scatter.T_Teeth_Scatter",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Teeth_SRM.T_Teeth_SRM",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_EyeL_Baked.MI_EyeL_Baked",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_EyeR_Baked.MI_EyeR_Baked",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Eyelashes.MI_Face_Eyelashes",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_EyelashesHiLODs.MI_Face_EyelashesHiLODs",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_EyeShell.MI_Face_EyeShell",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_LacrimalFluid.MI_Face_LacrimalFluid",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD0_VT.MI_Face_Skin_Baked_LOD0_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD1_VT.MI_Face_Skin_Baked_LOD1_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD2_VT.MI_Face_Skin_Baked_LOD2_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD3_VT.MI_Face_Skin_Baked_LOD3_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD4_VT.MI_Face_Skin_Baked_LOD4_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD5to7_VT.MI_Face_Skin_Baked_LOD5to7_VT",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Teeth_Baked.MI_Teeth_Baked",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/SKM_InvOne_FaceMesh.SKM_InvOne_FaceMesh",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/SKM_InvOne_FaceMesh_DNA.SKM_InvOne_FaceMesh_DNA",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Basecolor_Animated_CM1.T_Face_Basecolor_Animated_CM1",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Basecolor_Animated_CM2.T_Face_Basecolor_Animated_CM2",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Basecolor_Animated_CM3.T_Face_Basecolor_Animated_CM3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Normal_Animated_WM1.T_Face_Normal_Animated_WM1",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Normal_Animated_WM2.T_Face_Normal_Animated_WM2",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Normal_Animated_WM3.T_Face_Normal_Animated_WM3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly.Beard_S_Curly",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_Binding.Beard_S_Curly_Binding",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD0.Beard_S_Curly_CardsMesh_Group0_LOD0",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD1.Beard_S_Curly_CardsMesh_Group0_LOD1",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD2.Beard_S_Curly_CardsMesh_Group0_LOD2",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD3.Beard_S_Curly_CardsMesh_Group0_LOD3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD4.Beard_S_Curly_CardsMesh_Group0_LOD4",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_Helmet_LOD5.Beard_S_Curly_Helmet_LOD5",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_Helmet_LOD6.Beard_S_Curly_Helmet_LOD6",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_Helmet_LOD7.Beard_S_Curly_Helmet_LOD7",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense.Eyebrows_M_Dense",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_Binding.Eyebrows_M_Dense_Binding",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD0.Eyebrows_M_Dense_CardMesh_Group0_LOD0",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD1.Eyebrows_M_Dense_CardMesh_Group0_LOD1",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD2.Eyebrows_M_Dense_CardMesh_Group0_LOD2",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD3.Eyebrows_M_Dense_CardMesh_Group0_LOD3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD4.Eyebrows_M_Dense_CardMesh_Group0_LOD4",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyelashes_S_Fine.Eyelashes_S_Fine",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyelashes_S_Fine_Binding.Eyelashes_S_Fine_Binding",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy.Hair_S_Messy",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_Binding.Hair_S_Messy_Binding",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD0.Hair_S_Messy_CardsMesh_Group0_LOD0",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD1.Hair_S_Messy_CardsMesh_Group0_LOD1",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD2.Hair_S_Messy_CardsMesh_Group0_LOD2",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD3.Hair_S_Messy_CardsMesh_Group0_LOD3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD4.Hair_S_Messy_CardsMesh_Group0_LOD4",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_HelmetLOD5.Hair_S_Messy_HelmetLOD5",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_HelmetLOD6.Hair_S_Messy_HelmetLOD6",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_HelmetLOD7.Hair_S_Messy_HelmetLOD7",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair.MI_WI_Beard_S_Curly_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair_Cards.MI_WI_Beard_S_Curly_Hair_Cards",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair_Helmet.MI_WI_Beard_S_Curly_Hair_Helmet",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyebrows_M_Dense_Facial_Hair.MI_WI_Eyebrows_M_Dense_Facial_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyebrows_M_Dense_Hair.MI_WI_Eyebrows_M_Dense_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyelashes_S_Fine_Hair.MI_WI_Eyelashes_S_Fine_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair.MI_WI_Hair_S_Messy_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair_Cards.MI_WI_Hair_S_Messy_Hair_Cards",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair_Helmet.MI_WI_Hair_S_Messy_Hair_Helmet",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Facial_Hair.MI_WI_Mustache_S_Horseshoe_Facial_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Hair.MI_WI_Mustache_S_Horseshoe_Hair",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Hair_Helmet.MI_WI_Mustache_S_Horseshoe_Hair_Helmet",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe.Mustache_S_Horseshoe",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_Binding.Mustache_S_Horseshoe_Binding",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD0.Mustache_S_Horseshoe_CardMesh_Group0_LOD0",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD1.Mustache_S_Horseshoe_CardMesh_Group0_LOD1",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD2.Mustache_S_Horseshoe_CardMesh_Group0_LOD2",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD3.Mustache_S_Horseshoe_CardMesh_Group0_LOD3",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD4.Mustache_S_Horseshoe_CardMesh_Group0_LOD4",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_Helmet_LOD5.Mustache_S_Horseshoe_Helmet_LOD5",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_Helmet_LOD6.Mustache_S_Horseshoe_Helmet_LOD6",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_Helmet_LOD7.Mustache_S_Horseshoe_Helmet_LOD7",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Peachfuzz_M_Thin.Peachfuzz_M_Thin",
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Peachfuzz_M_Thin_Binding.Peachfuzz_M_Thin_Binding"
+  ],
+  "bp_components": [
+    {
+      "name": "Root",
+      "class": "SceneComponent"
+    },
+    {
+      "name": "Body",
+      "class": "SkeletalMeshComponent",
+      "skel_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/SKM_InvOne_BodyMesh.SKM_InvOne_BodyMesh"
+    },
+    {
+      "name": "Face",
+      "class": "SkeletalMeshComponent",
+      "skel_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/SKM_InvOne_FaceMesh.SKM_InvOne_FaceMesh"
+    },
+    {
+      "name": "Hair",
+      "class": "GroomComponent",
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy.Hair_S_Messy"
+    },
+    {
+      "name": "Eyebrows",
+      "class": "GroomComponent",
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense.Eyebrows_M_Dense"
+    },
+    {
+      "name": "Fuzz",
+      "class": "GroomComponent",
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Peachfuzz_M_Thin.Peachfuzz_M_Thin"
+    },
+    {
+      "name": "Eyelashes",
+      "class": "GroomComponent",
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyelashes_S_Fine.Eyelashes_S_Fine"
+    },
+    {
+      "name": "Mustache",
+      "class": "GroomComponent",
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe.Mustache_S_Horseshoe"
+    },
+    {
+      "name": "Beard",
+      "class": "GroomComponent",
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly.Beard_S_Curly"
+    },
+    {
+      "name": "SkeletalMesh",
+      "class": "SkeletalMeshComponent",
+      "skel_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits.InvOne_Outfits"
+    },
+    {
+      "name": "SkeletalMesh1",
+      "class": "SkeletalMeshComponent",
+      "skel_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_2.InvOne_Outfits_2"
+    },
+    {
+      "name": "SkeletalMesh2",
+      "class": "SkeletalMeshComponent",
+      "skel_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_3.InvOne_Outfits_3"
+    },
+    {
+      "name": "SkeletalMesh3",
+      "class": "SkeletalMeshComponent",
+      "skel_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_4.InvOne_Outfits_4"
+    }
+  ],
+  "exported_meshes": {
+    "Body": {
+      "ok": true,
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/SKM_InvOne_BodyMesh",
+      "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Body_SKM_InvOne_BodyMesh.glb",
+      "size": 2389520,
+      "morph_count": 0,
+      "materials": [
+        {
+          "slot": "body_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Materials/MI_Body_Baked_VT.MI_Body_Baked_VT"
+        }
+      ],
+      "textures": [
+        "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/BodyTextures/T_Skin_Microtiling_M.T_Skin_Microtiling_M",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Baked/T_Body_BC_VT.T_Body_BC_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Baked/T_Body_N_VT.T_Body_N_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Baked/T_Body_SRMF_VT.T_Body_SRMF_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Body/Baked/T_Body_Scatter_VT.T_Body_Scatter_VT"
+      ]
+    },
+    "Face": {
+      "ok": true,
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/SKM_InvOne_FaceMesh",
+      "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Face_SKM_InvOne_FaceMesh.glb",
+      "size": 763292388,
+      "morph_count": 858,
+      "materials": [
+        {
+          "slot": "head_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD0_VT.MI_Face_Skin_Baked_LOD0_VT"
+        },
+        {
+          "slot": "teeth_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Teeth_Baked.MI_Teeth_Baked"
+        },
+        {
+          "slot": "saliva_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_Hide.M_Hide"
+        },
+        {
+          "slot": "eyeLeft_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_EyeL_Baked.MI_EyeL_Baked"
+        },
+        {
+          "slot": "eyeRight_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_EyeR_Baked.MI_EyeR_Baked"
+        },
+        {
+          "slot": "eyeshell_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_EyeShell.MI_Face_EyeShell"
+        },
+        {
+          "slot": "eyelashes_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Eyelashes.MI_Face_Eyelashes"
+        },
+        {
+          "slot": "eyeEdge_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_LacrimalFluid.MI_Face_LacrimalFluid"
+        },
+        {
+          "slot": "cartilage_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/M_Hide.M_Hide"
+        },
+        {
+          "slot": "head_LOD1_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD1_VT.MI_Face_Skin_Baked_LOD1_VT"
+        },
+        {
+          "slot": "head_LOD2_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD2_VT.MI_Face_Skin_Baked_LOD2_VT"
+        },
+        {
+          "slot": "eyelashes_HiLOD_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_EyelashesHiLODs.MI_Face_EyelashesHiLODs"
+        },
+        {
+          "slot": "head_LOD3_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD3_VT.MI_Face_Skin_Baked_LOD3_VT"
+        },
+        {
+          "slot": "head_LOD4_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD4_VT.MI_Face_Skin_Baked_LOD4_VT"
+        },
+        {
+          "slot": "head_LOD57_shader_shader",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Materials/MI_Face_Skin_Baked_LOD5to7_VT.MI_Face_Skin_Baked_LOD5to7_VT"
+        }
+      ],
+      "textures": [
+        "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/BodyTextures/T_Skin_Microtiling_M.T_Skin_Microtiling_M",
+        "/Game/_CleanInvOneAudit/Cinematic/Common/Textures/Eyelashes/T_Eyelashes_S_Fine_Coverage.T_Eyelashes_S_Fine_Coverage",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_BakedNormal_LOD3.T_BakedNormal_LOD3",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_BakedNormal_LOD4.T_BakedNormal_LOD4",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_BakedNormal_LOD5.T_BakedNormal_LOD5",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeIrisL_BC.T_EyeIrisL_BC",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeIrisL_N.T_EyeIrisL_N",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeIrisR_BC.T_EyeIrisR_BC",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeIrisR_N.T_EyeIrisR_N",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeScleraL_BC.T_EyeScleraL_BC",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeScleraL_N.T_EyeScleraL_N",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeScleraR_BC.T_EyeScleraR_BC",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_EyeScleraR_N.T_EyeScleraR_N",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_BC_VT.T_Head_BC_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD2_BC_VT.T_Head_LOD2_BC_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD2_N_VT.T_Head_LOD2_N_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD2_SRMF.T_Head_LOD2_SRMF",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD2_Scatter_VT.T_Head_LOD2_Scatter_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD5to7_BC_VT.T_Head_LOD5to7_BC_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD5to7_N_VT.T_Head_LOD5to7_N_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD5to7_SRMF.T_Head_LOD5to7_SRMF",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_LOD5to7_Scatter_VT.T_Head_LOD5to7_Scatter_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_N_VT.T_Head_N_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_SRMF_VT.T_Head_SRMF_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Head_Scatter_VT.T_Head_Scatter_VT",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Teeth_BC.T_Teeth_BC",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Teeth_N.T_Teeth_N",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Teeth_SRM.T_Teeth_SRM",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Baked/T_Teeth_Scatter.T_Teeth_Scatter",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Basecolor_Animated_CM1.T_Face_Basecolor_Animated_CM1",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Basecolor_Animated_CM2.T_Face_Basecolor_Animated_CM2",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Basecolor_Animated_CM3.T_Face_Basecolor_Animated_CM3",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Normal_Animated_WM1.T_Face_Normal_Animated_WM1",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Normal_Animated_WM2.T_Face_Normal_Animated_WM2",
+        "/Game/_CleanInvOneAudit/Cinematic/InvOne/Face/Textures/T_Face_Normal_Animated_WM3.T_Face_Normal_Animated_WM3"
+      ]
+    },
+    "SkeletalMesh": {
+      "ok": true,
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits",
+      "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\SkeletalMesh_InvOne_Outfits.glb",
+      "size": 3458820,
+      "morph_count": 0,
+      "materials": [
+        {
+          "slot": "MI_Fabric_valvet_01",
+          "mat": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Material/MI_Fabric_valvet_01.MI_Fabric_valvet_01"
+        }
+      ],
+      "textures": [
+        "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_carpet_01_metallic.Fabric_carpet_01_metallic",
+        "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_ambientocclusion.Fabric_valvet_01_ambientocclusion",
+        "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_basecolor.Fabric_valvet_01_basecolor",
+        "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_height.Fabric_valvet_01_height",
+        "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_normal.Fabric_valvet_01_normal",
+        "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_roughness.Fabric_valvet_01_roughness"
+      ]
+    },
+    "SkeletalMesh1": {
+      "ok": true,
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_2",
+      "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\SkeletalMesh1_InvOne_Outfits_2.glb",
+      "size": 43942868,
+      "morph_count": 0,
+      "materials": [
+        {
+          "slot": "MI_Custom_Gloves",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_Custom_Gloves_Custom_Gloves.MI_WI_Custom_Gloves_Custom_Gloves"
+        }
+      ],
+      "textures": []
+    },
+    "SkeletalMesh2": {
+      "ok": true,
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_3",
+      "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\SkeletalMesh2_InvOne_Outfits_3.glb",
+      "size": 4883772,
+      "morph_count": 0,
+      "materials": [
+        {
+          "slot": "M_shs_chelseaboots",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Chelseaboots_M_shs_chelseaboots.MI_WI_OA_Chelseaboots_M_shs_chelseaboots"
+        },
+        {
+          "slot": "M_shs_chelseaboots",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Chelseaboots_M_shs_chelseaboots.MI_WI_OA_Chelseaboots_M_shs_chelseaboots"
+        },
+        {
+          "slot": "M_shs_chelseaboots",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Chelseaboots_M_shs_chelseaboots.MI_WI_OA_Chelseaboots_M_shs_chelseaboots"
+        },
+        {
+          "slot": "M_shs_chelseaboots",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Chelseaboots_M_shs_chelseaboots.MI_WI_OA_Chelseaboots_M_shs_chelseaboots"
+        }
+      ],
+      "textures": []
+    },
+    "SkeletalMesh3": {
+      "ok": true,
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/InvOne_Outfits_4",
+      "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\SkeletalMesh3_InvOne_Outfits_4.glb",
+      "size": 68405716,
+      "morph_count": 0,
+      "materials": [
+        {
+          "slot": "M_btm_jeans_nrm",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Jeans_M_btm_jeans_nrm.MI_WI_OA_Jeans_M_btm_jeans_nrm"
+        },
+        {
+          "slot": "M_btm_jeans_nrm",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Jeans_M_btm_jeans_nrm.MI_WI_OA_Jeans_M_btm_jeans_nrm"
+        },
+        {
+          "slot": "M_btm_jeans_nrm",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Jeans_M_btm_jeans_nrm.MI_WI_OA_Jeans_M_btm_jeans_nrm"
+        },
+        {
+          "slot": "M_btm_jeans_nrm",
+          "mat": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Jeans_M_btm_jeans_nrm.MI_WI_OA_Jeans_M_btm_jeans_nrm"
+        }
+      ],
+      "textures": []
+    }
+  },
+  "grooms_detail": {
+    "Hair": {
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy",
+      "groups_cards": [
+        {
+          "idx": 0,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD0.Hair_S_Messy_CardsMesh_Group0_LOD0",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Hair_card0.glb"
+        },
+        {
+          "idx": 1,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD1.Hair_S_Messy_CardsMesh_Group0_LOD1",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Hair_card1.glb"
+        },
+        {
+          "idx": 2,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD2.Hair_S_Messy_CardsMesh_Group0_LOD2",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Hair_card2.glb"
+        },
+        {
+          "idx": 3,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD3.Hair_S_Messy_CardsMesh_Group0_LOD3",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Hair_card3.glb"
+        },
+        {
+          "idx": 4,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy_CardsMesh_Group0_LOD4.Hair_S_Messy_CardsMesh_Group0_LOD4",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Hair_card4.glb"
+        }
+      ],
+      "groups_meshes": [],
+      "card_count": 5
+    },
+    "Eyebrows": {
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense",
+      "groups_cards": [
+        {
+          "idx": 0,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD0.Eyebrows_M_Dense_CardMesh_Group0_LOD0",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Eyebrows_card0.glb"
+        },
+        {
+          "idx": 1,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD1.Eyebrows_M_Dense_CardMesh_Group0_LOD1",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Eyebrows_card1.glb"
+        },
+        {
+          "idx": 2,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD2.Eyebrows_M_Dense_CardMesh_Group0_LOD2",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Eyebrows_card2.glb"
+        },
+        {
+          "idx": 3,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD3.Eyebrows_M_Dense_CardMesh_Group0_LOD3",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Eyebrows_card3.glb"
+        },
+        {
+          "idx": 4,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense_CardMesh_Group0_LOD4.Eyebrows_M_Dense_CardMesh_Group0_LOD4",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Eyebrows_card4.glb"
+        }
+      ],
+      "groups_meshes": [],
+      "card_count": 5
+    },
+    "Fuzz": {
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Peachfuzz_M_Thin",
+      "groups_cards": [
+        {
+          "idx": 0,
+          "imported_mesh": null
+        }
+      ],
+      "groups_meshes": [],
+      "card_count": 1
+    },
+    "Eyelashes": {
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyelashes_S_Fine",
+      "groups_cards": [],
+      "groups_meshes": [],
+      "card_count": 0
+    },
+    "Mustache": {
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe",
+      "groups_cards": [
+        {
+          "idx": 0,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD0.Mustache_S_Horseshoe_CardMesh_Group0_LOD0",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Mustache_card0.glb"
+        },
+        {
+          "idx": 1,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD1.Mustache_S_Horseshoe_CardMesh_Group0_LOD1",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Mustache_card1.glb"
+        },
+        {
+          "idx": 2,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD2.Mustache_S_Horseshoe_CardMesh_Group0_LOD2",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Mustache_card2.glb"
+        },
+        {
+          "idx": 3,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD3.Mustache_S_Horseshoe_CardMesh_Group0_LOD3",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Mustache_card3.glb"
+        },
+        {
+          "idx": 4,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe_CardMesh_Group0_LOD4.Mustache_S_Horseshoe_CardMesh_Group0_LOD4",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Mustache_card4.glb"
+        }
+      ],
+      "groups_meshes": [],
+      "card_count": 5
+    },
+    "Beard": {
+      "asset": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly",
+      "groups_cards": [
+        {
+          "idx": 0,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD0.Beard_S_Curly_CardsMesh_Group0_LOD0",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Beard_card0.glb"
+        },
+        {
+          "idx": 1,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD1.Beard_S_Curly_CardsMesh_Group0_LOD1",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Beard_card1.glb"
+        },
+        {
+          "idx": 2,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD2.Beard_S_Curly_CardsMesh_Group0_LOD2",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Beard_card2.glb"
+        },
+        {
+          "idx": 3,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD3.Beard_S_Curly_CardsMesh_Group0_LOD3",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Beard_card3.glb"
+        },
+        {
+          "idx": 4,
+          "imported_mesh": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly_CardsMesh_Group0_LOD4.Beard_S_Curly_CardsMesh_Group0_LOD4",
+          "exported_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\characters\\invone\\exported\\assembled\\Groom_Beard_card4.glb"
+        }
+      ],
+      "groups_meshes": [],
+      "card_count": 5
+    }
+  },
+  "exported_textures": {},
+  "actor_bounds": {
+    "origin": [
+      0.0005128693172480325,
+      7.094626135948367,
+      95.68171299687924
+    ],
+    "extent": [
+      65.73225281869108,
+      25.58282155525989,
+      98.48201454869809
+    ]
+  }
+}

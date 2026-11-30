@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useEffect, useRef, useMemo } from "react";
+import { useRef, useMemo } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 
@@ -1265,114 +1265,9 @@ export function isPlayerInPuddle(x: number, z: number, leaks: DripLeakPoint[] = 
   return false;
 }
 
-class KeeperAcousticEngine {
-  private ctx: AudioContext | null = null;
-
-  private initContext() {
-    if (this.ctx) return this.ctx;
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return null;
-    this.ctx = new AudioCtx();
-    return this.ctx;
-  }
-
-  public unlock() {
-    const ctx = this.initContext();
-    if (!ctx) return;
-    if (ctx.state === "suspended") {
-      void ctx.resume();
-    }
-  }
-
-  public playDrip(x: number, z: number, listenerPos: THREE.Vector3) {
-    const ctx = this.initContext();
-    if (!ctx || ctx.state !== "running") return;
-
-    const dx = x - listenerPos.x;
-    const dz = z - listenerPos.z;
-    const dist = Math.hypot(dx, dz);
-    if (dist > 18.0) return;
-
-    const gainNode = ctx.createGain();
-    const panNode = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
-
-    const distanceFactor = Math.max(0.01, 1.0 - dist / 18.0);
-    const volume = 0.16 * Math.pow(distanceFactor, 1.4);
-    gainNode.gain.setValueAtTime(volume, ctx.currentTime);
-
-    if (panNode) {
-      const pan = THREE.MathUtils.clamp(dx / Math.max(dist, 1.0), -1.0, 1.0);
-      panNode.pan.setValueAtTime(pan, ctx.currentTime);
-      gainNode.connect(panNode);
-      panNode.connect(ctx.destination);
-    } else {
-      gainNode.connect(ctx.destination);
-    }
-
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(980 + Math.random() * 220, ctx.currentTime);
-    osc.frequency.exponentialRampToValueAtTime(310 + Math.random() * 50, ctx.currentTime + 0.080);
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "bandpass";
-    filter.frequency.setValueAtTime(760, ctx.currentTime);
-    filter.Q.setValueAtTime(4.5, ctx.currentTime);
-
-    const envGain = ctx.createGain();
-    envGain.gain.setValueAtTime(0.0001, ctx.currentTime);
-    envGain.gain.linearRampToValueAtTime(1.0, ctx.currentTime + 0.002);
-    envGain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.090);
-
-    osc.connect(filter);
-    filter.connect(envGain);
-    envGain.connect(gainNode);
-
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.095);
-  }
-
-  public playWaterloggedFootstep() {
-    const ctx = this.initContext();
-    if (!ctx || ctx.state !== "running") return;
-
-    const now = ctx.currentTime;
-    const duration = 0.22;
-    const sampleRate = ctx.sampleRate;
-    const length = Math.floor(sampleRate * duration);
-
-    const buffer = ctx.createBuffer(1, length, sampleRate);
-    const channel = buffer.getChannelData(0);
-    for (let i = 0; i < length; i++) {
-      const t = i / sampleRate;
-      const attack = Math.min(1.0, t / 0.008);
-      const decay = Math.exp(-t * 22.0);
-      const noise = (Math.random() * 2 - 1) * 0.45;
-      const squelchChirp = Math.sin(2 * Math.PI * (340 - t * 800) * t) * 0.35;
-      channel[i] = (noise + squelchChirp) * attack * decay;
-    }
-
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.setValueAtTime(1100, now);
-    filter.frequency.exponentialRampToValueAtTime(280, now + duration);
-
-    const gainNode = ctx.createGain();
-    gainNode.gain.setValueAtTime(0.24, now);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, now + duration);
-
-    source.connect(filter);
-    filter.connect(gainNode);
-    gainNode.connect(ctx.destination);
-
-    source.start(now);
-  }
-}
-
-export const keeperAcousticEngine = new KeeperAcousticEngine();
+// Procedural drip and squelch audio was removed intentionally.
+// KeeperAcoustics below still drives wet-surface/flashlight uniforms and
+// CeilingDripParticles, preserving all visible weathering and leak effects.
 
 function CeilingDripParticles({ leaks }: { leaks: DripLeakPoint[] }) {
   const meshRef = useRef<THREE.InstancedMesh>(null);
@@ -1495,51 +1390,18 @@ export function KeeperAcoustics({
   floorElevation?: number;
 }) {
   const { camera } = useThree();
-  const lastDripTimeRef = useRef<number[]>(leaks.map(() => 0));
-  const prevPlayerPos = useRef<THREE.Vector3>(new THREE.Vector3());
-  const distanceSinceLastStep = useRef(0);
   const tempDir = useMemo(() => new THREE.Vector3(), []);
 
-  useEffect(() => {
-    const handleGesture = () => keeperAcousticEngine.unlock();
-    window.addEventListener("pointerdown", handleGesture, { once: true });
-    window.addEventListener("keydown", handleGesture, { once: true });
-    return () => {
-      window.removeEventListener("pointerdown", handleGesture);
-      window.removeEventListener("keydown", handleGesture);
-    };
-  }, []);
-
+  // Keep visual-only moisture, flashlight response and leak particles;
+  // no Web Audio graph or procedurally generated footsteps/drip chirps.
   useFrame((state) => {
-    const now = state.clock.getElapsedTime();
     const camPos = camera.position;
-
-    sharedKeeperUniforms.uTime.value = now;
+    sharedKeeperUniforms.uTime.value = state.clock.getElapsedTime();
     sharedKeeperUniforms.uFloorElevation.value = floorElevation;
     sharedKeeperUniforms.uCameraPos.value.copy(camPos);
     sharedKeeperUniforms.uFlashlightPos.value.copy(camPos);
     camera.getWorldDirection(tempDir);
     sharedKeeperUniforms.uFlashlightDir.value.copy(tempDir);
-
-    leaks.forEach((leak, idx) => {
-      if (now - lastDripTimeRef.current[idx] >= leak.interval) {
-        lastDripTimeRef.current[idx] = now;
-        keeperAcousticEngine.playDrip(leak.floorPos[0], leak.floorPos[2], camPos);
-      }
-    });
-
-    const distMoved = Math.hypot(camPos.x - prevPlayerPos.current.x, camPos.z - prevPlayerPos.current.z);
-    if (distMoved > 0.001 && distMoved < 1.0) {
-      distanceSinceLastStep.current += distMoved;
-
-      if (distanceSinceLastStep.current >= 1.15) {
-        distanceSinceLastStep.current = 0;
-        if (isPlayerInPuddle(camPos.x, camPos.z, leaks)) {
-          keeperAcousticEngine.playWaterloggedFootstep();
-        }
-      }
-    }
-    prevPlayerPos.current.copy(camPos);
   });
 
   return (
@@ -1548,5 +1410,3 @@ export function KeeperAcoustics({
     </group>
   );
 }
-
-

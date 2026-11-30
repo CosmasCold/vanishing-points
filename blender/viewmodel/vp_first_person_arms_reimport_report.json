@@ -1,0 +1,64 @@
+{
+  "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\blender\\viewmodel\\vp_first_person_arms.glb",
+  "armatures": 1,
+  "meshes": 5,
+  "skinned_meshes": 4,
+  "bones": 264,
+  "actions": [
+    "VP_Flashlight_Hold",
+    "VP_Flashlight_RaiseLower",
+    "VP_Grasp_Release",
+    "VP_Idle_Relaxed",
+    "VP_Lantern_Hold",
+    "VP_Reach_Interactive",
+    "VP_Walk_ArmSwing"
+  ],
+  "required_actions_present": {
+    "VP_Idle_Relaxed": true,
+    "VP_Walk_ArmSwing": true,
+    "VP_Flashlight_Hold": true,
+    "VP_Flashlight_RaiseLower": true,
+    "VP_Lantern_Hold": true,
+    "VP_Reach_Interactive": true,
+    "VP_Grasp_Release": true
+  },
+  "required_bones_present": {
+    "root": true,
+    "clavicle_l": true,
+    "upperarm_l": true,
+    "lowerarm_l": true,
+    "hand_l": true,
+    "index_01_l": true,
+    "middle_01_l": true,
+    "ring_01_l": true,
+    "pinky_01_l": true,
+    "thumb_01_l": true,
+    "clavicle_r": true,
+    "upperarm_r": true,
+    "lowerarm_r": true,
+    "hand_r": true
+  },
+  "materials": [
+    "CoatWool_L",
+    "CoatWool_R",
+    "CuffKnit",
+    "Skin_L",
+    "Skin_R"
+  ],
+  "textures": [
+    "coat_L_BaseColor",
+    "coat_L_Normal",
+    "coat_L_Roughness",
+    "coat_R_BaseColor",
+    "coat_R_Normal",
+    "coat_R_Roughness",
+    "skin_L_BaseColor",
+    "skin_L_Normal",
+    "skin_L_Roughness",
+    "skin_R_BaseColor",
+    "skin_R_Normal",
+    "skin_R_Roughness"
+  ],
+  "triangles": 47194,
+  "pass": true
+}

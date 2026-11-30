@@ -1,0 +1,34 @@
+{
+  "01_gate_and_street": {
+    "calls": 301,
+    "triangles": 5510553
+  },
+  "02_main_entrance_and_stairs": {
+    "calls": 275,
+    "triangles": 5447645
+  },
+  "03_north_stair_connection": {
+    "calls": 170,
+    "triangles": 3293904
+  },
+  "04_south_stair_connection": {
+    "calls": 291,
+    "triangles": 5501597
+  },
+  "05_neighboring_buildings_west": {
+    "calls": 95,
+    "triangles": 2169632
+  },
+  "06_neighboring_buildings_east_rear": {
+    "calls": 251,
+    "triangles": 4921319
+  },
+  "07_perimeter_wall_foundation": {
+    "calls": 291,
+    "triangles": 5501597
+  },
+  "08_church_three_quarter_cohesion": {
+    "calls": 300,
+    "triangles": 5504105
+  }
+}

@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
+import { applyPhysicalMaterialFinish } from "@/components/shared/PhysicalMaterialFinish";
 
 /**
  * ============================================================================
@@ -135,9 +136,6 @@ export function applyWetPBRToMaterial(
         physMat.ior = 1.333;
         physMat.reflectivity = 0.20;
       }
-      if (material.type === "MeshStandardMaterial" || material.type === "MeshPhysicalMaterial") {
-        (material as THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial).normalScale.set(0.85, 0.85);
-      }
     } else if (isCanopy) {
       material.roughness = Math.max(0.58, material.roughness);
       material.metalness = 0.0;
@@ -146,25 +144,17 @@ export function applyWetPBRToMaterial(
         physMat.clearcoat = 0.0;
       }
     } else {
-      const effectiveMaxRoughness = Math.max(options.maxRoughness ?? 0.38, 0.34);
       // Wetness lowers roughness, but must never turn plaster, wood or stone into metal.
-      material.roughness = Math.max(0.34, Math.min(material.roughness * 0.82, effectiveMaxRoughness));
-      material.metalness = Math.min(material.metalness, 0.04);
+      // Keep the authored base/roughness map. The shader applies moisture once.
+      // Water is a dielectric coating. It does not change the metal underneath
+      // into a nonmetal or give porous plaster the same finish as polished stone.
 
       if (isPhysical) {
         const physMat = material as THREE.MeshPhysicalMaterial;
-        physMat.clearcoat = 0.48;
-        physMat.clearcoatRoughness = 0.36;
-        physMat.ior = 1.333;
-        physMat.reflectivity = 0.62;
+        physMat.clearcoat = Math.max(physMat.clearcoat, 0.35);
+        physMat.clearcoatRoughness = Math.max(0.18, Math.min(physMat.clearcoatRoughness, 0.30));
       }
 
-      if (material.type === "MeshStandardMaterial" || material.type === "MeshPhysicalMaterial") {
-        const standardMaterial = material as THREE.MeshStandardMaterial | THREE.MeshPhysicalMaterial;
-        if (standardMaterial.userData.isFoliage || standardMaterial.normalScale.x > 0.5) {
-          standardMaterial.normalScale.set(0.40, 0.40);
-        }
-      }
     }
   }
 
@@ -173,7 +163,7 @@ export function applyWetPBRToMaterial(
 
   material.customProgramCacheKey = () => {
     const prev = originalCacheKey ? originalCacheKey.call(material) : "";
-    return `${prev}|${WET_SURFACE_MARKER}-v2`;
+    return `${prev}|${WET_SURFACE_MARKER}-v3`;
   };
 
   material.onBeforeCompile = (shader, renderer) => {
@@ -199,12 +189,15 @@ varying vec3 vWetWorldNormal;
       "#include <worldpos_vertex>",
       `#include <worldpos_vertex>
 vec4 stElmoWetPos = vec4(transformed, 1.0);
+#ifdef USE_BATCHING
+  stElmoWetPos = batchingMatrix * stElmoWetPos;
+#endif
 #ifdef USE_INSTANCING
   stElmoWetPos = instanceMatrix * stElmoWetPos;
 #endif
 stElmoWetPos = modelMatrix * stElmoWetPos;
 vWetWorldPosition = stElmoWetPos.xyz;
-vWetWorldNormal = normalize((modelMatrix * vec4(normal, 0.0)).xyz);
+vWetWorldNormal = inverseTransformDirection(transformedNormal, viewMatrix);
 `
     );
 
@@ -221,6 +214,32 @@ uniform float uRippleStrength;
 uniform float uRippleSpeed;
 
 // Fast analytical wave packet: expands, oscillates, and naturally dampens out
+// Moving value-noise field that carves standing puddles into upward faces.
+float wetNoiseHash(vec2 p) {
+  p = fract(p * vec2(127.11, 311.7));
+  p += dot(p, p + 43.17);
+  return fract(p.x * p.y);
+}
+
+float wetNoise2D(vec2 p) {
+  vec2 i = floor(p);
+  vec2 f = fract(p);
+  f = f * f * (3.0 - 2.0 * f);
+  float a = wetNoiseHash(i);
+  float b = wetNoiseHash(i + vec2(1.0, 0.0));
+  float c = wetNoiseHash(i + vec2(0.0, 1.0));
+  float d = wetNoiseHash(i + vec2(1.0, 1.0));
+  return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+}
+
+float wetFbm(vec2 p) {
+  float v = 0.0;
+  v += 0.5333 * wetNoise2D(p); p = p * 2.03 + 11.7;
+  v += 0.2667 * wetNoise2D(p); p = p * 2.01 + 5.3;
+  v += 0.1333 * wetNoise2D(p);
+  return v * 1.0714;
+}
+
 vec2 computeOrganicSplash(vec2 uv, vec2 center, float time, float speed, float lifetime, float maxRadius) {
   vec2 delta = uv - center;
   float dist = length(delta);
@@ -255,54 +274,92 @@ float effectiveWetness = mix(verticalRunoff, 1.0, standingWater);
 // Porous albedo darkening: internal light scattering only applies to non-metals
 float porosity = clamp(1.0 - metalnessFactor * 2.0, 0.0, 1.0);
 float wetDarkening = pow(effectiveWetness, 1.35) * (1.0 - uWetAbsorption) * porosity;
-diffuseColor.rgb = pow(diffuseColor.rgb, vec3(1.0 + 0.45 * wetDarkening)) * mix(1.0, 0.65, wetDarkening);
+// Fractional powers require nonnegative reflectance. In particular, MSAA edge
+// interpolation on thin vertex-coloured ground patches can extrapolate below
+// zero. Feeding that into pow creates NaNs which spread through HDR bloom.
+// Keep values above one intact; this is a reflectance-domain bound, not HDR clipping.
+diffuseColor.rgb = pow(max(diffuseColor.rgb, vec3(0.0)), vec3(1.0 + 0.45 * wetDarkening)) * mix(1.0, 0.65, wetDarkening);
 `
     );
 
-    // Smooth wet sheen
+    // Adaptive puddles + smooth wet sheen
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <roughnessmap_fragment>",
       `#include <roughnessmap_fragment>
-roughnessFactor = max(roughnessFactor * 0.75, 0.24);
+roughnessFactor = max(roughnessFactor * mix(0.88, 0.72, smoothstep(0.60, 0.92, clamp(vWetWorldNormal.y, 0.0, 1.0))), 0.12);
+
+// Standing water: a slowly drifting noise field gates puddle interiors on
+// upward-facing geometry. Interiors snap to near-mirror roughness (0.05) and
+// their albedo darkens from physical wet absorption.
+float puddleField = wetFbm(vWetWorldPosition.xz * 0.34);
+float puddleOccupancy = smoothstep(0.53, 0.70, puddleField);
+puddleOccupancy *= smoothstep(0.78, 0.96, vWetWorldNormal.y);
+if (puddleOccupancy > 0.001) {
+  roughnessFactor = mix(roughnessFactor, 0.05, puddleOccupancy);
+  diffuseColor.rgb *= mix(1.0, 0.52, puddleOccupancy);
+}
 `
     );
+
+    // The shared finish filters the final perturbed normal, including rain.
 
     // Add natural splashes on horizontal surfaces & gravity runoff on vertical surfaces
     shader.fragmentShader = shader.fragmentShader.replace(
       "#include <normal_fragment_maps>",
       `#include <normal_fragment_maps>
-if (vWetWorldNormal.y > 0.68) {
-  vec2 p = vWetWorldPosition.xz;
-  float t = uTime * uRippleSpeed;
+{
+  // "normal" here is the view-space shading normal produced by
+  // normal_fragment_begin (and perturbed by normal_fragment_maps).
+  // normalMatrix / objectNormal are vertex-only in three's
+  // MeshStandardMaterial, so they must never be referenced here.
+  vec3 wetSurfaceNormal = normalize(normal);
+  if (vWetWorldNormal.y > 0.68) {
+    vec2 p = vWetWorldPosition.xz;
+    float t = uTime * uRippleSpeed;
 
-  // Staggered irrational offsets: completely eliminates synchronized grid pulses
-  vec2 splashAcc = vec2(0.0);
-  splashAcc += computeOrganicSplash(p, vec2(floor(p.x * 0.8) / 0.8 + 0.35, floor(p.y * 0.8) / 0.8 + 0.22), t, 1.0, 1.27, 0.65);
-  splashAcc += computeOrganicSplash(p, vec2(floor((p.x + 1.4) * 0.6) / 0.6 - 0.42, floor((p.y - 1.1) * 0.6) / 0.6 + 0.51), t + 0.47, 1.1, 1.53, 0.80);
-  splashAcc += computeOrganicSplash(p, vec2(floor((p.x - 2.3) * 0.9) / 0.9 + 0.18, floor((p.y + 1.8) * 0.9) / 0.9 - 0.31), t + 0.93, 0.95, 1.71, 0.70);
-  splashAcc += computeOrganicSplash(p, vec2(floor((p.x + 3.1) * 1.1) / 1.1 - 0.27, floor((p.y - 2.5) * 1.1) / 1.1 + 0.19), t + 1.31, 1.2, 1.19, 0.55);
+    // Staggered irrational offsets: completely eliminates synchronized grid pulses
+    vec2 splashAcc = vec2(0.0);
+    splashAcc += computeOrganicSplash(p, vec2(floor(p.x * 0.8) / 0.8 + 0.35, floor(p.y * 0.8) / 0.8 + 0.22), t, 1.0, 1.27, 0.65);
+    splashAcc += computeOrganicSplash(p, vec2(floor((p.x + 1.4) * 0.6) / 0.6 - 0.42, floor((p.y - 1.1) * 0.6) / 0.6 + 0.51), t + 0.47, 1.1, 1.53, 0.80);
+    splashAcc += computeOrganicSplash(p, vec2(floor((p.x - 2.3) * 0.9) / 0.9 + 0.18, floor((p.y + 1.8) * 0.9) / 0.9 - 0.31), t + 0.93, 0.95, 1.71, 0.70);
+    splashAcc += computeOrganicSplash(p, vec2(floor((p.x + 3.1) * 1.1) / 1.1 - 0.27, floor((p.y - 2.5) * 1.1) / 1.1 + 0.19), t + 1.31, 1.2, 1.19, 0.55);
 
-  // Micro wind agitation across the wet surface
-  float windFlutter = sin(p.x * 8.0 + p.y * 6.0 + t * 2.5) * 0.015;
+    // Micro wind agitation across the wet surface
+    float windFlutter = sin(p.x * 8.0 + p.y * 6.0 + t * 2.5) * 0.015;
 
-  float horizMask = smoothstep(0.68, 0.92, vWetWorldNormal.y) * uRippleStrength;
-  vec3 normalPerturb = vec3((splashAcc.x + windFlutter) * horizMask, 0.0, (splashAcc.y + windFlutter) * horizMask);
+    // Dual-octave capillary streaks aligned to the coastal gale + a finer
+    // cross ripple so wet ground shimmers under the flashlight beam.
+    float windStreak = sin(p.x * 1.2 + p.y * 0.65 + t * 0.55) * 1.0
+                     + cos(p.y * 0.85 - p.x * 0.45 + t * 0.42) * 0.6;
+    vec2 streakGrad = vec2(
+      cos(p.x * 1.2 + p.y * 0.65 + t * 0.55) * 1.2 + sin(p.y * 0.85 - p.x * 0.45 + t * 0.42) * 0.5,
+      cos(p.y * 0.65 - p.x * 1.2 + t * 0.42) * 0.7 - sin(p.x * 0.85 + p.y * 0.45 + t * 0.55) * 0.4
+    ) * 0.004;
 
-  // Normal Flattening & Puddle Water-Leveling (Anti-Wax Effect)
-  vec3 flatUpView = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
-  normal = normalize(mix(normal + normalPerturb, flatUpView, standingWater * 0.45));
-} else {
-  // Steep angles: subtle vertical gravity runoff streaks
-  float streak = sin(vWetWorldPosition.x * 32.0 + vWetWorldPosition.z * 22.0) *
-                 cos(vWetWorldPosition.y * 12.0 - uTime * 1.8);
-  vec3 runoffPerturb = vec3(0.0, streak * 0.018 * (1.0 - vWetWorldNormal.y), 0.0);
-  normal = normalize(normal + mat3(viewMatrix) * runoffPerturb);
+    float horizMask = smoothstep(0.68, 0.92, vWetWorldNormal.y) * uRippleStrength;
+    vec3 normalPerturb = vec3((splashAcc.x + windFlutter + streakGrad.x) * horizMask, 0.0, (splashAcc.y + windFlutter + streakGrad.y) * horizMask);
+    // Perturbation is authored in world space; rotate it into view space so it
+    // composes correctly with the view-space shading normal.
+    vec3 normalPerturbView = mat3(viewMatrix) * normalPerturb;
+
+    // Normal Flattening & Puddle Water-Leveling (Anti-Wax Effect)
+    vec3 flatUpView = normalize(mat3(viewMatrix) * vec3(0.0, 1.0, 0.0));
+    wetSurfaceNormal = normalize(mix(wetSurfaceNormal + normalPerturbView, flatUpView, puddleOccupancy * 0.75));
+  } else {
+    // Steep angles: subtle vertical gravity runoff streaks
+    float streak = sin(vWetWorldPosition.x * 32.0 + vWetWorldPosition.z * 22.0) *
+                   cos(vWetWorldPosition.y * 12.0 - uTime * 1.8);
+    vec3 runoffPerturb = vec3(0.0, streak * 0.018 * (1.0 - vWetWorldNormal.y), 0.0);
+    wetSurfaceNormal = normalize(wetSurfaceNormal + mat3(viewMatrix) * runoffPerturb);
+  }
+  normal = normalize(wetSurfaceNormal);
 }
 `
     );
   };
 
   material.needsUpdate = true;
+  applyPhysicalMaterialFinish(material);
 }
 
 /**
@@ -386,6 +443,8 @@ export default function WetSurfaceModifier({
       if (existing) return existing;
 
       const owned = source.clone();
+      if (source.onBeforeCompile) owned.onBeforeCompile = source.onBeforeCompile;
+      if (source.customProgramCacheKey) owned.customProgramCacheKey = source.customProgramCacheKey;
       owned.userData.stElmoWetSurfaceOwned = true;
       ownedMaterialBySource.set(source, owned);
       return owned;
@@ -394,6 +453,11 @@ export default function WetSurfaceModifier({
     const applyWetness = () => {
       root.traverse((obj) => {
         if (!(obj instanceof THREE.Mesh)) return;
+        let ancestor: THREE.Object3D | null = obj;
+        while (ancestor) {
+          if (ancestor.name === "investigator-flashlight-holder" || ancestor.name === "investigator-flashlight-mesh") return;
+          ancestor = ancestor.parent;
+        }
 
         // Do not replace the vegetation manager's wind-enabled instanced
         // materials. Other objects, including all architecture, use the normal
@@ -406,6 +470,8 @@ export default function WetSurfaceModifier({
           name.includes("cellar") ||
           name.includes("sky") ||
           name.includes("ocean") ||
+          name.includes("water") ||
+          name.includes("reservoir") ||
           name.includes("rain") ||
           name.includes("cone") ||
           name.includes("puddle") ||
@@ -420,6 +486,18 @@ export default function WetSurfaceModifier({
         const sourceMaterials = Array.isArray(obj.material)
           ? obj.material
           : [obj.material];
+
+        if (
+          sourceMaterials.some((mat) =>
+            Boolean(
+              mat?.transparent ||
+              mat?.opacity < 0.999 ||
+              mat?.userData?.borovskoSkipGlobalWetPass,
+            ),
+          )
+        ) {
+          return;
+        }
 
         // Some objects (notably the custom puddle water and Keeper's House)
         // already compose wetness/weathering in their own shader. Do not apply

@@ -237,6 +237,17 @@ function ShedExteriorShell() {
         return material;
       });
 
+      // Adjust window materials for opacity, minimal reflectivity, and grime overlay
+      if (child.name.toLowerCase().includes('window')) {
+        clonedMaterials.forEach((material) => {
+          material.transparent = true;
+          material.opacity = 0.15; // mostly opaque
+          material.roughness = 0.9;
+          material.metalness = 0.05;
+          material.color = new THREE.Color('#4a4a4a'); // dark grime tone
+        });
+      }
+
       child.material = Array.isArray(child.material)
         ? clonedMaterials
         : clonedMaterials[0];

@@ -1,0 +1,171 @@
+{
+  "materials": {
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_Custom_Gloves_Custom_Gloves": {
+      "parent": "/Game/Fab/MetaHuman/Custom_Gloves/Materials/MI_Custom_Gloves.MI_Custom_Gloves",
+      "scalars": {},
+      "vectors": {},
+      "textures": {}
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Chelseaboots_M_shs_chelseaboots": {
+      "parent": "/Game/Fab/MetaHuman/Chelseaboots/Materials/Chelseaboots/M_shs_chelseaboots.M_shs_chelseaboots",
+      "scalars": {},
+      "vectors": {},
+      "textures": {}
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Clothing/MI_WI_OA_Jeans_M_btm_jeans_nrm": {
+      "parent": "/Game/Fab/MetaHuman/Jeans/Materials/Jeans/M_btm_jeans_nrm.M_btm_jeans_nrm",
+      "scalars": {},
+      "vectors": {},
+      "textures": {}
+    },
+    "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Material/MI_Fabric_valvet_01": {
+      "parent": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Material/M_MasterMaterial.M_MasterMaterial",
+      "scalars": {
+        "Tiling": 2.0,
+        "Depth": 0.019999999552965164,
+        "Max": 4.0,
+        "Min": 2.0,
+        "RefractionDepthBias": 0.0
+      },
+      "vectors": {},
+      "textures": {
+        "Ambient Occlusion": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_ambientocclusion.Fabric_valvet_01_ambientocclusion",
+        "Base Color": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_basecolor.Fabric_valvet_01_basecolor",
+        "Hight": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_height.Fabric_valvet_01_height",
+        "Metallic": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_carpet_01_metallic.Fabric_carpet_01_metallic",
+        "Normal": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_normal.Fabric_valvet_01_normal",
+        "Roughness": "/Game/Fab/MetaHuman/Crew_Neck_T-Shirt/Texture/Fabric_valvet_01_roughness.Fabric_valvet_01_roughness"
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "scalars": {},
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin"
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair_Cards": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Cards.MI_Hair_Cards",
+      "scalars": {},
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin"
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Hair_S_Messy_Hair_Helmet": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet",
+      "scalars": {},
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": "/Game/_CleanInvOneAudit/Cinematic/Common/Optional/Grooms/HighlightsTextures/HighlightMask_thin.HighlightMask_thin"
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyebrows_M_Dense_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "scalars": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": null
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyebrows_M_Dense_Facial_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Facial_Hair.MI_Facial_Hair",
+      "scalars": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": null
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "scalars": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": null
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair_Cards": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Cards.MI_Hair_Cards",
+      "scalars": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": null
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Beard_S_Curly_Hair_Helmet": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair_Helmet.MI_Hair_Helmet",
+      "scalars": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": null
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "scalars": {
+        "hairMelanin": 0.8999999761581421,
+        "HighlightsRootDistance": 0.0,
+        "WhiteAmount": 0.4000000059604645
+      },
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": null
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Mustache_S_Horseshoe_Facial_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Facial_Hair.MI_Facial_Hair",
+      "scalars": {
+        "HighlightsRootDistance": 0.0,
+        "WhiteAmount": 0.4000000059604645,
+        "hairMelanin": 0.8999999761581421
+      },
+      "vectors": {
+        "hairDye": [
+          1.0,
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      "textures": {
+        "HighlightsMask": null
+      }
+    },
+    "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/MI_WI_Eyelashes_S_Fine_Hair": {
+      "parent": "/Game/_CleanInvOneAudit/Cinematic/Common/Materials/MI_Hair.MI_Hair",
+      "scalars": {
+        "HighlightsRootDistance": 0.0
+      },
+      "vectors": {},
+      "textures": {
+        "HighlightsMask": null
+      }
+    }
+  },
+  "groom_binding_props": {},
+  "eyelashes_mesh": null,
+  "saved_textures": {},
+  "Groom_Hair_HelmetLOD5.glb": {
+    "ok": true,
+    "size": 33204
+  },
+  "Groom_Beard_HelmetLOD5.glb": {
+    "ok": true,
+    "size": 36096
+  },
+  "Groom_Mustache_HelmetLOD5.glb": {
+    "ok": true,
+    "size": 35096
+  }
+}

@@ -1,0 +1,140 @@
+{
+  "date": "2026-11-17T03:07:35.982Z",
+  "mode": "Chrome DevTools MCP, isolated headless, development server",
+  "viewport": [
+    1440,
+    900
+  ],
+  "samples": [
+    {
+      "state": "baseline",
+      "frameMs": {
+        "median": 145.80000001192093,
+        "p95": 162.9000000357628
+      },
+      "gpuMs": {
+        "median": 145.424384,
+        "p95": 163.273728
+      },
+      "stats": {
+        "calls": 174,
+        "triangles": 5260270,
+        "cpuSubmitMs": 3,
+        "gpuMs": 159.300608,
+        "position": [
+          -4.586647012558647,
+          1.7094492698285992,
+          -8.176346664554014e-19
+        ],
+        "fov": 55,
+        "geometries": 63,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "state": "bones-hidden",
+      "frameMs": {
+        "median": 65.80000001192093,
+        "p95": 91.19999998807907
+      },
+      "gpuMs": {
+        "median": 65.465344,
+        "p95": 144.63776
+      },
+      "stats": {
+        "calls": 61,
+        "triangles": 338669,
+        "cpuSubmitMs": 2.199999988079071,
+        "gpuMs": 65.148928,
+        "position": [
+          -4.586647012558647,
+          1.7094492698285992,
+          -8.176346664554014e-19
+        ],
+        "fov": 55,
+        "geometries": 63,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "state": "site-and-bones-hidden",
+      "frameMs": {
+        "median": 65.29999995231628,
+        "p95": 79.90000003576279
+      },
+      "gpuMs": {
+        "median": 64.728064,
+        "p95": 79.984384
+      },
+      "stats": {
+        "calls": 57,
+        "triangles": 163693,
+        "cpuSubmitMs": 1.199999988079071,
+        "gpuMs": 64.718848,
+        "position": [
+          -4.586647012558647,
+          1.7094492698285992,
+          -8.176346664554014e-19
+        ],
+        "fov": 55,
+        "geometries": 63,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "state": "all-environment-hidden",
+      "frameMs": {
+        "median": 63.299999952316284,
+        "p95": 92.10000002384186
+      },
+      "gpuMs": {
+        "median": 63.27296,
+        "p95": 70.829056
+      },
+      "stats": {
+        "calls": 30,
+        "triangles": 31,
+        "cpuSubmitMs": 0.5999999642372131,
+        "gpuMs": 63.867904,
+        "position": [
+          -4.586647012558647,
+          1.709449269828599,
+          -8.176346664554014e-19
+        ],
+        "fov": 55,
+        "geometries": 63,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "state": "restored",
+      "frameMs": {
+        "median": 146.20000004768372,
+        "p95": 161.5
+      },
+      "gpuMs": {
+        "median": 146.147328,
+        "p95": 160.308224
+      },
+      "stats": {
+        "calls": 174,
+        "triangles": 5260270,
+        "cpuSubmitMs": 1.199999988079071,
+        "gpuMs": 153.868288,
+        "position": [
+          -4.586647012558647,
+          1.7094492698285988,
+          -8.176346664554014e-19
+        ],
+        "fov": 55,
+        "geometries": 63,
+        "textures": 63,
+        "programs": 47
+      }
+    }
+  ]
+}

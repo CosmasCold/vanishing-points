@@ -1,0 +1,174 @@
+.shell {
+  position: absolute;
+  inset: 0;
+  background: #4e5a65;
+  color: #efe4cf;
+  font-family: Georgia, serif;
+  overflow: hidden;
+}
+
+.shell canvas {
+  display: block;
+}
+
+.heading {
+  position: absolute;
+  top: 22px;
+  left: 26px;
+  pointer-events: none;
+  text-shadow: 0 2px 8px rgba(10, 14, 18, 0.85);
+}
+
+.heading small {
+  font: 600 11px ui-monospace, monospace;
+  letter-spacing: 0.16em;
+  color: #dbc294;
+  text-transform: uppercase;
+}
+
+.heading h1 {
+  font-size: 34px;
+  line-height: 1.05;
+  margin: 6px 0 4px;
+}
+
+.heading p {
+  font-size: 13px;
+  color: #d0d7de;
+  margin: 0;
+}
+
+.promptBanner {
+  position: absolute;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(18, 22, 26, 0.9);
+  border: 1px solid #cdb07b;
+  color: #f4e8cf;
+  padding: 9px 16px;
+  font: 600 12px ui-monospace, monospace;
+  letter-spacing: 0.06em;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+}
+
+.controls {
+  position: absolute;
+  bottom: 22px;
+  left: 26px;
+  right: 26px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font: 12px ui-monospace, monospace;
+  text-shadow: 0 2px 4px rgba(10, 12, 16, 0.8);
+}
+
+.controls button {
+  background: rgba(25, 23, 20, 0.88);
+  color: #efe1c4;
+  border: 1px solid #918066;
+  padding: 9px 14px;
+  cursor: pointer;
+}
+
+.controls button:hover {
+  border-color: #dec089;
+  background: rgba(45, 39, 31, 0.94);
+}
+
+.controlsHint {
+  margin-left: auto;
+  color: #d7dfe5;
+}
+
+.anchorCard {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 40;
+  width: min(560px, 90vw);
+  background: rgba(20, 21, 22, 0.96);
+  border: 1px solid #b59968;
+  padding: 26px 28px;
+  box-shadow: 0 28px 90px rgba(0, 0, 0, 0.85);
+}
+
+.anchorBadge {
+  font: 600 10px ui-monospace, monospace;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #caa976;
+}
+
+.anchorTitle {
+  font-size: 26px;
+  margin: 8px 0 4px;
+  color: #f4e9d6;
+}
+
+.anchorSubtitle {
+  font: 12px ui-monospace, monospace;
+  color: #9da8b2;
+  margin-bottom: 14px;
+}
+
+.anchorDesc {
+  font-size: 14px;
+  line-height: 1.62;
+  color: #d8ccb8;
+  margin: 0 0 14px;
+}
+
+.documentExcerpt {
+  padding: 13px 15px;
+  background: rgba(34, 30, 24, 0.92);
+  border-left: 3px solid #cca96b;
+  font-style: italic;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: #ebdec5;
+  margin-bottom: 18px;
+}
+
+.anchorClose {
+  background: #2b261e;
+  color: #f3e4c9;
+  border: 1px solid #a89068;
+  padding: 9px 18px;
+  font: 12px ui-monospace, monospace;
+  cursor: pointer;
+}
+
+.loading {
+  position: absolute;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(rgba(22, 29, 36, 0.7), rgba(16, 15, 13, 0.92)),
+    url("/images/vallencourt-field-atlas.jpg") center / cover;
+  color: #f3e6cf;
+  text-align: center;
+}
+
+.loading small {
+  font: 11px ui-monospace, monospace;
+  letter-spacing: 0.18em;
+  color: #dfc392;
+  text-transform: uppercase;
+}
+
+.loading h2 {
+  font-size: 46px;
+  margin: 10px 0 8px;
+}
+
+.loading p {
+  font-size: 15px;
+  color: #cdd5dc;
+}

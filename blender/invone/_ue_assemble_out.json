@@ -1,0 +1,63 @@
+{
+  "equipped": [
+    {
+      "slot": "Mustache",
+      "display_name": "Mustache_S_Horseshoe_Binding"
+    },
+    {
+      "slot": "Eyelashes",
+      "display_name": "Eyelashes_S_Fine_Binding"
+    },
+    {
+      "slot": "Beard",
+      "display_name": "Beard_S_Curly_Binding"
+    },
+    {
+      "slot": "Eyebrows",
+      "display_name": "Eyebrows_M_Dense_Binding"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_Crew_Neck_T-Shirt"
+    },
+    {
+      "slot": "Peachfuzz",
+      "display_name": "Peachfuzz_M_Thin_Binding"
+    },
+    {
+      "slot": "Hair",
+      "display_name": "Hair_S_Messy_Binding"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_Custom_Gloves"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_Chelseaboots"
+    },
+    {
+      "slot": "Outfits",
+      "display_name": "OA_Jeans"
+    },
+    {
+      "slot": "Character",
+      "display_name": "NewMetaHumanCharacter"
+    }
+  ],
+  "param_props": {
+    "absolute_build_path": "",
+    "animation_system_name": "None",
+    "common_folder_path": "",
+    "enable_wardrobe_item_validation": "True",
+    "name_override": "",
+    "pipeline_quality": "<MetaHumanQualityLevel.CINEMATIC: 3>",
+    "pipeline_type": "<MetaHumanDefaultPipelineType.CINEMATIC: 0>"
+  },
+  "added": true,
+  "can_build": true,
+  "build_err": null,
+  "assembled_assets": [
+    "/Game/Unpacked/InvOne_Assembled/BP_InvOne_Assembled.BP_InvOne_Assembled"
+  ]
+}

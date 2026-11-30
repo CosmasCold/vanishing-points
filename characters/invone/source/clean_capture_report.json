@@ -1,0 +1,67 @@
+{
+  "grooms": [
+    {
+      "name": "TRASH_GroomComponent_9",
+      "use_cards": true,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Hair_S_Messy.Hair_S_Messy"
+    },
+    {
+      "name": "TRASH_GroomComponent_10",
+      "use_cards": true,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyebrows_M_Dense.Eyebrows_M_Dense"
+    },
+    {
+      "name": "TRASH_GroomComponent_11",
+      "use_cards": true,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Peachfuzz_M_Thin.Peachfuzz_M_Thin"
+    },
+    {
+      "name": "TRASH_GroomComponent_8",
+      "use_cards": true,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Eyelashes_S_Fine.Eyelashes_S_Fine"
+    },
+    {
+      "name": "TRASH_GroomComponent_6",
+      "use_cards": true,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Mustache_S_Horseshoe.Mustache_S_Horseshoe"
+    },
+    {
+      "name": "TRASH_GroomComponent_7",
+      "use_cards": true,
+      "groom": "/Game/_CleanInvOneAudit/Cinematic/InvOne/Grooms/Beard_S_Curly.Beard_S_Curly"
+    }
+  ],
+  "views": [
+    {
+      "name": "ue_studio_front_body.png",
+      "exists": true,
+      "size": 1624447
+    },
+    {
+      "name": "ue_studio_34_body.png",
+      "exists": true,
+      "size": 1624447
+    },
+    {
+      "name": "ue_studio_profile_body.png",
+      "exists": true,
+      "size": 1624447
+    },
+    {
+      "name": "ue_studio_front_face.png",
+      "exists": true,
+      "size": 1624447
+    },
+    {
+      "name": "ue_studio_34_face.png",
+      "exists": true,
+      "size": 1624447
+    },
+    {
+      "name": "ue_studio_profile_face.png",
+      "exists": true,
+      "size": 1624447
+    }
+  ],
+  "errors": []
+}

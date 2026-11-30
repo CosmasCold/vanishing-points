@@ -1,0 +1,30 @@
+{
+  "textures": [
+    {
+      "tag": "eye_sclera_d",
+      "path": "/MetaHumanCharacter/Lookdev_UHM/Eye/Textures/T_EyeSclera_D",
+      "ok": "missing"
+    },
+    {
+      "tag": "eye_sclera_n",
+      "path": "/MetaHumanCharacter/Lookdev_UHM/Eye/Textures/T_EyeSclera_N",
+      "ok": "missing"
+    },
+    {
+      "tag": "eye_detail_n",
+      "path": "/MetaHumanCharacter/Lookdev_UHM/Eye/Textures/T_Eye_N",
+      "ok": "missing"
+    },
+    {
+      "tag": "eye_ao",
+      "path": "/MetaHumanCharacter/Lookdev_UHM/Eye/Textures/T_Shared_Eye_AO",
+      "ok": "missing"
+    },
+    {
+      "tag": "eye_edge_masks",
+      "path": "/MetaHumanCharacter/Lookdev_UHM/Eye/Textures/T_EyeEdge_Masks",
+      "ok": "missing"
+    }
+  ],
+  "meshes": []
+}

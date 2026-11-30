@@ -1,0 +1,20 @@
+{
+  "sleeves": {
+    "CoatSleeve_L": {
+      "verts": 7041,
+      "tris": 14016,
+      "uv_layers": [
+        "UVMap"
+      ],
+      "groups": 3
+    },
+    "CoatSleeve_R": {
+      "verts": 7041,
+      "tris": 14016,
+      "uv_layers": [
+        "UVMap"
+      ],
+      "groups": 3
+    }
+  }
+}

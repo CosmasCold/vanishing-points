@@ -4,7 +4,7 @@
 import { useMemo } from "react";
 import * as THREE from "three";
 import { stElmoTerrainHeight, evalTrailAt } from "./StElmoLocationTerrain";
-import { sharedWindUniforms } from "./StElmoExteriorWeathering";
+import { windUniforms } from "./StElmoExteriorWeathering";
 
 function seededPRNG(seed: number) {
   let s = seed >>> 0;
@@ -231,7 +231,7 @@ export default function StElmoExteriorDebrisScatter() {
     });
     mat.customProgramCacheKey = () => "pine-needle-sway-v2";
     mat.onBeforeCompile = (shader) => {
-      shader.uniforms.uTime = sharedWindUniforms.uTime;
+      shader.uniforms.uTime = windUniforms.uExteriorWindTime;
       shader.vertexShader = shader.vertexShader.replace(
         "void main() {",
         `
@@ -293,6 +293,7 @@ export default function StElmoExteriorDebrisScatter() {
               self.setMatrixAt(i, pineMatrices[i]);
             }
             self.instanceMatrix.needsUpdate = true;
+            self.computeBoundingSphere();
           }}
         />
       )}
@@ -306,6 +307,7 @@ export default function StElmoExteriorDebrisScatter() {
               self.setMatrixAt(i, twigMatrices[i]);
             }
             self.instanceMatrix.needsUpdate = true;
+            self.computeBoundingSphere();
           }}
         />
       )}
@@ -319,6 +321,7 @@ export default function StElmoExteriorDebrisScatter() {
               self.setMatrixAt(i, barnacleMatrices[i]);
             }
             self.instanceMatrix.needsUpdate = true;
+            self.computeBoundingSphere();
           }}
         />
       )}
@@ -332,6 +335,7 @@ export default function StElmoExteriorDebrisScatter() {
               self.setMatrixAt(i, houseLeafMatrices[i]);
             }
             self.instanceMatrix.needsUpdate = true;
+            self.computeBoundingSphere();
           }}
         />
       )}

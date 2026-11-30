@@ -1,0 +1,619 @@
+{
+  "date": "2026-11-17T03:10:45.349Z",
+  "mode": "Chrome DevTools MCP, isolated headless Chromium, development server",
+  "viewport": [
+    1440,
+    900
+  ],
+  "views": [],
+  "checks": {
+    "flashlightOff": false,
+    "flashlightOn": true,
+    "graveCollision": [
+      19.03670497789418,
+      5.022754989064602,
+      -1.5000001456464254
+    ],
+    "crouchHeight": 1.134357305112956,
+    "descentRoute": {
+      "elapsedMs": 19836.600000023842,
+      "positions": [
+        [
+          -12.865382179718459,
+          4.411438358065121,
+          0.0017560614797458693
+        ],
+        [
+          -12.643549544571975,
+          4.403371233461791,
+          0.006150767813454823
+        ],
+        [
+          -12.463606172682976,
+          4.398907405651651,
+          0.007703764808050039
+        ],
+        [
+          -12.218015847088623,
+          4.4031120559536605,
+          0.005731246494552575
+        ],
+        [
+          -12.030013843186524,
+          4.407864760611799,
+          0.0019205688927350355
+        ],
+        [
+          -11.840536451221523,
+          4.406588965550106,
+          -0.002533737494897778
+        ],
+        [
+          -11.590057411015978,
+          4.3978282611686526,
+          -0.0070736736788767325
+        ],
+        [
+          -11.404529970298071,
+          4.394996507374102,
+          -0.008064184493635261
+        ],
+        [
+          -11.156392536995186,
+          4.401378091022554,
+          -0.005596033023707297
+        ],
+        [
+          -10.967690098786349,
+          4.406932875996147,
+          -0.001638574777539986
+        ],
+        [
+          -10.715038785998436,
+          4.40439006470347,
+          0.004179540860233139
+        ],
+        [
+          -10.527669311841278,
+          4.3979224406096655,
+          0.007217174253331308
+        ],
+        [
+          -10.280488356479385,
+          4.412875847555233,
+          0.007701934637953408
+        ],
+        [
+          -10.093874045755426,
+          4.415153873473765,
+          0.005203640305486606
+        ],
+        [
+          -9.841565024966856,
+          4.249016119104033,
+          -0.0006218905512487887
+        ],
+        [
+          -9.652361595424935,
+          4.1442768491424244,
+          -0.004962886403338729
+        ],
+        [
+          -9.403668164731016,
+          4.066803274193147,
+          -0.00798150428380484
+        ],
+        [
+          -9.218380822152959,
+          3.8992196779135844,
+          -0.00734151911359995
+        ],
+        [
+          -9.031193004292545,
+          3.738095420329113,
+          -0.004222751967689342
+        ],
+        [
+          -8.778495085921517,
+          3.638274735344181,
+          0.0017791890652036953
+        ],
+        [
+          -8.589784182831025,
+          3.562548800201008,
+          0.005726054247971089
+        ],
+        [
+          -8.341771273196084,
+          3.3870813541140854,
+          0.008085089474111896
+        ],
+        [
+          -8.156201661480456,
+          3.2905627195297447,
+          0.006769483169423529
+        ],
+        [
+          -7.968420723899957,
+          3.226582762122104,
+          0.0033569983231999693
+        ],
+        [
+          -7.71555172292941,
+          3.0576573824141957,
+          -0.002758302347535887
+        ],
+        [
+          -7.465212015665037,
+          2.879287684207613,
+          -0.0072926329779334255
+        ],
+        [
+          -7.279861709833496,
+          2.7771529465709173,
+          -0.008002319554167104
+        ],
+        [
+          -7.031359673230775,
+          2.713816218236027,
+          -0.005087492882896591
+        ],
+        [
+          -6.842254300958828,
+          2.5489889519153475,
+          -0.0007372313114199623
+        ],
+        [
+          -6.652651502018646,
+          2.446128167283214,
+          0.003824928018389191
+        ],
+        [
+          -6.403064329177525,
+          2.367722156574647,
+          0.007656603156223629
+        ],
+        [
+          -6.2178431419102,
+          2.1979196521263344,
+          0.0078051926329630525
+        ],
+        [
+          -5.968657766196937,
+          2.0360208248176206,
+          0.004092792445208553
+        ],
+        [
+          -5.715906968045102,
+          1.8706509611558737,
+          -0.0019633059071115944
+        ],
+        [
+          -5.527285672028843,
+          1.8622308654522768,
+          -0.005829158070925782
+        ],
+        [
+          -5.341095646262887,
+          1.6874324643485386,
+          -0.007961160116745103
+        ],
+        [
+          -5.093695345259919,
+          1.690615595146629,
+          -0.0067942429483484066
+        ],
+        [
+          -4.905942878615996,
+          1.697761783337016,
+          -0.0034264817649794868
+        ],
+        [
+          -4.653177408488255,
+          1.6990748029320868,
+          0.002464511594935293
+        ]
+      ],
+      "stats": {
+        "calls": 177,
+        "triangles": 5745509,
+        "cpuSubmitMs": 2.599999964237213,
+        "gpuMs": 143.476736,
+        "position": [
+          -4.653177408488255,
+          1.6990748029320868,
+          0.002464511594935293
+        ],
+        "fov": 55,
+        "geometries": 63,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    "realDescent": {
+      "calls": 177,
+      "triangles": 5745509,
+      "cpuSubmitMs": 2.599999964237213,
+      "gpuMs": 143.476736,
+      "position": [
+        -4.653177408488255,
+        1.6990748029320868,
+        0.002464511594935293
+      ],
+      "fov": 55,
+      "geometries": 63,
+      "textures": 63,
+      "programs": 47
+    },
+    "ascentRoute": {
+      "elapsedMs": 10173,
+      "positions": [
+        [
+          -4.7860911314554215,
+          1.6978045557400747,
+          -0.0028414005832635364
+        ],
+        [
+          -5.136393635766099,
+          1.6884100287134969,
+          -0.007703770558846394
+        ],
+        [
+          -5.50709251404395,
+          1.934604044920155,
+          -0.003153791289045487
+        ],
+        [
+          -5.885263463675336,
+          2.035391547625377,
+          0.005507885340573303
+        ],
+        [
+          -6.256938406330724,
+          2.2006811800180515,
+          0.007649927940316553
+        ],
+        [
+          -6.696010101305474,
+          2.3811740679479265,
+          -0.0007664785174733367
+        ],
+        [
+          -7.1953845628543585,
+          2.7095576836601625,
+          -0.00805970819734691
+        ],
+        [
+          -7.695857806916369,
+          3.0609571667282816,
+          0.00047001734515464465
+        ],
+        [
+          -8.15243522044742,
+          3.219187605435853,
+          0.008023222855491825
+        ],
+        [
+          -8.58813066595898,
+          3.5697978658704757,
+          0.0025832150320193787
+        ],
+        [
+          -9.090830850930251,
+          3.7306553948586725,
+          -0.0075270999056805754
+        ],
+        [
+          -9.587931776595694,
+          4.079770201595676,
+          -0.0030805706199262127
+        ],
+        [
+          -10.090939639808239,
+          4.410876492990296,
+          0.007417577223749943
+        ],
+        [
+          -10.524923709639816,
+          4.4028317876741205,
+          0.004849481873339648
+        ],
+        [
+          -11.028950124084194,
+          4.400583048808501,
+          -0.0060811074357755065
+        ],
+        [
+          -11.524855433665842,
+          4.400872000628877,
+          -0.005758083440768208
+        ],
+        [
+          -12.028929283229713,
+          4.4035675647433274,
+          0.005220503961329246
+        ],
+        [
+          -12.524967287411462,
+          4.402776486725723,
+          0.006538340942752987
+        ],
+        [
+          -12.965754570391532,
+          4.411505223774324,
+          -0.002891226946104195
+        ],
+        [
+          -13.463309996611876,
+          4.403984442516154,
+          -0.007738658534222733
+        ]
+      ],
+      "stats": {
+        "calls": 36,
+        "triangles": 175735,
+        "cpuSubmitMs": 1.300000011920929,
+        "gpuMs": 63.394816,
+        "position": [
+          -13.463309996611876,
+          4.403984442516154,
+          -0.007738658534222733
+        ],
+        "fov": 55,
+        "geometries": 63,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    "realAscent": {
+      "calls": 36,
+      "triangles": 175735,
+      "cpuSubmitMs": 1.300000011920929,
+      "gpuMs": 63.394816,
+      "position": [
+        -13.463309996611876,
+        4.403984442516154,
+        -0.007738658534222733
+      ],
+      "fov": 55,
+      "geometries": 63,
+      "textures": 63,
+      "programs": 47
+    },
+    "pyramidCollision": [
+      -2.048293394387507,
+      1.6995770087902846,
+      4.19886649699606
+    ],
+    "inspection": {
+      "label": "Geophone Array (110 Hz Node Alpha)",
+      "events": [
+        "anchor-geophone-primary"
+      ]
+    },
+    "lampReturn": {
+      "phase": "archive",
+      "unmounted": true
+    },
+    "map": {
+      "cards": 9,
+      "selected": "case-05",
+      "enabled": true
+    },
+    "mapTravel": {
+      "phase": "case",
+      "currentAct": 1,
+      "currentCaseId": "case-05",
+      "currentSceneId": "case-05-arrival"
+    },
+    "disposal0": {
+      "unmounted": true,
+      "disposal": {
+        "geometries": 10,
+        "textures": 37
+      }
+    },
+    "disposal1": {
+      "unmounted": true,
+      "disposal": {
+        "geometries": 10,
+        "textures": 37
+      }
+    },
+    "savedProgress": {
+      "oldCase": {
+        "caseId": "case-02",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": false
+      },
+      "current": {
+        "caseId": "case-05",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": true
+      },
+      "evidence": "OBSERVED"
+    }
+  },
+  "cycles": [
+    {
+      "calls": 239,
+      "triangles": 3674790,
+      "cpuSubmitMs": 2.900000035762787,
+      "gpuMs": 62.12096,
+      "position": [
+        -17.98530245886592,
+        4.510645486075004,
+        -8.999648352593447e-19
+      ],
+      "fov": 55,
+      "geometries": 63,
+      "textures": 63,
+      "programs": 49
+    },
+    {
+      "calls": 239,
+      "triangles": 3674790,
+      "cpuSubmitMs": 1.800000011920929,
+      "gpuMs": 81.680224,
+      "position": [
+        -17.98530245886592,
+        4.510645486075004,
+        -8.999648352593447e-19
+      ],
+      "fov": 55,
+      "geometries": 63,
+      "textures": 63,
+      "programs": 49
+    }
+  ],
+  "coldStartupMs": 24109.200000047684,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "assemblies": [
+    {
+      "id": "pyramid-nw",
+      "pieces": 6634,
+      "skulls": 386,
+      "bones": 6514
+    },
+    {
+      "id": "pyramid-core-nw",
+      "pieces": 120,
+      "skulls": 120,
+      "bones": 120
+    },
+    {
+      "id": "pyramid-ne",
+      "pieces": 6634,
+      "skulls": 386,
+      "bones": 6514
+    },
+    {
+      "id": "pyramid-core-ne",
+      "pieces": 120,
+      "skulls": 120,
+      "bones": 120
+    },
+    {
+      "id": "pyramid-sw",
+      "pieces": 6634,
+      "skulls": 386,
+      "bones": 6514
+    },
+    {
+      "id": "pyramid-core-sw",
+      "pieces": 120,
+      "skulls": 120,
+      "bones": 120
+    },
+    {
+      "id": "pyramid-se",
+      "pieces": 6634,
+      "skulls": 386,
+      "bones": 6514
+    },
+    {
+      "id": "pyramid-core-se",
+      "pieces": 120,
+      "skulls": 120,
+      "bones": 120
+    },
+    {
+      "id": "chandelier",
+      "pieces": 1208,
+      "skulls": 45,
+      "bones": 1041
+    },
+    {
+      "id": "vault-garlands",
+      "pieces": 232,
+      "skulls": 116,
+      "bones": 232
+    },
+    {
+      "id": "wall--1--4.2",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall--1-0",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall--1-4.2",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall-1--4.2",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall-1-0",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall-1-4.2",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "obelisk--1.25--1.25",
+      "pieces": 59,
+      "skulls": 24,
+      "bones": 48
+    },
+    {
+      "id": "obelisk--1.25-1.25",
+      "pieces": 59,
+      "skulls": 24,
+      "bones": 48
+    },
+    {
+      "id": "obelisk-1.25--1.25",
+      "pieces": 59,
+      "skulls": 24,
+      "bones": 48
+    },
+    {
+      "id": "obelisk-1.25-1.25",
+      "pieces": 59,
+      "skulls": 24,
+      "bones": 48
+    },
+    {
+      "id": "schwarzenberg-crest",
+      "pieces": 383,
+      "skulls": 4,
+      "bones": 378
+    },
+    {
+      "id": "rint-inscription",
+      "pieces": 275,
+      "skulls": 0,
+      "bones": 275
+    }
+  ],
+  "resources": {
+    "geometryAttributeBytes": 26194032,
+    "instanceAttributeBytes": 6582816,
+    "materialTextureBytes": 128625322.66666661,
+    "materialTextureCount": 20,
+    "note": "CPU attribute allocation and uncompressed RGBA texture estimate with mipmaps; excludes composer buffers, driver overhead and external caches."
+  },
+  "warmStartupMs": 25689.899999976158,
+  "console": "## Console messages\nShowing 1-8 of 8 (Page 1 of 1).\nmsgid=3 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=4 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=5 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)\nmsgid=6 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]\nmsgid=12 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=13 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)\nmsgid=14 [error] Failed to load resource: net::ERR_CACHE_OPERATION_NOT_SUPPORTED (0 args)\nmsgid=15 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]",
+  "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(r.checks.graveCollision[0]<19)\n"
+}

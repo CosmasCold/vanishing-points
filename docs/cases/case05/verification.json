@@ -1,0 +1,1077 @@
+{
+  "date": "2026-11-17T14:01:33.130Z",
+  "mode": "Chrome DevTools MCP, isolated headless Chromium, development server",
+  "viewport": [
+    1440,
+    900
+  ],
+  "views": [
+    {
+      "name": "arrival",
+      "flashlight": false,
+      "frameMs": {
+        "median": 6.100000023841858,
+        "p95": 7.199999988079071,
+        "max": 7.800000011920929
+      },
+      "gpuMs": {
+        "median": 5.206016,
+        "p95": 5.353472,
+        "max": 5.66272
+      },
+      "cpuSubmitMs": {
+        "median": 1.5,
+        "p95": 2.600000023841858,
+        "max": 3.199999988079071
+      },
+      "stats": {
+        "calls": 242,
+        "triangles": 3685730,
+        "cpuSubmitMs": 2.300000011920929,
+        "gpuMs": 5.315584,
+        "position": [
+          -17.98530245886592,
+          4.510645486075004,
+          -8.999648352593447e-19
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "exterior",
+      "flashlight": false,
+      "frameMs": {
+        "median": 6,
+        "p95": 7.599999964237213,
+        "max": 8.599999964237213
+      },
+      "gpuMs": {
+        "median": 4.801536,
+        "p95": 5.019648,
+        "max": 5.261312
+      },
+      "cpuSubmitMs": {
+        "median": 1.800000011920929,
+        "p95": 2.900000035762787,
+        "max": 3.5
+      },
+      "stats": {
+        "calls": 248,
+        "triangles": 3686760,
+        "cpuSubmitMs": 1.4000000357627869,
+        "gpuMs": 4.554752,
+        "position": [
+          -20.984092199762884,
+          5.484285231292122,
+          -9.991734321255356
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "descent",
+      "flashlight": false,
+      "frameMs": {
+        "median": 6.399999976158142,
+        "p95": 7.600000023841858,
+        "max": 9.200000047683716
+      },
+      "gpuMs": {
+        "median": 6.269952,
+        "p95": 6.483968,
+        "max": 6.660096
+      },
+      "cpuSubmitMs": {
+        "median": 1.399999976158142,
+        "p95": 2.600000023841858,
+        "max": 3.300000011920929
+      },
+      "stats": {
+        "calls": 215,
+        "triangles": 5859965,
+        "cpuSubmitMs": 1.399999976158142,
+        "gpuMs": 5.79584,
+        "position": [
+          -7.493798722104309,
+          2.8945390181423596,
+          -3.7971875627905984e-19
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "chapel",
+      "flashlight": false,
+      "frameMs": {
+        "median": 6.399999976158142,
+        "p95": 7.600000023841858,
+        "max": 8.100000023841858
+      },
+      "gpuMs": {
+        "median": 6.339552,
+        "p95": 6.525952,
+        "max": 6.706176
+      },
+      "cpuSubmitMs": {
+        "median": 1.300000011920929,
+        "p95": 2.199999988079071,
+        "max": 3.099999964237213
+      },
+      "stats": {
+        "calls": 175,
+        "triangles": 5270418,
+        "cpuSubmitMs": 1.800000011920929,
+        "gpuMs": 6.516352,
+        "position": [
+          -4.586647012558647,
+          1.7094492698285988,
+          -8.176346664554014e-19
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "chandelier",
+      "flashlight": false,
+      "frameMs": {
+        "median": 6.100000023841858,
+        "p95": 7.100000023841858,
+        "max": 7.400000035762787
+      },
+      "gpuMs": {
+        "median": 5.743616,
+        "p95": 6.058752,
+        "max": 6.771712
+      },
+      "cpuSubmitMs": {
+        "median": 1.800000011920929,
+        "p95": 2.699999988079071,
+        "max": 3.100000023841858
+      },
+      "stats": {
+        "calls": 134,
+        "triangles": 5747153,
+        "cpuSubmitMs": 2,
+        "gpuMs": 5.69344,
+        "position": [
+          0,
+          1.7137124435579247,
+          -0.039735817136720114
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "pyramid",
+      "flashlight": false,
+      "frameMs": {
+        "median": 7.199999988079071,
+        "p95": 8.599999964237213,
+        "max": 9.300000011920929
+      },
+      "gpuMs": {
+        "median": 7.148544,
+        "p95": 7.487424,
+        "max": 7.549952
+      },
+      "cpuSubmitMs": {
+        "median": 1.199999988079071,
+        "p95": 2.100000023841858,
+        "max": 2.5
+      },
+      "stats": {
+        "calls": 105,
+        "triangles": 5936220,
+        "cpuSubmitMs": 1.300000011920929,
+        "gpuMs": 7.084032,
+        "position": [
+          -1.4146975411340794,
+          1.710325486075003,
+          4.2
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "crest",
+      "flashlight": false,
+      "frameMs": {
+        "median": 6,
+        "p95": 7,
+        "max": 7.800000011920929
+      },
+      "gpuMs": {
+        "median": 5.202944,
+        "p95": 5.485568,
+        "max": 5.63712
+      },
+      "cpuSubmitMs": {
+        "median": 1.300000011920929,
+        "p95": 2.600000023841858,
+        "max": 3.300000011920929
+      },
+      "stats": {
+        "calls": 136,
+        "triangles": 2771018,
+        "cpuSubmitMs": 1.899999976158142,
+        "gpuMs": 5.44256,
+        "position": [
+          0.9901355549675371,
+          1.7071030000543645,
+          -4.2
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "altar",
+      "flashlight": false,
+      "frameMs": {
+        "median": 6,
+        "p95": 7,
+        "max": 7.5
+      },
+      "gpuMs": {
+        "median": 3.321856,
+        "p95": 3.746592,
+        "max": 4.337632
+      },
+      "cpuSubmitMs": {
+        "median": 1.0999999642372131,
+        "p95": 2.100000023841858,
+        "max": 2.5
+      },
+      "stats": {
+        "calls": 59,
+        "triangles": 977605,
+        "cpuSubmitMs": 1.899999976158142,
+        "gpuMs": 3.253248,
+        "position": [
+          4.806201277895691,
+          1.70453901814236,
+          -3.7971875627905984e-19
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "pyramid-nw",
+      "flashlight": false,
+      "frameMs": {
+        "median": 8.399999976158142,
+        "p95": 9.599999964237213,
+        "max": 10.599999964237213
+      },
+      "gpuMs": {
+        "median": 8.349696,
+        "p95": 8.669184,
+        "max": 9.074688
+      },
+      "cpuSubmitMs": {
+        "median": 1.199999988079071,
+        "p95": 2.200000047683716,
+        "max": 2.5
+      },
+      "stats": {
+        "calls": 125,
+        "triangles": 6488326,
+        "cpuSubmitMs": 1,
+        "gpuMs": 8.11008,
+        "position": [
+          -1.1146975411340796,
+          1.7103254860750032,
+          -4.2
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "pyramid-ne",
+      "flashlight": false,
+      "frameMs": {
+        "median": 7.199999988079071,
+        "p95": 8.400000035762787,
+        "max": 11.100000023841858
+      },
+      "gpuMs": {
+        "median": 6.971264,
+        "p95": 7.310336,
+        "max": 7.471104
+      },
+      "cpuSubmitMs": {
+        "median": 1,
+        "p95": 2.300000011920929,
+        "max": 2.899999976158142
+      },
+      "stats": {
+        "calls": 78,
+        "triangles": 6031585,
+        "cpuSubmitMs": 0.9000000357627869,
+        "gpuMs": 6.642688,
+        "position": [
+          1.1146975411340796,
+          1.7103254860750028,
+          -4.2
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "pyramid-sw",
+      "flashlight": false,
+      "frameMs": {
+        "median": 7.100000023841858,
+        "p95": 8.5,
+        "max": 15.100000023841858
+      },
+      "gpuMs": {
+        "median": 6.995968,
+        "p95": 7.345152,
+        "max": 7.431936
+      },
+      "cpuSubmitMs": {
+        "median": 1.199999988079071,
+        "p95": 2.300000011920929,
+        "max": 2.699999988079071
+      },
+      "stats": {
+        "calls": 105,
+        "triangles": 5936220,
+        "cpuSubmitMs": 1.2000000476837158,
+        "gpuMs": 7.068672,
+        "position": [
+          -1.1146975411340796,
+          1.7103254860750028,
+          4.2
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "pyramid-se",
+      "flashlight": false,
+      "frameMs": {
+        "median": 7,
+        "p95": 8.5,
+        "max": 10.200000047683716
+      },
+      "gpuMs": {
+        "median": 6.966272,
+        "p95": 7.585792,
+        "max": 7.742464
+      },
+      "cpuSubmitMs": {
+        "median": 1.199999988079071,
+        "p95": 2.199999988079071,
+        "max": 2.5
+      },
+      "stats": {
+        "calls": 78,
+        "triangles": 5884013,
+        "cpuSubmitMs": 1.0999999642372131,
+        "gpuMs": 7.058432,
+        "position": [
+          1.1146975411340796,
+          1.7103254860750028,
+          4.2
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "flashlight-pyramid",
+      "flashlight": true,
+      "frameMs": {
+        "median": 7.400000035762787,
+        "p95": 9.100000023841858,
+        "max": 11
+      },
+      "gpuMs": {
+        "median": 7.379712,
+        "p95": 7.848768,
+        "max": 8.041216
+      },
+      "cpuSubmitMs": {
+        "median": 1.2000000476837158,
+        "p95": 2.400000035762787,
+        "max": 2.800000011920929
+      },
+      "stats": {
+        "calls": 105,
+        "triangles": 5936220,
+        "cpuSubmitMs": 1.800000011920929,
+        "gpuMs": 7.061504,
+        "position": [
+          -1.4146975411340794,
+          1.7103254860750032,
+          4.2
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "flashlight-crest",
+      "flashlight": true,
+      "frameMs": {
+        "median": 6,
+        "p95": 7.100000023841858,
+        "max": 7.800000011920929
+      },
+      "gpuMs": {
+        "median": 5.605248,
+        "p95": 5.923584,
+        "max": 6.350752
+      },
+      "cpuSubmitMs": {
+        "median": 2.600000023841858,
+        "p95": 3.299999952316284,
+        "max": 3.600000023841858
+      },
+      "stats": {
+        "calls": 136,
+        "triangles": 2771018,
+        "cpuSubmitMs": 2.600000023841858,
+        "gpuMs": 5.5552,
+        "position": [
+          0.9901355549675371,
+          1.707103000054365,
+          -4.2
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "flashlight-chandelier",
+      "flashlight": true,
+      "frameMs": {
+        "median": 6.600000023841858,
+        "p95": 8,
+        "max": 10.300000011920929
+      },
+      "gpuMs": {
+        "median": 6.508544,
+        "p95": 7.382016,
+        "max": 7.773184
+      },
+      "cpuSubmitMs": {
+        "median": 1.5,
+        "p95": 2.899999976158142,
+        "max": 3.199999988079071
+      },
+      "stats": {
+        "calls": 174,
+        "triangles": 5270226,
+        "cpuSubmitMs": 1.5,
+        "gpuMs": 6.452224,
+        "position": [
+          -4.586647012558647,
+          1.7094492698285988,
+          -8.176346664554014e-19
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "cemetery-east",
+      "flashlight": true,
+      "frameMs": {
+        "median": 6,
+        "p95": 7,
+        "max": 7.5
+      },
+      "gpuMs": {
+        "median": 2.127872,
+        "p95": 2.444288,
+        "max": 2.454528
+      },
+      "cpuSubmitMs": {
+        "median": 0.9000000357627869,
+        "p95": 1.7999999523162842,
+        "max": 1.9000000357627869
+      },
+      "stats": {
+        "calls": 42,
+        "triangles": 180639,
+        "cpuSubmitMs": 0.699999988079071,
+        "gpuMs": 2.359296,
+        "position": [
+          16.00768692324843,
+          4.927470338221052,
+          -4.706882975739241e-19
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "cemetery-south",
+      "flashlight": true,
+      "frameMs": {
+        "median": 6.099999964237213,
+        "p95": 6.699999988079071,
+        "max": 7.100000023841858
+      },
+      "gpuMs": {
+        "median": 2.151424,
+        "p95": 2.503328,
+        "max": 2.738176
+      },
+      "cpuSubmitMs": {
+        "median": 0.800000011920929,
+        "p95": 1.4000000357627869,
+        "max": 1.800000011920929
+      },
+      "stats": {
+        "calls": 42,
+        "triangles": 180639,
+        "cpuSubmitMs": 0.800000011920929,
+        "gpuMs": 2.388992,
+        "position": [
+          4,
+          4.51483762710994,
+          14.007686923248428
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    {
+      "name": "terrain-horizon",
+      "flashlight": true,
+      "frameMs": {
+        "median": 6.099999964237213,
+        "p95": 7,
+        "max": 7.599999964237213
+      },
+      "gpuMs": {
+        "median": 2.250752,
+        "p95": 2.60288,
+        "max": 2.864128
+      },
+      "cpuSubmitMs": {
+        "median": 0.800000011920929,
+        "p95": 1.600000023841858,
+        "max": 1.9000000357627869
+      },
+      "stats": {
+        "calls": 34,
+        "triangles": 175007,
+        "cpuSubmitMs": 0.7999999523162842,
+        "gpuMs": 2.515968,
+        "position": [
+          -23,
+          6.158468444444443,
+          -20
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    }
+  ],
+  "checks": {
+    "flashlightOff": false,
+    "flashlightOn": true,
+    "graveCollision": [
+      18.79541428975315,
+      5.024831964371439,
+      -1.4996973003882412
+    ],
+    "crouchHeight": 1.133711377766813,
+    "descentRoute": {
+      "elapsedMs": 7041.399999976158,
+      "positions": [
+        [
+          -12.434569118358208,
+          4.398805708529786,
+          0.007713023665808372
+        ],
+        [
+          -11.820660052793452,
+          4.406048053409731,
+          -0.0029774319689036418
+        ],
+        [
+          -11.209984625640864,
+          4.399400541588155,
+          -0.006459021396387
+        ],
+        [
+          -10.595509100004579,
+          4.400173717067716,
+          0.006330466423539517
+        ],
+        [
+          -9.986024750933021,
+          4.2480233297248855,
+          0.0031544555117601256
+        ],
+        [
+          -9.367620436893368,
+          3.896959510579566,
+          -0.00802156662278742
+        ],
+        [
+          -8.754193496051128,
+          3.568440755358511,
+          0.0012131530981475162
+        ],
+        [
+          -8.14216741537909,
+          3.2187062071919765,
+          0.007364163230722144
+        ],
+        [
+          -7.523372764426414,
+          2.883595184907573,
+          -0.005212230244802502
+        ],
+        [
+          -6.912946232935942,
+          2.544831416867541,
+          -0.004534042480872979
+        ],
+        [
+          -6.2909280447423725,
+          2.19762436626017,
+          0.0077003619942348795
+        ],
+        [
+          -5.669464733212196,
+          1.868521096026678,
+          0.00006588924226169326
+        ],
+        [
+          -5.053920881291009,
+          1.6882356427868854,
+          -0.007789423327899943
+        ],
+        [
+          -4.434591846690732,
+          1.696971585899779,
+          0.004173188683070225
+        ]
+      ],
+      "stats": {
+        "calls": 172,
+        "triangles": 5269709,
+        "cpuSubmitMs": 1.199999988079071,
+        "gpuMs": 5.977952,
+        "position": [
+          -4.434591846690732,
+          1.696971585899779,
+          0.004173188683070225
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    "realDescent": {
+      "calls": 172,
+      "triangles": 5269709,
+      "cpuSubmitMs": 1.199999988079071,
+      "gpuMs": 5.977952,
+      "position": [
+        -4.434591846690732,
+        1.696971585899779,
+        0.004173188683070225
+      ],
+      "fov": 55,
+      "geometries": 64,
+      "textures": 63,
+      "programs": 47
+    },
+    "ascentRoute": {
+      "elapsedMs": 7043.300000011921,
+      "positions": [
+        [
+          -5.17189553569859,
+          1.6884858899921498,
+          -0.007704988409359873
+        ],
+        [
+          -5.787055068678168,
+          1.8693838808924301,
+          0.003171259574600503
+        ],
+        [
+          -6.400362816135495,
+          2.949645612446736,
+          0.006244007382176339
+        ],
+        [
+          -7.021178738689377,
+          2.712720551606462,
+          -0.006663347137655778
+        ],
+        [
+          -7.63208911778442,
+          3.059876851331133,
+          -0.002600698947216709
+        ],
+        [
+          -8.250840548479504,
+          3.3891946543637617,
+          0.008072276195914397
+        ],
+        [
+          -8.869162413264645,
+          3.740672656804581,
+          -0.0019138618583306895
+        ],
+        [
+          -9.478022559082254,
+          4.072188881668603,
+          -0.007073652648106256
+        ],
+        [
+          -10.10742859938235,
+          4.415079645296116,
+          0.005866497199604579
+        ],
+        [
+          -10.71915563206797,
+          4.404807704203931,
+          0.0037614747512769524
+        ],
+        [
+          -11.333299099786057,
+          4.395652835170483,
+          -0.007875472510795718
+        ],
+        [
+          -11.956880301997408,
+          4.408233752873365,
+          0.000577449003535616
+        ],
+        [
+          -12.57257967142824,
+          4.400205017149409,
+          0.007596834439139917
+        ],
+        [
+          -13.191806136505202,
+          4.4100102689788825,
+          -0.004693465499341172
+        ]
+      ],
+      "stats": {
+        "calls": 40,
+        "triangles": 186895,
+        "cpuSubmitMs": 1.4000000357627869,
+        "gpuMs": 2.1504,
+        "position": [
+          -13.191806136505202,
+          4.4100102689788825,
+          -0.004693465499341172
+        ],
+        "fov": 55,
+        "geometries": 64,
+        "textures": 63,
+        "programs": 47
+      }
+    },
+    "realAscent": {
+      "calls": 40,
+      "triangles": 186895,
+      "cpuSubmitMs": 1.4000000357627869,
+      "gpuMs": 2.1504,
+      "position": [
+        -13.191806136505202,
+        4.4100102689788825,
+        -0.004693465499341172
+      ],
+      "fov": 55,
+      "geometries": 64,
+      "textures": 63,
+      "programs": 47
+    },
+    "pyramidCollision": [
+      -2.0499691929037076,
+      1.6999918874989035,
+      4.199981684892799
+    ],
+    "inspection": {
+      "label": "Geophone Array (110 Hz Node Alpha)",
+      "events": [
+        "anchor-geophone-primary"
+      ]
+    },
+    "lampReturn": {
+      "phase": "archive",
+      "unmounted": true
+    },
+    "map": {
+      "cards": 9,
+      "selected": "case-05",
+      "enabled": true
+    },
+    "mapTravel": {
+      "phase": "case",
+      "currentAct": 1,
+      "currentCaseId": "case-05",
+      "currentSceneId": "case-05-arrival"
+    },
+    "disposal0": {
+      "unmounted": true,
+      "disposal": {
+        "geometries": 10,
+        "textures": 37
+      }
+    },
+    "disposal1": {
+      "unmounted": true,
+      "disposal": {
+        "geometries": 10,
+        "textures": 37
+      }
+    },
+    "savedProgress": {
+      "oldCase": {
+        "caseId": "case-02",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": false
+      },
+      "current": {
+        "caseId": "case-05",
+        "lifecycle": "CONNECT",
+        "opened": true,
+        "locationSelected": true,
+        "travelInitiated": true
+      },
+      "evidence": "OBSERVED"
+    }
+  },
+  "cycles": [
+    {
+      "calls": 242,
+      "triangles": 3685730,
+      "cpuSubmitMs": 1.300000011920929,
+      "gpuMs": 4.981728,
+      "position": [
+        -17.98530245886592,
+        4.510645486075004,
+        -8.999648352593447e-19
+      ],
+      "fov": 55,
+      "geometries": 64,
+      "textures": 63,
+      "programs": 49
+    },
+    {
+      "calls": 242,
+      "triangles": 3685730,
+      "cpuSubmitMs": 1.5,
+      "gpuMs": 5.820256,
+      "position": [
+        -17.98530245886592,
+        4.510645486075004,
+        -8.999648352593447e-19
+      ],
+      "fov": 55,
+      "geometries": 64,
+      "textures": 63,
+      "programs": 49
+    }
+  ],
+  "coldStartupMs": 11396.900000035763,
+  "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+  "assemblies": [
+    {
+      "id": "pyramid-nw",
+      "pieces": 6634,
+      "skulls": 386,
+      "bones": 6514
+    },
+    {
+      "id": "pyramid-core-nw",
+      "pieces": 120,
+      "skulls": 120,
+      "bones": 120
+    },
+    {
+      "id": "pyramid-ne",
+      "pieces": 6634,
+      "skulls": 386,
+      "bones": 6514
+    },
+    {
+      "id": "pyramid-core-ne",
+      "pieces": 120,
+      "skulls": 120,
+      "bones": 120
+    },
+    {
+      "id": "pyramid-sw",
+      "pieces": 6634,
+      "skulls": 386,
+      "bones": 6514
+    },
+    {
+      "id": "pyramid-core-sw",
+      "pieces": 120,
+      "skulls": 120,
+      "bones": 120
+    },
+    {
+      "id": "pyramid-se",
+      "pieces": 6634,
+      "skulls": 386,
+      "bones": 6514
+    },
+    {
+      "id": "pyramid-core-se",
+      "pieces": 120,
+      "skulls": 120,
+      "bones": 120
+    },
+    {
+      "id": "chandelier",
+      "pieces": 1208,
+      "skulls": 45,
+      "bones": 1041
+    },
+    {
+      "id": "vault-garlands",
+      "pieces": 232,
+      "skulls": 116,
+      "bones": 232
+    },
+    {
+      "id": "wall--1--4.2",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall--1-0",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall--1-4.2",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall-1--4.2",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall-1-0",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "wall-1-4.2",
+      "pieces": 51,
+      "skulls": 6,
+      "bones": 51
+    },
+    {
+      "id": "obelisk--1.25--1.25",
+      "pieces": 59,
+      "skulls": 24,
+      "bones": 48
+    },
+    {
+      "id": "obelisk--1.25-1.25",
+      "pieces": 59,
+      "skulls": 24,
+      "bones": 48
+    },
+    {
+      "id": "obelisk-1.25--1.25",
+      "pieces": 59,
+      "skulls": 24,
+      "bones": 48
+    },
+    {
+      "id": "obelisk-1.25-1.25",
+      "pieces": 59,
+      "skulls": 24,
+      "bones": 48
+    },
+    {
+      "id": "schwarzenberg-crest",
+      "pieces": 383,
+      "skulls": 4,
+      "bones": 378
+    },
+    {
+      "id": "rint-inscription",
+      "pieces": 275,
+      "skulls": 0,
+      "bones": 275
+    }
+  ],
+  "resources": {
+    "geometryAttributeBytes": 26737008,
+    "instanceAttributeBytes": 6582816,
+    "materialTextureBytes": 128625322.66666661,
+    "materialTextureCount": 20,
+    "note": "CPU attribute allocation and uncompressed RGBA texture estimate with mipmaps; excludes composer buffers, driver overhead and external caches."
+  },
+  "warmStartupMs": 11773.800000011921,
+  "console": "## Console messages\nShowing 1-8 of 8 (Page 1 of 1).\nmsgid=3 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=4 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=5 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)\nmsgid=6 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]\nmsgid=12 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=13 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)\nmsgid=14 [error] Failed to load resource: net::ERR_CACHE_OPERATION_NOT_SUPPORTED (0 args)\nmsgid=15 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args) [2 times]",
+  "error": "AssertionError [ERR_ASSERTION]: The expression evaluated to a falsy value:\n\n  assert.ok(!r.console.includes('[error]'))\n"
+}

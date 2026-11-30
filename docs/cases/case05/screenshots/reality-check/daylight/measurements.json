@@ -1,0 +1,548 @@
+{
+  "time": "2026-11-17T19:49:47.236Z",
+  "url": "http://localhost:3002/?fieldDiagnostics=1&sedlecInspection=1",
+  "views": {
+    "A_front": {
+      "calls": 272,
+      "triangles": 4379839,
+      "cpuSubmitMs": 2.800000011920929,
+      "gpuMs": 6.561792,
+      "position": [
+        -31.986647012558645,
+        4.9780092698286,
+        -8.176346664554014e-19
+      ],
+      "fov": 48,
+      "geometries": 77,
+      "textures": 69,
+      "programs": 67
+    },
+    "B_three_quarter": {
+      "calls": 271,
+      "triangles": 4379215,
+      "cpuSubmitMs": 1.5999999642372131,
+      "gpuMs": 6.54336,
+      "position": [
+        -30.99169935572395,
+        5.19106566672103,
+        19.994670217602852
+      ],
+      "fov": 52,
+      "geometries": 77,
+      "textures": 69,
+      "programs": 67
+    },
+    "C_side": {
+      "calls": 257,
+      "triangles": 4374585,
+      "cpuSubmitMs": 3.5,
+      "gpuMs": 6.621184,
+      "position": [
+        -1,
+        4.324771766741229,
+        30.987330326060068
+      ],
+      "fov": 49,
+      "geometries": 77,
+      "textures": 69,
+      "programs": 67
+    },
+    "D_cemetery": {
+      "calls": 273,
+      "triangles": 4379839,
+      "cpuSubmitMs": 1.699999988079071,
+      "gpuMs": 5.131104,
+      "position": [
+        20.990988689848123,
+        4.248075886075003,
+        26.988389056681964
+      ],
+      "fov": 55,
+      "geometries": 77,
+      "textures": 69,
+      "programs": 67
+    },
+    "E_ossuary": {
+      "calls": 182,
+      "triangles": 3072345,
+      "cpuSubmitMs": 1.399999976158142,
+      "gpuMs": 5.24288,
+      "position": [
+        -7.496076650834648,
+        1.7028987709878378,
+        -2.4023584986430325e-19
+      ],
+      "fov": 55,
+      "geometries": 77,
+      "textures": 69,
+      "programs": 67
+    },
+    "F_upper": {
+      "calls": 86,
+      "triangles": 1021806,
+      "cpuSubmitMs": 2.5,
+      "gpuMs": 4.211712,
+      "position": [
+        -1.9984121062645386,
+        7.351183920534925,
+        -9.723044902594149e-20
+      ],
+      "fov": 55,
+      "geometries": 77,
+      "textures": 69,
+      "programs": 67
+    },
+    "north": {
+      "camera": [
+        [
+          0,
+          6,
+          -34
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        49
+      ],
+      "calls": 205,
+      "triangles": 3709840,
+      "shellOnly": false
+    },
+    "rear": {
+      "camera": [
+        [
+          35,
+          7,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        49
+      ],
+      "calls": 206,
+      "triangles": 3710152,
+      "shellOnly": false
+    },
+    "roof": {
+      "camera": [
+        [
+          23,
+          25,
+          23
+        ],
+        [
+          0,
+          12,
+          0
+        ],
+        52
+      ],
+      "calls": 206,
+      "triangles": 3710152,
+      "shellOnly": false
+    },
+    "gate": {
+      "camera": [
+        [
+          -36,
+          4.7,
+          0
+        ],
+        [
+          -15,
+          6,
+          0
+        ],
+        55
+      ],
+      "calls": 206,
+      "triangles": 3710152,
+      "shellOnly": false
+    },
+    "north_stair": {
+      "camera": [
+        [
+          -20,
+          5,
+          -9
+        ],
+        [
+          -11,
+          6,
+          -3
+        ],
+        55
+      ],
+      "calls": 196,
+      "triangles": 3707332,
+      "shellOnly": false
+    },
+    "south_stair": {
+      "camera": [
+        [
+          -20,
+          5,
+          9
+        ],
+        [
+          -11,
+          6,
+          3
+        ],
+        55
+      ],
+      "calls": 196,
+      "triangles": 3707332,
+      "shellOnly": false
+    },
+    "upper_chapel": {
+      "camera": [
+        [
+          -4.8,
+          7.35,
+          0
+        ],
+        [
+          10,
+          9,
+          0
+        ],
+        55
+      ],
+      "calls": 56,
+      "triangles": 1021775,
+      "shellOnly": false
+    },
+    "upper_reverse": {
+      "camera": [
+        [
+          2.1,
+          7.35,
+          0
+        ],
+        [
+          -7.6,
+          9,
+          0
+        ],
+        55
+      ],
+      "calls": 61,
+      "triangles": 1005155,
+      "shellOnly": false
+    },
+    "upper_vault": {
+      "camera": [
+        [
+          -2,
+          8,
+          0
+        ],
+        [
+          1,
+          14,
+          0
+        ],
+        60
+      ],
+      "calls": 51,
+      "triangles": 1003263,
+      "shellOnly": false
+    },
+    "lower_altar": {
+      "camera": [
+        [
+          6.8,
+          1.7,
+          0
+        ],
+        [
+          10.1,
+          2.3,
+          0
+        ],
+        55
+      ],
+      "calls": 63,
+      "triangles": 1991918,
+      "shellOnly": false
+    },
+    "crest": {
+      "camera": [
+        [
+          -3.4,
+          1.7,
+          -7.4
+        ],
+        [
+          -3.4,
+          2,
+          -10.05
+        ],
+        55
+      ],
+      "calls": 73,
+      "triangles": 2284776,
+      "shellOnly": false
+    },
+    "chandelier_oblique": {
+      "camera": [
+        [
+          -2.2,
+          1.7,
+          -2.1
+        ],
+        [
+          0,
+          3.2,
+          0
+        ],
+        60
+      ],
+      "calls": 127,
+      "triangles": 2978060,
+      "shellOnly": false
+    },
+    "chandelier_below": {
+      "camera": [
+        [
+          0,
+          1.15,
+          0
+        ],
+        [
+          0,
+          3.4,
+          0
+        ],
+        65
+      ],
+      "calls": 102,
+      "triangles": 3162587,
+      "shellOnly": false
+    },
+    "pyramid_nw": {
+      "camera": [
+        [
+          -3.2,
+          1.7,
+          -3.9
+        ],
+        [
+          -6.95,
+          2,
+          -6.95
+        ],
+        55
+      ],
+      "calls": 81,
+      "triangles": 2726890,
+      "shellOnly": false
+    },
+    "pyramid_ne": {
+      "camera": [
+        [
+          3.2,
+          1.7,
+          -3.9
+        ],
+        [
+          6.95,
+          2,
+          -6.95
+        ],
+        55
+      ],
+      "calls": 82,
+      "triangles": 3117333,
+      "shellOnly": false
+    },
+    "pyramid_sw": {
+      "camera": [
+        [
+          -3.2,
+          1.7,
+          3.9
+        ],
+        [
+          -6.95,
+          2,
+          6.95
+        ],
+        55
+      ],
+      "calls": 84,
+      "triangles": 2419657,
+      "shellOnly": false
+    },
+    "pyramid_se": {
+      "camera": [
+        [
+          3.2,
+          1.7,
+          3.9
+        ],
+        [
+          6.95,
+          2,
+          6.95
+        ],
+        55
+      ],
+      "calls": 82,
+      "triangles": 3092510,
+      "shellOnly": false
+    },
+    "lower_shell": {
+      "camera": [
+        [
+          -7.5,
+          1.7,
+          0
+        ],
+        [
+          5,
+          2,
+          0
+        ],
+        55
+      ],
+      "calls": 44,
+      "triangles": 982847,
+      "shellOnly": true
+    },
+    "upper_shell": {
+      "camera": [
+        [
+          -4.8,
+          7.35,
+          0
+        ],
+        [
+          10,
+          9,
+          0
+        ],
+        55
+      ],
+      "calls": 44,
+      "triangles": 982847,
+      "shellOnly": true
+    },
+    "chalice": {
+      "camera": [
+        [
+          0,
+          1.8,
+          -7.6
+        ],
+        [
+          0,
+          2.5,
+          -10
+        ],
+        45
+      ],
+      "calls": 64,
+      "triangles": 1895007,
+      "shellOnly": false
+    }
+  },
+  "performance": {
+    "A_front": {
+      "frameMs": {
+        "median": 6.899999976158142,
+        "p95": 8.799999952316284
+      },
+      "gpuMs": {
+        "median": 6.66624,
+        "p95": 7.494464
+      },
+      "cpuSubmitMs": {
+        "median": 2.799999952316284,
+        "p95": 3.599999964237213
+      }
+    },
+    "E_ossuary": {
+      "frameMs": {
+        "median": 6.199999988079071,
+        "p95": 7.600000023841858
+      },
+      "gpuMs": {
+        "median": 5.440512,
+        "p95": 5.699584
+      },
+      "cpuSubmitMs": {
+        "median": 1.899999976158142,
+        "p95": 3.399999976158142
+      }
+    }
+  },
+  "checks": {
+    "resources": {
+      "geometryAttributeBytes": 43268070,
+      "instanceAttributeBytes": 6592248,
+      "materialTextureBytes": 162179754.66666666,
+      "materialTextureCount": 26,
+      "note": "CPU attribute allocation and uncompressed RGBA texture estimate with mipmaps; excludes composer buffers, driver overhead and external caches."
+    },
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "flashlight": {
+      "prior": true,
+      "toggled": false,
+      "worked": true
+    },
+    "descent": [
+      -8.474574959126082,
+      1.6932861340870844,
+      0.006079551987037756
+    ],
+    "ascent": [
+      -22.338903194499803,
+      4.803909542120295,
+      -0.004664956451445934
+    ],
+    "upperStair": [
+      -13.402374770454793,
+      7.338650014853618,
+      4.507976895854546
+    ],
+    "northStair": [
+      -13.393341758425953,
+      7.3420228953854085,
+      -4.493259755462752
+    ],
+    "southLanding": [
+      -8.767556422664613,
+      7.3389939842805045,
+      4.507666793245517
+    ],
+    "northLanding": [
+      -8.719743374622935,
+      7.340230268093135,
+      -4.4927797523944
+    ],
+    "upperTurn": [
+      -8.99263353091022,
+      7.339832359510194,
+      -0.3665793376498863
+    ],
+    "upperPortal": [
+      -5.332223505823106,
+      7.337840281734195,
+      -0.0080769880716533
+    ],
+    "upperAltarCollision": [
+      8.680010800506103,
+      7.449981742696723,
+      -0.00003190376430100082
+    ],
+    "archive": "archive",
+    "console": "## Console messages\nShowing 1-3 of 3 (Page 1 of 1).\nmsgid=1 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=2 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=3 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)"
+  }
+}

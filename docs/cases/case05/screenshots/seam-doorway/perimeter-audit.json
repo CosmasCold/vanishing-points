@@ -1,0 +1,56 @@
+{
+  "north": {
+    "samples": 32,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.0221
+  },
+  "east": {
+    "samples": 32,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.02
+  },
+  "south": {
+    "samples": 32,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.0231
+  },
+  "west_south": {
+    "samples": 9,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.0217
+  },
+  "west_north": {
+    "samples": 9,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.0264
+  },
+  "south_stair": {
+    "samples": 11,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.0198
+  },
+  "north_stair": {
+    "samples": 11,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.0221
+  },
+  "vestibule_west_s": {
+    "samples": 8,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.0497
+  },
+  "vestibule_west_n": {
+    "samples": 8,
+    "missingGround": 0,
+    "missingFoundation": 0,
+    "maxHeightDelta": 0.0497
+  }
+}

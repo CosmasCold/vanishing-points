@@ -1,0 +1,1736 @@
+{
+  "date": "2026-11-18T00:18:42.270Z",
+  "url": "http://localhost:3002/?fieldDiagnostics=1&sedlecInspection=1",
+  "views": {
+    "upper_axial": {
+      "camera": [
+        [
+          -5.7,
+          7.35,
+          0
+        ],
+        [
+          10.5,
+          8.5,
+          0
+        ],
+        55
+      ],
+      "calls": 81,
+      "triangles": 1627638
+    },
+    "upper_reverse": {
+      "camera": [
+        [
+          3.3,
+          7.35,
+          0
+        ],
+        [
+          -6,
+          8,
+          0
+        ],
+        55
+      ],
+      "calls": 88,
+      "triangles": 1629126
+    },
+    "upper_harmonium": {
+      "camera": [
+        [
+          0.4,
+          7.1,
+          -1.9
+        ],
+        [
+          2.65,
+          6.6,
+          -3.48
+        ],
+        48
+      ],
+      "calls": 79,
+      "triangles": 1622286
+    },
+    "upper_fittings": {
+      "camera": [
+        [
+          1.7,
+          7.35,
+          2
+        ],
+        [
+          3.8,
+          8,
+          -1.8
+        ],
+        60
+      ],
+      "calls": 78,
+      "triangles": 1620234
+    },
+    "upper_light": {
+      "camera": [
+        [
+          -4.8,
+          8,
+          0
+        ],
+        [
+          0,
+          12,
+          0
+        ],
+        62
+      ],
+      "calls": 78,
+      "triangles": 1624542
+    },
+    "upper_vault": {
+      "camera": [
+        [
+          -2,
+          8,
+          0
+        ],
+        [
+          1,
+          14,
+          0
+        ],
+        60
+      ],
+      "calls": 76,
+      "triangles": 1616442
+    },
+    "lower_axial": {
+      "camera": [
+        [
+          -7.5,
+          1.7,
+          0
+        ],
+        [
+          5,
+          2.3,
+          0
+        ],
+        55
+      ],
+      "calls": 213,
+      "triangles": 8322132
+    },
+    "obelisks": {
+      "camera": [
+        [
+          -3,
+          2.2,
+          2.8
+        ],
+        [
+          0,
+          2.2,
+          0
+        ],
+        55
+      ],
+      "calls": 200,
+      "triangles": 7709233
+    },
+    "obelisk_detail": {
+      "camera": [
+        [
+          -2.8,
+          2,
+          1.3
+        ],
+        [
+          -1.25,
+          1.6,
+          1.25
+        ],
+        46
+      ],
+      "calls": 194,
+      "triangles": 8226576
+    },
+    "cherub": {
+      "camera": [
+        [
+          0,
+          3.35,
+          2.3
+        ],
+        [
+          1.25,
+          3.25,
+          1.25
+        ],
+        46
+      ],
+      "calls": 178,
+      "triangles": 8156302
+    },
+    "signature": {
+      "camera": [
+        [
+          -7.5,
+          2.1,
+          2.65
+        ],
+        [
+          -10.43,
+          2.15,
+          2.65
+        ],
+        47
+      ],
+      "calls": 128,
+      "triangles": 4715841
+    },
+    "pier_trophy": {
+      "camera": [
+        [
+          -6.1,
+          1.8,
+          -2.9
+        ],
+        [
+          -3.99,
+          1.7,
+          -3.48
+        ],
+        47
+      ],
+      "calls": 197,
+      "triangles": 8530634
+    },
+    "lower_altar": {
+      "camera": [
+        [
+          6,
+          1.7,
+          0
+        ],
+        [
+          10.1,
+          2.4,
+          0
+        ],
+        58
+      ],
+      "calls": 125,
+      "triangles": 6206564
+    },
+    "monstrances": {
+      "camera": [
+        [
+          7.1,
+          1.9,
+          -1.7
+        ],
+        [
+          9.58,
+          1.5,
+          -2.48
+        ],
+        48
+      ],
+      "calls": 129,
+      "triangles": 5684504
+    },
+    "lower_entry": {
+      "camera": [
+        [
+          0,
+          1.7,
+          0
+        ],
+        [
+          -10.4,
+          2,
+          0
+        ],
+        55
+      ],
+      "calls": 193,
+      "triangles": 8805559
+    },
+    "crest": {
+      "camera": [
+        [
+          -3.4,
+          1.7,
+          -7.4
+        ],
+        [
+          -3.4,
+          2,
+          -10.05
+        ],
+        55
+      ],
+      "calls": 131,
+      "triangles": 5863719
+    },
+    "chalice": {
+      "camera": [
+        [
+          0,
+          1.8,
+          -7.6
+        ],
+        [
+          0,
+          2.5,
+          -10
+        ],
+        45
+      ],
+      "calls": 124,
+      "triangles": 5399568
+    },
+    "chandelier": {
+      "camera": [
+        [
+          -2.2,
+          1.7,
+          -2.1
+        ],
+        [
+          0,
+          3.2,
+          0
+        ],
+        60
+      ],
+      "calls": 200,
+      "triangles": 7800376
+    },
+    "chandelier_below": {
+      "camera": [
+        [
+          0,
+          1.15,
+          0
+        ],
+        [
+          0,
+          3.4,
+          0
+        ],
+        65
+      ],
+      "calls": 163,
+      "triangles": 8087786
+    },
+    "pyramid_nw": {
+      "camera": [
+        [
+          -3.2,
+          1.7,
+          -3.9
+        ],
+        [
+          -6.95,
+          2,
+          -6.95
+        ],
+        55
+      ],
+      "calls": 142,
+      "triangles": 7382326
+    },
+    "pyramid_ne": {
+      "camera": [
+        [
+          3.2,
+          1.7,
+          -3.9
+        ],
+        [
+          6.95,
+          2,
+          -6.95
+        ],
+        55
+      ],
+      "calls": 140,
+      "triangles": 7309391
+    },
+    "pyramid_sw": {
+      "camera": [
+        [
+          -3.2,
+          1.7,
+          3.9
+        ],
+        [
+          -6.95,
+          2,
+          6.95
+        ],
+        55
+      ],
+      "calls": 149,
+      "triangles": 7208367
+    },
+    "pyramid_se": {
+      "camera": [
+        [
+          3.2,
+          1.7,
+          3.9
+        ],
+        [
+          6.95,
+          2,
+          6.95
+        ],
+        55
+      ],
+      "calls": 140,
+      "triangles": 7309401
+    },
+    "exterior": {
+      "camera": [
+        [
+          -31,
+          10,
+          25
+        ],
+        [
+          0,
+          9,
+          0
+        ],
+        52
+      ],
+      "calls": 318,
+      "triangles": 5789883
+    },
+    "north": {
+      "camera": [
+        [
+          0,
+          6,
+          -34
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        49
+      ],
+      "calls": 318,
+      "triangles": 5789883
+    },
+    "rear": {
+      "camera": [
+        [
+          35,
+          7,
+          0
+        ],
+        [
+          0,
+          10,
+          0
+        ],
+        49
+      ],
+      "calls": 319,
+      "triangles": 5796331
+    },
+    "roof": {
+      "camera": [
+        [
+          23,
+          25,
+          23
+        ],
+        [
+          0,
+          12,
+          0
+        ],
+        52
+      ],
+      "calls": 319,
+      "triangles": 5796331
+    },
+    "cemetery": {
+      "camera": [
+        [
+          21,
+          5,
+          27
+        ],
+        [
+          0,
+          9,
+          0
+        ],
+        55
+      ],
+      "calls": 319,
+      "triangles": 5796331
+    },
+    "gate": {
+      "camera": [
+        [
+          -36,
+          4.7,
+          0
+        ],
+        [
+          -15,
+          6,
+          0
+        ],
+        55
+      ],
+      "calls": 319,
+      "triangles": 5796331
+    },
+    "north_stair": {
+      "camera": [
+        [
+          -20,
+          5,
+          -9
+        ],
+        [
+          -11,
+          6,
+          -3
+        ],
+        55
+      ],
+      "calls": 309,
+      "triangles": 5787375
+    },
+    "south_stair": {
+      "camera": [
+        [
+          -20,
+          5,
+          9
+        ],
+        [
+          -11,
+          6,
+          3
+        ],
+        55
+      ],
+      "calls": 309,
+      "triangles": 5787375
+    },
+    "wire_lower": {
+      "camera": [
+        [
+          -7.5,
+          1.7,
+          0
+        ],
+        [
+          5,
+          2.3,
+          0
+        ],
+        55,
+        false,
+        "wireframe"
+      ],
+      "calls": 212,
+      "triangles": 2398872
+    },
+    "wire_upper": {
+      "camera": [
+        [
+          -5.7,
+          7.35,
+          0
+        ],
+        [
+          10.5,
+          8.5,
+          0
+        ],
+        55,
+        false,
+        "wireframe"
+      ],
+      "calls": 80,
+      "triangles": 652932
+    },
+    "material_lower": {
+      "camera": [
+        [
+          -7.5,
+          1.7,
+          0
+        ],
+        [
+          5,
+          2.3,
+          0
+        ],
+        55,
+        false,
+        "material"
+      ],
+      "calls": 212,
+      "triangles": 8321070
+    },
+    "material_upper": {
+      "camera": [
+        [
+          -5.7,
+          7.35,
+          0
+        ],
+        [
+          10.5,
+          8.5,
+          0
+        ],
+        55,
+        false,
+        "material"
+      ],
+      "calls": 80,
+      "triangles": 1626576
+    },
+    "backface_lower": {
+      "camera": [
+        [
+          -7.5,
+          1.7,
+          0
+        ],
+        [
+          5,
+          2.3,
+          0
+        ],
+        55,
+        false,
+        "backface"
+      ],
+      "calls": 212,
+      "triangles": 8321070
+    },
+    "backface_upper": {
+      "camera": [
+        [
+          -5.7,
+          7.35,
+          0
+        ],
+        [
+          10.5,
+          8.5,
+          0
+        ],
+        55,
+        false,
+        "backface"
+      ],
+      "calls": 80,
+      "triangles": 1626576
+    },
+    "bounds": {
+      "camera": [
+        [
+          23,
+          25,
+          23
+        ],
+        [
+          0,
+          12,
+          0
+        ],
+        52,
+        false,
+        "bounds"
+      ],
+      "calls": 550,
+      "triangles": 5796331
+    },
+    "collision_lower": {
+      "camera": [
+        [
+          -7.5,
+          1.7,
+          0
+        ],
+        [
+          5,
+          2.3,
+          0
+        ],
+        55,
+        false,
+        "colliders"
+      ],
+      "calls": 268,
+      "triangles": 8322132
+    },
+    "collision_upper": {
+      "camera": [
+        [
+          -5.7,
+          7.35,
+          0
+        ],
+        [
+          10.5,
+          8.5,
+          0
+        ],
+        55,
+        false,
+        "colliders"
+      ],
+      "calls": 146,
+      "triangles": 1627638
+    },
+    "motion_floor_0": {
+      "camera": [
+        [
+          -2.7,
+          1.1,
+          2.7
+        ],
+        [
+          0,
+          0.05,
+          0
+        ],
+        52
+      ],
+      "calls": 199,
+      "triangles": 7792217
+    },
+    "motion_floor_1": {
+      "camera": [
+        [
+          -2.6100000000000003,
+          1.1,
+          2.7800000000000002
+        ],
+        [
+          0,
+          0.05,
+          0
+        ],
+        52
+      ],
+      "calls": 199,
+      "triangles": 7792217
+    },
+    "motion_floor_2": {
+      "camera": [
+        [
+          -2.52,
+          1.1,
+          2.8600000000000003
+        ],
+        [
+          0,
+          0.05,
+          0
+        ],
+        52
+      ],
+      "calls": 199,
+      "triangles": 7792217
+    },
+    "motion_floor_3": {
+      "camera": [
+        [
+          -2.43,
+          1.1,
+          2.9400000000000004
+        ],
+        [
+          0,
+          0.05,
+          0
+        ],
+        52
+      ],
+      "calls": 200,
+      "triangles": 7792265
+    },
+    "motion_floor_4": {
+      "camera": [
+        [
+          -2.3400000000000003,
+          1.1,
+          3.02
+        ],
+        [
+          0,
+          0.05,
+          0
+        ],
+        52
+      ],
+      "calls": 201,
+      "triangles": 7920417
+    },
+    "motion_floor_5": {
+      "camera": [
+        [
+          -2.25,
+          1.1,
+          3.1
+        ],
+        [
+          0,
+          0.05,
+          0
+        ],
+        52
+      ],
+      "calls": 204,
+      "triangles": 7928865
+    },
+    "motion_floor_6": {
+      "camera": [
+        [
+          -2.16,
+          1.1,
+          3.18
+        ],
+        [
+          0,
+          0.05,
+          0
+        ],
+        52
+      ],
+      "calls": 208,
+      "triangles": 7933837
+    },
+    "motion_floor_7": {
+      "camera": [
+        [
+          -2.0700000000000003,
+          1.1,
+          3.2600000000000002
+        ],
+        [
+          0,
+          0.05,
+          0
+        ],
+        52
+      ],
+      "calls": 209,
+      "triangles": 7935181
+    },
+    "motion_roof_0": {
+      "camera": [
+        [
+          10,
+          16,
+          12
+        ],
+        [
+          4,
+          15,
+          0
+        ],
+        52
+      ],
+      "calls": 183,
+      "triangles": 3717548
+    },
+    "motion_roof_1": {
+      "camera": [
+        [
+          10.09,
+          16,
+          12.08
+        ],
+        [
+          4,
+          15,
+          0
+        ],
+        52
+      ],
+      "calls": 183,
+      "triangles": 3717548
+    },
+    "motion_roof_2": {
+      "camera": [
+        [
+          10.18,
+          16,
+          12.16
+        ],
+        [
+          4,
+          15,
+          0
+        ],
+        52
+      ],
+      "calls": 183,
+      "triangles": 3717548
+    },
+    "motion_roof_3": {
+      "camera": [
+        [
+          10.27,
+          16,
+          12.24
+        ],
+        [
+          4,
+          15,
+          0
+        ],
+        52
+      ],
+      "calls": 183,
+      "triangles": 3717548
+    },
+    "motion_roof_4": {
+      "camera": [
+        [
+          10.36,
+          16,
+          12.32
+        ],
+        [
+          4,
+          15,
+          0
+        ],
+        52
+      ],
+      "calls": 183,
+      "triangles": 3717548
+    },
+    "motion_roof_5": {
+      "camera": [
+        [
+          10.45,
+          16,
+          12.4
+        ],
+        [
+          4,
+          15,
+          0
+        ],
+        52
+      ],
+      "calls": 183,
+      "triangles": 3717548
+    },
+    "motion_roof_6": {
+      "camera": [
+        [
+          10.54,
+          16,
+          12.48
+        ],
+        [
+          4,
+          15,
+          0
+        ],
+        52
+      ],
+      "calls": 185,
+      "triangles": 3718871
+    },
+    "motion_roof_7": {
+      "camera": [
+        [
+          10.63,
+          16,
+          12.56
+        ],
+        [
+          4,
+          15,
+          0
+        ],
+        52
+      ],
+      "calls": 185,
+      "triangles": 3718871
+    },
+    "motion_altar_0": {
+      "camera": [
+        [
+          6,
+          1.8,
+          -1
+        ],
+        [
+          10.1,
+          2.2,
+          0
+        ],
+        52
+      ],
+      "calls": 128,
+      "triangles": 5928258
+    },
+    "motion_altar_1": {
+      "camera": [
+        [
+          6.09,
+          1.8,
+          -0.92
+        ],
+        [
+          10.1,
+          2.2,
+          0
+        ],
+        52
+      ],
+      "calls": 125,
+      "triangles": 6206564
+    },
+    "motion_altar_2": {
+      "camera": [
+        [
+          6.18,
+          1.8,
+          -0.84
+        ],
+        [
+          10.1,
+          2.2,
+          0
+        ],
+        52
+      ],
+      "calls": 124,
+      "triangles": 6175844
+    },
+    "motion_altar_3": {
+      "camera": [
+        [
+          6.27,
+          1.8,
+          -0.76
+        ],
+        [
+          10.1,
+          2.2,
+          0
+        ],
+        52
+      ],
+      "calls": 123,
+      "triangles": 5766094
+    },
+    "motion_altar_4": {
+      "camera": [
+        [
+          6.36,
+          1.8,
+          -0.6799999999999999
+        ],
+        [
+          10.1,
+          2.2,
+          0
+        ],
+        52
+      ],
+      "calls": 123,
+      "triangles": 5766094
+    },
+    "motion_altar_5": {
+      "camera": [
+        [
+          6.45,
+          1.8,
+          -0.6
+        ],
+        [
+          10.1,
+          2.2,
+          0
+        ],
+        52
+      ],
+      "calls": 122,
+      "triangles": 5386474
+    },
+    "motion_altar_6": {
+      "camera": [
+        [
+          6.54,
+          1.8,
+          -0.52
+        ],
+        [
+          10.1,
+          2.2,
+          0
+        ],
+        52
+      ],
+      "calls": 122,
+      "triangles": 5386474
+    },
+    "motion_altar_7": {
+      "camera": [
+        [
+          6.63,
+          1.8,
+          -0.43999999999999995
+        ],
+        [
+          10.1,
+          2.2,
+          0
+        ],
+        52
+      ],
+      "calls": 122,
+      "triangles": 5386474
+    }
+  },
+  "performance": {
+    "lower": {
+      "frame": {
+        "median": 11.100000023841858,
+        "p95": 13.100000023841858
+      },
+      "gpu": {
+        "median": 11.103136,
+        "p95": 11.57632
+      },
+      "cpu": {
+        "median": 3.100000023841858,
+        "p95": 5
+      },
+      "stats": {
+        "calls": 226,
+        "triangles": 7188296,
+        "cpuSubmitMs": 2.699999988079071,
+        "gpuMs": 10.954624,
+        "position": [
+          -7.496076650834648,
+          1.7028987709878383,
+          -2.4023584986430325e-19
+        ],
+        "fov": 55,
+        "geometries": 171,
+        "textures": 69,
+        "programs": 92
+      }
+    },
+    "upper": {
+      "frame": {
+        "median": 6.899999976158142,
+        "p95": 9
+      },
+      "gpu": {
+        "median": 6.761216,
+        "p95": 7.62368
+      },
+      "cpu": {
+        "median": 1.899999976158142,
+        "p95": 3.299999952316284
+      },
+      "stats": {
+        "calls": 110,
+        "triangles": 1625309,
+        "cpuSubmitMs": 2.599999964237213,
+        "gpuMs": 6.546432,
+        "position": [
+          -5.696076650834648,
+          7.352898770987839,
+          -2.4023584986430325e-19
+        ],
+        "fov": 55,
+        "geometries": 171,
+        "textures": 69,
+        "programs": 92
+      }
+    },
+    "outside": {
+      "frame": {
+        "median": 8.5,
+        "p95": 11
+      },
+      "gpu": {
+        "median": 8.344384,
+        "p95": 9.228032
+      },
+      "cpu": {
+        "median": 4,
+        "p95": 5.100000023841858
+      },
+      "stats": {
+        "calls": 353,
+        "triangles": 5792036,
+        "cpuSubmitMs": 3.300000011920929,
+        "gpuMs": 8.685568,
+        "position": [
+          -30.996698615514084,
+          5.186861437654505,
+          19.997880205399234
+        ],
+        "fov": 55,
+        "geometries": 171,
+        "textures": 69,
+        "programs": 92
+      }
+    }
+  },
+  "checks": {
+    "resources": {
+      "architectureRoots": {
+        "current": 1,
+        "legacy": 0
+      },
+      "geometryAttributeBytes": 93939666,
+      "instanceAttributeBytes": 7169468,
+      "materialTextureBytes": 162179754.66666666,
+      "materialTextureCount": 26,
+      "note": "CPU attribute allocation and uncompressed RGBA texture estimate with mipmaps; excludes composer buffers, driver overhead and external caches."
+    },
+    "bones": [
+      {
+        "id": "pyramid-nw",
+        "pieces": 6694,
+        "skulls": 388,
+        "bones": 6528
+      },
+      {
+        "id": "pyramid-core-nw",
+        "pieces": 320,
+        "skulls": 160,
+        "bones": 320
+      },
+      {
+        "id": "pyramid-ne",
+        "pieces": 6694,
+        "skulls": 388,
+        "bones": 6528
+      },
+      {
+        "id": "pyramid-core-ne",
+        "pieces": 320,
+        "skulls": 160,
+        "bones": 320
+      },
+      {
+        "id": "pyramid-sw",
+        "pieces": 6694,
+        "skulls": 388,
+        "bones": 6528
+      },
+      {
+        "id": "pyramid-core-sw",
+        "pieces": 320,
+        "skulls": 160,
+        "bones": 320
+      },
+      {
+        "id": "pyramid-se",
+        "pieces": 6694,
+        "skulls": 388,
+        "bones": 6528
+      },
+      {
+        "id": "pyramid-core-se",
+        "pieces": 320,
+        "skulls": 160,
+        "bones": 320
+      },
+      {
+        "id": "chandelier",
+        "pieces": 1236,
+        "skulls": 62,
+        "bones": 1069
+      },
+      {
+        "id": "vault-garlands",
+        "pieces": 516,
+        "skulls": 316,
+        "bones": 516
+      },
+      {
+        "id": "bay-garlands",
+        "pieces": 436,
+        "skulls": 300,
+        "bones": 436
+      },
+      {
+        "id": "altar-monstrances",
+        "pieces": 200,
+        "skulls": 36,
+        "bones": 192
+      },
+      {
+        "id": "wall-bone-cross",
+        "pieces": 62,
+        "skulls": 5,
+        "bones": 62
+      },
+      {
+        "id": "arch-bone-frames",
+        "pieces": 113,
+        "skulls": 35,
+        "bones": 113
+      },
+      {
+        "id": "wall--1--6.95",
+        "pieces": 130,
+        "skulls": 14,
+        "bones": 130
+      },
+      {
+        "id": "wall--1-0",
+        "pieces": 156,
+        "skulls": 18,
+        "bones": 156
+      },
+      {
+        "id": "wall--1-6.95",
+        "pieces": 130,
+        "skulls": 14,
+        "bones": 130
+      },
+      {
+        "id": "wall-1--6.95",
+        "pieces": 130,
+        "skulls": 14,
+        "bones": 130
+      },
+      {
+        "id": "wall-1-0",
+        "pieces": 130,
+        "skulls": 14,
+        "bones": 130
+      },
+      {
+        "id": "wall-1-6.95",
+        "pieces": 130,
+        "skulls": 14,
+        "bones": 130
+      },
+      {
+        "id": "obelisk--1.25--1.25",
+        "pieces": 56,
+        "skulls": 25,
+        "bones": 49
+      },
+      {
+        "id": "obelisk--1.25-1.25",
+        "pieces": 56,
+        "skulls": 25,
+        "bones": 49
+      },
+      {
+        "id": "obelisk-1.25--1.25",
+        "pieces": 56,
+        "skulls": 25,
+        "bones": 49
+      },
+      {
+        "id": "obelisk-1.25-1.25",
+        "pieces": 56,
+        "skulls": 25,
+        "bones": 49
+      },
+      {
+        "id": "schwarzenberg-crest",
+        "pieces": 449,
+        "skulls": 4,
+        "bones": 445
+      },
+      {
+        "id": "rint-inscription",
+        "pieces": 385,
+        "skulls": 0,
+        "bones": 285
+      }
+    ],
+    "audit": {
+      "rows": [
+        {
+          "mesh": "sedlec-rebuilt-floor",
+          "triangles": 48,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-render",
+          "triangles": 19124,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-ashlar",
+          "triangles": 214584,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-glass",
+          "triangles": 1062,
+          "degenerate": 6,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-iron",
+          "triangles": 44440,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-limestone",
+          "triangles": 10501,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-wood",
+          "triangles": 1276,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-darkStone",
+          "triangles": 276,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-slate",
+          "triangles": 476,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-rebuilt-gilt",
+          "triangles": 2360,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 2,
+          "samples": [
+            [
+              -7.78425931930542,
+              21.717694600423176,
+              -4.985684871673584
+            ],
+            [
+              -7.78425931930542,
+              21.717694600423176,
+              4.894315083821614
+            ]
+          ]
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:stone",
+          "triangles": 144,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:oak",
+          "triangles": 3856,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:gilt",
+          "triangles": 23860,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:cloth",
+          "triangles": 2388,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:sculpture",
+          "triangles": 7300,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:plinth",
+          "triangles": 24,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:polychrome",
+          "triangles": 4952,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:upholstery",
+          "triangles": 5328,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:iron",
+          "triangles": 35284,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-upper:cord",
+          "triangles": 336,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-lower:stone",
+          "triangles": 1680,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-lower:marble",
+          "triangles": 516,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-lower:gilt",
+          "triangles": 106960,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-lower:cloth",
+          "triangles": 1528,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-lower:oak",
+          "triangles": 2436,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-lower:sculpture",
+          "triangles": 13116,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-lower:iron",
+          "triangles": 3264,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-furnishings-lower:plinth",
+          "triangles": 312,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-boundary-wall",
+          "triangles": 3452,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-west-entrance-path",
+          "triangles": 2508,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-foundation-gravel-apron",
+          "triangles": 764,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-zamecka-street",
+          "triangles": 800,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-boundary-coping",
+          "triangles": 1752,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-open-cemetery-gate",
+          "triangles": 6448,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-graves-grey",
+          "triangles": 12540,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-graves-black",
+          "triangles": 5396,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-graves-soil",
+          "triangles": 180,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-graves-metal",
+          "triangles": 5568,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-graves-clay",
+          "triangles": 4400,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-graves-leaf",
+          "triangles": 13860,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-graves-flower",
+          "triangles": 33000,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        },
+        {
+          "mesh": "sedlec-graves-bronze",
+          "triangles": 6112,
+          "degenerate": 0,
+          "nonFinite": 0,
+          "coincident": 0,
+          "samples": []
+        }
+      ],
+      "note": "Identical triangles to 10 micrometres, including buried opposing solid faces. Partial coplanar overlaps still require moving-camera inspection."
+    },
+    "afterDiagnostics": {
+      "architectureRoots": {
+        "current": 1,
+        "legacy": 0
+      },
+      "geometryAttributeBytes": 93939666,
+      "instanceAttributeBytes": 7169468,
+      "materialTextureBytes": 162179754.66666666,
+      "materialTextureCount": 26,
+      "note": "CPU attribute allocation and uncompressed RGBA texture estimate with mipmaps; excludes composer buffers, driver overhead and external caches."
+    },
+    "console": null
+  }
+}

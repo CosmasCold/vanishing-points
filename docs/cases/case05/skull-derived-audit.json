@@ -1,0 +1,149 @@
+[
+  {
+    "name": "skull.glb",
+    "sourceBytes": 3568160,
+    "sourceTriangleMeshes": 1,
+    "sourceTriangles": 3278,
+    "sourceTransformedBounds": {
+      "min": [
+        -0.09650900214910507,
+        -0.049768999218940735,
+        -0.10954853147268295
+      ],
+      "max": [
+        0.103630430996418,
+        0.2618526220321655,
+        0.14455997943878174
+      ]
+    },
+    "normalizedBounds": {
+      "min": [
+        -0.07546454668045044,
+        0,
+        -0.09581411629915237
+      ],
+      "max": [
+        0.07546454668045044,
+        0.23499998450279236,
+        0.09581411629915237
+      ]
+    },
+    "normalizationScale": 0.7541196886676738,
+    "yawCorrection": 0,
+    "levels": [
+      {
+        "level": 0,
+        "triangles": 3278,
+        "vertices": 1942
+      },
+      {
+        "level": 1,
+        "triangles": 1100,
+        "vertices": 736
+      },
+      {
+        "level": 2,
+        "triangles": 320,
+        "vertices": 245
+      }
+    ]
+  },
+  {
+    "name": "skull2.glb",
+    "sourceBytes": 2994428,
+    "sourceTriangleMeshes": 1,
+    "sourceTriangles": 5303,
+    "sourceTransformedBounds": {
+      "min": [
+        -1.0927820205688477,
+        -0.029929999262094498,
+        -1.66280996799469
+      ],
+      "max": [
+        1.1803280115127563,
+        2.4993441104888916,
+        1.9047130346298218
+      ]
+    },
+    "normalizedBounds": {
+      "min": [
+        -0.07486718893051147,
+        0,
+        -0.11749999970197678
+      ],
+      "max": [
+        0.07486718893051147,
+        0.16660843789577484,
+        0.11749999970197678
+      ]
+    },
+    "normalizationScale": 0.0658720349741594,
+    "yawCorrection": -1.5707963267948966,
+    "levels": [
+      {
+        "level": 0,
+        "triangles": 3996,
+        "vertices": 3839
+      },
+      {
+        "level": 1,
+        "triangles": 1097,
+        "vertices": 1163
+      },
+      {
+        "level": 2,
+        "triangles": 319,
+        "vertices": 374
+      }
+    ]
+  },
+  {
+    "name": "skull3.glb",
+    "sourceBytes": 11002956,
+    "sourceTriangleMeshes": 5,
+    "sourceTriangles": 88090,
+    "sourceTransformedBounds": {
+      "min": [
+        -1.4209611415863037,
+        -0.88588547706604,
+        1.5553975105285645
+      ],
+      "max": [
+        0.16467806696891785,
+        0.6846024990081787,
+        3.401106595993042
+      ]
+    },
+    "normalizedBounds": {
+      "min": [
+        -0.10094364732503891,
+        0,
+        -0.11749999970197678
+      ],
+      "max": [
+        0.10094364732503891,
+        0.1999582052230835,
+        0.11749999970197678
+      ]
+    },
+    "normalizationScale": 0.1273223401513796,
+    "yawCorrection": 0,
+    "levels": [
+      {
+        "level": 0,
+        "triangles": 6989,
+        "vertices": 10247
+      },
+      {
+        "level": 1,
+        "triangles": 1573,
+        "vertices": 2949
+      },
+      {
+        "level": 2,
+        "triangles": 183,
+        "vertices": 93
+      }
+    ]
+  }
+]

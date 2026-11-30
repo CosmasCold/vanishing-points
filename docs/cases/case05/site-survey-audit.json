@@ -1,0 +1,67 @@
+{
+  "source": {
+    "map": "OpenStreetMap contributors (ODbL), API snapshot 2026-11-16; many building outlines tagged cuzk:ruian",
+    "mapUrl": "https://www.openstreetmap.org/way/106557509",
+    "terrain": "ČÚZK DMR 5G, exportImage F32, bilinear sampling",
+    "terrainUrl": "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmr5g/ImageServer",
+    "surface": "ČÚZK DMP 1G; sampled roof surfaces, not architectural survey",
+    "surfaceUrl": "https://ags.cuzk.gov.cz/arcgis2/rest/services/dmp1g/ImageServer",
+    "aerial": "ČÚZK archival orthophoto, 2013, used for reference only",
+    "caveat": "Map snapshot and elevation surfaces are modern. Historic 2013 photographs must resolve changed features; no inferred building interiors."
+  },
+  "frame": {
+    "lat": 49.961800374999996,
+    "lon": 15.2882485,
+    "east": [
+      0.9833123094227891,
+      0.1819255400916021
+    ],
+    "south": [
+      0.1819255400916021,
+      -0.9833123094227891
+    ],
+    "datumElevation": 219.1425634238244
+  },
+  "churchOutline": [
+    [
+      11.912,
+      -11.916
+    ],
+    [
+      11.917,
+      11.915
+    ],
+    [
+      -12.131,
+      11.915
+    ],
+    [
+      -12.13,
+      3.13
+    ],
+    [
+      -19.681,
+      3.126
+    ],
+    [
+      -19.684,
+      -3.079
+    ],
+    [
+      -11.701,
+      -3.085
+    ],
+    [
+      -11.698,
+      -11.914
+    ],
+    [
+      11.912,
+      -11.916
+    ]
+  ],
+  "buildings": 126,
+  "paths": 36,
+  "nearResolution": 2.34375,
+  "farResolution": 14.0625
+}

@@ -1,0 +1,54 @@
+{
+  "01_oval_window_exterior": {
+    "calls": 265,
+    "triangles": 6170931
+  },
+  "02_oval_window_interior": {
+    "calls": 119,
+    "triangles": 5273332
+  },
+  "03_upper_gothic_glazing": {
+    "calls": 69,
+    "triangles": 1529042
+  },
+  "04_main_church_windows_immaculata": {
+    "calls": 179,
+    "triangles": 3914708
+  },
+  "05_cemetery_crosses": {
+    "calls": 223,
+    "triangles": 4217485
+  },
+  "06_upper_saints_crucifix": {
+    "calls": 69,
+    "triangles": 1533350
+  },
+  "07_lower_altar_monstrances": {
+    "calls": 125,
+    "triangles": 6630384
+  },
+  "08_rint_signature": {
+    "calls": 122,
+    "triangles": 4553337
+  },
+  "09_wall_bone_cross_arch": {
+    "calls": 129,
+    "triangles": 4756648
+  },
+  "10_chandelier_cherubs": {
+    "calls": 207,
+    "triangles": 8117508
+  },
+  "11_pyramid_and_3d_chalice": {
+    "calls": 132,
+    "triangles": 5636417
+  },
+  "12_garlands_and_crest": {
+    "calls": 135,
+    "triangles": 5644347
+  },
+  "13_north_3d_chalice_close": {
+    "calls": 123,
+    "triangles": 5232290
+  }
+}

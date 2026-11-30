@@ -1,0 +1,130 @@
+{
+  "perfStats": {
+    "drawCalls": 312,
+    "triangles": 3472694,
+    "programs": 91,
+    "geometries": 210,
+    "textures": 61,
+    "medianFrameTimeMs": 3.5,
+    "p95FrameTimeMs": 5.8,
+    "estimatedFps": 286
+  },
+  "traversalCheck": [
+    {
+      "point": "Forecourt West Spawn",
+      "targetPos": [
+        -20,
+        1.95,
+        8
+      ],
+      "floorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "Forecourt Road Approach",
+      "targetPos": [
+        -12,
+        1.95,
+        0
+      ],
+      "floorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "Middle Open Portal Threshold",
+      "targetPos": [
+        -6.8,
+        1.95,
+        0
+      ],
+      "floorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "Great Ticket Hall Center",
+      "targetPos": [
+        0,
+        1.95,
+        0
+      ],
+      "floorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "Hallway toward Records Room",
+      "targetPos": [
+        -0.5,
+        1.95,
+        -12
+      ],
+      "floorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "Archival Records Room Entrance",
+      "targetPos": [
+        -1.8,
+        1.95,
+        -19
+      ],
+      "floorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "1943 Manifest Examination Desk",
+      "targetPos": [
+        -1.8,
+        1.95,
+        -21
+      ],
+      "floorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "Return to Ticket Hall",
+      "targetPos": [
+        0,
+        1.95,
+        0
+      ],
+      "floorY": 0,
+      "matchesExpected": true
+    },
+    {
+      "point": "East Platform Portal Threshold",
+      "targetPos": [
+        6.26,
+        2.25,
+        0
+      ],
+      "floorY": 0.3,
+      "matchesExpected": true
+    },
+    {
+      "point": "East Platform Canopy Walk",
+      "targetPos": [
+        9.5,
+        2.25,
+        0
+      ],
+      "floorY": 0.3,
+      "matchesExpected": true
+    },
+    {
+      "point": "Dual-Gauge Track Bed Crossing",
+      "targetPos": [
+        16.5,
+        1.8,
+        0
+      ],
+      "floorY": -0.15,
+      "matchesExpected": true
+    }
+  ],
+  "egressTest": {
+    "phase": "archive",
+    "caseId": null,
+    "returnedSuccessfully": true
+  },
+  "timestamp": "2026-11-22T22:28:58.424Z"
+}

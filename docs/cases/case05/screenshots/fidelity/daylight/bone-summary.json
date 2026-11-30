@@ -1,0 +1,158 @@
+[
+  {
+    "id": "pyramid-nw",
+    "pieces": 6694,
+    "skulls": 388,
+    "bones": 6528
+  },
+  {
+    "id": "pyramid-core-nw",
+    "pieces": 320,
+    "skulls": 160,
+    "bones": 320
+  },
+  {
+    "id": "pyramid-ne",
+    "pieces": 6694,
+    "skulls": 388,
+    "bones": 6528
+  },
+  {
+    "id": "pyramid-core-ne",
+    "pieces": 320,
+    "skulls": 160,
+    "bones": 320
+  },
+  {
+    "id": "pyramid-sw",
+    "pieces": 6694,
+    "skulls": 388,
+    "bones": 6528
+  },
+  {
+    "id": "pyramid-core-sw",
+    "pieces": 320,
+    "skulls": 160,
+    "bones": 320
+  },
+  {
+    "id": "pyramid-se",
+    "pieces": 6694,
+    "skulls": 388,
+    "bones": 6528
+  },
+  {
+    "id": "pyramid-core-se",
+    "pieces": 320,
+    "skulls": 160,
+    "bones": 320
+  },
+  {
+    "id": "chandelier",
+    "pieces": 1236,
+    "skulls": 62,
+    "bones": 1069
+  },
+  {
+    "id": "vault-garlands",
+    "pieces": 516,
+    "skulls": 316,
+    "bones": 516
+  },
+  {
+    "id": "bay-garlands",
+    "pieces": 436,
+    "skulls": 300,
+    "bones": 436
+  },
+  {
+    "id": "altar-monstrances",
+    "pieces": 200,
+    "skulls": 36,
+    "bones": 192
+  },
+  {
+    "id": "wall-bone-cross",
+    "pieces": 62,
+    "skulls": 5,
+    "bones": 62
+  },
+  {
+    "id": "arch-bone-frames",
+    "pieces": 81,
+    "skulls": 35,
+    "bones": 81
+  },
+  {
+    "id": "wall--1--6.95",
+    "pieces": 130,
+    "skulls": 14,
+    "bones": 130
+  },
+  {
+    "id": "wall--1-0",
+    "pieces": 156,
+    "skulls": 18,
+    "bones": 156
+  },
+  {
+    "id": "wall--1-6.95",
+    "pieces": 130,
+    "skulls": 14,
+    "bones": 130
+  },
+  {
+    "id": "wall-1--6.95",
+    "pieces": 130,
+    "skulls": 14,
+    "bones": 130
+  },
+  {
+    "id": "wall-1-0",
+    "pieces": 130,
+    "skulls": 14,
+    "bones": 130
+  },
+  {
+    "id": "wall-1-6.95",
+    "pieces": 130,
+    "skulls": 14,
+    "bones": 130
+  },
+  {
+    "id": "obelisk--1.25--1.25",
+    "pieces": 55,
+    "skulls": 24,
+    "bones": 48
+  },
+  {
+    "id": "obelisk--1.25-1.25",
+    "pieces": 55,
+    "skulls": 24,
+    "bones": 48
+  },
+  {
+    "id": "obelisk-1.25--1.25",
+    "pieces": 55,
+    "skulls": 24,
+    "bones": 48
+  },
+  {
+    "id": "obelisk-1.25-1.25",
+    "pieces": 55,
+    "skulls": 24,
+    "bones": 48
+  },
+  {
+    "id": "schwarzenberg-crest",
+    "pieces": 449,
+    "skulls": 4,
+    "bones": 445
+  },
+  {
+    "id": "rint-inscription",
+    "pieces": 279,
+    "skulls": 0,
+    "bones": 190
+  }
+]

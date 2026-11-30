@@ -1,0 +1,152 @@
+{
+  "time": "2026-11-17T19:20:55.711Z",
+  "url": "http://localhost:3000/?fieldDiagnostics=1&sedlecInspection=1",
+  "views": {
+    "A_front": {
+      "calls": 249,
+      "triangles": 3629296,
+      "cpuSubmitMs": 2,
+      "gpuMs": 5.003232,
+      "position": [
+        -31.986647012558645,
+        4.9780092698286,
+        -8.176346664554014e-19
+      ],
+      "fov": 48,
+      "geometries": 64,
+      "textures": 60,
+      "programs": 59
+    },
+    "B_three_quarter": {
+      "calls": 250,
+      "triangles": 3629296,
+      "cpuSubmitMs": 1.199999988079071,
+      "gpuMs": 4.759552,
+      "position": [
+        -30.99169935572395,
+        5.191065666721031,
+        19.994670217602852
+      ],
+      "fov": 52,
+      "geometries": 64,
+      "textures": 60,
+      "programs": 59
+    },
+    "C_side": {
+      "calls": 236,
+      "triangles": 3624666,
+      "cpuSubmitMs": 1.199999988079071,
+      "gpuMs": 5.258112,
+      "position": [
+        -1,
+        4.32477176674123,
+        30.987330326060068
+      ],
+      "fov": 49,
+      "geometries": 64,
+      "textures": 60,
+      "programs": 59
+    },
+    "D_cemetery": {
+      "calls": 250,
+      "triangles": 3629296,
+      "cpuSubmitMs": 1.399999976158142,
+      "gpuMs": 4.783808,
+      "position": [
+        20.990988689848123,
+        4.248075886075003,
+        26.988389056681964
+      ],
+      "fov": 55,
+      "geometries": 64,
+      "textures": 60,
+      "programs": 59
+    },
+    "E_ossuary": {
+      "calls": 158,
+      "triangles": 2349015,
+      "cpuSubmitMs": 1.0999999642372131,
+      "gpuMs": 4.85888,
+      "position": [
+        -7.496076650834648,
+        1.7028987709878378,
+        -2.4023584986430325e-19
+      ],
+      "fov": 55,
+      "geometries": 64,
+      "textures": 60,
+      "programs": 59
+    },
+    "F_upper": {
+      "calls": 96,
+      "triangles": 2072985,
+      "cpuSubmitMs": 1.0999999642372131,
+      "gpuMs": 99.288064,
+      "position": [
+        -1.9984121062645386,
+        7.351183920534925,
+        -9.723044902594149e-20
+      ],
+      "fov": 55,
+      "geometries": 64,
+      "textures": 60,
+      "programs": 59
+    }
+  },
+  "performance": {
+    "A_front": {
+      "frameMs": {
+        "median": 6,
+        "p95": 7.700000047683716
+      },
+      "gpuMs": {
+        "median": 4.84352,
+        "p95": 5.10464
+      },
+      "cpuSubmitMs": {
+        "median": 1.699999988079071,
+        "p95": 3.200000047683716
+      }
+    },
+    "E_ossuary": {
+      "frameMs": {
+        "median": 6.100000023841858,
+        "p95": 7.300000011920929
+      },
+      "gpuMs": {
+        "median": 4.752352,
+        "p95": 4.894464
+      },
+      "cpuSubmitMs": {
+        "median": 1.300000011920929,
+        "p95": 2.5
+      }
+    }
+  },
+  "checks": {
+    "resources": {
+      "geometryAttributeBytes": 24180672,
+      "instanceAttributeBytes": 6582816,
+      "materialTextureBytes": 111848106.66666663,
+      "materialTextureCount": 17,
+      "note": "CPU attribute allocation and uncompressed RGBA texture estimate with mipmaps; excludes composer buffers, driver overhead and external caches."
+    },
+    "descent": [
+      -8.468924816155367,
+      1.6930729170670007,
+      0.006171334139266484
+    ],
+    "ascent": [
+      -22.29565124423611,
+      4.798048378252071,
+      -0.005586168490997047
+    ],
+    "upperStair": [
+      -13.476504078226585,
+      7.339296714682098,
+      4.507941608516705
+    ],
+    "archive": "archive",
+    "console": "## Console messages\nShowing 1-3 of 3 (Page 1 of 1).\nmsgid=3 [warn] THREE.Clock: This module has been deprecated. Please use THREE.Timer instead. (1 args)\nmsgid=4 [warn] THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value (2 args)\nmsgid=5 [warn] THREE.WebGLProgram: Program Info Log: (279,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur) (2 args)"
+  }
+}

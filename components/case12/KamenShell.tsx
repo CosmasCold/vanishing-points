@@ -11,6 +11,7 @@ import KamenCamera from "./KamenCamera";
 import { KamenEnvironment } from "./KamenEnvironment";
 import { KamenAnchor, KAMEN_ANCHORS } from "./KamenInvestigationAnchors";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
+import { ScenePrecompileWarmup } from "../shared/ScenePrecompileWarmup";
 import KamenSurvey from "./sheet/KamenSurvey";
 import { PlayerPose } from "../shared/survey/surveyTypes";
 import { ROOMS, zoneLabel } from "./kamenLayout";
@@ -163,7 +164,6 @@ export default function KamenShell({ onReady }: KamenShellProps) {
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.02,
-          preserveDrawingBuffer: true,
         }}
       >
         <KamenCamera
@@ -171,7 +171,12 @@ export default function KamenShell({ onReady }: KamenShellProps) {
           onReturnToArchive={returnToArchive}
           onPose={handlePose}
         />
-        <FirstFrameSignal onReady={onReady} />
+        <ScenePrecompileWarmup
+          environmentKey="case-12"
+          freezeStaticMatrices={false}
+          disposeOnUnmount={true}
+          onReady={onReady}
+        />
         <KamenEnvironment onSelectAnchor={selectAnchor} />
         <SharedPostProcessing preset="kamen" enabled={true} />
       </Canvas>

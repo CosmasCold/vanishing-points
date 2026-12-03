@@ -3,6 +3,11 @@ import { AdvancedLocomotionController, type LocomotionProbe } from "./AdvancedLo
 import { emitLocomotionEvent } from "./LocomotionEvents";
 import { emitLocomotionScrape, locomotionState, type BiomechanicalOffsets, type ResolvedLocomotionTarget } from "./UnifiedLocomotion";
 import { recordTravel, updateCondition } from "@/lib/expedition/manager";
+import { sampleTraversalSurface, type SurfaceSample } from "@/lib/physics/surfaceClassification";
+
+/** Default classification: authored regions, else the neutral dry surface. */
+const regionSurface = (x: number, z: number, feetY: number): SurfaceSample =>
+  sampleTraversalSurface(x, z, feetY);
 
 /** Adapts legacy case collision/floor samplers to the same physical controller. */
 export class PhysicalTraversal {
@@ -33,6 +38,10 @@ export class PhysicalTraversal {
     velocity: THREE.Vector2; target: ResolvedLocomotionTarget;
     probe: LocomotionProbe; traversalRequested: boolean; sidleRequested: boolean;
     tick?: boolean; surface?: "ground" | "water"; waterDepth?: number;
+    /** Physical surface classification; defaults to the authored-region lookup. */
+    surfacePhysics?: (x: number, z: number, feetY: number) => SurfaceSample;
+    /** 0..1 environmental wetness (rain, spray, groundwater). */
+    wetness?: number;
   }) {
     const { x, z, feetY, yaw, dt, target, velocity } = input;
     const previous = this.previous;
@@ -47,6 +56,7 @@ export class PhysicalTraversal {
       crouched: target.mode === "crouch", sprinting: target.mode === "run",
       sidleRequested: input.sidleRequested, traversalRequested: input.traversalRequested,
       probe: input.probe, motionStrength: locomotionState.cameraMotionStrength,
+      surface: input.surfacePhysics ?? regionSurface, wetness: input.wetness,
     });
     const safe = result.recovery;
     if (safe || result.events.fallStarted || result.events.impactSpeed > 0) {
@@ -58,7 +68,8 @@ export class PhysicalTraversal {
         fallStartY: result.fallStartY,
         fallDistance: Math.max(0, result.fallStartY - result.feetY),
         fallDuration: result.fallDuration, impactSpeed: result.events.impactSpeed,
-        surface: input.surface ?? "ground", safeX: safe?.x ?? x, safeY: safe?.feetY ?? result.feetY,
+        surface: input.surface ?? "ground", surfaceSoftness: result.events.softness,
+        safeX: safe?.x ?? x, safeY: safe?.feetY ?? result.feetY,
         waterDepth: input.surface === "water" && Number.isFinite(input.waterDepth)
           ? Math.max(0, input.waterDepth!) : undefined,
         safeZ: safe?.z ?? z,

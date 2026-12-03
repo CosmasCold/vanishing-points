@@ -10,22 +10,33 @@ import { archiveInteractionRegistry } from "./room/ArchiveInteractionRegistry";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { useGameStore } from "@/stores/gameStore";
 import ArchiveCorridorNetwork from "./corridor/ArchiveCorridorNetwork";
+import ArchiveFloor4 from "./ArchiveFloor4";
 import { FlashlightRig } from '../shared/FlashlightRig';
 import { ArchiveTerminalCamera, archiveChairMotion, type ArchiveTerminalFocus } from './room/ArchiveInteractionMotion';
 import ArchivePostProcessing from "./ArchivePostProcessing";
 import ArchiveEnvironmentProbe from "./ArchiveEnvironmentProbe";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
+import { pruneEnvironmentAssets, retainEnvironmentAsset } from "@/lib/engine/engineLifecycle";
 import { ArchivePerfCollector } from "./diagnostics/ArchivePerfCollector";
+import ArchiveRenderDiagnostics from "./diagnostics/ArchiveRenderDiagnostics";
+import { TraversalSurfaceLayer } from "@/components/shared/traversal/TraversalAuthoring";
+import { ARCHIVE_TRAVERSAL_REGIONS } from "@/lib/archive/archiveTraversalSurfaces";
 import ArchivePerfOverlay from "./diagnostics/ArchivePerfOverlay";
+import { ArchiveSteadyStateRecorder, ArchiveSteadyStateRecorderOverlay } from "./diagnostics/ArchiveSteadyStateRecorder";
 import { InvestigatorSurfaceAudio } from "@/components/shared/InvestigatorSurfaceAudio";
-import { updateCameraWithKeystone } from "@/components/shared/ArchitecturalKeystoneProjection";
+import { updateCameraWithKeystone, getCameraViewDirection } from "@/components/shared/ArchitecturalKeystoneProjection";
 import {
   BiomechanicalLocomotionSolver,
   advanceLocomotionVelocity,
+  emitLocomotionScrape,
   installLocomotionAbortHandlers,
   locomotionState,
   resolveLocomotionTarget,
 } from "@/components/shared/UnifiedLocomotion";
+import { AdvancedLocomotionController } from "@/components/shared/AdvancedLocomotion";
+import { createArchiveLocomotionProbe } from "@/lib/archive/archiveLocomotionProbe";
+import { TraversalDebugOverlay } from "@/components/shared/traversal/TraversalDebugOverlay";
+import { sampleTraversalSurface } from "@/lib/physics/surfaceClassification";
 import { inputManager } from "@/lib/input/InputManager";
 import {
   PLAYER_EYE_HEIGHT,
@@ -46,14 +57,35 @@ import ArchiveRepositoryZone from "./room/ArchiveRepositoryZone";
 import { ArchiveRadiator } from "./room/ArchiveRadiator";
 import { CarrelIndirectLighting, RepositoryIndirectLighting } from "./room/ArchiveIndirectLighting";
 import { ARCHIVE_COOL_AMBIENT_COLOR, ARCHIVE_COOL_AMBIENT_INTENSITY } from "./corridor/ArchiveCorridorMaterials";
-import { setArchiveGeometryVisible } from "./room/ArchiveVisibility";
 import { createArchiveZoneCullingState, updateArchiveZoneCulling } from "./room/ArchiveZoneCulling";
 import ArchivePrecompileWarmup from "./room/ArchivePrecompileWarmup";
 import { archiveLifecycle } from "./room/ArchiveLifecycleStore";
-import { applyShadowOptimization, releaseShadowOptimization, triggerShadowUpdate } from "@/hooks/useShadowOptimization";
+import { applyShadowOptimization, releaseShadowOptimization, stepArchiveStaticShadows, triggerShadowUpdate } from "@/hooks/useShadowOptimization";
 import { ArchiveInteractionRaycast } from "./ArchiveInteractionRaycast";
 import ArchiveInitialRenderGate from "./room/ArchiveInitialRenderGate";
 import { installArchiveLocalShadows } from "./room/ArchiveLocalShadows";
+import { ARCHIVE_DEPARTMENT_ROOMS, resolveArchiveDepartmentMovement } from "@/lib/archive/archiveDepartmentLayout";
+import ArchiveFloor2 from "./ArchiveFloor2";
+import {
+  ARCHIVE_FLOOR2_ORIGIN,
+  isArchiveFloor2Position,
+  resolveArchiveFloor2Movement,
+} from "@/lib/archive/archiveFloor2Layout";
+import {
+  ARCHIVE_FLOOR4_ORIGIN,
+  isArchiveFloor4Position,
+  resolveArchiveFloor4Movement,
+} from "@/lib/archive/archiveFloor4Layout";
+import ArchiveFloor1 from "./ArchiveFloor1";
+import ArchiveBasement from "./ArchiveBasement";
+import { BASEMENT_DOORS, isArchiveBasementPosition, resolveArchiveBasementMovement } from "@/lib/archive/archiveBasementLayout";
+import {
+  ARCHIVE_FLOOR1_ORIGIN,
+  isArchiveFloor1Position,
+  resolveArchiveFloor1Movement,
+} from "@/lib/archive/archiveFloor1Layout";
+
+import { STOREY_RISE, LANDING_DEPTH, FLIGHT_RUN, SHAFT_CLEAR_LENGTH, archiveStairElevation } from '@/lib/archive/archiveStairwellLayout';
 
 export { clearArchiveBakeCache };
 
@@ -69,6 +101,26 @@ export const DEBUG_FREEZE_IDLE_CAMERA_MOTION = false;
  * explicit and centralized with the other cases.
  */
 const archiveCanStandAt = (_x: number, _z: number) => true;
+const EMPTY_ARCHIVE_DOORS = new Set<string>();
+/** Below the Basement B plate (elevation -12): the shared controller's last
+ *  resort boundary guard, never a gameplay surface. */
+const ARCHIVE_ESCAPE_FLOOR = -3 * STOREY_RISE - 2.9;
+
+/**
+ * Gameplay input unlocks when the loading screen hands the scene over.
+ *
+ * `__archiveReady` is the *visual* completion signal: it waits for the
+ * reflection probe's six cube faces and the post-processing validation frames.
+ * Those are polish, and on a slow device (or a throttled tab) they can take a
+ * long time or stall outright. Gating keyboard, pointer-lock and interaction on
+ * them means a stalled warmup silently disables every control, so input unlocks
+ * on the shader warmup that actually ends the loading screen instead.
+ */
+const archiveInputReady = () => {
+  if (typeof window === "undefined") return false;
+  if ((window as unknown as { __archiveReady?: boolean }).__archiveReady) return true;
+  return archiveLifecycle.isWarmupComplete();
+};
 
 // Lightweight pub/sub for interaction HUD prompts to prevent full 3D scene re-renders on hover
 type InteractableCallback = (id: string | null) => void;
@@ -133,6 +185,14 @@ function ArchiveHUDPrompt({
     };
   }, []);
 
+  const floor2EntranceOpen =
+    typeof window !== "undefined" &&
+    Boolean(
+      (window as unknown as { __archiveOpenDoors?: Set<string> }).__archiveOpenDoors?.has(
+        "FLOOR 2 ENTRANCE",
+      ),
+    );
+
   if (
     !(
       activeInteractable === "archive-door" ||
@@ -141,6 +201,8 @@ function ArchiveHUDPrompt({
       activeInteractable === "sublevel-archive-door" ||
       activeInteractable === "upper-archive-door" ||
       activeInteractable === "basement-vault-door" ||
+      activeInteractable === "hallway-door:basement-vault-door" ||
+      BASEMENT_DOORS.some((d) => d.id === activeInteractable) ||
       activeInteractable === "repository-uv-lamp" ||
       activeInteractable === "repository-desk-lamp" ||
       activeInteractable === "desk-lamp" ||
@@ -148,7 +210,9 @@ function ArchiveHUDPrompt({
       activeInteractable === "case-01-folder" ||
       activeInteractable === "archive-map" ||
       activeInteractable === "archive-terminal" ||
+      activeInteractable === "archive-records-terminal" ||
       activeInteractable === "archive-expedition-register" ||
+      activeInteractable === "archive-computer-access" ||
       activeInteractable === "hallway-door" ||
       activeInteractable?.startsWith("hallway-door") ||
       (activeInteractable && ARCHIVE_CHAIR_IDS.has(activeInteractable)) ||
@@ -173,6 +237,8 @@ function ArchiveHUDPrompt({
         : "RETRIEVE DOSSIER: CASE 01 [CLICK]"
       : activeInteractable === "archive-terminal"
       ? "ACCESS CARREL 7-B CRT TERMINAL [CLICK]"
+      : activeInteractable === "archive-records-terminal"
+      ? "A.R.I.S. RECORDS TERMINAL [CLICK]"
       : activeInteractable === "field-case-storage"
       ? storageDrawerOpen
         ? "CLOSE STORAGE COMPARTMENT [CLICK]"
@@ -196,6 +262,8 @@ function ArchiveHUDPrompt({
     ? "CONSULT ARCHIVE WALL MAP [CLICK]"
     : activeInteractable === "archive-terminal"
     ? "ACCESS CARREL 7-B CRT TERMINAL [CLICK]"
+    : activeInteractable === "archive-records-terminal"
+    ? "A.R.I.S. RECORDS TERMINAL [CLICK]"
     : activeInteractable === "archive-door"
     ? doorOpen
       ? "CLOSE REPOSITORY DOOR [CLICK]"
@@ -209,11 +277,17 @@ function ArchiveHUDPrompt({
       ? "CLOSE WEST CORRIDOR DOORS [CLICK]"
       : "OPEN WEST CORRIDOR DOORS [CLICK]"
     : activeInteractable === "sublevel-archive-door"
-    ? "GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED [LOCKED]"
+    ? floor2EntranceOpen
+      ? "CLOSE FLOOR 2 ENTRANCE [CLICK]"
+      : "OPEN FLOOR 2 · GENERAL ARCHIVES [CLICK]"
     : activeInteractable === "upper-archive-door"
-    ? "UPPER OBSERVATORY LEVEL 2 · LOCKED"
-    : activeInteractable === "basement-vault-door"
-    ? "SUB-BASEMENT ARCHIVAL VAULT · SECURED [LOCKED]"
+    ? "FLOOR 4 · OBSERVATORY & ATTIC · LOCKED"
+    : activeInteractable === "basement-vault-door" || activeInteractable === "hallway-door:basement-vault-door"
+    ? "BASEMENT B · SERVICE ENTRANCE [CLICK]"
+    : BASEMENT_DOORS.some(d => d.id === activeInteractable)
+    ? `${BASEMENT_DOORS.find(d => d.id === activeInteractable)!.label} · ${BASEMENT_DOORS.find(d => d.id === activeInteractable)!.locked ? "LOCKED" : "OPEN / CLOSE [CLICK]"}`
+    : activeInteractable === "archive-computer-access"
+    ? "SECURE COMPUTING FACILITY · CLEARANCE REQUIRED [CLICK]"
     : activeInteractable === "repository-uv-lamp"
     ? "TOGGLE UV EXAMINATION LAMP [CLICK]"
     : activeInteractable?.startsWith("hallway-door")
@@ -221,7 +295,9 @@ function ArchiveHUDPrompt({
         const rawKey = activeInteractable.includes(":")
           ? activeInteractable.slice(activeInteractable.indexOf(":") + 1)
           : "";
-        const label = rawKey.startsWith("west/") ? rawKey.slice("west/".length) : rawKey;
+        const wing = rawKey.startsWith("west/") ? "west" : "east";
+        const doorCode = rawKey.startsWith("west/") ? rawKey.slice("west/".length) : rawKey;
+        const label = ARCHIVE_DEPARTMENT_ROOMS[wing].find((room) => room.doorKey === doorCode)?.label ?? doorCode;
         const isOpen = (window as unknown as { __archiveOpenDoors?: Set<string> }).__archiveOpenDoors?.has(rawKey);
         return `${isOpen ? "CLOSE" : "OPEN"} DOOR ${label ? `[${label}]` : ""}`.trim() + " [CLICK]";
       })()
@@ -396,17 +472,46 @@ function ArchiveCamera({
   const stairFloorElevationRef = useRef(0.0);
   const isCrouchedRef = useRef(false);
   const biomechanicalSolverRef = useRef(new BiomechanicalLocomotionSolver(0.211));
+  // Shared physical traversal: the Archive supplies support/wall answers from
+  // its own surveyed floor and the controller decides about footing. Vertical
+  // integration stays with the Archive's floor resolver (see the probe module).
+  const advancedLocomotionRef = useRef(new AdvancedLocomotionController());
+  // The Archive resolves one authoritative floor elevation per frame (floor
+  // plates and the ramped switchback); the probe and the controller read it.
+  const archiveProbeRef = useRef(
+    createArchiveLocomotionProbe(() => stairFloorElevationRef.current, () => openDoorsRef?.current ?? EMPTY_ARCHIVE_DOORS),
+  );
+  const archiveSurfaceRef = useRef((x: number, z: number, feetY: number) =>
+    sampleTraversalSurface(x, z, feetY),
+  );
   const breathTimeRef = useRef(0);
+
+  // Last known finite pose. A single non-finite value anywhere in the rig
+  // (mouse delta, spring state, locomotion offset) makes every world matrix and
+  // projection non-finite, which frustum-culls the entire scene: the composer
+  // keeps running over an empty frame while post-processing warps its stale
+  // history. Repairs are reported so the source stays visible in diagnostics.
+  const lastFinitePoseRef = useRef({
+    x: 0.9, y: PLAYER_EYE_HEIGHT, z: 4.2,
+    yaw: 0.211, pitch: -0.055,
+    aspect: 0,
+    baseX: 0.9, baseY: PLAYER_EYE_HEIGHT, baseZ: 4.2,
+  });
+
+  // Apply the authored Carrel 7-B opening pose before the first WebGL paint.
+  // The frame loop also owns this pose after mount, but waiting for useFrame
+  // leaves the default camera rotation visible for one frame on a fresh load.
+  useLayoutEffect(() => {
+    const camera = cameraRef.current;
+    if (!camera) return;
+    camera.position.set(0.9, PLAYER_EYE_HEIGHT, 4.2);
+    updateCameraWithKeystone(camera, 0.211, -0.055, 0);
+    camera.updateProjectionMatrix();
+  }, []);
 
   const stairPitchBiasRef = useRef(0);
   const lastStairFloorElevationRef = useRef(0.0);
-  const repoGroupRef = useRef<THREE.Object3D | null>(null);
-  const corridorGroupRef = useRef<THREE.Object3D | null>(null);
-  const carrelGroupRef = useRef<THREE.Object3D | null>(null);
   const zoneCullingRef = useMemo(() => createArchiveZoneCullingState(), []);
-  const zoneVisibilityStateRef = useRef(
-    new Map<THREE.Object3D, { visible: boolean; meshes: Map<THREE.Mesh, boolean> }>()
-  );
 
   useEffect(() => {
     const was = wasSeatedRef.current;
@@ -462,7 +567,13 @@ function ArchiveCamera({
       velocityRef.current.set(0,0);mouseDeltaRef.current.x=mouseDeltaRef.current.y=0;
       Object.keys(keysRef.current).forEach(key=>{keysRef.current[key]=false;});
     };
-    const exit=()=>{if(cameraRef.current)terminalCamera.leave(cameraRef.current);};
+    const exit=()=>{
+      if(!cameraRef.current||terminalCamera.phase==='idle'){
+        window.dispatchEvent(new CustomEvent('archive:terminal-closed'));
+        return;
+      }
+      terminalCamera.leave(cameraRef.current);
+    };
     window.addEventListener('archive:terminal-focus',focus);window.addEventListener('archive:terminal-exit',exit);
     return ()=>{window.removeEventListener('archive:terminal-focus',focus);window.removeEventListener('archive:terminal-exit',exit);};
   },[terminalCamera]);
@@ -539,6 +650,7 @@ function ArchiveCamera({
         pitchRef.current = pitch;
         velocityRef.current.set(0, 0);
         biomechanicalSolverRef.current.reset(yaw);
+        advancedLocomotionRef.current.reset(x, z, targetFloorY, yaw);
         if (cameraRef.current) {
           cameraRef.current.position.set(x, targetFloorY + PLAYER_EYE_HEIGHT, z);
           updateCameraWithKeystone(cameraRef.current, yaw, pitch, 0);
@@ -550,8 +662,8 @@ function ArchiveCamera({
       getCurrentInteractable: () => currentInteractableRef.current,
       getVelocity: () => ({ x: velocityRef.current.x, y: velocityRef.current.y }),
       isMoving: () => velocityRef.current.lengthSq() > 0.001,
-      isSprinting: () => Boolean(keysRef.current["ShiftLeft"] || keysRef.current["ShiftRight"]),
-      isCrouched: () => Boolean(keysRef.current["KeyC"] || keysRef.current["ControlLeft"]),
+      isSprinting: () => inputManager.isDown("run"),
+      isCrouched: () => inputManager.isDown("crouch") || inputManager.isDown("crouchToggle"),
     };
     return () => {
       delete (window as unknown as { __archiveCameraControls?: unknown }).__archiveCameraControls;
@@ -565,8 +677,9 @@ function ArchiveCamera({
     inputManager.syncContextFromPointerLock();
 
     const onMouseDown = (event: MouseEvent) => {
-      // Do not capture pointer or trigger interactions before readiness gate completes
-      if (!(window as unknown as { __archiveReady?: boolean }).__archiveReady) {
+      // Do not capture pointer or trigger interactions before the loading screen
+      // has handed over (see archiveInputReady).
+      if (!archiveInputReady()) {
         return;
       }
       if (event.button !== 0) return;
@@ -641,8 +754,10 @@ function ArchiveCamera({
     };
 
     const onKeyDown = (event: KeyboardEvent) => {
-      // Do not accept movement input before readiness gate completes
-      if (!(window as unknown as { __archiveReady?: boolean }).__archiveReady) {
+      // Do not accept movement input before the loading screen has handed over.
+      // Keys are still released so nothing arrives held after the handover.
+      if (!archiveInputReady()) {
+        keys[event.code] = false;
         return;
       }
       if (
@@ -759,44 +874,6 @@ function ArchiveCamera({
 
     const warmingUp = Boolean((window as unknown as { __archiveWarmingUp?: boolean }).__archiveWarmingUp);
 
-    // Zone occlusion culling: Cull non-visible zone geometries to prevent hundreds of
-    // off-screen draw calls, while preserving lights in the scene graph to guarantee
-    // invariant shader hashes and zero runtime recompilation freezes.
-    const showCarrel = true;
-    const showRepository = true;
-    const showCorridor = true;
-
-    const updateZoneVis = (grp: THREE.Object3D | null, isVis: boolean) => {
-      if (!grp) return;
-      let state = zoneVisibilityStateRef.current.get(grp);
-      if (!state) {
-        state = { visible: true, meshes: new Map() };
-        zoneVisibilityStateRef.current.set(grp, state);
-      }
-      setArchiveGeometryVisible(grp as THREE.Group, isVis, state, false);
-    };
-
-    let repoGrp = repoGroupRef.current;
-    if (!repoGrp) {
-      repoGrp = scene.getObjectByName("archive-repository-zone-root") ?? null;
-      if (repoGrp) repoGroupRef.current = repoGrp;
-    }
-    updateZoneVis(repoGrp, showRepository);
-
-    let corrGrp = corridorGroupRef.current;
-    if (!corrGrp) {
-      corrGrp = scene.getObjectByName("archive-corridor-network-root") ?? null;
-      if (corrGrp) corridorGroupRef.current = corrGrp;
-    }
-    updateZoneVis(corrGrp, showCorridor);
-
-    let carrGrp = carrelGroupRef.current;
-    if (!carrGrp) {
-      carrGrp = scene.getObjectByName("archive-carrel-zone-root") ?? null;
-      if (carrGrp) carrelGroupRef.current = carrGrp;
-    }
-    updateZoneVis(carrGrp, showCarrel);
-
     if (deskLampOnRef.current && lookingAtDesk) {
       targetExposure = 1.02;
       exposureSpeed = 1.4;
@@ -880,6 +957,9 @@ function ArchiveCamera({
       velocityRef.current.set(0, 0);
       speedRef.current = 0;
       biomechanicalSolverRef.current.reset(yawRef.current);
+      // A scripted sit/stand move is not footing: keep the physical controller
+      // neutral so it can never debit stability for a chair transition.
+      advancedLocomotionRef.current.reset(basePos.x, basePos.z, stairFloorElevationRef.current, yawRef.current);
 
       // Allow subtle mouse-look during transition without destabilizing
       const mouseDelta = mouseDeltaRef.current;
@@ -940,6 +1020,7 @@ function ArchiveCamera({
       velocityRef.current.set(0, 0);
       speedRef.current = 0;
       biomechanicalSolverRef.current.reset(yawRef.current);
+      advancedLocomotionRef.current.reset(basePos.x, basePos.z, stairFloorElevationRef.current, yawRef.current);
 
       // Idle rest breathing suppressed at source so camera is completely motionless when seated
       camera.position.set(
@@ -975,8 +1056,12 @@ function ArchiveCamera({
         );
       }
 
-      const isShift = Boolean(keys.ShiftLeft || keys.ShiftRight);
-      const wantCrouch = Boolean(keys.ControlLeft || keys.ControlRight || keys.KeyC);
+      // InputManager owns the key state and context gate. The local keysRef is
+      // retained only for backwards-compatible diagnostics/telemetry; using it
+      // for locomotion allowed stale movement to survive a terminal, survey or
+      // pointer-lock transition.
+      const isShift = inputManager.isDown("run");
+      const wantCrouch = inputManager.isDown("crouch") || inputManager.isDown("crouchToggle");
       let isHoldingCrouch = wantCrouch;
       if (!wantCrouch) {
         isHoldingCrouch = !archiveCanStandAt(basePos.x, basePos.z);
@@ -995,8 +1080,8 @@ function ArchiveCamera({
       }
       basePos.y = currentEyeHeightRef.current;
 
-      const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
-      const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+      const forward = Number(inputManager.isDown("moveForward")) - Number(inputManager.isDown("moveBackward"));
+      const strafe = Number(inputManager.isDown("moveRight")) - Number(inputManager.isDown("moveLeft"));
       const inputLength = Math.hypot(forward, strafe);
       const normForward = inputLength > 1 ? forward / inputLength : forward;
       const normStrafe = inputLength > 1 ? strafe / inputLength : strafe;
@@ -1009,27 +1094,115 @@ function ArchiveCamera({
       const isMovingBackward = locomotionTarget.isMovingBackward;
 
       const velocity = velocityRef.current;
-      advanceLocomotionVelocity(velocity, locomotionTarget.targetVelocity, locomotionTarget.mode, frameDelta, velocity);
+      // Shared traversal standard: footing, narrow support, sidle and surface
+      // traction are decided by the one controller every environment uses. The
+      // Archive answers its probe from its own surveyed floor, keeps its
+      // collision cascade and floor resolver authoritative, and routes the
+      // controller's corrective displacement through that same collision path.
+      const advanced = advancedLocomotionRef.current.update({
+        dt: frameDelta,
+        x: basePos.x,
+        z: basePos.z,
+        feetY: stairFloorElevationRef.current,
+        yaw: yawRef.current,
+        desiredVelocity: locomotionTarget.targetVelocity,
+        velocity,
+        localForward: locomotionTarget.localForward,
+        localStrafe: locomotionTarget.localStrafe,
+        crouched: isHoldingCrouch,
+        sprinting: locomotionTarget.mode === "run",
+        sidleRequested: inputManager.isDown("sidle"),
+        traversalRequested: false,
+        probe: archiveProbeRef.current,
+        surface: archiveSurfaceRef.current,
+        motionStrength: locomotionState.cameraMotionStrength,
+        escapeFloor: ARCHIVE_ESCAPE_FLOOR,
+      });
+      if (advanced.events.stumble) {
+        emitLocomotionScrape(Math.max(0.5, velocity.length()), isHoldingCrouch);
+      }
+      advanceLocomotionVelocity(velocity, advanced.targetVelocity, locomotionTarget.mode, frameDelta, velocity);
       speedRef.current = velocity.length();
 
       let actualDisplacement = 0;
-      if (velocity.lengthSq() > 0.000001) {
+      if (velocity.lengthSq() > 0.000001 || advanced.correction.lengthSq() > 0.000001) {
         const startX = basePos.x;
         const startZ = basePos.z;
         const yaw = yawRef.current;
-        const dx = velocity.x * frameDelta;
-        const dz = velocity.y * frameDelta;
+        const dx = velocity.x * frameDelta + advanced.correction.x;
+        const dz = velocity.y * frameDelta + advanced.correction.y;
 
         const nextX = basePos.x + dx;
         const nextZ = basePos.z + dz;
         const doorOpen = doorOpenRef.current;
         const corridorDoorOpen = corridorDoorOpenRef.current;
         const westCorridorDoorOpen = westCorridorDoorOpenRef.current;
+        const openDoors = openDoorsRef?.current ?? EMPTY_ARCHIVE_DOORS;
+        const inFloor4Context =
+          stairFloorElevationRef.current > ARCHIVE_FLOOR4_ORIGIN.elevation - 0.6 || basePos.y > ARCHIVE_FLOOR4_ORIGIN.elevation - 0.2;
+        const inBasementContext = stairFloorElevationRef.current < -11.4 || basePos.y < -9.8;
+        const basementMovement = inBasementContext ? resolveArchiveBasementMovement({
+          current: { x: basePos.x, z: basePos.z }, next: { x: nextX, z: nextZ }, openDoors,
+        }) : undefined;
+        const inFloor1Context = !inBasementContext &&
+          (stairFloorElevationRef.current < ARCHIVE_FLOOR1_ORIGIN.elevation + 0.6 || basePos.y < ARCHIVE_FLOOR1_ORIGIN.elevation + 2.2);
+        const floor4Movement = inFloor4Context
+          ? resolveArchiveFloor4Movement({
+              current: { x: basePos.x, z: basePos.z },
+              next: { x: nextX, z: nextZ },
+              openDoors,
+            })
+          : undefined;
+        const floor1Movement = inFloor1Context
+          ? resolveArchiveFloor1Movement({
+              current: { x: basePos.x, z: basePos.z },
+              next: { x: nextX, z: nextZ },
+              openDoors,
+            })
+          : undefined;
+        const inFloor2Context =
+          (stairFloorElevationRef.current < ARCHIVE_FLOOR2_ORIGIN.elevation + 0.6 && stairFloorElevationRef.current > ARCHIVE_FLOOR1_ORIGIN.elevation + 0.6) ||
+          (basePos.y < ARCHIVE_FLOOR2_ORIGIN.elevation + 2.2 && basePos.y > ARCHIVE_FLOOR1_ORIGIN.elevation + 2.2);
+        const floor2Movement = inFloor2Context
+          ? resolveArchiveFloor2Movement({
+              current: { x: basePos.x, z: basePos.z },
+              next: { x: nextX, z: nextZ },
+              openDoors,
+            })
+          : undefined;
+        const departmentMovement =
+          resolveArchiveDepartmentMovement({
+            current: { x: basePos.x, z: basePos.z },
+            next: { x: nextX, z: nextZ },
+            wing: "east",
+            openDoors,
+          }) ??
+          resolveArchiveDepartmentMovement({
+            current: { x: basePos.x, z: basePos.z },
+            next: { x: nextX, z: nextZ },
+            wing: "west",
+            openDoors,
+          });
 
         // 1. STAIRWELL SUB-ZONE (X around 21.64, Z >= 19.20 or actively on stairs)
         const inStairDoorX = Math.abs(nextX - 21.64) <= 0.63;
         const isStairDoorOpen = openDoorsRef?.current ? openDoorsRef.current.has("STAIRWELL") : false;
-        if (basePos.z > 19.20 || Math.abs(stairFloorElevationRef.current) > 0.6 || (nextZ > 19.20 && inStairDoorX && isStairDoorOpen)) {
+        if (basementMovement) {
+          basePos.x = basementMovement.x;
+          basePos.z = basementMovement.z;
+        } else if (floor4Movement) {
+          basePos.x = floor4Movement.x;
+          basePos.z = floor4Movement.z;
+        } else if (floor1Movement) {
+          basePos.x = floor1Movement.x;
+          basePos.z = floor1Movement.z;
+        } else if (floor2Movement) {
+          basePos.x = floor2Movement.x;
+          basePos.z = floor2Movement.z;
+        } else if (departmentMovement) {
+          basePos.x = departmentMovement.x;
+          basePos.z = departmentMovement.z;
+        } else if (basePos.z > 19.20 || Math.abs(stairFloorElevationRef.current) > 0.6 || (nextZ > 19.20 && inStairDoorX && isStairDoorOpen)) {
           const sX = nextX - 21.64;
           const sZ = nextZ - 19.20;
 
@@ -1037,9 +1210,9 @@ function ArchiveCamera({
           const minZ = (isNearLevel0 && inStairDoorX && isStairDoorOpen) ? 19.0 : 19.22;
 
           let clampedX = THREE.MathUtils.clamp(nextX, 21.64 - 0.92, 21.64 + 0.92);
-          let clampedZ = THREE.MathUtils.clamp(nextZ, minZ, 19.20 + 4.44);
+          let clampedZ = THREE.MathUtils.clamp(nextZ, minZ, 19.20 + SHAFT_CLEAR_LENGTH - 0.20);
 
-          if (sZ > 1.22 && sZ < 3.42) {
+          if (sZ > LANDING_DEPTH + 0.02 && sZ < LANDING_DEPTH + FLIGHT_RUN - 0.02) {
             const currentSx = basePos.x - 21.64;
             if (currentSx < 0) {
               clampedX = THREE.MathUtils.clamp(nextX, 21.64 - 0.92, 21.64 - 0.22);
@@ -1048,10 +1221,10 @@ function ArchiveCamera({
             }
           }
 
-          if (stairFloorElevationRef.current > 3.0 && sX > 0.0) {
+          if (stairFloorElevationRef.current > STOREY_RISE - 0.2 && sX > 0.0) {
             clampedZ = Math.min(clampedZ, 19.20 + 1.20);
           }
-          if (stairFloorElevationRef.current < -9.0 && sX < 0.0) {
+          if (stairFloorElevationRef.current < -3 * STOREY_RISE + 0.6 && sX < 0.0) {
             clampedZ = Math.min(clampedZ, 19.20 + 1.20);
           }
 
@@ -1167,10 +1340,10 @@ function ArchiveCamera({
               }
 
               if (openNorthDoorway && nextZ > 11.45) {
-                basePos.x = THREE.MathUtils.clamp(nextX, northDoorwayCenterX - 0.52, northDoorwayCenterX + 0.52);
+                basePos.x = THREE.MathUtils.clamp(nextX, northDoorwayCenterX - 0.35, northDoorwayCenterX + 0.35);
                 basePos.z = THREE.MathUtils.clamp(nextZ, 8.95, 12.15);
               } else if (openSouthDoorway && nextZ < 8.95) {
-                basePos.x = THREE.MathUtils.clamp(nextX, southDoorwayCenterX - 0.52, southDoorwayCenterX + 0.52);
+                basePos.x = THREE.MathUtils.clamp(nextX, southDoorwayCenterX - 0.35, southDoorwayCenterX + 0.35);
                 basePos.z = THREE.MathUtils.clamp(nextZ, 8.25, 11.45);
               } else {
                 basePos.x = THREE.MathUtils.clamp(nextX, 4.40, 20.44);
@@ -1251,10 +1424,10 @@ function ArchiveCamera({
               }
 
               if (openNorthDoorway && eqNextZ > 11.45) {
-                resEqX = THREE.MathUtils.clamp(eqNextX, northDoorwayCenterX - 0.52, northDoorwayCenterX + 0.52);
+                resEqX = THREE.MathUtils.clamp(eqNextX, northDoorwayCenterX - 0.35, northDoorwayCenterX + 0.35);
                 resEqZ = THREE.MathUtils.clamp(eqNextZ, 8.95, 12.15);
               } else if (openSouthDoorway && eqNextZ < 8.95) {
-                resEqX = THREE.MathUtils.clamp(eqNextX, southDoorwayCenterX - 0.52, southDoorwayCenterX + 0.52);
+                resEqX = THREE.MathUtils.clamp(eqNextX, southDoorwayCenterX - 0.35, southDoorwayCenterX + 0.35);
                 resEqZ = THREE.MathUtils.clamp(eqNextZ, 8.25, 11.45);
               } else {
                 resEqX = THREE.MathUtils.clamp(eqNextX, 4.40, 20.44);
@@ -1365,37 +1538,35 @@ function ArchiveCamera({
 
       // Dynamic floor elevation resolution across five-level switchback stairwell:
       let floorElevation = 0;
-      if (basePos.x > 20.0 && basePos.z > 19.20) {
+      if ((stairFloorElevationRef.current < -11.4 || basePos.y < -9.8) && isArchiveBasementPosition(basePos.x, basePos.z, 0.28)) {
+        floorElevation = -12;
+        stairFloorElevationRef.current = floorElevation;
+      } else if (
+        (stairFloorElevationRef.current > ARCHIVE_FLOOR4_ORIGIN.elevation - 0.6 || basePos.y > ARCHIVE_FLOOR4_ORIGIN.elevation - 0.2) &&
+        isArchiveFloor4Position(basePos.x, basePos.z)
+      ) {
+        floorElevation = ARCHIVE_FLOOR4_ORIGIN.elevation;
+        stairFloorElevationRef.current = floorElevation;
+      } else if (
+        stairFloorElevationRef.current > -10 && basePos.y > -9.8 &&
+        (stairFloorElevationRef.current < ARCHIVE_FLOOR1_ORIGIN.elevation + 0.6 || basePos.y < ARCHIVE_FLOOR1_ORIGIN.elevation + 2.2) &&
+        isArchiveFloor1Position(basePos.x, basePos.z)
+      ) {
+        floorElevation = ARCHIVE_FLOOR1_ORIGIN.elevation;
+        stairFloorElevationRef.current = floorElevation;
+      } else if (
+        stairFloorElevationRef.current > -6 && basePos.y > -5.8 &&
+        (stairFloorElevationRef.current < ARCHIVE_FLOOR2_ORIGIN.elevation + 0.6 || basePos.y < ARCHIVE_FLOOR2_ORIGIN.elevation + 2.2) &&
+        isArchiveFloor2Position(basePos.x, basePos.z)
+      ) {
+        floorElevation = ARCHIVE_FLOOR2_ORIGIN.elevation;
+        stairFloorElevationRef.current = floorElevation;
+      } else if (basePos.x > 20.0 && basePos.z > 19.20) {
         const stairLocalX = basePos.x - 21.64;
         const stairLocalZ = basePos.z - 19.20;
         const yCur = stairFloorElevationRef.current;
 
-        let targetElev = yCur;
-
-        if (stairLocalZ <= 1.20) {
-          // Floor Landings (+3.20, 0.00, -3.20, -6.40, -9.60)
-          const k = THREE.MathUtils.clamp(Math.round(yCur / -3.20), -1, 3);
-          targetElev = -k * 3.20;
-        } else if (stairLocalZ >= 3.44) {
-          // Intermediate Landings (+1.60, -1.60, -4.80, -8.00)
-          const m = THREE.MathUtils.clamp(Math.round((yCur - 1.60) / -3.20), 0, 3);
-          targetElev = 1.60 - m * 3.20;
-        } else {
-          // Flight Run Zone (1.20 < stairLocalZ < 3.44)
-          const u = THREE.MathUtils.clamp((stairLocalZ - 1.20) / 2.24, 0, 1);
-
-          if (stairLocalX <= 0) {
-            // Flight A (Left): connects Upper Floor Landing (u=0, yUpper) to Intermediate Landing (u=1, yUpper - 1.60)
-            const k = THREE.MathUtils.clamp(Math.round(-(yCur + 0.80) / 3.20), -1, 2);
-            const yUpper = -k * 3.20;
-            targetElev = yUpper - u * 1.60;
-          } else {
-            // Flight B (Right): connects Intermediate Landing (u=1, yUpper - 1.60) to Lower Floor Landing (u=0, yUpper - 3.20)
-            const k = THREE.MathUtils.clamp(Math.round(-(yCur + 2.40) / 3.20), -1, 2);
-            const yUpper = -k * 3.20;
-            targetElev = (yUpper - 3.20) + u * 1.60;
-          }
-        }
+        const targetElev = archiveStairElevation(stairLocalX, stairLocalZ, yCur);
 
         // Continuous responsive tracking without lag
         stairFloorElevationRef.current = THREE.MathUtils.damp(stairFloorElevationRef.current, targetElev, 30.0, frameDelta);
@@ -1417,7 +1588,7 @@ function ArchiveCamera({
       const horizontalSpeed = Math.hypot(velocity.x, velocity.y);
 
       // Staircase pitch bias & vertical bob scale
-      const inStairFlight = basePos.x > 20.0 && basePos.z > 20.40 && basePos.z < 22.64;
+      const inStairFlight = basePos.x > 20.0 && basePos.z > 19.20 + LANDING_DEPTH && basePos.z < 19.20 + LANDING_DEPTH + FLIGHT_RUN;
       const deltaElevation = floorElevation - lastStairFloorElevationRef.current;
       lastStairFloorElevationRef.current = floorElevation;
       const elevVelocity = deltaElevation / Math.max(0.0001, frameDelta);
@@ -1455,29 +1626,94 @@ function ArchiveCamera({
       // Rest breathing oscillations are suppressed at the source (UnifiedLocomotion),
       // so when the player is stationary, offsets evaluate naturally to exactly zero.
       // All intentional movement (walking bob, sway, strafe roll, inertia, stairs) remains fully active.
+      // Shared traversal offsets (stumble, balance lean, sidle, landing dip).
+      // They are exactly zero on clean footing, already scaled by
+      // cameraMotionStrength and bounded by the standard.
+      const traversalOffsets = advanced.offsets;
+      const lateralX = Math.cos(yawRef.current) * traversalOffsets.lateral;
+      const lateralZ = -Math.sin(yawRef.current) * traversalOffsets.lateral;
       camera.position.set(
-        basePos.x + offsets.worldOffsetX + offsets.neckWorldX,
-        basePos.y + offsets.worldOffsetY + offsets.neckWorldY,
-        basePos.z + offsets.worldOffsetZ + offsets.neckWorldZ,
+        basePos.x + offsets.worldOffsetX + offsets.neckWorldX + lateralX,
+        basePos.y + offsets.worldOffsetY + offsets.neckWorldY + traversalOffsets.y,
+        basePos.z + offsets.worldOffsetZ + offsets.neckWorldZ + lateralZ,
       );
 
       updateCameraWithKeystone(
         camera,
-        yawRef.current + offsets.swayYaw,
-        pitchRef.current + offsets.swayPitch + stairPitchBiasRef.current,
-        offsets.swayRoll + offsets.headBankRoll,
+        yawRef.current + offsets.swayYaw + traversalOffsets.yaw,
+        pitchRef.current + offsets.swayPitch + stairPitchBiasRef.current + traversalOffsets.pitch,
+        offsets.swayRoll + offsets.headBankRoll + traversalOffsets.roll,
         undefined,
         frameDelta,
         0,
       );
     }
 
+    // A non-finite pose silently culls every object in the scene while the
+    // composer keeps compositing, so it must not be allowed to persist.
+    const pose = lastFinitePoseRef.current;
+    const camPos = camera.position;
+    const isFinite = (v: number) => Number.isFinite(v);
+    const matrixFinite = (matrix: THREE.Matrix4) => {
+      const e = matrix.elements;
+      for (let i = 0; i < 16; i++) if (!isFinite(e[i])) return false;
+      return true;
+    };
+    const poseFinite =
+      isFinite(camPos.x) && isFinite(camPos.y) && isFinite(camPos.z) &&
+      isFinite(camera.quaternion.x) && isFinite(camera.quaternion.y) &&
+      isFinite(camera.quaternion.z) && isFinite(camera.quaternion.w) &&
+      isFinite(camera.fov) && isFinite(camera.aspect) && camera.aspect > 0 &&
+      isFinite(yawRef.current) && isFinite(pitchRef.current) &&
+      isFinite(basePositionRef.current.x) && isFinite(basePositionRef.current.y) &&
+      isFinite(basePositionRef.current.z) &&
+      matrixFinite(camera.projectionMatrix) && matrixFinite(camera.matrixWorld);
+    if (!poseFinite) {
+      const reduced = (v: number, fallback: number) => (isFinite(v) ? v : fallback);
+      yawRef.current = reduced(yawRef.current, pose.yaw);
+      pitchRef.current = reduced(pitchRef.current, pose.pitch);
+      basePositionRef.current.set(
+        reduced(basePositionRef.current.x, pose.baseX),
+        reduced(basePositionRef.current.y, pose.baseY),
+        reduced(basePositionRef.current.z, pose.baseZ),
+      );
+      velocityRef.current.set(0, 0);
+      advancedLocomotionRef.current.reset(
+        basePositionRef.current.x,
+        basePositionRef.current.z,
+        stairFloorElevationRef.current,
+        yawRef.current,
+      );
+      camera.position.set(pose.x, pose.y, pose.z);
+      camera.fov = 55;
+      if (!isFinite(camera.aspect) || camera.aspect <= 0) {
+        camera.aspect = pose.aspect > 0 ? pose.aspect : 16 / 9;
+      }
+      camera.updateProjectionMatrix();
+      updateCameraWithKeystone(camera, yawRef.current, pitchRef.current, 0);
+      if (!matrixFinite(camera.projectionMatrix)) camera.updateProjectionMatrix();
+      if (process.env.NODE_ENV !== "production") {
+        console.warn("[ArchiveCamera] repaired a non-finite camera state", {
+          position: { x: camPos.x, y: camPos.y, z: camPos.z },
+          fov: camera.fov, aspect: camera.aspect,
+          yaw: yawRef.current, pitch: pitchRef.current,
+        });
+        window.dispatchEvent(new CustomEvent("archive:camera-invalid"));
+      }
+    } else {
+      pose.x = camPos.x; pose.y = camPos.y; pose.z = camPos.z;
+      pose.yaw = yawRef.current; pose.pitch = pitchRef.current;
+      pose.aspect = camera.aspect;
+      pose.baseX = basePositionRef.current.x;
+      pose.baseY = basePositionRef.current.y;
+      pose.baseZ = basePositionRef.current.z;
+    }
+
     // Authoritative portal & zone visibility culling must run strictly AFTER
     // camera position/orientation is updated, using current-frame matrices.
-    // During initial warmup/probe (`warmingUp`), keep all zones enabled so
-    // shader compilation & probe captures see every object cleanly.
-    const cullingWarmingUp = !archiveLifecycle.isWarmupComplete() ||
-      archiveLifecycle.getSnapshot().readyComponents["environment-probe"] !== true;
+    // Keep authored visibility controlled strictly by hierarchical portals during
+    // warmup & probe capture so off-floor storeys don't inflate cube-map/initial draws.
+    const cullingWarmingUp = false;
     const cullingPos =
       transitionPhaseRef.current !== "none" || isSeatedRef.current
         ? camera.position
@@ -1493,6 +1729,7 @@ function ArchiveCamera({
       openDoors: openDoorsRef?.current,
       culling: zoneCullingRef,
     });
+    stepArchiveStaticShadows(gl, camera, !archiveLifecycle.isWarmupComplete() ? 2 : 1);
 
     interactionClockRef.current += delta;
     if (interactionClockRef.current >= 0.1) {
@@ -1571,6 +1808,45 @@ export function sanitizeScenePropMaterials(root: THREE.Object3D) {
   });
 }
 
+/**
+ * F7 traversal visualisation for the hub.
+ *
+ * The Archive's locomotion rig owns its pose, so the overlay reads the same
+ * pose and floor elevation the shared controller is fed through the public
+ * camera-controls bridge. Nothing is sampled while the overlay is off.
+ */
+function ArchiveTraversalDebug() {
+  const probe = useMemo(
+    () => createArchiveLocomotionProbe(() => archiveControls()?.getStairFloorElevation() ?? 0),
+    [],
+  );
+  return (
+    <TraversalDebugOverlay
+      probe={probe}
+      getPose={() => {
+        const api = archiveControls();
+        const p = api?.getPosition();
+        return {
+          x: p?.x ?? 0,
+          z: p?.z ?? 0,
+          feetY: api?.getStairFloorElevation() ?? 0,
+          yaw: api?.getYaw() ?? 0,
+        };
+      }}
+    />
+  );
+}
+
+type ArchiveControlsBridge = {
+  getPosition: () => { x: number; y: number; z: number };
+  getStairFloorElevation: () => number;
+  getYaw: () => number;
+};
+
+function archiveControls(): ArchiveControlsBridge | undefined {
+  return (window as unknown as { __archiveCameraControls?: ArchiveControlsBridge }).__archiveCameraControls;
+}
+
 function ArchiveCanvasDisposer() {
   const { scene, gl, camera } = useThree();
   useLayoutEffect(() => installArchiveLocalShadows(scene, gl), [scene, gl]);
@@ -1598,11 +1874,13 @@ function ArchiveCanvasDisposer() {
   }, [gl, scene, camera]);
 
   useEffect(() => {
+    for (const path of ARCHIVE_GLB_PATHS) retainEnvironmentAsset("archive", path);
     return () => {
       if (useGameStore.getState().session.phase !== "archive") {
         window.setTimeout(() => {
           clearArchiveBakeCache();
-          deepDisposeScene(scene, gl, ARCHIVE_GLB_PATHS);
+          pruneEnvironmentAssets("archive");
+          deepDisposeScene(scene, gl, ARCHIVE_GLB_PATHS, "archive");
         }, 50);
       }
     };
@@ -1936,6 +2214,43 @@ function ArchiveAudioSystem({
     acousticDoorFilter.connect(ctx.destination);
     winNoise.start();
 
+    const upperWeatherPanner = ctx.createPanner();
+    upperWeatherPanner.panningModel = "HRTF";
+    upperWeatherPanner.distanceModel = "inverse";
+    upperWeatherPanner.refDistance = 4;
+    upperWeatherPanner.maxDistance = 20;
+    upperWeatherPanner.rolloffFactor = 1.3;
+    if (upperWeatherPanner.positionX) {
+      upperWeatherPanner.positionX.setValueAtTime(21.64, ctx.currentTime);
+      upperWeatherPanner.positionY.setValueAtTime(8.2, ctx.currentTime);
+      upperWeatherPanner.positionZ.setValueAtTime(13.5, ctx.currentTime);
+    } else {
+      (upperWeatherPanner as unknown as { setPosition: (x: number, y: number, z: number) => void })
+        .setPosition(21.64, 8.2, 13.5);
+    }
+    const upperWeatherFilter = ctx.createBiquadFilter();
+    upperWeatherFilter.type = "lowpass";
+    upperWeatherFilter.frequency.setValueAtTime(1500, ctx.currentTime);
+    const upperWeatherGain = ctx.createGain();
+    upperWeatherGain.gain.setValueAtTime(0.018, ctx.currentTime);
+    const upperWeatherBuffer = ctx.createBuffer(
+      1,
+      Math.floor(ctx.sampleRate * 2),
+      ctx.sampleRate,
+    );
+    const upperWeatherData = upperWeatherBuffer.getChannelData(0);
+    for (let index = 0; index < upperWeatherData.length; index += 1) {
+      upperWeatherData[index] = (Math.random() * 2 - 1) * 0.035;
+    }
+    const upperWeatherNoise = ctx.createBufferSource();
+    upperWeatherNoise.buffer = upperWeatherBuffer;
+    upperWeatherNoise.loop = true;
+    upperWeatherNoise.connect(upperWeatherFilter);
+    upperWeatherFilter.connect(upperWeatherGain);
+    upperWeatherGain.connect(upperWeatherPanner);
+    upperWeatherPanner.connect(ctx.destination);
+    upperWeatherNoise.start();
+
     // 4. Footstep Graph
     const stepFilter = ctx.createBiquadFilter();
     stepFilter.type = "lowpass";
@@ -2142,6 +2457,10 @@ function ArchiveAudioSystem({
         winNoise.disconnect();
       } catch {}
       try {
+        upperWeatherNoise.stop();
+        upperWeatherNoise.disconnect();
+      } catch {}
+      try {
         roomTone.pause();
         roomTone.currentTime = 0;
         roomTone.removeAttribute("src");
@@ -2167,6 +2486,9 @@ function ArchiveAudioSystem({
       try { windowFilter.disconnect(); } catch {}
       try { windowGain.disconnect(); } catch {}
       try { acousticDoorFilter.disconnect(); } catch {}
+      try { upperWeatherPanner.disconnect(); } catch {}
+      try { upperWeatherFilter.disconnect(); } catch {}
+      try { upperWeatherGain.disconnect(); } catch {}
       try { stepFilter.disconnect(); } catch {}
       try { stepGain.disconnect(); } catch {}
       try { stairDelay.disconnect(); } catch {}
@@ -2217,7 +2539,7 @@ function ArchiveAudioSystem({
     if (!ctx || ctx.state !== "running") return;
 
     // 1. Update 3D Audio Listener (only when position or direction changes significantly)
-    camera.getWorldDirection(audioListenerDirScratch);
+    getCameraViewDirection(camera, audioListenerDirScratch);
     const posChanged = camera.position.distanceToSquared(lastAudioCamPosRef.current) > 0.0001;
     const dirChanged = audioListenerDirScratch.dot(lastAudioCamDirRef.current) < 0.9998;
 
@@ -2366,6 +2688,23 @@ export default function ArchiveRoomBlockout() {
   const [corridorDoorOpen, setCorridorDoorOpen] = useState(true);
   const [westCorridorDoorOpen, setWestCorridorDoorOpen] = useState(true);
 
+  useEffect(() => {
+    let timeoutId: number | undefined;
+    const showAccessNotice = () => {
+      const notice = "SECURE COMPUTING FACILITY · REINFORCED GLASS · CLEARANCE REQUIRED";
+      setArchiveNotice(notice);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => {
+        setArchiveNotice((current) => current === notice ? null : current);
+      }, 3200);
+    };
+    window.addEventListener("archive:computer-access-denied", showAccessNotice);
+    return () => {
+      window.removeEventListener("archive:computer-access-denied", showAccessNotice);
+      if (timeoutId !== undefined) window.clearTimeout(timeoutId);
+    };
+  }, []);
+
   const caseProgress = useGameStore((s) => s.caseProgress);
   const [dossierRetrieved, setDossierRetrieved] = useState(() => {
     return Boolean(caseProgress["case-01"]?.opened && caseProgress["case-01"]?.travelInitiated);
@@ -2412,7 +2751,11 @@ export default function ArchiveRoomBlockout() {
   const [seatedChairId, setSeatedChairId] = useState<string | null>(null);
   const isSeated = Boolean(seatedChairId);
 
-  const openDoorsRef = useRef<Set<string>>(new Set());
+  const openDoorsRef = useRef<Set<string>>(
+    new Set(
+      BASEMENT_DOORS.filter((d) => !d.locked && d.id !== "basement-vault-door").map((d) => d.key),
+    ),
+  );
   const [, setOpenDoorsTick] = useState(0);
   const lastDoorToggleTimeRef = useRef<Map<string, number>>(new Map());
 
@@ -2429,7 +2772,7 @@ export default function ArchiveRoomBlockout() {
   }, []);
 
   const toggleHallwayDoor = useCallback((label?: string) => {
-    if (!label) return;
+    if (!label || BASEMENT_DOORS.some(d => d.key === label && d.locked)) return;
     const now = performance.now();
     const lastTime = lastDoorToggleTimeRef.current.get(label) ?? 0;
     if (now - lastTime < 300) {
@@ -2486,28 +2829,32 @@ export default function ArchiveRoomBlockout() {
       return;
     }
     if (id === "sublevel-archive-door") {
-      setArchiveNotice("GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED · CLEARANCE LEVEL 2 REQUIRED");
-      window.setTimeout(() => {
-        setArchiveNotice((prev) =>
-          prev === "GROUND ARCHIVE LEVEL 0 · ACCESS RESTRICTED · CLEARANCE LEVEL 2 REQUIRED" ? null : prev
-        );
-      }, 4000);
+      toggleHallwayDoor("FLOOR 2 ENTRANCE");
       return;
     }
     if (id === "upper-archive-door") {
-      setArchiveNotice("UPPER OBSERVATORY LEVEL 2 · LOCKED · OBSERVATORY KEY REQUIRED");
+      setArchiveNotice("FLOOR 4 · OBSERVATORY & ATTIC · LOCKED · OBSERVATORY KEY REQUIRED");
       window.setTimeout(() => {
         setArchiveNotice((prev) =>
-          prev === "UPPER OBSERVATORY LEVEL 2 · LOCKED · OBSERVATORY KEY REQUIRED" ? null : prev
+          prev === "FLOOR 4 · OBSERVATORY & ATTIC · LOCKED · OBSERVATORY KEY REQUIRED" ? null : prev
         );
       }, 4000);
       return;
     }
-    if (id === "basement-vault-door") {
-      setArchiveNotice("SUB-BASEMENT ARCHIVAL VAULT · SECURED · BIO-METRIC INTERLOCK ACTIVE");
+    if (id === "basement-vault-door" || id === "hallway-door:basement-vault-door") {
+      toggleHallwayDoor("basement-vault-door");
+      return;
+    }
+    const basementDoor = BASEMENT_DOORS.find((d) => d.id === id);
+    if (basementDoor && !basementDoor.locked) {
+      toggleHallwayDoor(basementDoor.key);
+      return;
+    }
+    if (id === "floor4-roof-hatch") {
+      setArchiveNotice("ROOF ACCESS · LOCKED · MAINTENANCE CLEARANCE REQUIRED");
       window.setTimeout(() => {
         setArchiveNotice((prev) =>
-          prev === "SUB-BASEMENT ARCHIVAL VAULT · SECURED · BIO-METRIC INTERLOCK ACTIVE" ? null : prev
+          prev === "ROOF ACCESS · LOCKED · MAINTENANCE CLEARANCE REQUIRED" ? null : prev
         );
       }, 4000);
       return;
@@ -2541,7 +2888,12 @@ export default function ArchiveRoomBlockout() {
     if (id === "archive-terminal") {
       recordPhysicalInteraction("archive-terminal", "case-01");
       useGameStore.getState().setEvidenceState("E-05", "OBSERVED");
-      window.dispatchEvent(new CustomEvent('archive:terminal-open'));
+      window.dispatchEvent(new CustomEvent("archive:terminal-open", { detail: { terminalId: "archive-carrel-7b" } }));
+    }
+    if (id === "archive-records-terminal") {
+      // The records-room machine is its own instrument: it is not evidence in
+      // case 01 and it must never open the carrel workstation.
+      window.dispatchEvent(new CustomEvent("archive:terminal-open", { detail: { terminalId: "archive-records-room" } }));
     }
     if (id === "carrel-plaque") {
       window.dispatchEvent(
@@ -2703,6 +3055,7 @@ export default function ArchiveRoomBlockout() {
 
       {/* Persistent Archive Live Performance HUD (Top-Left) */}
       <ArchivePerfOverlay />
+      {process.env.NODE_ENV !== "production" ? <ArchiveSteadyStateRecorderOverlay /> : null}
 
       <Canvas
         camera={{ fov: 55, near: 0.01, far: 30 }}
@@ -2728,6 +3081,15 @@ export default function ArchiveRoomBlockout() {
         <ArchiveCanvasDisposer />
         <ArchiveInitialRenderGate />
         <ArchivePerfCollector />
+        <ArchiveRenderDiagnostics />
+        {process.env.NODE_ENV !== "production" ? <ArchiveSteadyStateRecorder /> : null}
+        {/* Physical surface metadata for the hub: parquet repository, carpeted
+            reading rooms, stone stair treads and records chamber. Classification
+            only — collision and movement stay exactly as authored. */}
+        <TraversalSurfaceLayer regions={ARCHIVE_TRAVERSAL_REGIONS} />
+        {/* Development-only F7 traversal visualisation, the same overlay every
+            case uses. Compiled out of production and inert until toggled. */}
+        {process.env.NODE_ENV !== "production" ? <ArchiveTraversalDebug /> : null}
         {/* Subtle parquet/stone heel layer on top of the archive ambience. */}
         <InvestigatorSurfaceAudio scene="archive" volume={0.35} />
         <ArchiveAudioSystem speedRef={movementSpeedFeedbackRef} />
@@ -2862,6 +3224,30 @@ export default function ArchiveRoomBlockout() {
               rotation={[0, Math.PI, 0]}
             >
               <ArchiveCorridorNetwork wing="west" />
+            </group>
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <group name="archive-floor2-zone-root">
+              <ArchiveFloor2 openDoors={openDoorsRef.current} />
+            </group>
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <group name="archive-floor1-zone-root">
+              <ArchiveFloor1 openDoors={openDoorsRef.current} />
+            </group>
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <group name="archive-basement-zone-root">
+              <ArchiveBasement openDoors={openDoorsRef.current} />
+            </group>
+          </Suspense>
+
+          <Suspense fallback={null}>
+            <group name="archive-floor4-zone-root">
+              <ArchiveFloor4 openDoors={openDoorsRef.current} />
             </group>
           </Suspense>
 

@@ -1,12 +1,55 @@
 import * as THREE from "three";
+import { getCameraViewDirection } from "@/components/shared/ArchitecturalKeystoneProjection";
+import {
+  ARCHIVE_MANAGED_ZONE_ROOT_NAMES,
+  DEPARTMENT_VISIBILITY_TARGETS,
+  FLOOR1_DOOR_PORTALS,
+  FLOOR1_ROOMS_BY_ID,
+  FLOOR1_ROOM_TARGETS,
+  FLOOR2_ROOMS_BY_ID,
+  FLOOR2_ROOM_TARGETS,
+  getStoreyOccupancy,
+  PORTAL_CARREL_TO_REPO,
+  PORTAL_FLOOR1_RECEPTION_TO_CORRIDOR,
+  PORTAL_REPO_TO_CORRIDOR,
+  PORTAL_REPO_TO_WEST_CORRIDOR,
+  PORTAL_STAIRWELL_TO_BASEMENT,
+  PORTAL_STAIRWELL_TO_FLOOR1,
+  PORTAL_STAIRWELL_TO_FLOOR2,
+  PORTAL_STAIRWELL_TO_FLOOR4,
+  PORTAL_TJUNCTION_TO_RECORDS,
+  PORTAL_TJUNCTION_TO_STAIRWELL,
+} from "@/lib/archive/spatialHierarchy";
+import { ARCHIVE_FLOOR1_DOORS } from "@/lib/archive/archiveFloor1Layout";
+import { ARCHIVE_FLOOR2_DOORS } from "@/lib/archive/archiveFloor2Layout";
+import { ARCHIVE_FLOOR4_DOORS } from "@/lib/archive/archiveFloor4Layout";
+import { STOREY_RISE } from "@/lib/archive/archiveStairwellLayout";
+import { observeSubtreeTopology } from "@/lib/engine/trackedTransforms";
+
+// Storey elevations, derived from the authoritative switchback rise.
+const FLOOR4_ELEVATION = STOREY_RISE;
+const FLOOR2_ELEVATION = -STOREY_RISE;
+const FLOOR1_ELEVATION = -STOREY_RISE * 2;
+const BASEMENT_ELEVATION = -STOREY_RISE * 3;
+
+/** A storey's shell is mounted once the investigator is within one switchback
+ * storey of its landing, so the destination floor is already built when the
+ * flight toward it begins. The margin keeps the shell resident across the
+ * landing threshold instead of blinking at the doorway. */
+const STAIRWELL_APPROACH_MARGIN = 0.8;
+const STAIRWELL_APPROACH_BAND = STOREY_RISE + STAIRWELL_APPROACH_MARGIN;
 
 export interface ZoneRenderState {
+  root: THREE.Object3D | null;
+  topologyDirty: boolean;
+  disposeObserver: (() => void) | null;
   visible: boolean;
   objects: Map<THREE.Object3D, boolean>;
 }
 
 export interface ArchiveZoneCullingState {
   initialized: boolean;
+  occupiedRoom: string | null;
   carrelCloseHoldUntil: number;
   corridorDoorCloseHoldUntil: number;
   westCorridorDoorCloseHoldUntil: number;
@@ -16,102 +59,182 @@ export interface ArchiveZoneCullingState {
   recordsDoorLeaf: THREE.Object3D | null;
   stairwellDoorLeaf: THREE.Object3D | null;
   roots: Record<string, THREE.Object3D | null>;
+  rootRetryAfter: Map<string, number>;
+  lastUpdateAt: number;
   zones: Map<string, ZoneRenderState>;
+  authoredVisibility: WeakMap<THREE.Object3D, boolean>;
+  objectOwner: WeakMap<THREE.Object3D, string>;
+  lastPublishedSignature: string;
 }
 
-const PORTAL_CARREL_TO_REPO = new THREE.Box3(
-  new THREE.Vector3(-1.1, -0.2, 5.05),
-  new THREE.Vector3(1.1, 2.75, 5.85),
-);
-
-const PORTAL_REPO_TO_CORRIDOR = new THREE.Box3(
-  new THREE.Vector3(4.05, -0.2, 8.65),
-  new THREE.Vector3(4.85, 2.95, 11.75),
-);
-
-const PORTAL_REPO_TO_WEST_CORRIDOR = new THREE.Box3(
-  new THREE.Vector3(-4.85, -0.2, 8.25),
-  new THREE.Vector3(-4.05, 2.95, 11.35),
-);
-
-const PORTAL_TJUNCTION_TO_RECORDS = new THREE.Box3(
-  new THREE.Vector3(20.6, -0.2, 0.8),
-  new THREE.Vector3(22.7, 2.8, 1.65),
-);
-
-const PORTAL_TJUNCTION_TO_STAIRWELL = new THREE.Box3(
-  new THREE.Vector3(20.6, -0.2, 18.75),
-  new THREE.Vector3(22.7, 2.8, 19.65),
-);
-
+const _projScreenMatrix = new THREE.Matrix4();
 const _frustum = new THREE.Frustum();
-const _projScreen = new THREE.Matrix4();
 const _portalCenter = new THREE.Vector3();
+const _camDir = new THREE.Vector3();
+const ROOT_DISCOVERY_RETRY_MS = 250;
+
+export const ZONE_INDEPENDENT_KEY = "archiveZoneIndependent";
 
 function isPortalInFrustum(portal: THREE.Box3, camera: THREE.Camera): boolean {
   portal.getCenter(_portalCenter);
-  if (camera.position.distanceToSquared(_portalCenter) < 4.5) return true;
+  if (camera.position.distanceToSquared(_portalCenter) < 6.25) return true;
   return _frustum.intersectsBox(portal);
 }
 
-/**
- * Subtrees flagged with this userData key own their own culling rule and are
- * skipped by the zone that contains them. Used by the Carrel doorway assembly:
- * it lives inside archive-architecture-root but has to stay rendered while the
- * Repository is visible, even when the Carrel interior itself is culled.
- */
-export const ZONE_INDEPENDENT_KEY = "archiveZoneIndependent";
+function isManagedBoundary(root: THREE.Object3D, obj: THREE.Object3D): boolean {
+  if (obj === root) return false;
+  if (obj.userData?.[ZONE_INDEPENDENT_KEY]) return true;
+  return Boolean(obj.name && ARCHIVE_MANAGED_ZONE_ROOT_NAMES.has(obj.name));
+}
 
-function forEachZoneRenderable(
-  root: THREE.Object3D,
-  visit: (obj: THREE.Mesh) => void,
-): void {
+function closestZoneRootName(obj: THREE.Object3D): string | null {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (cur.userData?.[ZONE_INDEPENDENT_KEY] || (cur.name && ARCHIVE_MANAGED_ZONE_ROOT_NAMES.has(cur.name))) {
+      return cur.name || "__independent__";
+    }
+    cur = cur.parent;
+  }
+  return null;
+}
+
+function isDescendantOf(obj: THREE.Object3D, ancestor: THREE.Object3D): boolean {
+  let cur: THREE.Object3D | null = obj;
+  while (cur) {
+    if (cur === ancestor) return true;
+    cur = cur.parent;
+  }
+  return false;
+}
+
+function isAttachedToScene(obj: THREE.Object3D, scene: THREE.Scene): boolean {
+  return isDescendantOf(obj, scene);
+}
+
+function collectZoneRenderables(root: THREE.Object3D, out: THREE.Object3D[]): void {
+  out.length = 0;
   const stack: THREE.Object3D[] = [root];
   while (stack.length > 0) {
-    const obj = stack.pop() as THREE.Object3D;
-    if (obj !== root && obj.userData?.[ZONE_INDEPENDENT_KEY]) continue;
-    const r = obj as THREE.Mesh;
-    if (r.isMesh || (obj as THREE.Points).isPoints || (obj as THREE.Line).isLine) {
-      visit(r);
+    const obj = stack.pop()!;
+    if (isManagedBoundary(root, obj)) continue;
+    const renderable = obj as THREE.Mesh;
+    if (renderable.isMesh || (obj as THREE.Points).isPoints || (obj as THREE.Line).isLine || (obj as THREE.Sprite).isSprite) {
+      out.push(obj);
     }
-    for (let i = 0; i < obj.children.length; i += 1) {
-      stack.push(obj.children[i]);
+    const children = obj.children;
+    for (let i = children.length - 1; i >= 0; i--) {
+      stack.push(children[i]);
     }
   }
 }
 
-/**
- * Toggles visibility on renderable meshes/points/lines inside a zone root while
- * keeping light nodes untouched so WebGL program light counts stay invariant.
- */
-function setZoneRenderablesVisible(
+const _renderablesScratch: THREE.Object3D[] = [];
+
+function getZoneState(culling: ArchiveZoneCullingState, key: string): ZoneRenderState {
+  let state = culling.zones.get(key);
+  if (!state) {
+    state = { root: null, topologyDirty: true, disposeObserver: null, visible: true, objects: new Map() };
+    culling.zones.set(key, state);
+  }
+  return state;
+}
+
+function applyZoneVisibility(
+  scene: THREE.Scene,
+  culling: ArchiveZoneCullingState,
+  zoneKey: string,
   root: THREE.Object3D | null,
   visible: boolean,
-  state: ZoneRenderState,
 ): void {
-  if (!root || state.visible === visible) return;
-  state.visible = visible;
+  const state = getZoneState(culling, zoneKey);
+  if (!root) {
+    state.disposeObserver?.();
+    state.disposeObserver = null;
+    state.visible = visible;
+    state.root = null;
+    state.topologyDirty = true;
+    if (state.objects.size > 0) {
+      state.objects.forEach((_, obj) => {
+        if (culling.objectOwner.get(obj) === zoneKey) {
+          const authored = culling.authoredVisibility.get(obj);
+          if (authored !== undefined && !isAttachedToScene(obj, scene)) {
+            obj.visible = authored;
+          }
+          culling.objectOwner.delete(obj);
+        }
+      });
+      state.objects.clear();
+    }
+    return;
+  }
 
-  if (!visible) {
-    forEachZoneRenderable(root, (obj) => {
-      if (!state.objects.has(obj)) {
-        state.objects.set(obj, obj.visible);
-      }
-      if (obj.visible) {
-        obj.visible = false;
-      }
+  // Fast path: persistent membership with unchanged root & nested topology.
+  // Only toggle visibility when portal/spatial visibility actually changes.
+  if (state.root === root && !state.topologyDirty && state.objects.size > 0) {
+    if (state.visible === visible) return;
+    state.visible = visible;
+    for (const [obj, authored] of state.objects) {
+      const next = visible ? authored : false;
+      if (obj.visible !== next) obj.visible = next;
+    }
+    return;
+  }
+
+  if (state.root !== root) {
+    state.disposeObserver?.();
+    state.disposeObserver = observeSubtreeTopology(root, () => {
+      state.topologyDirty = true;
     });
-  } else {
-    state.objects.forEach((origVisible, obj) => {
-      obj.visible = origVisible;
-    });
-    state.objects.clear();
+  }
+
+  state.visible = visible;
+  state.root = root;
+  state.topologyDirty = false;
+
+  // Reconcile any cached objects that were detached from the scene or reparented elsewhere
+  if (state.objects.size > 0) {
+    for (const [obj] of state.objects) {
+      if (!isDescendantOf(obj, root) || !isAttachedToScene(obj, scene)) {
+        const ownerMatches = culling.objectOwner.get(obj) === zoneKey;
+        if (ownerMatches) {
+          const authored = culling.authoredVisibility.get(obj);
+          if (authored !== undefined && !isAttachedToScene(obj, scene)) {
+            obj.visible = authored;
+          }
+          culling.objectOwner.delete(obj);
+        }
+        state.objects.delete(obj);
+      }
+    }
+  }
+
+  collectZoneRenderables(root, _renderablesScratch);
+  for (let i = 0; i < _renderablesScratch.length; i++) {
+    const obj = _renderablesScratch[i];
+    const prevOwner = culling.objectOwner.get(obj);
+    if (!culling.authoredVisibility.has(obj)) {
+      culling.authoredVisibility.set(obj, obj.visible);
+    }
+    if (prevOwner && prevOwner !== zoneKey) {
+      const prevState = culling.zones.get(prevOwner);
+      prevState?.objects.delete(obj);
+    }
+    culling.objectOwner.set(obj, zoneKey);
+    const authored = culling.authoredVisibility.get(obj) ?? true;
+    state.objects.set(obj, authored);
+
+    if (!visible) {
+      if (obj.visible) obj.visible = false;
+    } else {
+      if (obj.visible !== authored) obj.visible = authored;
+    }
   }
 }
 
 export function createArchiveZoneCullingState(): ArchiveZoneCullingState {
   return {
     initialized: false,
+    occupiedRoom: null,
     carrelCloseHoldUntil: 0,
     corridorDoorCloseHoldUntil: 0,
     westCorridorDoorCloseHoldUntil: 0,
@@ -121,22 +244,20 @@ export function createArchiveZoneCullingState(): ArchiveZoneCullingState {
     recordsDoorLeaf: null,
     stairwellDoorLeaf: null,
     roots: {},
+    rootRetryAfter: new Map(),
+    lastUpdateAt: -Infinity,
     zones: new Map(),
+    authoredVisibility: new WeakMap(),
+    objectOwner: new WeakMap(),
+    lastPublishedSignature: "",
   };
 }
 
-function getZoneState(culling: ArchiveZoneCullingState, key: string): ZoneRenderState {
-  let state = culling.zones.get(key);
-  if (!state) {
-    state = { visible: true, objects: new Map() };
-    culling.zones.set(key, state);
-  }
-  return state;
-}
-
-function resolveDoorLeaves(scene: THREE.Scene, culling: ArchiveZoneCullingState): void {
-  if (culling.recordsDoorLeaf && culling.stairwellDoorLeaf) return;
-  scene.traverse((obj) => {
+function resolveDoorLeaves(scene: THREE.Scene, culling: ArchiveZoneCullingState, now: number): void {
+  if (culling.recordsDoorLeaf?.parent && culling.stairwellDoorLeaf?.parent) return;
+  const net = resolveZoneRoot(scene, culling, "archive-corridor-network-root", now);
+  if (!net) return;
+  net.traverse((obj) => {
     const label = obj.userData?.doorLabel;
     if (label === "RECORDS ROOM" && !culling.recordsDoorLeaf) {
       culling.recordsDoorLeaf = obj.getObjectByName("door") ?? null;
@@ -150,11 +271,22 @@ function resolveZoneRoot(
   scene: THREE.Scene,
   culling: ArchiveZoneCullingState,
   name: string,
+  now: number,
 ): THREE.Object3D | null {
   const cached = culling.roots[name];
-  if (cached && cached.parent) return cached;
+  if (cached && cached.parent && isAttachedToScene(cached, scene)) return cached;
+  if (cached) culling.roots[name] = null;
+
+  const retryAt = culling.rootRetryAfter.get(name);
+  if (retryAt !== undefined && now < retryAt) return null;
+
   const found = scene.getObjectByName(name) ?? null;
-  if (found) culling.roots[name] = found;
+  if (found) {
+    culling.roots[name] = found;
+    culling.rootRetryAfter.delete(name);
+  } else {
+    culling.rootRetryAfter.set(name, now + ROOT_DISCOVERY_RETRY_MS);
+  }
   return found;
 }
 
@@ -180,6 +312,8 @@ export function updateArchiveZoneCulling({
   culling: ArchiveZoneCullingState;
 }): void {
   const now = performance.now();
+  culling.lastUpdateAt = now;
+
   if (!culling.initialized) {
     culling.initialized = true;
     culling.lastDoorOpen = doorOpen;
@@ -200,165 +334,380 @@ export function updateArchiveZoneCulling({
   culling.lastCorridorDoorOpen = corridorDoorOpen;
   culling.lastWestCorridorDoorOpen = westCorridorDoorOpen;
 
-  resolveDoorLeaves(scene, culling);
-
-  camera.updateMatrixWorld();
-  camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
-  _projScreen.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
-  _frustum.setFromProjectionMatrix(_projScreen);
-
   const carrelPortalOpen = doorOpen || now < culling.carrelCloseHoldUntil;
   const repoCorridorPortalOpen = corridorDoorOpen || now < culling.corridorDoorCloseHoldUntil;
   const westRepoCorridorPortalOpen = westCorridorDoorOpen || now < culling.westCorridorDoorCloseHoldUntil;
 
+  camera.updateMatrixWorld();
+  camera.matrixWorldInverse.copy(camera.matrixWorld).invert();
+  getCameraViewDirection(camera, _camDir);
+  _projScreenMatrix.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
+  _frustum.setFromProjectionMatrix(_projScreenMatrix);
+
+  resolveDoorLeaves(scene, culling, now);
   const recordsDoorOpen =
-    Boolean(openDoors?.has("RECORDS ROOM")) ||
+    (openDoors?.has("RECORDS ROOM") ?? false) ||
     Math.abs(culling.recordsDoorLeaf?.rotation.y ?? 0) > 0.005;
   const stairwellDoorOpen =
-    Boolean(openDoors?.has("STAIRWELL")) ||
+    (openDoors?.has("STAIRWELL") ?? false) ||
     Math.abs(culling.stairwellDoorLeaf?.rotation.y ?? 0) > 0.005;
+  const floor1StairDoorOpen = openDoors?.has(ARCHIVE_FLOOR1_DOORS.stair) ?? false;
+  const floor2StairDoorOpen = openDoors?.has(ARCHIVE_FLOOR2_DOORS.entrance) ?? false;
+  const floor4StairDoorOpen = openDoors?.has(ARCHIVE_FLOOR4_DOORS.upper) ?? false;
 
-  const validPos =
-    Number.isFinite(basePos.x) &&
-    Number.isFinite(basePos.y) &&
-    Number.isFinite(basePos.z) &&
-    Number.isFinite(camera.position.x) &&
-    Number.isFinite(camera.position.z);
+  const occ = getStoreyOccupancy(basePos);
+  const validPos = occ.validPos && Number.isFinite(camera.position.x) && Number.isFinite(camera.position.z);
 
-  const inCarrel = validPos && basePos.x > -4.45 && basePos.x < 4.45 && basePos.z < 5.4;
-  const inRepository = validPos && basePos.x > -4.45 && basePos.x < 4.45 && basePos.z >= 5.4;
-  const inRecords = validPos && basePos.x >= 15.5 && basePos.z < 1.25;
-  const inStairwell = validPos && basePos.x >= 19.5 && basePos.z > 19.15;
-  const inWestCorridor = validPos && basePos.x <= -4.45;
-  const inCorridor = !validPos || (!inCarrel && !inRepository && !inRecords && !inStairwell && !inWestCorridor);
+  const stairwellNearFloor = (floorY: number) =>
+    inStairwell && Math.abs(basePos.y - floorY) <= STAIRWELL_APPROACH_BAND;
+
+  const {
+    inFloor4,
+    inFloor1,
+    inFloor2,
+    inBasement,
+    inMainFloor,
+    inCarrel,
+    inRepository,
+    inRecords,
+    inStairwell,
+    inWestCorridor,
+    inCorridor,
+    nearFloor4Threshold,
+    nearFloor2Threshold,
+    nearFloor1Threshold,
+    nearBasementThreshold,
+  } = occ;
+
+  // Resolve exact spatial occupied room (department / floor sub-room overrides shell)
+  let occupiedDepartmentRoomId: string | null = null;
+  let occupiedFloor1RoomId: string | null = null;
+  let occupiedFloor2RoomId: string | null = null;
+
+  const deptVisibility = DEPARTMENT_VISIBILITY_TARGETS.map((target) => {
+    const { bounds, doorKey, portal } = target;
+    const occupied =
+      inMainFloor &&
+      basePos.x >= bounds.minX &&
+      basePos.x <= bounds.maxX &&
+      basePos.z >= bounds.minZ &&
+      basePos.z <= bounds.maxZ;
+    if (occupied) occupiedDepartmentRoomId = target.zoneKey;
+    const roomDoorOpen = openDoors?.has(doorKey) ?? false;
+    const visibleThroughDoor = roomDoorOpen && isPortalInFrustum(portal, camera);
+    return {
+      ...target,
+      occupied,
+      visible: !validPos || warmingUp || occupied || visibleThroughDoor,
+    };
+  });
+
+  const floor1RoomVisibility = FLOOR1_ROOM_TARGETS.map((target) => {
+    const room = FLOOR1_ROOMS_BY_ID.get(target.roomId);
+    if (!room) return null;
+    const [minX, minZ, maxX, maxZ] = room.worldBounds;
+    const occupied =
+      inFloor1 &&
+      basePos.x >= minX &&
+      basePos.x <= maxX &&
+      basePos.z >= minZ &&
+      basePos.z <= maxZ;
+    if (occupied) occupiedFloor1RoomId = target.roomId;
+    const visibleThroughDoor = target.doorKeys.some(
+      (key) =>
+        openDoors?.has(key) === true &&
+        FLOOR1_DOOR_PORTALS.has(key) &&
+        isPortalInFrustum(FLOOR1_DOOR_PORTALS.get(key)!, camera),
+    );
+    const visibleThroughOpenPassage =
+      target.roomId === "floor1-reception-hall" &&
+      inFloor1 &&
+      (basePos.z < 12.2 || isPortalInFrustum(PORTAL_FLOOR1_RECEPTION_TO_CORRIDOR, camera));
+    return {
+      roomId: target.roomId,
+      rootName: `archive-floor1-room-${target.roomId}-root`,
+      occupied,
+      visibleThroughDoor,
+      visibleThroughOpenPassage,
+    };
+  }).filter((v): v is NonNullable<typeof v> => v !== null);
+
+  const floor2RoomVisibility = FLOOR2_ROOM_TARGETS.map((target) => {
+    const room = FLOOR2_ROOMS_BY_ID.get(target.roomId);
+    if (!room) return null;
+    const [minX, minZ, maxX, maxZ] = room.worldBounds;
+    const occupied =
+      inFloor2 &&
+      basePos.x >= minX &&
+      basePos.x <= maxX &&
+      basePos.z >= minZ &&
+      basePos.z <= maxZ;
+    if (occupied) occupiedFloor2RoomId = target.roomId;
+    const roomDoorOpen = target.doorKey ? (openDoors?.has(target.doorKey) ?? false) : false;
+    const visibleThroughDoor = roomDoorOpen && isPortalInFrustum(target.portal, camera);
+    return {
+      roomId: target.roomId,
+      rootName: target.rootName,
+      occupied,
+      visibleThroughDoor,
+    };
+  }).filter((v): v is NonNullable<typeof v> => v !== null);
+
+  culling.occupiedRoom = !validPos
+    ? null
+    : occupiedFloor1RoomId ??
+      occupiedFloor2RoomId ??
+      occupiedDepartmentRoomId ??
+      (inBasement
+        ? "basement"
+        : inFloor1
+          ? "floor1"
+          : inFloor2
+            ? "floor2"
+            : inFloor4
+              ? "floor4"
+              : inStairwell
+                ? "stairwell"
+                : inCarrel
+                  ? "carrel-zone"
+                  : inRepository
+                    ? "repo-zone"
+                    : inRecords
+                      ? "records-room"
+                      : inWestCorridor
+                        ? "west-corridor-shell"
+                        : inCorridor
+                          ? "corridor-shell"
+                          : null);
+
+  // Conservative, bi-directional, viewport-independent portal graph visibility
+  const eastCorridorSightlineToRepo =
+    inCorridor &&
+    (basePos.x < 6.0 ||
+      (_camDir.x < -0.1 && basePos.z >= 6.8 && basePos.z <= 13.6) ||
+      isPortalInFrustum(PORTAL_REPO_TO_CORRIDOR, camera));
+
+  const westCorridorSightlineToRepo =
+    inWestCorridor &&
+    (basePos.x > -6.0 ||
+      (_camDir.x > 0.1 && basePos.z >= 6.4 && basePos.z <= 13.2) ||
+      isPortalInFrustum(PORTAL_REPO_TO_WEST_CORRIDOR, camera));
 
   const showCarrel =
     !validPos ||
     warmingUp ||
     inCarrel ||
-    (inRepository && (carrelPortalOpen || basePos.z < 6.4)) ||
+    (inRepository && (carrelPortalOpen || basePos.z < 6.6)) ||
     (inCorridor &&
       carrelPortalOpen &&
       repoCorridorPortalOpen &&
-      basePos.x < 8.8 &&
+      basePos.x < 10.0 &&
       isPortalInFrustum(PORTAL_CARREL_TO_REPO, camera)) ||
     (inWestCorridor &&
       carrelPortalOpen &&
       westRepoCorridorPortalOpen &&
-      basePos.x > -8.8 &&
+      basePos.x > -10.0 &&
       isPortalInFrustum(PORTAL_CARREL_TO_REPO, camera));
 
   const showRepository =
     !validPos ||
     warmingUp ||
     inRepository ||
-    (inCarrel && (carrelPortalOpen || basePos.z > 4.6)) ||
-    (inCorridor &&
-      (basePos.x < 5.3 ||
-        (basePos.x < 20.6 &&
-          basePos.z > 6.5 &&
-          basePos.z < 13.8 &&
-          isPortalInFrustum(PORTAL_REPO_TO_CORRIDOR, camera)))) ||
-    (inWestCorridor &&
-      (basePos.x > -5.3 ||
-        (basePos.x > -20.6 &&
-          basePos.z > 6.1 &&
-          basePos.z < 13.4 &&
-          isPortalInFrustum(PORTAL_REPO_TO_WEST_CORRIDOR, camera))));
+    (inCarrel && (carrelPortalOpen || basePos.z > 4.4)) ||
+    eastCorridorSightlineToRepo ||
+    westCorridorSightlineToRepo;
 
+  // Glazed double doors connect Repository <-> East/West Corridors in both directions
   const showCorridorShell =
     !validPos ||
     warmingUp ||
     inCorridor ||
-    // The double doors are glazed, so a closed pair is not an opaque occluder: whenever the
-    // doorway is in view from inside the Repository, the corridor behind the glass is kept
-    // alive. This is still conservative - the portal box has to be in the frustum, so the
-    // corridor is only rendered when the player is actually looking through the aperture.
     (inRepository &&
-      ((repoCorridorPortalOpen && basePos.x > 3.6) ||
-        isPortalInFrustum(PORTAL_REPO_TO_CORRIDOR, camera))) ||
+      (repoCorridorPortalOpen || basePos.x > 2.2 || isPortalInFrustum(PORTAL_REPO_TO_CORRIDOR, camera))) ||
     (inCarrel &&
       carrelPortalOpen &&
       repoCorridorPortalOpen &&
       isPortalInFrustum(PORTAL_CARREL_TO_REPO, camera) &&
       isPortalInFrustum(PORTAL_REPO_TO_CORRIDOR, camera)) ||
-    (inRecords && (recordsDoorOpen || basePos.z > 0.2 || camera.position.z > 0.2)) ||
-    (inStairwell && (stairwellDoorOpen || basePos.z < 20.2 || camera.position.z < 20.2));
-
-  const showRecords =
-    !validPos ||
-    warmingUp ||
-    inRecords ||
-    ((recordsDoorOpen || basePos.z < 2.2 || camera.position.z < 2.2) &&
-      basePos.x > 19.2 &&
-      !inStairwell &&
-      (basePos.z < 2.4 || isPortalInFrustum(PORTAL_TJUNCTION_TO_RECORDS, camera)));
-
-  const showStairwell =
-    !validPos ||
-    warmingUp ||
-    inStairwell ||
-    ((stairwellDoorOpen || basePos.z > 18.1 || camera.position.z > 18.1) &&
-      basePos.x > 19.2 &&
-      !inRecords &&
-      (basePos.z > 18.1 || isPortalInFrustum(PORTAL_TJUNCTION_TO_STAIRWELL, camera)));
+    (inRecords && (recordsDoorOpen || basePos.z > -1.0 || camera.position.z > -1.0)) ||
+    (inStairwell && basePos.y >= -1.8 && basePos.y <= 2.2 && (stairwellDoorOpen || basePos.z < 20.6 || camera.position.z < 20.6));
 
   const showWestCorridorShell =
     !validPos ||
     warmingUp ||
     inWestCorridor ||
     (inRepository &&
-      ((westRepoCorridorPortalOpen && basePos.x < -3.6) ||
-        isPortalInFrustum(PORTAL_REPO_TO_WEST_CORRIDOR, camera))) ||
+      (westRepoCorridorPortalOpen || basePos.x < -2.2 || isPortalInFrustum(PORTAL_REPO_TO_WEST_CORRIDOR, camera))) ||
     (inCarrel &&
       carrelPortalOpen &&
       westRepoCorridorPortalOpen &&
       isPortalInFrustum(PORTAL_CARREL_TO_REPO, camera) &&
       isPortalInFrustum(PORTAL_REPO_TO_WEST_CORRIDOR, camera));
 
+  const showRecords =
+    !validPos ||
+    warmingUp ||
+    inRecords ||
+    (inCorridor &&
+      basePos.x > 18.8 &&
+      (recordsDoorOpen || basePos.z < 2.6 || camera.position.z < 2.6 || isPortalInFrustum(PORTAL_TJUNCTION_TO_RECORDS, camera)));
+
+  // Stairwell is visible from inside Stairwell AND bi-directionally from ANY floor threshold when looking back
+  const showBasement =
+    !validPos ||
+    warmingUp ||
+    inBasement ||
+    nearBasementThreshold ||
+    stairwellNearFloor(BASEMENT_ELEVATION) ||
+    (inStairwell && isPortalInFrustum(PORTAL_STAIRWELL_TO_BASEMENT, camera));
+  const showStairwell =
+    !validPos ||
+    warmingUp ||
+    inStairwell || inBasement ||
+    (inCorridor &&
+      basePos.x > 18.8 &&
+      !inRecords &&
+      (stairwellDoorOpen || basePos.z > 17.8 || camera.position.z > 17.8 || isPortalInFrustum(PORTAL_TJUNCTION_TO_STAIRWELL, camera))) ||
+    (inFloor4 && (floor4StairDoorOpen || (Math.abs(basePos.x - 21.64) <= 2.4 && basePos.z >= 17.0))) ||
+    (inFloor2 && (floor2StairDoorOpen || (Math.abs(basePos.x - 21.64) <= 2.4 && basePos.z >= 17.0))) ||
+    (inFloor1 && (floor1StairDoorOpen || (Math.abs(basePos.x - 21.64) <= 2.4 && basePos.z >= 17.0)));
+
+  const showFloor4 =
+    !validPos ||
+    warmingUp ||
+    inFloor4 ||
+    stairwellNearFloor(FLOOR4_ELEVATION) ||
+    (nearFloor4Threshold && (floor4StairDoorOpen || isPortalInFrustum(PORTAL_STAIRWELL_TO_FLOOR4, camera)));
+
+  const showFloor2 =
+    !validPos ||
+    warmingUp ||
+    inFloor2 ||
+    stairwellNearFloor(FLOOR2_ELEVATION) ||
+    (nearFloor2Threshold && (floor2StairDoorOpen || isPortalInFrustum(PORTAL_STAIRWELL_TO_FLOOR2, camera)));
+
+  const showFloor1 =
+    !validPos ||
+    warmingUp ||
+    inFloor1 ||
+    stairwellNearFloor(FLOOR1_ELEVATION) ||
+    (nearFloor1Threshold && (floor1StairDoorOpen || isPortalInFrustum(PORTAL_STAIRWELL_TO_FLOOR1, camera)));
+
   const showTjuncRadiators = !validPos || warmingUp || (showCorridorShell && (basePos.x >= 9.0 || inRecords || inStairwell));
   const showMainCorrRadiators = !validPos || warmingUp || showCorridorShell;
   const showWestTjuncRadiators = !validPos || warmingUp || (showWestCorridorShell && basePos.x <= -9.0);
   const showWestMainCorrRadiators = !validPos || warmingUp || showWestCorridorShell;
 
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-carrel-zone-root"), showCarrel, getZoneState(culling, "carrel-zone"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-architecture-root"), showCarrel, getZoneState(culling, "carrel-arch"));
-  // The doorway assembly is the Repository's view into the Carrel: a closed leaf
-  // must stay an opaque, shaded surface rather than leaving the opening black.
-  setZoneRenderablesVisible(
-    resolveZoneRoot(scene, culling, "archive-carrel-doorway-assembly"),
-    showCarrel || showRepository,
-    getZoneState(culling, "carrel-doorway"),
+  // Apply Carrel & Repository FIRST so primary rooms establish predictable Map order
+  applyZoneVisibility(scene, culling, "carrel-zone", resolveZoneRoot(scene, culling, "archive-carrel-zone-root", now), showCarrel);
+  applyZoneVisibility(scene, culling, "carrel-arch", resolveZoneRoot(scene, culling, "archive-architecture-root", now), showCarrel);
+  applyZoneVisibility(scene, culling, "carrel-doorway", resolveZoneRoot(scene, culling, "archive-carrel-doorway-assembly", now), showCarrel || showRepository);
+  applyZoneVisibility(scene, culling, "rad-carrel", resolveZoneRoot(scene, culling, "archive-radiator-carrel", now), showCarrel);
+
+  applyZoneVisibility(scene, culling, "repo-zone", resolveZoneRoot(scene, culling, "archive-repository-zone-root", now), showRepository);
+  applyZoneVisibility(scene, culling, "rad-repo", resolveZoneRoot(scene, culling, "archive-radiator-repository", now), showRepository);
+
+  // Corridor Wing Networks & Portals
+  applyZoneVisibility(
+    scene,
+    culling,
+    "corridor-network-root",
+    resolveZoneRoot(scene, culling, "archive-corridor-network-root", now),
+    showCorridorShell || showStairwell || showRecords || deptVisibility.some((d) => d.wing === "east" && d.visible),
   );
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-radiator-carrel"), showCarrel, getZoneState(culling, "rad-carrel"));
+  applyZoneVisibility(scene, culling, "corridor-shell", resolveZoneRoot(scene, culling, "corridor-shell-subscene-group", now), showCorridorShell);
+  applyZoneVisibility(scene, culling, "rad-corridor", resolveZoneRoot(scene, culling, "archive-radiator-corridor", now), showMainCorrRadiators);
+  applyZoneVisibility(scene, culling, "rad-tjunc", resolveZoneRoot(scene, culling, "archive-radiator-tjunction", now), showTjuncRadiators);
 
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-repository-zone-root"), showRepository, getZoneState(culling, "repo-zone"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-radiator-repository"), showRepository, getZoneState(culling, "rad-repo"));
-
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "corridor-shell-subscene-group"), showCorridorShell, getZoneState(culling, "corridor-shell"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-radiator-corridor"), showMainCorrRadiators, getZoneState(culling, "rad-corridor"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-radiator-tjunction"), showTjuncRadiators, getZoneState(culling, "rad-tjunc"));
-
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "west-corridor-shell-subscene-group"), showWestCorridorShell, getZoneState(culling, "west-corridor-shell"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "west-stairwell-portal-group"), showWestCorridorShell, getZoneState(culling, "west-stair-portal"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "west-records-portal-group"), showWestCorridorShell, getZoneState(culling, "west-records-portal"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-radiator-west-corridor"), showWestMainCorrRadiators, getZoneState(culling, "rad-west-corridor"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-radiator-west-tjunction"), showWestTjuncRadiators, getZoneState(culling, "rad-west-tjunc"));
-
-  setZoneRenderablesVisible(
-    resolveZoneRoot(scene, culling, "stairwell-portal-group"),
-    showCorridorShell || showStairwell,
-    getZoneState(culling, "stair-portal"),
+  applyZoneVisibility(
+    scene,
+    culling,
+    "west-corridor-network-root",
+    resolveZoneRoot(scene, culling, "archive-west-corridor-network-root", now),
+    showWestCorridorShell || deptVisibility.some((d) => d.wing === "west" && d.visible),
   );
-  setZoneRenderablesVisible(
-    resolveZoneRoot(scene, culling, "records-portal-group"),
-    showCorridorShell || showRecords,
-    getZoneState(culling, "records-portal"),
-  );
+  applyZoneVisibility(scene, culling, "west-corridor-shell", resolveZoneRoot(scene, culling, "west-corridor-shell-subscene-group", now), showWestCorridorShell);
+  applyZoneVisibility(scene, culling, "west-stair-portal", resolveZoneRoot(scene, culling, "west-stairwell-portal-group", now), showWestCorridorShell);
+  applyZoneVisibility(scene, culling, "west-records-portal", resolveZoneRoot(scene, culling, "west-records-portal-group", now), showWestCorridorShell);
+  applyZoneVisibility(scene, culling, "rad-west-corridor", resolveZoneRoot(scene, culling, "archive-radiator-west-corridor", now), showWestMainCorrRadiators);
+  applyZoneVisibility(scene, culling, "rad-west-tjunc", resolveZoneRoot(scene, culling, "archive-radiator-west-tjunction", now), showWestTjuncRadiators);
 
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "records-room-subscene-group"), showRecords, getZoneState(culling, "records-room"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-radiator-records"), showRecords, getZoneState(culling, "rad-records"));
+  applyZoneVisibility(scene, culling, "stair-portal", resolveZoneRoot(scene, culling, "stairwell-portal-group", now), showCorridorShell || showStairwell);
+  applyZoneVisibility(scene, culling, "records-portal", resolveZoneRoot(scene, culling, "records-portal-group", now), showCorridorShell || showRecords);
 
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "stairwell-subscene-group"), showStairwell, getZoneState(culling, "stairwell"));
-  setZoneRenderablesVisible(resolveZoneRoot(scene, culling, "archive-radiator-stairwell"), showStairwell, getZoneState(culling, "rad-stairwell"));
+  applyZoneVisibility(scene, culling, "records-room", resolveZoneRoot(scene, culling, "records-room-subscene-group", now), showRecords);
+  applyZoneVisibility(scene, culling, "rad-records", resolveZoneRoot(scene, culling, "archive-radiator-records", now), showRecords);
+
+  applyZoneVisibility(scene, culling, "stairwell", resolveZoneRoot(scene, culling, "stairwell-subscene-group", now), showStairwell);
+  applyZoneVisibility(scene, culling, "rad-stairwell", resolveZoneRoot(scene, culling, "archive-radiator-stairwell", now), showStairwell);
+
+  // Departments
+  for (const target of deptVisibility) {
+    applyZoneVisibility(scene, culling, target.zoneKey, resolveZoneRoot(scene, culling, target.rootName, now), target.visible);
+  }
+
+  // Floor 4
+  // The landing-facing facade belongs to the stairwell view, independently
+  // of the observatory interior. Never reveal the whole floor just for a door.
+  applyZoneVisibility(scene, culling, "floor4-stair-entrance", resolveZoneRoot(scene, culling, "archive-floor4-stair-entrance", now), showStairwell || showFloor4);
+  applyZoneVisibility(scene, culling, "floor4", resolveZoneRoot(scene, culling, "archive-floor4-zone-root", now), showFloor4);
+
+  // Conservative whole-floor visibility; spatial batches still frustum-cull.
+  // Keep the basement landing facade visible while descending the last flight.
+  applyZoneVisibility(scene, culling, "basement", resolveZoneRoot(scene, culling, "archive-basement-zone-root", now), showBasement);
+
+  // Floor 1 shell + nested rooms
+  applyZoneVisibility(scene, culling, "floor1", resolveZoneRoot(scene, culling, "archive-floor1-zone-root", now), showFloor1);
+  for (const target of floor1RoomVisibility) {
+    applyZoneVisibility(
+      scene,
+      culling,
+      target.roomId,
+      resolveZoneRoot(scene, culling, target.rootName, now),
+      !validPos || warmingUp || target.occupied || (showFloor1 && (target.visibleThroughDoor || target.visibleThroughOpenPassage)),
+    );
+  }
+
+  // Floor 2 shell + nested rooms
+  applyZoneVisibility(scene, culling, "floor2-stair-entrance", resolveZoneRoot(scene, culling, "archive-floor2-stair-entrance", now), showStairwell || showFloor2);
+  applyZoneVisibility(scene, culling, "floor2", resolveZoneRoot(scene, culling, "archive-floor2-zone-root", now), showFloor2);
+  for (const target of floor2RoomVisibility) {
+    applyZoneVisibility(
+      scene,
+      culling,
+      target.roomId,
+      resolveZoneRoot(scene, culling, target.rootName, now),
+      !validPos || warmingUp || target.occupied || (showFloor2 && target.visibleThroughDoor),
+    );
+  }
+
+  // Clean up unused/reparened helper suppression if caller passed untracked roots in tests
+  void closestZoneRootName;
+
+  if (typeof window !== "undefined") {
+    const activeRooms = Array.from(culling.zones.entries())
+      .filter(([, zone]) => zone.visible && zone.root !== null)
+      .map(([key]) => key);
+    const signature = `${culling.occupiedRoom ?? ""}:${activeRooms.join("|")}`;
+    if (signature !== culling.lastPublishedSignature) {
+      culling.lastPublishedSignature = signature;
+      (window as unknown as { __archiveVisibilityState?: unknown }).__archiveVisibilityState = {
+        activeZones: activeRooms.length,
+        occupiedRoom: culling.occupiedRoom,
+        activeRooms,
+        floor: occ.floorNumber,
+        doors: {
+          carrel: carrelPortalOpen,
+          corridor: repoCorridorPortalOpen,
+          westCorridor: westRepoCorridorPortalOpen,
+          records: recordsDoorOpen,
+          stairwell: stairwellDoorOpen,
+        },
+        updatedAt: now,
+      };
+      const events = ((window as unknown as { __archiveVisibilityEvents?: unknown[] }).__archiveVisibilityEvents ??= []);
+      events.push({ t: now, occupiedRoom: culling.occupiedRoom, activeZones: activeRooms.length, floor: occ.floorNumber });
+      if (events.length > 256) events.shift();
+    }
+  }
 }

@@ -108,6 +108,12 @@ export function BookshelfAsset() {
       materials.forEach(material => {
         if (!(material instanceof THREE.MeshStandardMaterial)) return;
         if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
+        material.roughness = Math.min(material.roughness, 0.58);
+        material.envMapIntensity = Math.max(material.envMapIntensity, 1.45);
+        if (!material.userData?.bookshelfLifted) {
+          material.color.multiplyScalar(1.28);
+          material.userData = { ...material.userData, bookshelfLifted: true };
+        }
         for (const texture of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap]) {
           if (texture) texture.anisotropy = 16;
         }
@@ -431,10 +437,16 @@ export function CeilingLightAsset(_props: { doorOpen?: boolean }) {
       if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)) return;
       const original = child.material as THREE.MeshStandardMaterial;
       const frame = cloneArchiveMaterial(original, "carrel-ceiling-frame");
+      frame.emissive.set("#000000");
+      frame.emissiveIntensity = 0;
+      frame.userData.archiveFixtureFrame = true;
       const globe = cloneArchiveMaterial(original, "carrel-ceiling-opal-globe");
-      globe.emissive.set("#ffd9ab");
-      globe.emissiveIntensity = 0.55;
+      globe.color.set("#f2dcc0");
+      globe.emissive.set("#000000");
+      globe.emissiveIntensity = 0;
+      globe.roughness = 0.28;
       globe.metalness = 0;
+      globe.userData.archiveOpalGlobe = true;
       child.geometry = splitEnclosingFixtureShell(child.geometry, child.matrixWorld, new THREE.Vector3(...CARREL_CEILING_EMITTER));
       child.material = [frame, globe];
     });
@@ -517,9 +529,8 @@ export function CeilingLightAsset(_props: { doorOpen?: boolean }) {
   // pendant (soft penumbra, physical falloff) plus a shade-transmission spill.
   // Restrained after the realism pass: the fixture is a 40 W-equivalent bulb in
   // a small carrel, not architectural wash lighting.
-  const ceilingSpotIntensity =
-    ARCHIVE_PENDANT_OUTPUT_GAIN * archiveLampIntensity(3.0, "#ffe5c0", ARCHIVE_PENDANT_COLOR) * 0.6;
-  useArchivePendantResponse(object, ceilingSpotRef, ceilingSpotIntensity, 0.35);
+  const ceilingSpotIntensity = 0;
+  useArchivePendantResponse(object, ceilingSpotRef, ceilingSpotIntensity, 0);
 
   useFrame((state) => {
     if (!fixtureGroupRef.current) return;
@@ -1715,10 +1726,10 @@ export function WallSconceAsset({
           name="archive-sconce-emitter"
           position={CARREL_SCONCE_EMITTER}
           target={target}
-          intensity={intensity * 0.82}
-          distance={3.0}
+          intensity={intensity * 1.45}
+          distance={3.8}
           decay={2}
-          angle={Math.PI / 2.15}
+          angle={Math.PI / 1.95}
           penumbra={0.95}
           color={ARCHIVE_PENDANT_COLOR}
           castShadow={castShadow}

@@ -495,6 +495,17 @@ export class UnifiedSensorGradeEffect extends Effect {
     const prevUniform = this.uniforms.get("uPrevViewProjection");
     const invUniform = this.uniforms.get("uInvViewProjection");
 
+    // A non-finite matrix must never become the reference frame: motion blur
+    // would then reproject every pixel through it, which reads as the image
+    // tearing, warping and finally collapsing. Keep the last finite pair.
+    const elements = viewProjection.elements;
+    for (let i = 0; i < 16; i++) {
+      if (!Number.isFinite(elements[i])) {
+        this.eyeAdaptation.reset();
+        return;
+      }
+    }
+
     if (this.lastFrameCameraId !== camera.id) {
       // First frame with this camera (scene swap): seed the previous matrix so
       // the first reprojection is identity instead of a screen-wide smear.

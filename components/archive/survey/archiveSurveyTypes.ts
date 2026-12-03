@@ -16,6 +16,8 @@ export interface ArchiveSurveyProps {
   initialFloorId?: string;
   onClose?: () => void;
   className?: string;
+  /** Plays the instrument's lower-and-power-down sequence before unmount. */
+  closing?: boolean;
 }
 
 export interface ArchiveSurveyControllerProps {

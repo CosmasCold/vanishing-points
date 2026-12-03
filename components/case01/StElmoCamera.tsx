@@ -931,28 +931,15 @@ export default function StElmoCamera({
       mouseDeltaRef.current.x += event.movementX;
       mouseDeltaRef.current.y += event.movementY;
     };
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (!inputBlocked) {
-        keys[event.code] = true;
-        if (
-          !event.repeat &&
-          inputManager.settings.bindings.interact.includes(event.code) &&
-          inputManager.canDispatchGameplayInteraction()
-        ) {
-          const target = currentInteractableRef.current;
-          if (target) {
-            event.preventDefault();
-            interactRef.current(target);
-          }
-        }
-        if (event.code === "KeyC" || event.key === "c" || event.key === "C") {
-          crouchToggledRef.current = !crouchToggledRef.current;
-        }
-      }
+    const unsubscribeInteract = inputManager.subscribeAction("interact", () => {
+      const target = currentInteractableRef.current;
+      if (!inputBlocked && target && inputManager.canDispatchGameplayInteraction()) interactRef.current(target);
+    });
+    const toggleCrouch = () => {
+      if (!inputBlocked && inputManager.settings.crouchMode === "toggle") crouchToggledRef.current = !crouchToggledRef.current;
     };
-    const onKeyUp = (event: KeyboardEvent) => {
-      keys[event.code] = false;
-    };
+    const unsubscribeCrouch = inputManager.subscribeAction("crouch", toggleCrouch);
+    const unsubscribeCrouchToggle = inputManager.subscribeAction("crouchToggle", toggleCrouch);
     const resetLocomotionState = () => {
       Object.keys(keys).forEach((key) => { keys[key] = false; });
       velocityRef.current.set(0, 0);
@@ -973,8 +960,6 @@ export default function StElmoCamera({
     window.addEventListener("mousedown", onMouseDown);
     window.addEventListener("mousemove", onMouseMove);
     window.addEventListener("contextmenu", onContextMenu);
-    window.addEventListener("keydown", onKeyDown);
-    window.addEventListener("keyup", onKeyUp);
     window.addEventListener("blur", clearKeys);
     document.addEventListener("pointerlockchange", onPointerLockChange);
     document.addEventListener("visibilitychange", onVisibilityChange);
@@ -982,8 +967,9 @@ export default function StElmoCamera({
       window.removeEventListener("mousedown", onMouseDown);
       window.removeEventListener("mousemove", onMouseMove);
       window.removeEventListener("contextmenu", onContextMenu);
-      window.removeEventListener("keydown", onKeyDown);
-      window.removeEventListener("keyup", onKeyUp);
+      unsubscribeInteract();
+      unsubscribeCrouch();
+      unsubscribeCrouchToggle();
       window.removeEventListener("blur", clearKeys);
       document.removeEventListener("pointerlockchange", onPointerLockChange);
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -1017,9 +1003,9 @@ export default function StElmoCamera({
       }
 
       const keys = keysRef.current;
-      const isShift = Boolean(keys.ShiftLeft || keys.ShiftRight);
-      const isHoldingCrouch = Boolean(keys.ControlLeft || keys.ControlRight);
-      const wantCrouch = crouchToggledRef.current || isHoldingCrouch;
+      const isShift = inputManager.isDown("run") || Boolean(keys.ShiftLeft || keys.ShiftRight);
+      const isHoldingCrouch = inputManager.settings.crouchMode === "hold" && (inputManager.isDown("crouch") || inputManager.isDown("crouchToggle"));
+      const wantCrouch = (inputManager.settings.crouchMode === "toggle" && crouchToggledRef.current) || isHoldingCrouch;
 
       // Overhead clearance check only before allowing player to stand up from crouch
       const currentFloor = basePos.y - currentEyeHeightRef.current;
@@ -1049,8 +1035,8 @@ export default function StElmoCamera({
       }
       const currentEyeH = currentEyeHeightRef.current;
 
-      const forward = (keys.KeyW ? 1 : 0) - (keys.KeyS ? 1 : 0);
-      const strafe = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0);
+      const forward = (inputManager.isDown("moveForward") || keys.KeyW ? 1 : 0) - (inputManager.isDown("moveBackward") || keys.KeyS ? 1 : 0);
+      const strafe = (inputManager.isDown("moveRight") || keys.KeyD ? 1 : 0) - (inputManager.isDown("moveLeft") || keys.KeyA ? 1 : 0);
       
       // Directional target velocity (yaw-relative, spec speed caps, no sprint backward/lateral)
       const moveInputLen = Math.hypot(forward, strafe);
@@ -1126,11 +1112,11 @@ export default function StElmoCamera({
       const physicalStep = physical.current.update({
         caseId: "case-01", dt: frameDelta, x: basePos.x, z: basePos.z, feetY: currentFloor, yaw: yawRef.current,
         velocity, target: locomotionTarget,
-        traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keys[code]),
-        sidleRequested: inputManager.settings.bindings.sidle.some(code => keys[code]),
+        traversalRequested: inputManager.isDown("jumpOrAscend") || inputManager.settings.bindings.jumpOrAscend.some(code => keys[code]),
+        sidleRequested: inputManager.isDown("sidle") || inputManager.settings.bindings.sidle.some(code => keys[code]),
         probe: {
           sample: (x,z) => ({ height: floorForPosition(x,z,floorsRef.current,resolvedFloor,isInterior), solid: true }),
-          blocked: (x,z) => { const r = resolveGameplayColliders(x,z,collidersRef.current,resolvedFloor,(resolvedFloor)+currentEyeH+PLAYER_HEAD_OFFSET); return Math.hypot(r.x-x,r.z-z) > 0.02; },
+          blocked: (x,z,feetY = resolvedFloor) => { const r = resolveGameplayColliders(x,z,collidersRef.current,feetY,feetY+currentEyeH+PLAYER_HEAD_OFFSET); return Math.hypot(r.x-x,r.z-z) > 0.02; },
         },
       });
       basePos.set(physicalStep.pose.x, physicalStep.pose.y + currentEyeH, physicalStep.pose.z);

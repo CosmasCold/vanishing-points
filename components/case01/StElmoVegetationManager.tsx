@@ -10,6 +10,7 @@ import { useGLTF, useTexture } from "@react-three/drei";
 import { useFrame, useThree } from "@react-three/fiber";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { globalWindUniform } from "../../hooks/useGlobalWind";
+import { groupVegetationCells } from "@/lib/vegetation/spatialCells";
 import {
   applyStElmoMossShader,
   type StElmoMossMaps,
@@ -1027,9 +1028,6 @@ function applyStElmoCoastalStormShader(material: THREE.Material) {
   material.needsUpdate = true;
 }
 
-function chunkKey(x: number, z: number) {
-  return `${Math.floor(x / CHUNK_SIZE)}_${Math.floor(z / CHUNK_SIZE)}`;
-}
 
 function makeJettyBushPlacements(): UnderstoryPlacement[] {
   const lighthouseX = 13.1564;
@@ -1508,32 +1506,9 @@ export default function StElmoVegetationManager() {
     };
 
     // 1. Group all placements by 75m spatial cell
-    const cellTreePlacements = new Map<string, Placement[]>();
-    for (let i = 0; i < forestPlacements.length; i++) {
-      const p = forestPlacements[i];
-      const key = chunkKey(p.x, p.z);
-      const list = cellTreePlacements.get(key) ?? [];
-      list.push(p);
-      cellTreePlacements.set(key, list);
-    }
-
-    const cellBushPlacements = new Map<string, UnderstoryPlacement[]>();
-    for (let i = 0; i < bushPlacements.length; i++) {
-      const p = bushPlacements[i];
-      const key = chunkKey(p.x, p.z);
-      const list = cellBushPlacements.get(key) ?? [];
-      list.push(p);
-      cellBushPlacements.set(key, list);
-    }
-
-    const cellGrassPlacements = new Map<string, GrassPlacement[]>();
-    for (let i = 0; i < grassPlacements.length; i++) {
-      const p = grassPlacements[i];
-      const key = chunkKey(p.x, p.z);
-      const list = cellGrassPlacements.get(key) ?? [];
-      list.push(p);
-      cellGrassPlacements.set(key, list);
-    }
+    const cellTreePlacements = groupVegetationCells(forestPlacements, CHUNK_SIZE);
+    const cellBushPlacements = groupVegetationCells(bushPlacements, CHUNK_SIZE);
+    const cellGrassPlacements = groupVegetationCells(grassPlacements, CHUNK_SIZE);
 
     const allCellKeys = new Set([
       ...cellTreePlacements.keys(),

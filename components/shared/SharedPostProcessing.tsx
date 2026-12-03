@@ -523,6 +523,8 @@ export interface SharedPostProcessingProps {
   preset?: ScenePostPreset;
   profile?: ScenePostProfile;
   enabled?: boolean;
+  /** Keep the composer and inputBuffer mounted while skipping per-frame fullscreen passes. */
+  pauseRendering?: boolean;
   enableAO?: boolean;
   enableBloom?: boolean;
   enableVignette?: boolean;
@@ -552,6 +554,7 @@ export default function SharedPostProcessing({
   preset,
   profile: propProfile,
   enabled = true,
+  pauseRendering = false,
   enableAO,
   enableBloom,
   enableVignette = true,
@@ -624,6 +627,7 @@ export default function SharedPostProcessing({
       <ScenePhotographicFinish samples={samples} />
       <EffectComposer
         ref={activeComposer}
+        enabled={!pauseRendering}
         multisampling={samples}
         enableNormalPass={false}
       >

@@ -9,6 +9,7 @@
 | `npm run verify:movement` | `UnifiedLocomotion` + flashlight motion, 85 numeric checks |
 | `npm run verify:advanced` | Mantle/vault/stairs/landing through `AdvancedLocomotionController`, 57 checks |
 | `npm run verify:terrain` | Terrain collision solver, 10 checks |
+| `node --test scripts/verification/traversal-standard.test.mjs` | Shared traversal standard: body-derived thresholds, surface classes and regions, probe gates (step/clearance/passage/slope/mantle/ledge/climb/ladder), footing debt, fall consequences (32 checks; also part of `npm test`) |
 | `npm run verify:expedition` | Expedition lifecycle and consequences |
 | `npm run verify:condition` | Injury/exhaustion/drowning model |
 | `npm run verify:survey` | Survey projection (16 checks) |

@@ -10,6 +10,7 @@ import { UNIFIED_LOCOMOTION } from "../shared/UnifiedLocomotion";
 import FlashlightRig from "../shared/FlashlightRig";
 import { canfrancBlocked } from "./canfrancCollision";
 import { canfrancFloorHeight } from "./canfrancSpatialPlan";
+import { CANFRANC_TRAVERSAL_SURFACES } from "./canfrancTraversalSurfaces";
 
 export interface CanfrancCameraProps {
   inputBlocked?: boolean;
@@ -47,6 +48,7 @@ export default function CanfrancCamera({
       floorHeight: (x, z, previous) => canfrancFloorHeight(x, z, previous),
       blocked: (x, z, feetY) => canfrancBlocked(x, z, 0.32, feetY),
       bounds: { minX: -29.0, maxX: 39.5, minZ: -125.0, maxZ: 125.0, minY: -20 },
+      surfaces: CANFRANC_TRAVERSAL_SURFACES,
     });
   }, [spawnPoint]);
 

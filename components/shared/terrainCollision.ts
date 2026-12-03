@@ -1,3 +1,12 @@
+import { INVESTIGATOR_BODY } from "../../lib/physics/traversalStandard";
+import {
+  createSurfaceSample,
+  getSurfaceClass,
+  traversalSurfaces,
+  type SurfaceRegion,
+  type SurfaceSample,
+} from "../../lib/physics/surfaceClassification";
+
 export interface TerrainCollider {
   minX: number;
   maxX: number;
@@ -5,6 +14,14 @@ export interface TerrainCollider {
   maxZ: number;
   minY?: number;
   maxY?: number;
+  /**
+   * Physical surface class of this collider (see lib/physics/surfaceClassification).
+   * Collider-level metadata: ordinary walls, stairs and furniture need no authoring
+   * beyond this one id, and visual material never implies it.
+   */
+  surface?: string;
+  /** Per-collider physical overrides (a wet sill, a rotten landing). */
+  surfaceOverride?: Partial<import("../../lib/physics/surfaceClassification").SurfacePhysics>;
 }
 /**
  * Water volume supplied by an environment. The shared controller owns the
@@ -47,8 +64,19 @@ export interface TerrainWalkerConfig {
   canStand?: (x: number, z: number, feetY: number) => boolean;
   /** Optional fixed ladder. When present, walking into its foot (or pressing E)
    * attaches the climber; W/S ascend and descend, then the walker steps off at
-   * the top or bottom. Walking, jumping, crouching and camera are untouched. */
+   * the top or bottom. Walking, jumping, crouching and camera are untouched.
+   * Mounting is gated by the shared ladder standard. */
   climb?: TerrainClimbConfig;
+  /**
+   * Terrain-region surface metadata: authored areas whose physical properties
+   * differ from the collider default (wet quay, rubble field, moss, ice).
+   * Registered into the shared traversal surface registry while the case runs.
+   */
+  surfaces?: readonly SurfaceRegion[];
+  /** Mesh-level surface lookup for geometry that cannot carry a collider id. */
+  surfaceSampler?: (x: number, z: number, feetY: number) => SurfaceSample | null;
+  /** 0..1 surface wetness from the case's weather (rain, spray, groundwater). */
+  wetness?: () => number;
 }
 
 export interface TerrainClimbConfig {
@@ -65,7 +93,10 @@ export interface TerrainClimbConfig {
   attachRadius?: number;
   /** Metres per second on the rungs. */
   speed?: number;
+  /** Physical surface class of the ladder (rungs, rails); default: metal. */
+  surface?: string;
 }
+
 export function terrainPositionBlocked(
   x: number,
   z: number,
@@ -76,14 +107,48 @@ export function terrainPositionBlocked(
   const b = config.bounds;
   if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return true;
   if (config.canOccupy && !config.canOccupy(x, z, feetY)) return true;
+  const bodyHeight = INVESTIGATOR_BODY.height;
   return config.colliders.some(
     (c) =>
       (feetY === undefined ||
         (feetY < (c.maxY ?? Infinity) &&
-          feetY + 1.95 > (c.minY ?? -Infinity))) &&
+          feetY + bodyHeight > (c.minY ?? -Infinity))) &&
       x > c.minX - radius &&
       x < c.maxX + radius &&
       z > c.minZ - radius &&
       z < c.maxZ + radius,
   );
+}
+
+/**
+ * Shared surface sampler for a terrain environment. Resolution order:
+ * authored regions (shared registry) → case mesh sampler → collider metadata →
+ * neutral default. One pooled sample object: no per-frame allocation.
+ */
+export function createTerrainSurfaceSampler(
+  config: TerrainWalkerConfig,
+): (x: number, z: number, feetY: number) => SurfaceSample {
+  const pooled = createSurfaceSample();
+  return (x, z, feetY) => {
+    const inRegion = traversalSurfaces.sampleInto(pooled, x, z, feetY);
+    if (inRegion.regionId) return inRegion;
+    const mesh = config.surfaceSampler?.(x, z, feetY);
+    if (mesh && mesh.physics) return mesh;
+    // Collider-level classification: the collider the body is standing in/on.
+    for (let i = 0; i < config.colliders.length; i++) {
+      const c = config.colliders[i];
+      if (!c.surface) continue;
+      if (x < c.minX || x > c.maxX || z < c.minZ || z > c.maxZ) continue;
+      if (c.minY !== undefined && feetY + INVESTIGATOR_BODY.height < c.minY) continue;
+      if (c.maxY !== undefined && feetY > c.maxY + INVESTIGATOR_BODY.height * 0.5) continue;
+      const base = getSurfaceClass(c.surface);
+      pooled.id = c.surface;
+      pooled.label = c.surface;
+      pooled.physics = c.surfaceOverride ? { ...base, ...c.surfaceOverride } : base;
+      pooled.regionId = null;
+      pooled.source = "default";
+      return pooled;
+    }
+    return pooled;
+  };
 }

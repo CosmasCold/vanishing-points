@@ -8,6 +8,7 @@ import CanfrancCamera from "./CanfrancCamera";
 import { CanfrancEnvironment } from "./CanfrancEnvironment";
 import { CanfrancAnchor } from "./CanfrancInvestigationAnchors";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
+import { ScenePrecompileWarmup } from "../shared/ScenePrecompileWarmup";
 import styles from "./CanfrancShell.module.css";
 
 interface CanfrancShellProps {
@@ -81,11 +82,15 @@ export default function CanfrancShell({ onReady }: CanfrancShellProps) {
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.0,
-          preserveDrawingBuffer: true,
         }}
       >
         <CanfrancCamera />
-        <FirstFrameSignal onReady={onReady} />
+        <ScenePrecompileWarmup
+          environmentKey="case-06"
+          freezeStaticMatrices={false}
+          disposeOnUnmount={true}
+          onReady={onReady}
+        />
         <CanfrancEnvironment onSelectAnchor={handleSelectAnchor} />
         <SharedPostProcessing preset="canfranc" enabled={true} />
       </Canvas>

@@ -11,6 +11,7 @@ import VeyrskCamera from "./VeyrskCamera";
 import { VeyrskEnvironment } from "./VeyrskEnvironment";
 import { VeyrskAnchor } from "./VeyrskInvestigationAnchors";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
+import { ScenePrecompileWarmup } from "../shared/ScenePrecompileWarmup";
 import VeyrskSettlementSurvey from "./sheet/VeyrskSettlementSurvey";
 import { PlayerPose } from "../shared/survey/surveyTypes";
 import styles from "./VeyrskShell.module.css";
@@ -221,7 +222,6 @@ export default function VeyrskShell({ onReady }: VeyrskShellProps) {
           antialias: true,
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.04,
-          preserveDrawingBuffer: true,
         }}
       >
         <VeyrskCamera
@@ -229,7 +229,12 @@ export default function VeyrskShell({ onReady }: VeyrskShellProps) {
           onReturnToArchive={handleReturnToArchive}
           onPose={handlePoseUpdate}
         />
-        <FirstFrameSignal onReady={onReady} />
+        <ScenePrecompileWarmup
+          environmentKey="case-13"
+          freezeStaticMatrices={false}
+          disposeOnUnmount={true}
+          onReady={onReady}
+        />
         <VeyrskEnvironment onSelectAnchor={handleSelectAnchor} />
         <SharedPostProcessing preset="veyrsk" enabled={true} />
       </Canvas>

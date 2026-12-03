@@ -47,8 +47,8 @@ function RecordsRoomCeilingLamp({ position }: { position: [number, number, numbe
   useEffect(() => {
     if (spotRef.current) {
       spotRef.current.shadow.autoUpdate = false;
-      spotRef.current.shadow.needsUpdate = true;
-      return registerShadowLight(spotRef.current);
+      spotRef.current.shadow.needsUpdate = false;
+      return registerShadowLight(spotRef.current, "records-room");
     }
   }, []);
 
@@ -730,6 +730,7 @@ function RecordsCarrelWorkstation({ woodMaterial }: { woodMaterial: THREE.Materi
           position={[0.05, 1.01, -0.36]}
           targetHeight={0.48}
           rotation={[0, 0, 0]}
+          interactableId="archive-records-terminal"
         />
         {/* Modest brass task lamp on the desk corner */}
         <group position={[-0.95, 1.04, -0.58]}>
@@ -1018,11 +1019,11 @@ export default function ArchiveRecordsRoom({ position = [0, 0, 0], rotationY = 0
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} name="archive-records-room">
-      <mesh position={[0, -0.08, 0]} material={floorMaterial} receiveShadow castShadow>
+      <mesh position={[0, -0.08, 0]} material={floorMaterial} receiveShadow>
         <boxGeometry args={[RECORDS_ROOM_WIDTH + 0.36, 0.16, RECORDS_ROOM_LENGTH + 0.36]} />
       </mesh>
 
-      <mesh position={[0, RECORDS_ROOM_HEIGHT + 0.08, 0]} material={ceilingMaterial} receiveShadow castShadow>
+      <mesh position={[0, RECORDS_ROOM_HEIGHT + 0.08, 0]} material={ceilingMaterial} receiveShadow>
         <boxGeometry args={[RECORDS_ROOM_WIDTH + 0.36, 0.16, RECORDS_ROOM_LENGTH + 0.36]} />
       </mesh>
 

@@ -2,7 +2,25 @@
 
 import * as THREE from "three";
 import { getExpeditionSettings } from "../../lib/expedition/settings";
+import { getCondition } from "../../lib/expedition/condition";
 import { UNIFIED_LOCOMOTION, type LocomotionMode } from "./UnifiedLocomotion";
+import {
+  getTraversalStandard,
+  ledgeGrabDecision,
+  type TraversalStandard,
+} from "../../lib/physics/traversalStandard";
+import {
+  createSurfaceSample,
+  traversalSurfaces,
+  type SurfaceSample,
+} from "../../lib/physics/surfaceClassification";
+import {
+  assessTraversal,
+  createTraversalAssessment,
+  resolveTraversalAction,
+  type TraversalAssessment,
+  type TraversalProbeSource,
+} from "../../lib/physics/traversalProbe";
 
 /* =========================================================================
    ADVANCED PHYSICAL LOCOMOTION
@@ -95,13 +113,21 @@ export interface SupportSample {
   solid: boolean;
 }
 
-/** Collision callbacks owned by the case's existing collision system. */
-export interface LocomotionProbe {
+/**
+ * Collision callbacks owned by the case's existing collision system. The
+ * optional entries are the shared traversal probe contract (surface physics,
+ * headroom, handholds and authored features); environments supply what their
+ * geometry can answer and the shared standards do the rest.
+ */
+export interface LocomotionProbe extends TraversalProbeSource {
   /** Highest standable surface under (x,z). */
   sample: (x: number, z: number) => SupportSample;
   /** True when a body with the player's radius would collide at (x,z). Walls. */
-  blocked?: (x: number, z: number) => boolean;
+  blocked?: (x: number, z: number, feetY?: number) => boolean;
 }
+
+/** Physical surface sampler for the shared traversal layer. */
+export type SurfaceSampler = (x: number, z: number, feetY: number) => SurfaceSample;
 
 export interface SupportGeometry {
   centerHeight: number;
@@ -260,6 +286,18 @@ export interface AdvancedUpdateInput {
   /** Contextual traversal request (ledge grab / mantle). */
   traversalRequested?: boolean;
   probe: LocomotionProbe;
+  /**
+   * Physical surface at a point. Supplied by the environment from collider,
+   * mesh or terrain-region metadata; absent means the shared authored regions
+   * (and finally the neutral default) classify the footing.
+   */
+  surface?: SurfaceSampler;
+  /** 0..1 surface wetness from weather, water or soaked clothing. */
+  wetness?: number;
+  /** Condition overrides; by default the shared condition system is read. */
+  impairment?: number;
+  stamina?: number;
+  exhausted?: boolean;
   /** 0 disables every additive camera offset; physical behaviour is untouched. */
   motionStrength: number;
   /** Optional hard floor (world boundary guard). */
@@ -300,7 +338,20 @@ export interface AdvancedUpdateResult {
     landing: LandingSeverity;
     impactSpeed: number;
     fallStarted: boolean;
+    /** The stumble was caused by loss of traction rather than a footing change. */
+    slip: boolean;
+    /** The stumble was caused by loose debris or an uneven surface. */
+    trip: boolean;
+    /** 0..1 softness of the landing surface, for the shared impact classifier. */
+    softness: number;
   };
+  /** Traction actually available this frame (surface class x wetness). */
+  traction: number;
+  /** Slip and trip exposure 0..1 computed from the physical surface. */
+  slip: number;
+  trip: number;
+  /** Physical surface class under the investigator, for audio and diagnostics. */
+  surfaceId: string;
 }
 
 const _desired = new THREE.Vector2();
@@ -325,6 +376,8 @@ export class AdvancedLocomotionController {
   private stumbleSign = 1;
   private stumbleCorrectionLeft = 0;
   private stumbleCooldown = 0;
+  /** Accumulated instability from sustained hazard exposure (0..1.4). */
+  private footingDebt = 0;
   private landingTime = 0;
   private landingDuration = 0;
   private landingDip = 0;
@@ -356,8 +409,102 @@ export class AdvancedLocomotionController {
     support: EMPTY_SUPPORT,
     stability: 1,
     behindWallSide: 0,
-    events: { stumble: false, landing: "none", impactSpeed: 0, fallStarted: false },
+    events: {
+      stumble: false,
+      landing: "none",
+      impactSpeed: 0,
+      fallStarted: false,
+      slip: false,
+      trip: false,
+      softness: 0,
+    },
+    traction: 1,
+    slip: 0,
+    trip: 0,
+    surfaceId: "default",
   };
+
+  /* ---- shared physical traversal state (lib/physics) -------------------- */
+  /** Reused surface sample: no per-frame allocation. */
+  private surfaceSample: SurfaceSample = createSurfaceSample();
+  /** Reused assessment; refreshed at most ten times per second. */
+  private assessment: TraversalAssessment = createTraversalAssessment();
+  private assessTimer = 0;
+  private traction = 1;
+  private slip = 0;
+  private trip = 0;
+  private softness = 0;
+
+  /** Latest shared assessment (surfaces, measurements, eligible actions). */
+  public get traversalAssessment(): TraversalAssessment {
+    return this.assessment;
+  }
+
+  public get standard(): TraversalStandard {
+    return getTraversalStandard();
+  }
+
+  /**
+   * Refresh surface classification and the bounded traversal assessment.
+   *
+   * Cadence: 10 Hz when the environment describes physical surfaces or features,
+   * 20 Hz while a traversal action is held, and none at all for plain worlds that
+   * describe nothing — those keep exactly their previous cost.
+   */
+  private refreshTraversal(input: AdvancedUpdateInput, dt: number) {
+    this.assessTimer -= dt;
+    const probe = input.probe as TraversalProbeSource;
+    const described = Boolean(
+      input.surface ||
+        probe.surface ||
+        probe.headroom ||
+        probe.feature ||
+        probe.handhold ||
+        traversalSurfaces.size > 0,
+    );
+    if (!described && !input.traversalRequested) return;
+    if (this.assessTimer > 0) return;
+    this.assessTimer = input.traversalRequested ? 0.05 : 0.1;
+
+    if (input.surface) {
+      const sample = input.surface(input.x, input.z, this.feetY);
+      if (sample) {
+        this.surfaceSample.id = sample.id;
+        this.surfaceSample.label = sample.label;
+        this.surfaceSample.physics = sample.physics;
+        this.surfaceSample.regionId = sample.regionId;
+        this.surfaceSample.source = sample.source;
+      }
+    }
+    const condition = getCondition();
+    assessTraversal(
+      {
+        x: input.x,
+        z: input.z,
+        feetY: this.feetY,
+        yaw: input.yaw,
+        dirX: input.velocity.x,
+        dirZ: input.velocity.y,
+        speed: input.velocity.length(),
+        crouched: input.crouched,
+        sprinting: input.sprinting,
+        wetness: input.wetness ?? 0,
+        impairment: input.impairment ?? condition.impairment,
+        stamina: input.stamina ?? condition.stamina,
+        exhausted: input.exhausted ?? condition.exhausted,
+        airborne: !this.grounded,
+        fallSpeed: this.verticalVelocity,
+        fallDistance: this.fallDistance,
+        surfaceSample: input.surface ? this.surfaceSample : undefined,
+      },
+      probe,
+      this.assessment,
+    );
+    this.traction = this.assessment.traction;
+    this.slip = this.assessment.slip;
+    this.trip = this.assessment.trip;
+    this.softness = this.assessment.softness;
+  }
 
   public reset(x = 0, z = 0, feetY = 0, yaw = 0) {
     this.state = "idle";
@@ -390,6 +537,12 @@ export class AdvancedLocomotionController {
     this.smooth.y = this.smooth.roll = this.smooth.pitch = 0;
     this.smooth.lateral = this.smooth.yaw = 0;
     this.targetVelocity.set(0, 0);
+    this.assessTimer = 0;
+    this.footingDebt = 0;
+    this.traction = 1;
+    this.slip = 0;
+    this.trip = 0;
+    this.softness = 0;
     void yaw;
   }
 
@@ -542,6 +695,10 @@ export class AdvancedLocomotionController {
     if (len < 0.001) return null;
     const ux = dirX / len;
     const uz = dirZ / len;
+    const physics = this.assessment.surface.physics;
+    // A crumbling, icy or sandy edge gives no reliable grip, whatever the ledge
+    // geometry says. Traction stands in for edge grip on hard materials.
+    const edgeGrip = Math.max(physics.handhold, this.traction * 0.5);
     for (const reach of [0.55, 0.75, 0.95]) {
       const wx = x + ux * reach;
       const wz = z + uz * reach;
@@ -553,7 +710,19 @@ export class AdvancedLocomotionController {
         const top = probe.sample(tx, tz);
         if (!top.solid) continue;
         if (probe.blocked?.(tx, tz)) continue;
-        if (top.height < feetY + 0.35 || top.height > feetY + 1.5) continue;
+        // Shared eligibility: the grab must fit the standard's reach window,
+        // the fall state and the physical grip of the edge.
+        const verdict = ledgeGrabDecision(
+          {
+            rise: top.height - feetY,
+            depth: beyond,
+            fallSpeed: Math.abs(this.verticalVelocity),
+            fallDistance: this.fallDistance,
+            handhold: edgeGrip,
+          },
+          { impairment: getCondition().impairment },
+        );
+        if (!verdict.ok) continue;
         return { x: x + ux * (reach - 0.2), z: z + uz * (reach - 0.2), y: top.height, nx: -ux, nz: -uz };
       }
     }
@@ -648,12 +817,22 @@ export class AdvancedLocomotionController {
     r.recovery = null;
     r.grab = null;
     r.correction.set(0, 0);
+    r.events.slip = false;
+    r.events.trip = false;
+    r.events.softness = 0;
     this.targetVelocity.copy(input.desiredVelocity);
     // The caller integrates the authoritative feet elevation (ground following,
     // stair snapping, gravity); the controller only decides about it. Keeping
     // this in sync also stops a one-frame stair step-down from reading as a
     // bottomless gap.
     this.feetY = input.feetY;
+    // Shared physical surfaces and the bounded traversal assessment for this
+    // frame (surface metadata, headroom, passage, ledge, climb eligibility).
+    this.refreshTraversal(input, dt);
+    r.traction = this.traction;
+    r.slip = this.slip;
+    r.trip = this.trip;
+    r.surfaceId = this.assessment.surface.id;
 
     const speed = input.velocity.length();
     const dirX = speed > 0.0001 ? input.velocity.x / speed : -Math.sin(input.yaw);
@@ -691,15 +870,16 @@ export class AdvancedLocomotionController {
 
     // ---- Ledge hang (contextual recovery) ----------------------------------
     if (this.ledge.active) return this.updateLedge(input, dt);
+    const S = getTraversalStandard();
 
     // ---- Vertical state (FALLING has priority) -----------------------------
     if (!this.grounded) {
       // A ledge can only be caught by a falling body, never by a plummet.
       if (
         input.traversalRequested &&
-        this.verticalVelocity > -8.5 &&
+        this.verticalVelocity > -S.ledge.maxGrabFallSpeed &&
         this.verticalVelocity < 0.5 &&
-        this.fallDistance < 5.5
+        this.fallDistance < S.ledge.maxGrabFallDistance
       ) {
         const ledge = this.findLedge(input.probe, input.x, input.z, dirX, dirZ, this.feetY);
         if (ledge) {
@@ -742,6 +922,9 @@ export class AdvancedLocomotionController {
           landed = true;
           r.events.landing = this.lastSeverity;
           r.events.impactSpeed = impact;
+          // Softness of the surface that was hit, for the shared impact
+          // classifier (peat cushions, stone does not).
+          r.events.softness = this.softness;
           break;
         }
         this.feetY = nextY;
@@ -957,8 +1140,48 @@ export class AdvancedLocomotionController {
         this.state = "stumble";
       }
     }
+
+    // ---- Surface hazards: slipping on traction loss, tripping on real debris
+    // A clean, dry, unobstructed floor can never reach this branch: the risk
+    // values are zero there. Only a genuine physical hazard can cost footing.
+    // Sustained exposure builds an instability debt: a few careful steps across
+    // rubble are fine, running across it is not, and no amount of clean parquet
+    // ever reaches the threshold. Cautious (crouched) movement reduces exposure
+    // below the build floor, so hazards stay negotiable when taken slowly.
+    const exposure = Math.max(this.slip, this.trip);
+    if (this.grounded && exposure > 0.3) {
+      const speedRatio = Math.min(1, speed / S.velocity.run);
+      this.footingDebt = Math.min(1.4, this.footingDebt + exposure * (0.3 + speedRatio * 0.7) * dt * 1.4);
+    } else {
+      this.footingDebt = Math.max(0, this.footingDebt - dt * 0.6);
+    }
+    if (
+      this.footingDebt >= 1 &&
+      this.state !== "stumble" &&
+      this.state !== "landing" &&
+      this.grounded &&
+      this.stumbleCooldown === 0
+    ) {
+      if (this.beginStumble(Math.min(1, 0.3 + exposure * 0.7))) {
+        this.footingDebt = 0;
+        r.events.stumble = true;
+        r.events.slip = this.slip >= this.trip;
+        r.events.trip = this.trip > this.slip;
+        this.state = "stumble";
+      }
+    }
     this.prevWidth = support.width;
     this.prevHeight = support.centerHeight;
+
+    // Traction cap: a slippery surface limits how fast the body may be *driven*
+    // over it. An ordinary walk stays available everywhere — the cap only
+    // brakes running and sprinting, and never below the cautious pace. That is
+    // what lets a careful investigator cross ice and wet stone instead of being
+    // punished for trying at all.
+    if (this.slip > 0.35) {
+      const tractionCap = Math.max(S.velocity.cautious, S.velocity.run * (1.05 - this.slip * 0.6));
+      speedCap = Math.min(speedCap, tractionCap);
+    }
 
     // Speed cap applied to the resolved target (direction preserved).
     const targetLen = this.targetVelocity.length();
@@ -1027,6 +1250,10 @@ export class AdvancedLocomotionController {
     r.behindWallSide = this.side;
     r.fallStartY = this.fallStartY;
     r.fallDuration = this.fallDuration;
+    r.traction = this.traction;
+    r.slip = this.slip;
+    r.trip = this.trip;
+    r.surfaceId = this.assessment.surface.id;
     this.prevVelocity.copy(input.velocity);
     return r;
   }

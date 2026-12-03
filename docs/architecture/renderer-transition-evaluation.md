@@ -1,0 +1,5 @@
+# Renderer transition evaluation
+
+Environment transitions currently unmount the outgoing Canvas before mounting the next one. Each environment owns its renderer configuration, post-processing and teardown; scene disposal and generation cancellation are coordinated by the shared lifecycle. A persistent renderer could retain GPU programs and textures, but those resources are context-specific and the current cleanup intentionally releases environment-owned resources. Reusing the context therefore requires a change to resource ownership, renderer-state reset, post-processing and cancellation across every environment, not just retaining a Canvas.
+
+No matched transition benchmark establishes that this migration would materially improve loading. Keep the existing isolation until a representative cold and return-trip benchmark separates context creation, asset loading, GPU upload and shader compilation. A migration should proceed only with evidence of a meaningful benefit and verification of disposal, stale asynchronous work, context loss, renderer state and post-processing across all cases.

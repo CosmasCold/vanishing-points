@@ -5,6 +5,7 @@ import * as THREE from "three";
 import * as BufferGeometryUtils from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useGLTF } from "@react-three/drei";
 import { globalWindUniform } from "@/hooks/useGlobalWind";
+import { vegetationCell } from "@/lib/vegetation/spatialCells";
 import { COHERENT_WIND_GLSL } from "@/lib/cinematics/windField";
 import {
   VORON_BUILDINGS,
@@ -648,8 +649,7 @@ function planChunks(placements: TreeInstance[]): ChunkPlan[] {
     // Small cells where the player walks (tight culling, tighter shadow pass),
     // very large cells for the background mass (fewer draw calls).
     const chunkSize = tree.zone === "core" ? 90 : tree.zone === "belt" ? 120 : 150;
-    const cx = Math.floor(tree.x / chunkSize);
-    const cz = Math.floor(tree.z / chunkSize);
+    const [cx, cz] = vegetationCell(tree.x, tree.z, chunkSize);
     // Always include both bark and foliage so no visible tree ever renders without a trunk.
     const parts = ["bark", "foliage"] as const;
     for (const part of parts) {

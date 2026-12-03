@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
+import { getCameraViewDirection } from "./ArchitecturalKeystoneProjection";
 
 export interface EyeAccommodationOptions {
   enabled?: boolean;
@@ -54,7 +55,7 @@ export function useEyeAccommodation({
     if (!enabled) return;
 
     // Vector-based luminance metering: evaluates gaze alignment towards practical lights & dark areas
-    camera.getWorldDirection(_scratchCamDir);
+    getCameraViewDirection(camera, _scratchCamDir);
     camera.getWorldPosition(_scratchCamPos);
 
     let maxLightAlignment = 0.0;

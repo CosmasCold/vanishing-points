@@ -1,0 +1,114 @@
+/* Institutional graphics shared by the CRT applications. */
+
+.icon {
+  flex: none;
+  display: block;
+  opacity: 0.9;
+}
+
+.mark {
+  flex: none;
+  display: block;
+  opacity: 0.85;
+}
+
+.cursor {
+  display: inline-block;
+  width: 0.7cqw;
+  height: 1.5cqw;
+  margin-left: 0.25cqw;
+  translate: 0 0.22cqw;
+  background: currentColor;
+  animation: crtBlink 1.15s steps(1, end) infinite;
+}
+
+@keyframes crtBlink {
+  0%,
+  46% {
+    opacity: 1;
+  }
+  47%,
+  100% {
+    opacity: 0.06;
+  }
+}
+
+.meter {
+  display: inline-flex;
+  gap: 0.28cqw;
+  align-items: stretch;
+  height: 1.5cqw;
+}
+
+.meter > span {
+  display: block;
+  width: 0.5cqw;
+  border: 0.06cqw solid currentColor;
+}
+
+.meterOn {
+  background: currentColor;
+  opacity: 0.9;
+}
+
+.meterOff {
+  opacity: 0.22;
+}
+
+.meterAlarm {
+  color: var(--crt-alarm);
+}
+
+.plate {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7cqw;
+}
+
+.plateFrame {
+  position: relative;
+  border: 0.09cqw solid var(--crt-line);
+  padding: 0.55cqw;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.plateFrame img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  filter: grayscale(1) contrast(1.14) brightness(0.82) sepia(0.18);
+}
+
+.plateFrame::after {
+  content: "";
+  position: absolute;
+  inset: 0.55cqw;
+  background: var(--crt-text);
+  mix-blend-mode: color;
+  opacity: 0.42;
+  pointer-events: none;
+}
+
+.plateCaption {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25cqw;
+  font-size: 1.42cqw;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+  color: var(--crt-dim);
+}
+
+.plateCaption > span:first-child {
+  color: var(--crt-text);
+  letter-spacing: 0.2em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cursor {
+    animation: none;
+    opacity: 0.9;
+  }
+}

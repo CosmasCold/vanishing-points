@@ -5,6 +5,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGameStore } from "@/stores/gameStore";
 import SharedPostProcessing from "@/components/shared/SharedPostProcessing";
+import { ScenePrecompileWarmup } from "@/components/shared/ScenePrecompileWarmup";
 import ControlHints from "@/components/shared/ControlHints";
 import VallencourtCamera, { type VallencourtInteractionHint } from "./VallencourtCamera";
 import VallencourtEnvironment from "./VallencourtEnvironment";
@@ -234,7 +235,12 @@ export default function VallencourtShell({ onReady }: VallencourtShellProps) {
           onPose={handlePose}
           playerPoseRef={playerPoseRef}
         />
-        <FirstFrameSignal onReady={handleReady} />
+        <ScenePrecompileWarmup
+          environmentKey="case-08"
+          freezeStaticMatrices={false}
+          disposeOnUnmount={true}
+          onReady={handleReady}
+        />
         <VallencourtEnvironment
           openSecrets={openSecrets}
           discoveredAnchors={discoveredAnchors}

@@ -48,15 +48,19 @@ export default function ArchiveDeskLampLight({
   }, [targetPosition[0], targetPosition[1], targetPosition[2]]);
   useEffect(() => {
     requested.current = on;
-    if (light.current) light.current.shadow.needsUpdate = true;
-    triggerShadowUpdate(gl);
+    if (light.current) {
+      light.current.shadow.needsUpdate = true;
+      triggerShadowUpdate(gl, light.current);
+    }
   }, [on, gl]);
   useEffect(() => {
     const toggle = (event: Event) => {
       const value = (event as CustomEvent<{on?: boolean}>).detail?.on;
       requested.current = typeof value === 'boolean' ? value : !requested.current;
-      if (light.current) light.current.shadow.needsUpdate = true;
-      triggerShadowUpdate(gl);
+      if (light.current) {
+        light.current.shadow.needsUpdate = true;
+        triggerShadowUpdate(gl, light.current);
+      }
     };
     window.addEventListener(eventName, toggle);
     return () => window.removeEventListener(eventName, toggle);

@@ -39,13 +39,17 @@ export function ArchiveBounceLight({
 }) {
   const light = useRef<THREE.PointLight>(null);
   const authored = useRef(intensity);
+  authored.current = intensity;
   useFrame(() => {
     const point = light.current;
     if (!point) return;
     const target = authored.current * output;
+    const diff = target - point.intensity;
     // Follow switched fixture response without a React render per frame.
-    if (Math.abs(point.intensity - target) > 0.001) {
-      point.intensity += (target - point.intensity) * 0.18;
+    if (Math.abs(diff) > 0.001) {
+      point.intensity += diff * 0.18;
+    } else if (point.intensity !== target) {
+      point.intensity = target;
     }
   });
   return (
@@ -77,17 +81,17 @@ export function CarrelIndirectLighting({ deskLampOn = false }: { deskLampOn?: bo
   }, [deskLampOn]);
   return (
     <group name="archive-indirect-carrel">
-      {/* Ceiling pendant: the upward half of its shade spill, plus the wash the
-          cone throws back off the desk and rug. */}
-      <ArchiveBounceLight name="bounce-carrel-ceiling" position={[0, 2.62, 0.65]} intensity={2.4} distance={7.2} />
-      <ArchiveBounceLight name="bounce-carrel-desk-throw" position={[0, 1.05, 0.1]} intensity={0.85} distance={3.6} />
+      {/* Ceiling pendant is off: keep ceiling/desk bounce disabled so no point
+          light sits over the center of the desk. */}
+      <ArchiveBounceLight name="bounce-carrel-ceiling" position={[0, 2.55, 0.65]} intensity={0} distance={8.2} />
       {/* Sconces: light that has already struck the plaster either side of the
-          fixture. Placed 25-40 cm off the wall so the wall itself is grazed. */}
-      <ArchiveBounceLight name="bounce-carrel-sconce-north" position={[2.15, 1.95, -0.95]} intensity={0.65} distance={3.4} />
-      <ArchiveBounceLight name="bounce-carrel-sconce-west" position={[-2.72, 1.95, 0.05]} intensity={0.58} distance={3.4} />
-      {/* Picture lamp and map lamp spill onto the plaster around their frames. */}
-      <ArchiveBounceLight name="bounce-carrel-painting" position={[2.5, 2.35, 0.2]} intensity={0.38} distance={2.6} />
-      <ArchiveBounceLight name="bounce-carrel-map" position={[-2.65, 2.1, 2.1]} intensity={0.42} distance={2.8} />
+          fixture. Placed 25-40 cm off the wall so the wall, wainscot paneling,
+          and NW bookshelf front are gently grazed. */}
+      <ArchiveBounceLight name="bounce-carrel-sconce-north" position={[2.15, 1.38, -0.98]} intensity={1.65} distance={4.8} />
+      <ArchiveBounceLight name="bounce-carrel-sconce-west" position={[-2.42, 1.48, -0.35]} intensity={1.85} distance={4.8} />
+      {/* Picture lamp and map lamp spill onto the plaster and lower paneling around their frames. */}
+      <ArchiveBounceLight name="bounce-carrel-painting" position={[2.55, 1.45, 0.4]} intensity={1.15} distance={4.2} />
+      <ArchiveBounceLight name="bounce-carrel-map" position={[-2.65, 1.45, 2.2]} intensity={1.25} distance={4.4} />
       {/* Bankers lamp: only when the fixture is switched on. */}
       <ArchiveBounceLight
         name="bounce-carrel-desk-lamp"

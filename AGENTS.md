@@ -23,6 +23,7 @@ Do not create parallel implementations of these. Extend the existing module.
 | Input capture, bindings, pointer lock | `lib/input/InputManager.ts`, `components/shared/InputSystemOverlay.tsx` |
 | Walking / running / crouch model | `components/shared/UnifiedLocomotion.ts` |
 | Advanced traversal (mantle, vault, stairs, slope rejection) | `components/shared/AdvancedLocomotion.ts`, `components/shared/PhysicalTraversal.ts` |
+| Traversal thresholds, surface physics, probes, debug overlay | `lib/physics/{traversalStandard,surfaceClassification,traversalProbe,traversalDiagnostics}.ts`, `components/shared/traversal/` |
 | Swimming + drowning | `components/shared/WaterLocomotion.ts`, `components/shared/PlayerWaterState.ts` |
 | Terrain/collision solver and player controller | `components/shared/terrainCollision.ts`, `components/shared/TerrainLocomotion.tsx` |
 | Case → player contract | `components/shared/EnvironmentAdapter.ts` (`EnvironmentAdapterSpec`) |
@@ -36,6 +37,36 @@ Do not create parallel implementations of these. Extend the existing module.
 | Materials, indirect lighting, wood roles | `components/shared/PhysicalMaterialFinish.ts`, `components/archive/room/{ArchiveSurfaceResponse,ArchiveWoodFinish,ArchiveIndirectLighting}.ts*` |
 | Asset loading + texture cache | `lib/sharedTextureCache.ts`, `lib/boot/`, `components/shared/ScenePrecompileWarmup.tsx` |
 | Scene teardown | `lib/sceneDisposer.ts` |
+
+## Physical traversal standard (all environments)
+
+One shared model governs stepping, obstacles, stumbling, slipping, falls and
+injury, narrow passages, crouching, ledge grabs, mantles, climbing, ladders and
+unstable footing. Full detail:
+[docs/architecture/physical-traversal-standard.md](docs/architecture/physical-traversal-standard.md).
+
+- **Never write per-case traversal rules.** Limits live in
+  `lib/physics/traversalStandard.ts`, derived from `INVESTIGATOR_BODY`. Do not
+  script step heights, mantles, ledge grabs or fall injuries in a case, and do
+  not call `configureTraversalStandard` to force geometry through a gate.
+- **Collision geometry is the physics.** Walkable, mantle-able, grabbable and
+  fall-through surfaces need honest colliders with `minY`/`maxY`; the probe
+  reads those bounds and rejects unsupported tops, missing headroom and
+  decoration it cannot verify.
+- **State surfaces explicitly.** Footing comes from `lib/physics/surfaceClassification.ts`
+  (`getSurfaceClass`, `defineSurfaceClass`), never from the visual material.
+  Author regions with `<TraversalSurface>` / `<TraversalSurfaceLayer>` (or the
+  adapter's `surfaces`) for wet stone, rubble, ice, moss and similar. Prefix
+  region ids with the case id and unmount to unregister.
+- **Ordinary obstacles need no authoring.** Steps, thresholds, kerbs, furniture
+  and rubble piles are detected. Author only what geometry cannot express:
+  ladders, handholds, climbable faces, precarious ledges, hazards.
+- **Stumbles and slips are consequences, not scripts.** They come from the
+  deterministic footing model; a clean floor must stay provably stumble-free.
+  Crouching or moving cautiously lets players cross recognizable hazards.
+- **Verify in the game.** Use the dev-only F7 overlay
+  (`window.__traversalDebug`) to check classifications and rejected actions in
+  the real environment, then re-run the shared suites.
 
 ## Ownership boundaries
 
@@ -81,6 +112,9 @@ artifacts/      generated captures, benchmark output, logs (evidence, not source
 6. Add evidence/hypotheses to `data/`, survey mapping to `lib/expedition/surveyMapping.ts`.
 7. Verification: `npm run verify:movement`, `npm run verify:advanced`,
    `scripts/verification/verify-adapters.mjs`, and a manual in-browser pass.
+8. Traversal: give real colliders to everything the investigator can stand on,
+   mantle, grab or fall through, and state physical surfaces where footing
+   differs from the default (see *Physical traversal standard* above).
 
 ## Assets and Git LFS
 
@@ -93,6 +127,11 @@ artifacts/      generated captures, benchmark output, logs (evidence, not source
 
 ## Performance and visual preservation
 
+- **Optimization must be invisible to the player.** This applies to geometry,
+  lighting, shadows, reflections, textures and resource transitions in every
+  Vanishing Points environment. Never use aggressive visibility culling, dynamic
+  nearest-light replacement, or any optimization that visibly alters stationary
+  geometry, lighting, shadows, or materials as the investigator moves.
 - Baseline: 19-pose Archive capture (`scripts/performance/archive-realism-shots.mjs`),
   `scripts/performance/archive-regression.test.mjs` program/geometry counts,
   and the luma targets in `docs/architecture/rendering-and-performance.md`.

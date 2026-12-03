@@ -3,14 +3,168 @@ import { syncArchiveSurfaceResponse } from "./ArchiveSurfaceResponse";
 import { partitionArchiveShadowGeometry } from "./ArchiveShadowPartition";
 import { applyArchiveSpecularFootprint } from "./ArchiveSpecularFootprint";
 import { applyArchiveMaterialAging, archiveAgeSurface } from "./ArchiveMaterialAging";
+import {
+  ARCHIVE_DEPARTMENT_CORRIDOR_ORIGINS,
+  ARCHIVE_DEPARTMENT_ROOMS,
+  archiveDepartmentBounds,
+} from "@/lib/archive/archiveDepartmentLayout";
+import { ARCHIVE_FLOOR1_WORLD_BOUNDS, ARCHIVE_FLOOR1_ORIGIN } from "@/lib/archive/archiveFloor1Layout";
+import { ARCHIVE_FLOOR2_WORLD_BOUNDS, ARCHIVE_FLOOR2_ORIGIN } from "@/lib/archive/archiveFloor2Layout";
+import { ARCHIVE_FLOOR4_WORLD_BOUNDS, ARCHIVE_FLOOR4_ORIGIN } from "@/lib/archive/archiveFloor4Layout";
+import { BASEMENT_BOUNDS, BASEMENT_ORIGIN } from "@/lib/archive/archiveBasementLayout";
+import { isImmutableStaticTransform } from "@/lib/engine/engineLifecycle";
+import { RegisteredTransformTracker, observeSubtreeTopology } from "@/lib/engine/trackedTransforms";
 
 type Practical = THREE.PointLight | THREE.SpotLight;
+
+function isObjectChainVisible(object: THREE.Object3D): boolean {
+  let cursor: THREE.Object3D | null = object;
+  while (cursor) {
+    if (!cursor.visible) return false;
+    cursor = cursor.parent;
+  }
+  return true;
+}
+
+function storeyBand(y: number): number {
+  if (y < -9.8) return 0;
+  if (y < -5.8) return 1;
+  if (y < -1.8) return 2;
+  if (y < 2.2) return 3;
+  return 4;
+}
+
+function isInStairwellShaftBox(box: THREE.Box3): boolean {
+  return box.min.x >= 18.2 && box.max.x <= 25.2 && box.min.z >= 18.9;
+}
+
+function isInStairwellShaftPoint(pos: THREE.Vector3): boolean {
+  return pos.x >= 18.2 && pos.x <= 25.2 && pos.z >= 19.1;
+}
+
+function crossesOpaqueFloorSlab(bounds: THREE.Box3, lightPos: THREE.Vector3): boolean {
+  if (isInStairwellShaftBox(bounds) && isInStairwellShaftPoint(lightPos)) return false;
+  const lightBand = storeyBand(lightPos.y);
+  const minBand = storeyBand(bounds.min.y + 0.05);
+  const maxBand = storeyBand(bounds.max.y - 0.05);
+  return lightBand < minBand || lightBand > maxBand;
+}
+
+const FLOOR3_DEPARTMENT_WALLS = (["east", "west"] as const).flatMap((wing) => {
+  const origin = ARCHIVE_DEPARTMENT_CORRIDOR_ORIGINS[wing];
+  const hallMinZ = wing === "east" ? 8.6 : 8.2;
+  const hallMaxZ = wing === "east" ? 11.8 : 11.4;
+  return ARCHIVE_DEPARTMENT_ROOMS[wing].map((room) => {
+    const b = archiveDepartmentBounds(room, wing);
+    const doorX = wing === "east" ? origin.x + room.centerX : origin.x - room.centerX;
+    return {
+      minX: b.minX,
+      maxX: b.maxX,
+      minZ: b.minZ,
+      maxZ: b.maxZ,
+      // Reach envelope: room interior + doorway apron directly onto the corridor hallway.
+      reachMinX: Math.min(b.minX - 0.25, doorX - 2.1),
+      reachMaxX: Math.max(b.maxX + 0.25, doorX + 2.1),
+      reachMinZ: Math.min(b.minZ - 0.25, hallMinZ),
+      reachMaxZ: Math.max(b.maxZ + 0.25, hallMaxZ),
+      // External lights can illuminate inside the room via its doorway corridor zone.
+      extMinX: doorX - 4.2,
+      extMaxX: doorX + 4.2,
+      extMinZ: Math.min(b.minZ - 0.2, hallMinZ),
+      extMaxZ: Math.max(b.maxZ + 0.2, hallMaxZ),
+    };
+  });
+});
+
+function boxIntersectsRectXZ(box: THREE.Box3, minX: number, maxX: number, minZ: number, maxZ: number): boolean {
+  return box.max.x >= minX && box.min.x <= maxX && box.max.z >= minZ && box.min.z <= maxZ;
+}
+
+function crossesOpaqueRoomWall(bounds: THREE.Box3, lightPos: THREE.Vector3, lightDistance: number): boolean {
+  // Floor 3 masonry isolation (-0.5 <= y <= 4.1)
+  if (lightPos.y < -0.5 || lightPos.y > 4.1 || bounds.max.y < -0.5 || bounds.min.y > 4.1) {
+    return false;
+  }
+
+  // 1. Enclosed Department Rooms: contain interior lights to room + corridor doorway apron,
+  // and block outside lights separated by solid masonry walls.
+  for (let i = 0; i < FLOOR3_DEPARTMENT_WALLS.length; i++) {
+    const r = FLOOR3_DEPARTMENT_WALLS[i];
+    const lightInRoom =
+      lightPos.x >= r.minX + 0.08 &&
+      lightPos.x <= r.maxX - 0.08 &&
+      lightPos.z >= r.minZ + 0.08 &&
+      lightPos.z <= r.maxZ - 0.08;
+    if (lightInRoom && !boxIntersectsRectXZ(bounds, r.reachMinX, r.reachMaxX, r.reachMinZ, r.reachMaxZ)) {
+      return true;
+    }
+    const boundsStrictlyInRoom =
+      bounds.min.x >= r.minX + 0.08 &&
+      bounds.max.x <= r.maxX - 0.08 &&
+      bounds.min.z >= r.minZ + 0.08 &&
+      bounds.max.z <= r.maxZ - 0.08;
+    if (
+      boundsStrictlyInRoom &&
+      !(
+        lightPos.x >= r.extMinX &&
+        lightPos.x <= r.extMaxX &&
+        lightPos.z >= r.extMinZ &&
+        lightPos.z <= r.extMaxZ
+      )
+    ) {
+      return true;
+    }
+  }
+
+  // 2. Carrel (|x| <= 4.5, z < 6.0) only opens North to Repository via |x| <= 1.25 at z = 6.0.
+  const boundsInCarrel = bounds.max.z <= 5.95 && bounds.min.x >= -4.52 && bounds.max.x <= 4.52;
+  if (boundsInCarrel) {
+    if (lightPos.x > 4.55 || lightPos.x < -4.55 || lightPos.z > 14.5) return true;
+    // Repository side lights blocked by the z = 6.0 masonry divider if they cannot reach the doorway segment [-1.25..1.25, 6.0].
+    if (lightDistance > 0 && lightPos.z > 6.3 && Math.abs(lightPos.x) > 1.8) {
+      const dxDoor = Math.max(0, Math.abs(lightPos.x) - 1.25);
+      const dzDoor = lightPos.z - 6.0;
+      if (Math.hypot(dxDoor, dzDoor) > lightDistance) return true;
+    }
+  }
+
+  const lightInCarrelOnly = Math.abs(lightPos.x) < 4.45 && lightPos.z < 5.85;
+  if (lightInCarrelOnly && (bounds.min.x > 4.55 || bounds.max.x < -4.55 || bounds.min.z > 14.5)) {
+    return true;
+  }
+
+  // 3. East Wing (x >= 4.44) vs West Wing (x <= -4.44) and deep corridor wall cutoff into Repository.
+  if (lightPos.x > 4.55) {
+    if (bounds.max.x < 0.0) return true;
+    if (lightPos.x > 9.5 && bounds.max.x <= 4.55) return true;
+  }
+  if (lightPos.x < -4.55) {
+    if (bounds.min.x > 0.0) return true;
+    if (lightPos.x < -9.5 && bounds.min.x >= -4.55) return true;
+  }
+
+  // 4. Records Room (x >= 15.5, z <= 1.35) only opens via T-Junction doorway around (21.64, 1.25).
+  const lightInRecords = lightPos.x >= 15.4 && lightPos.z <= 1.0;
+  if (lightInRecords && !boxIntersectsRectXZ(bounds, 15.0, 28.5, -29.0, 3.6)) {
+    return true;
+  }
+  if (bounds.min.x >= 15.6 && bounds.max.z <= 0.8 && (lightPos.z > 4.2 || lightPos.x < 15.0)) {
+    return true;
+  }
+
+  // 5. Stairwell tower (x >= 18.2, z >= 19.1) only opens via South doorway around x in [20.4, 22.9], z = 19.2.
+  if (lightPos.z >= 19.15 && lightPos.x >= 18.2 && bounds.max.z < 16.5) {
+    return true;
+  }
+
+  return false;
+}
 
 /** Late-mounted practicals need a first native shadow draw even when the
  * renderer and existing practicals are cached. A null map binds an RGBA fallback,
  * which is invalid for sampler2DShadow/samplerCubeShadow in Three r186. */
 export function ensureArchiveShadowMaps(lights: Practical[], renderer: THREE.WebGLRenderer) {
-  for (const light of lights) if (light.castShadow && !light.shadow.map) {
+  for (const light of lights) if (light.castShadow && !light.shadow.map && !light.userData.archiveSkipShadowEnsure && isObjectChainVisible(light)) {
     light.shadow.needsUpdate = true;
     renderer.shadowMap.needsUpdate = true;
   }
@@ -55,6 +209,7 @@ export function archiveShadowLights(scene: THREE.Object3D, camera: THREE.Camera)
 
 const shadowScratchPosition = new THREE.Vector3();
 const shadowScratchBox = new THREE.Box3();
+const deformingBoundsScratch = new THREE.Box3();
 
 /** Non-allocating light selection. `frusta` carries spot frusta already updated
  * for the current light layout, so a rebuild does not re-derive projection
@@ -68,6 +223,8 @@ function collectArchiveShadowIndices(out: number[], bounds: THREE.Box3, lights: 
     // turns do not compile alternating shadow variants throughout the Archive.
     if (light.userData.archiveDynamicShadow) { out.push(index); continue; }
     light.getWorldPosition(shadowScratchPosition);
+    if (crossesOpaqueFloorSlab(bounds, shadowScratchPosition)) continue;
+    if (crossesOpaqueRoomWall(bounds, shadowScratchPosition, light.distance)) continue;
     // Conservative sphere against the complete renderable bounds. No distance
     // approximation to a mesh origin and no camera-relative shadow selection.
     if (light.distance > 0 && bounds.distanceToPoint(shadowScratchPosition) > light.distance + 0.1) continue;
@@ -89,9 +246,13 @@ function collectArchiveDirectLightIndices(out: number[], bounds: THREE.Box3, lig
   out.length = 0;
   for (let index = 0; index < lights.length; index++) {
     const light = lights[index];
-    if (light.distance <= 0 || light.userData.archiveDynamicShadow) { out.push(index); continue; }
+    if (light.userData.archiveDynamicShadow) { out.push(index); continue; }
+    // Intensity is a uniform, not shader topology. Probe muting and fixture
+    // modulation must never create different material/light variants.
     light.getWorldPosition(shadowScratchPosition);
-    if (bounds.distanceToPoint(shadowScratchPosition) <= light.distance + .2) out.push(index);
+    if (crossesOpaqueFloorSlab(bounds, shadowScratchPosition)) continue;
+    if (crossesOpaqueRoomWall(bounds, shadowScratchPosition, light.distance)) continue;
+    if (light.distance <= 0 || bounds.distanceToPoint(shadowScratchPosition) <= light.distance + .2) out.push(index);
   }
   return out;
 }
@@ -146,86 +307,432 @@ export function compactArchiveLightUniforms(shader: THREE.WebGLProgramParameters
   shader.fragmentShader = shader.fragmentShader.replace('#include <lights_pars_begin>', pars);
 }
 
-export function installArchiveLocalShadowShader(material: THREE.Material, points: Practical[], spots: Practical[], pointIndices: number[], spotIndices: number[],
-  pointLightIndices = points.map((_, index) => index), spotLightIndices = spots.map((_, index) => index)) {
+const LIGHT_SLOT_BUCKETS = [4, 8, 12, 16, 24, 32] as const;
+const NEUTRAL_POINT_LIGHT = {
+  position: new THREE.Vector3(0, -9999, 0),
+  color: new THREE.Color(0, 0, 0),
+  distance: 1,
+  decay: 2,
+};
+const NEUTRAL_SPOT_LIGHT = {
+  position: new THREE.Vector3(0, -9999, 0),
+  direction: new THREE.Vector3(0, -1, 0),
+  color: new THREE.Color(0, 0, 0),
+  distance: 1,
+  coneCos: 0,
+  penumbraCos: 0,
+  decay: 2,
+};
+
+function padArchiveLightIndices(indices: number[]): number[] {
+  if (indices.length === 0) return indices;
+  let target = Math.ceil(indices.length / 8) * 8;
+  for (let i = 0; i < LIGHT_SLOT_BUCKETS.length; i++) {
+    if (LIGHT_SLOT_BUCKETS[i] >= indices.length) {
+      target = LIGHT_SLOT_BUCKETS[i];
+      break;
+    }
+  }
+  if (target === indices.length) return indices;
+  const padded = indices.slice();
+  while (padded.length < target) padded.push(-1);
+  return padded;
+}
+
+function orderCanonicalLocalLights(
+  rawIndices: number[],
+  priorityIndices: number[],
+  secondaryIndices: number[] = [],
+): number[] {
+  if (rawIndices.length <= 1) return rawIndices;
+  const rawSet = new Set(rawIndices);
+  const ordered: number[] = [];
+  const added = new Set<number>();
+  const push = (idx: number) => {
+    if (rawSet.has(idx) && !added.has(idx)) {
+      added.add(idx);
+      ordered.push(idx);
+    }
+  };
+  for (let i = 0; i < priorityIndices.length; i++) push(priorityIndices[i]);
+  for (let i = 0; i < secondaryIndices.length; i++) push(secondaryIndices[i]);
+  for (let i = 0; i < rawIndices.length; i++) {
+    if (!added.has(rawIndices[i])) {
+      added.add(rawIndices[i]);
+      ordered.push(rawIndices[i]);
+    }
+  }
+  return ordered;
+}
+
+export function installArchiveLocalShadowShader(material: THREE.Material, points: Practical[], spots: Practical[], pointIndicesRaw: number[], spotIndicesRaw: number[],
+  pointLightIndicesRaw = points.map((_, index) => index), spotLightIndicesRaw = spots.map((_, index) => index)) {
+  const rawCookieIndices = spots.flatMap((light, i) => (light as THREE.SpotLight | undefined)?.map ? [i] : [])
+    .filter(i => spotIndicesRaw.includes(i) || spotLightIndicesRaw.includes(i));
+  // Put cookie-bearing shadow lights before shadow-only ones, and place all shadow/cookie
+  // lights at leading local slots [0..k-1] so identical shadow counts share one shader program.
+  const pointIndices = pointIndicesRaw.slice().sort((a, b) => a - b);
+  const spotIndices = spotIndicesRaw.slice().sort((a, b) => {
+    const aCookie = rawCookieIndices.includes(a) ? 0 : 1;
+    const bCookie = rawCookieIndices.includes(b) ? 0 : 1;
+    return aCookie !== bCookie ? aCookie - bCookie : a - b;
+  });
+  const pointLightIndices = padArchiveLightIndices(orderCanonicalLocalLights([...new Set([...pointIndices, ...pointLightIndicesRaw])], pointIndices));
+  const orderedCookies = [...spotIndices.filter(i => rawCookieIndices.includes(i)), ...rawCookieIndices.filter(i => !spotIndices.includes(i))];
+  const spotLightIndices = padArchiveLightIndices(orderCanonicalLocalLights([...new Set([...spotIndices, ...orderedCookies, ...spotLightIndicesRaw])], spotIndices, orderedCookies));
   const original = material.onBeforeCompile;
   const cacheKey = material.customProgramCacheKey.bind(material);
-  const cookieIndices = spots.flatMap((light, i) => (light as THREE.SpotLight).map ? [i] : []);
-  const structural=material.shadowSide===THREE.DoubleSide;
-  const signature = `local-shadow-v6:b${structural}:p${pointIndices.join(',')}:s${spotIndices.join(',')}:c${cookieIndices.join(',')}:lp${pointLightIndices.join(',')}:ls${spotLightIndices.join(',')}`;
+  const pointShadowLights = pointIndices.map(index => points[index]);
+  const spotShadowLights = spotIndices.map(index => spots[index]);
+  const pointDirectLights = pointLightIndices.map(index => (index >= 0 ? points[index] : null));
+  const spotDirectLights = spotLightIndices.map(index => (index >= 0 ? spots[index] : null));
+  const cookieIndices = orderedCookies;
+  const spotCookieLights = cookieIndices.map(index => spots[index]);
+  const structural = material.shadowSide === THREE.DoubleSide;
+  // The stable Archive registry includes hidden storeys. Three's native uniform
+  // arrays include only visible lights, so registry offsets cannot index them.
+  // Keep bindings attached to fixtures and use the actual draw camera (including
+  // each probe face) for the same view-space conversion as WebGLLights.
+  let drawCamera: THREE.Camera | undefined;
+  const beforeDraw = material.onBeforeRender;
+  material.onBeforeRender = function (...args) {
+    drawCamera = args[2];
+    beforeDraw.apply(this, args);
+  };
+  const directUniforms = (bound: (Practical | null)[], neutral: typeof NEUTRAL_POINT_LIGHT | typeof NEUTRAL_SPOT_LIGHT) => {
+    const values = bound.map(() => ({ ...NEUTRAL_SPOT_LIGHT,
+      position: new THREE.Vector3(), direction: new THREE.Vector3(), color: new THREE.Color() }));
+    const target = new THREE.Vector3();
+    return { get value() {
+      for (let i = 0; i < bound.length; i++) {
+        const light = bound[i], value = values[i];
+        if (!light || !drawCamera || !isObjectChainVisible(light) || !drawCamera.layers.test(light.layers)) {
+          value.color.setRGB(0, 0, 0);
+          value.position.copy(neutral.position);
+          continue;
+        }
+        value.position.setFromMatrixPosition(light.matrixWorld).applyMatrix4(drawCamera.matrixWorldInverse);
+        value.color.copy(light.color).multiplyScalar(light.intensity);
+        value.distance = light.distance;
+        value.decay = light.decay;
+        if (light instanceof THREE.SpotLight) {
+          value.direction.setFromMatrixPosition(light.matrixWorld)
+            .sub(target.setFromMatrixPosition(light.target.matrixWorld)).transformDirection(drawCamera.matrixWorldInverse);
+          value.coneCos = Math.cos(light.angle);
+          value.penumbraCos = Math.cos(light.angle * (1 - light.penumbra));
+        }
+      }
+      return values;
+    } };
+  };
+  const shadowUniforms = (bound: Practical[]) => {
+    const values = bound.map(() => ({ shadowIntensity: 0, shadowBias: 0, shadowNormalBias: 0,
+      shadowRadius: 1, shadowMapSize: new THREE.Vector2(), shadowCameraNear: 1, shadowCameraFar: 1000 }));
+    return { get value() {
+      bound.forEach((light, i) => {
+        const shadow = light.shadow, value = values[i];
+        value.shadowIntensity = isObjectChainVisible(light) ? shadow.intensity : 0;
+        value.shadowBias = shadow.bias;
+        value.shadowNormalBias = shadow.normalBias;
+        value.shadowRadius = shadow.radius;
+        value.shadowMapSize.copy(shadow.mapSize);
+        value.shadowCameraNear = shadow.camera.near;
+        value.shadowCameraFar = shadow.camera.far;
+      });
+      return values;
+    } };
+  };
+
+  const coordinates = {
+    Point: pointIndices,
+    Spot: [...new Set([...spotIndices, ...cookieIndices])],
+  };
+  const spotCoordinateLights = coordinates.Spot.map(index => spots[index]);
+  // Slot ordering is canonical: shadowed lights first, shared shadow/cookie
+  // spots first within that group, then cookie-only spots. Fixture identity is
+  // carried by uniform bindings, never by generated shader source or its key.
+  const sharedSpotCount = spotIndices.filter(i => rawCookieIndices.includes(i)).length;
+  const signature = `local-shadow-v9:b${structural ? 1 : 0}:p${pointLightIndices.length}:s${spotLightIndices.length}:ph${pointIndices.length}:sh${spotIndices.length}:cookies${cookieIndices.length}:shared${sharedSpotCount}`;
+
   material.onBeforeCompile = (shader, renderer) => {
     original.call(material, shader, renderer);
     const definitions: string[] = [];
-    const coordinates = {
-      Point: pointIndices,
-      Spot: [...new Set([...spotIndices, ...cookieIndices])].sort((a, b) => a - b),
-    };
+
+    // Compact vertex & fragment shadow coordinate / matrix / struct arrays using local slots
+    // so zones with matching local topology reuse one WebGLProgram regardless of global light IDs.
     let vertexPars = THREE.ShaderChunk.shadowmap_pars_vertex;
     let fragmentPars = THREE.ShaderChunk.shadowmap_pars_fragment;
     let vertex = THREE.ShaderChunk.shadowmap_vertex;
-    if(structural)vertex=vertex.replace(/((?:point|spot)LightShadows\[ i \]\.shadowNormalBias)/g,'min($1,0.004)');
-    for (const kind of ['Point', 'Spot'] as const) {
-      const indices = coordinates[kind];
+
+    for (const [kind, indices] of [['Point', coordinates.Point], ['Spot', coordinates.Spot]] as const) {
       const count = kind === 'Point' ? 'NUM_POINT_LIGHT_SHADOWS' : 'NUM_SPOT_LIGHT_COORDS';
-      const declaration = `varying vec4 v${kind}ShadowCoord[ ${count} ];`;
       const oldName = kind === 'Point' ? 'vPointShadowCoord' : 'vSpotLightCoord';
-      const oldDeclaration = kind === 'Point' ? declaration : `varying vec4 ${oldName}[ ${count} ];`;
+      const oldDeclaration = `varying vec4 ${oldName}[ ${count} ];`;
       const compact = indices.length ? `varying vec4 archive${kind}Coord[ ${indices.length} ];` : '';
       vertexPars = vertexPars.replace(oldDeclaration, compact);
       fragmentPars = fragmentPars.replace(oldDeclaration, compact);
-      const matrix = kind === 'Point' ? 'pointShadowMatrix' : 'spotLightMatrix';
-      vertex = vertex.replace(`${oldName}[ i ] = ${matrix}[ i ] * shadowWorldPosition;`,
-        indices.map((index, slot) => `#if UNROLLED_LOOP_INDEX == ${index}\narchive${kind}Coord[ ${slot} ] = ${matrix}[ i ] * shadowWorldPosition;\n#endif`).join('\n'));
     }
-    for (const [kind, lights, indices] of [['Point', points, pointIndices], ['Spot', spots, spotIndices]] as const) {
+
+    // Compact pointShadowMatrix / pointLightShadows in vertex & fragment
+    if (coordinates.Point.length > 0) {
+      vertexPars = vertexPars
+        .replace('uniform mat4 pointShadowMatrix[ NUM_POINT_LIGHT_SHADOWS ];', `uniform mat4 archivePointShadowMatrix[ ${coordinates.Point.length} ];`)
+        .replace('uniform PointLightShadow pointLightShadows[ NUM_POINT_LIGHT_SHADOWS ];', `uniform PointLightShadow archivePointLightShadows[ ${coordinates.Point.length} ];`);
+      fragmentPars = fragmentPars
+        .replace('uniform PointLightShadow pointLightShadows[ NUM_POINT_LIGHT_SHADOWS ];', `uniform PointLightShadow archivePointLightShadows[ ${coordinates.Point.length} ];`);
+      const nativePMat = shader.uniforms.pointShadowMatrix;
+      if (nativePMat) {
+        const vals: unknown[] = new Array(coordinates.Point.length);
+        shader.uniforms.archivePointShadowMatrix = {
+          get value() {
+            for (let slot = 0; slot < coordinates.Point.length; slot++) vals[slot] = pointShadowLights[slot].shadow.matrix;
+            return vals;
+          },
+        };
+      }
+      const nativePShad = shader.uniforms.pointLightShadows;
+      if (nativePShad) {
+        shader.uniforms.archivePointLightShadows = shadowUniforms(pointShadowLights);
+      }
+    } else {
+      vertexPars = vertexPars
+        .replace('uniform mat4 pointShadowMatrix[ NUM_POINT_LIGHT_SHADOWS ];', '')
+        .replace('uniform PointLightShadow pointLightShadows[ NUM_POINT_LIGHT_SHADOWS ];', '');
+      fragmentPars = fragmentPars
+        .replace('uniform PointLightShadow pointLightShadows[ NUM_POINT_LIGHT_SHADOWS ];', '');
+    }
+
+    // Compact spotLightMatrix / spotLightShadows / spotLightMap in vertex & fragment
+    if (coordinates.Spot.length > 0) {
+      vertexPars = vertexPars.replace('uniform mat4 spotLightMatrix[ NUM_SPOT_LIGHT_COORDS ];', `uniform mat4 archiveSpotLightMatrix[ ${coordinates.Spot.length} ];`);
+      const nativeSMat = shader.uniforms.spotLightMatrix;
+      if (nativeSMat) {
+        const vals: unknown[] = new Array(coordinates.Spot.length);
+        shader.uniforms.archiveSpotLightMatrix = {
+          get value() {
+            for (let slot = 0; slot < coordinates.Spot.length; slot++) vals[slot] = spotCoordinateLights[slot].shadow.matrix;
+            return vals;
+          },
+        };
+      }
+    } else {
+      vertexPars = vertexPars.replace('uniform mat4 spotLightMatrix[ NUM_SPOT_LIGHT_COORDS ];', '');
+    }
+
+    if (spotIndices.length > 0) {
+      vertexPars = vertexPars.replace('uniform SpotLightShadow spotLightShadows[ NUM_SPOT_LIGHT_SHADOWS ];', `uniform SpotLightShadow archiveSpotLightShadows[ ${spotIndices.length} ];`);
+      fragmentPars = fragmentPars.replace('uniform SpotLightShadow spotLightShadows[ NUM_SPOT_LIGHT_SHADOWS ];', `uniform SpotLightShadow archiveSpotLightShadows[ ${spotIndices.length} ];`);
+      const nativeSShad = shader.uniforms.spotLightShadows;
+      if (nativeSShad) {
+        shader.uniforms.archiveSpotLightShadows = shadowUniforms(spotShadowLights);
+      }
+    } else {
+      vertexPars = vertexPars.replace('uniform SpotLightShadow spotLightShadows[ NUM_SPOT_LIGHT_SHADOWS ];', '');
+      fragmentPars = fragmentPars.replace('uniform SpotLightShadow spotLightShadows[ NUM_SPOT_LIGHT_SHADOWS ];', '');
+    }
+
+    const cookieDecls = spotCookieLights.map((boundSpot, slot) => {
+      const name = `archiveSpotCookieMap${slot}`;
+      shader.uniforms[name] = {
+        get value() {
+          return (boundSpot as THREE.SpotLight | undefined)?.map ?? null;
+        },
+      };
+      return `uniform sampler2D ${name};`;
+    }).join('\n');
+    fragmentPars = fragmentPars.replace(
+      /uniform sampler2D spotLightMap\[\s*NUM_SPOT_LIGHT_MAPS\s*\];/,
+      cookieDecls,
+    );
+
+    // Replace unroll loops in shadowmap_vertex with exact local compact slot expansions
+    vertex = vertex.replace(
+      /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_POINT_LIGHT_SHADOWS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
+      () => coordinates.Point.map((_, slot) => {
+        const bias = structural
+          ? `min( archivePointLightShadows[ ${slot} ].shadowNormalBias, 0.004 )`
+          : `archivePointLightShadows[ ${slot} ].shadowNormalBias`;
+        return `{\nshadowWorldPosition = worldPosition + vec4( shadowWorldNormal * ${bias}, 0 );\narchivePointCoord[ ${slot} ] = archivePointShadowMatrix[ ${slot} ] * shadowWorldPosition;\n}`;
+      }).join('\n'),
+    );
+    vertex = vertex.replace(
+      /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_SPOT_LIGHT_COORDS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
+      () => coordinates.Spot.map((globalIndex, coordSlot) => {
+        const shadowSlot = spotIndices.indexOf(globalIndex);
+        const biasLine = shadowSlot >= 0
+          ? `#if defined( USE_SHADOWMAP )\nshadowWorldPosition.xyz += shadowWorldNormal * ${structural ? `min( archiveSpotLightShadows[ ${shadowSlot} ].shadowNormalBias, 0.004 )` : `archiveSpotLightShadows[ ${shadowSlot} ].shadowNormalBias`};\n#endif`
+          : '';
+        return `{\nshadowWorldPosition = worldPosition;\n${biasLine}\narchiveSpotCoord[ ${coordSlot} ] = archiveSpotLightMatrix[ ${coordSlot} ] * shadowWorldPosition;\n}`;
+      }).join('\n'),
+    );
+
+    for (const [kind, boundLights] of [['Point', pointShadowLights], ['Spot', spotShadowLights]] as const) {
       const point = kind === 'Point';
-      const declarations = indices.map((index, slot) => {
+      const declarations = boundLights.map((boundLight, slot) => {
         const name = `archive${kind}Map${slot}`;
-        shader.uniforms[name] = { get value() {
-          const map = lights[index].shadow.map;
-          return map?.depthTexture ?? map?.texture ?? null;
-        } };
+        shader.uniforms[name] = {
+          get value() {
+            const map = boundLight?.shadow?.map;
+            return map?.depthTexture ?? map?.texture ?? null;
+          },
+        };
         return `uniform ${point ? 'samplerCubeShadow' : 'sampler2DShadow'} ${name};`;
       }).join('\n');
-      definitions.push(`#if defined(USE_SHADOWMAP) && NUM_${kind.toUpperCase()}_LIGHT_SHADOWS > 0
-        ${declarations}
-        #endif`);
+      if (declarations) {
+        definitions.push(`#if defined(USE_SHADOWMAP) && NUM_${kind.toUpperCase()}_LIGHT_SHADOWS > 0\n${declarations}\n#endif`);
+      }
     }
-    shader.vertexShader = shader.vertexShader.replace('#include <shadowmap_pars_vertex>', vertexPars)
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <shadowmap_pars_vertex>', vertexPars)
       .replace('#include <shadowmap_vertex>', vertex);
-    shader.fragmentShader = shader.fragmentShader.replace('#include <shadowmap_pars_fragment>',
-      fragmentPars + '\n' + definitions.join('\n'));
-    for (const chunk of ['lights_fragment_begin', 'shadowmask_pars_fragment'] as const) {
-      // Select at preprocessing time. Runtime dispatch helpers expand into a
-      // large branch tree when the driver inlines PCF for every global light.
-      const select = (indices: number[], line: (index: number, slot: number) => string) => indices.length
-        ? indices.map((index, slot) => `${slot ? '#elif' : '#if'} UNROLLED_LOOP_INDEX == ${index}\n${line(index, slot)}`).join('\n') + '\n#endif\n'
-        : '';
-      let source = THREE.ShaderChunk[chunk];
-      source = source.replace(/(?:directLight\.color|shadow) \*= [^\n]*getPointShadow\([^\n]*;/g,
-        line => select(pointIndices, (_, slot) => line.replace('pointShadowMap[ i ]', `archivePointMap${slot}`).replace('vPointShadowCoord[ i ]', `archivePointCoord[ ${slot} ]`)));
-      source = source.replace(/(?:directLight\.color|shadow) \*= [^\n]*getShadow\( spotShadowMap[^\n]*;/g,
-        line => select(spotIndices, (index, slot) => line.replace('spotShadowMap[ i ]', `archiveSpotMap${slot}`).replace('vSpotLightCoord[ i ]', `archiveSpotCoord[ ${coordinates.Spot.indexOf(index)} ]`)));
-      source = source.replace(/spotLightCoord = vSpotLightCoord\[ i \][^\n]*;/g,
-        line => select(coordinates.Spot, (_, slot) => line.replaceAll('vSpotLightCoord[ i ]', `archiveSpotCoord[ ${slot} ]`)));
-      if (chunk === 'lights_fragment_begin') source = specializeArchiveLightLoops(source, pointLightIndices, spotLightIndices);
-      shader.fragmentShader = shader.fragmentShader.replace(`#include <${chunk}>`, source);
+    shader.fragmentShader = shader.fragmentShader.replace(
+      '#include <shadowmap_pars_fragment>',
+      fragmentPars + '\n' + definitions.join('\n'),
+    );
+
+    // Specialize lights_fragment_begin & shadowmask_pars_fragment using pure local slots
+    let lightsBegin = THREE.ShaderChunk.lights_fragment_begin;
+    lightsBegin = lightsBegin.replace(
+      /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_POINT_LIGHTS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
+      () => pointLightIndices.map((globalIndex, localSlot) => {
+        const shadowSlot = pointIndices.indexOf(globalIndex);
+        const shadowBlock = shadowSlot >= 0
+          ? `#if defined( USE_SHADOWMAP ) && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC ) )
+pointLightShadow = archivePointLightShadows[ ${shadowSlot} ];
+directLight.color *= ( directLight.visible && receiveShadow ) ? getPointShadow( archivePointMap${shadowSlot}, pointLightShadow.shadowMapSize, pointLightShadow.shadowIntensity, pointLightShadow.shadowBias, pointLightShadow.shadowRadius, archivePointCoord[ ${shadowSlot} ], pointLightShadow.shadowCameraNear, pointLightShadow.shadowCameraFar ) : 1.0;
+#endif`
+          : '';
+        return `{\npointLight = archivePointLights[ ${localSlot} ];\ngetPointLightInfo( pointLight, geometryPosition, directLight );\n${shadowBlock}\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n}`;
+      }).join('\n'),
+    );
+    lightsBegin = lightsBegin.replace(
+      /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_SPOT_LIGHTS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
+      () => spotLightIndices.map((globalIndex, localSlot) => {
+        const cookieSlot = cookieIndices.indexOf(globalIndex);
+        const shadowSlot = spotIndices.indexOf(globalIndex);
+        const coordSlot = coordinates.Spot.indexOf(globalIndex);
+        const cookieBlock = cookieSlot >= 0 && coordSlot >= 0
+          ? `spotLightCoord = archiveSpotCoord[ ${coordSlot} ].xyz / archiveSpotCoord[ ${coordSlot} ].w;
+inSpotLightMap = all( lessThan( abs( spotLightCoord * 2. - 1. ), vec3( 1.0 ) ) );
+spotColor = texture2D( archiveSpotCookieMap${cookieSlot}, spotLightCoord.xy );
+directLight.color = inSpotLightMap ? directLight.color * spotColor.rgb : directLight.color;`
+          : '';
+        const shadowBlock = shadowSlot >= 0 && coordSlot >= 0
+          ? `#if defined( USE_SHADOWMAP )
+spotLightShadow = archiveSpotLightShadows[ ${shadowSlot} ];
+directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( archiveSpotMap${shadowSlot}, spotLightShadow.shadowMapSize, spotLightShadow.shadowIntensity, spotLightShadow.shadowBias, spotLightShadow.shadowRadius, archiveSpotCoord[ ${coordSlot} ] ) : 1.0;
+#endif`
+          : '';
+        return `{\nspotLight = archiveSpotLights[ ${localSlot} ];\ngetSpotLightInfo( spotLight, geometryPosition, directLight );\n${cookieBlock}\n${shadowBlock}\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n}`;
+      }).join('\n'),
+    );
+    shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lightsBegin);
+
+    let shadowMask = THREE.ShaderChunk.shadowmask_pars_fragment;
+    shadowMask = shadowMask.replace(
+      /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_SPOT_LIGHT_SHADOWS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
+      () => spotIndices.map((globalIndex, slot) => {
+        const coordSlot = coordinates.Spot.indexOf(globalIndex);
+        return `{\nspotLight = archiveSpotLightShadows[ ${slot} ];\nshadow *= receiveShadow ? getShadow( archiveSpotMap${slot}, spotLight.shadowMapSize, spotLight.shadowIntensity, spotLight.shadowBias, spotLight.shadowRadius, archiveSpotCoord[ ${coordSlot} ] ) : 1.0;\n}`;
+      }).join('\n'),
+    );
+    shadowMask = shadowMask.replace(
+      /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_POINT_LIGHT_SHADOWS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
+      () => pointIndices.map((_, slot) =>
+        `{\npointLight = archivePointLightShadows[ ${slot} ];\nshadow *= receiveShadow ? getPointShadow( archivePointMap${slot}, pointLight.shadowMapSize, pointLight.shadowIntensity, pointLight.shadowBias, pointLight.shadowRadius, archivePointCoord[ ${slot} ], pointLight.shadowCameraNear, pointLight.shadowCameraFar ) : 1.0;\n}`,
+      ).join('\n'),
+    );
+    shader.fragmentShader = shader.fragmentShader.replace('#include <shadowmask_pars_fragment>', shadowMask);
+
+    if (!(material as THREE.ShadowMaterial).isShadowMaterial) {
+      let pars = THREE.ShaderChunk.lights_pars_begin;
+      for (const [kind, boundList, neutralLight] of [
+        ['Point', pointDirectLights, NEUTRAL_POINT_LIGHT],
+        ['Spot', spotDirectLights, NEUTRAL_SPOT_LIGHT],
+      ] as const) {
+        const nativeName = `${kind.toLowerCase()}Lights`;
+        const name = `archive${kind}Lights`;
+        const native = shader.uniforms[nativeName];
+        if (native) {
+          shader.uniforms[name] = directUniforms(boundList, neutralLight);
+        }
+        pars = pars.replace(
+          `uniform ${kind}Light ${nativeName}[ NUM_${kind.toUpperCase()}_LIGHTS ];`,
+          boundList.length ? `uniform ${kind}Light ${name}[ ${boundList.length} ];` : '',
+        );
+      }
+      shader.fragmentShader = shader.fragmentShader.replace('#include <lights_pars_begin>', pars);
     }
-    if (!(material as THREE.ShadowMaterial).isShadowMaterial) compactArchiveLightUniforms(shader, pointLightIndices, spotLightIndices);
   };
   material.customProgramCacheKey = () => `${cacheKey()}:${signature}`;
 }
 
+/** One light zone per storey, the same granularity as the authoring-era zones
+ * (records already spans 12.5 x 30 m). Splitting a storey into cells multiplies
+ * material variants without improving the light set a plate can see. */
+const floorLightZone = (
+  prefix: string,
+  bounds: { minX: number; maxX: number; minZ: number; maxZ: number },
+  elevation: number,
+) => ({
+  name: prefix,
+  box: new THREE.Box3(
+    new THREE.Vector3(bounds.minX, elevation - 0.6, bounds.minZ),
+    new THREE.Vector3(bounds.maxX, elevation + 3.9, bounds.maxZ),
+  ),
+});
+
+const departmentLightZones = (["east", "west"] as const).flatMap((wing) =>
+  ARCHIVE_DEPARTMENT_ROOMS[wing].map((room) => {
+    const b = archiveDepartmentBounds(room, wing);
+    return {
+      name: `department-${room.id}`,
+      box: new THREE.Box3(
+        new THREE.Vector3(b.minX, -0.5, b.minZ),
+        new THREE.Vector3(b.maxX, 4.2, b.maxZ),
+      ),
+    };
+  }),
+);
+
 export const ARCHIVE_ZONES = [
-  { name: 'carrel', box: new THREE.Box3(new THREE.Vector3(-6, -1, -4), new THREE.Vector3(4, 5, 5.8)) },
-  { name: 'repository', box: new THREE.Box3(new THREE.Vector3(-6, -1, 5.8), new THREE.Vector3(4, 5, 15.0)) },
-  { name: 'corridor-west', box: new THREE.Box3(new THREE.Vector3(3.5, -1, 7.5), new THREE.Vector3(12.0, 5, 13.0)) },
-  { name: 'corridor-east', box: new THREE.Box3(new THREE.Vector3(11.5, -1, 7.5), new THREE.Vector3(19.0, 5, 13.0)) },
-  { name: 't-junction-north', box: new THREE.Box3(new THREE.Vector3(18.0, -1, 10.0), new THREE.Vector3(25.0, 5, 18.0)) },
-  { name: 't-junction-south', box: new THREE.Box3(new THREE.Vector3(18.0, -1, 2.0), new THREE.Vector3(25.0, 5, 10.0)) },
-  { name: 'records', box: new THREE.Box3(new THREE.Vector3(15.5, -1, -28.5), new THREE.Vector3(28.0, 5, 2.0)) },
-  { name: 'stairwell-upper', box: new THREE.Box3(new THREE.Vector3(18.0, 0.0, 18.0), new THREE.Vector3(25.0, 6, 26.0)) },
-  { name: 'stairwell-lower', box: new THREE.Box3(new THREE.Vector3(18.0, -8.0, 18.0), new THREE.Vector3(25.0, 0, 26.0)) },
+  { name: 'carrel', box: new THREE.Box3(new THREE.Vector3(-4.48, -1, -3.5), new THREE.Vector3(4.48, 5, 5.95)) },
+  { name: 'repository', box: new THREE.Box3(new THREE.Vector3(-4.48, -1, 5.95), new THREE.Vector3(4.48, 5, 14.5)) },
+  // East Wing corridor & per-room departments (per-room zones keep each room shader to ~3-6 local lights)
+  { name: 'corridor-west', box: new THREE.Box3(new THREE.Vector3(4.48, -1, 8.5), new THREE.Vector3(12.0, 5, 11.9)) },
+  { name: 'corridor-east', box: new THREE.Box3(new THREE.Vector3(12.0, -1, 8.5), new THREE.Vector3(19.0, 5, 11.9)) },
+  { name: 't-junction-north', box: new THREE.Box3(new THREE.Vector3(19.0, -1, 10.2), new THREE.Vector3(24.5, 5, 19.1)) },
+  { name: 't-junction-south', box: new THREE.Box3(new THREE.Vector3(19.0, -1, 1.3), new THREE.Vector3(24.5, 5, 10.2)) },
+  // West Wing mirror corridor
+  { name: 'west-corridor-east', box: new THREE.Box3(new THREE.Vector3(-12.0, -1, 8.1), new THREE.Vector3(-4.48, 5, 11.5)) },
+  { name: 'west-corridor-west', box: new THREE.Box3(new THREE.Vector3(-19.0, -1, 8.1), new THREE.Vector3(-12.0, 5, 11.5)) },
+  { name: 'west-t-junction-north', box: new THREE.Box3(new THREE.Vector3(-24.5, -1, 9.8), new THREE.Vector3(-19.0, 5, 18.8)) },
+  { name: 'west-t-junction-south', box: new THREE.Box3(new THREE.Vector3(-24.5, -1, 1.2), new THREE.Vector3(-19.0, 5, 9.8)) },
+  ...departmentLightZones,
+  // Records (split north/mid/south to avoid compiling all 28 lights across 30m) & Stairwell
+  { name: 'records-north', box: new THREE.Box3(new THREE.Vector3(15.5, -1, -8.5), new THREE.Vector3(28.0, 5, 1.4)) },
+  { name: 'records-mid', box: new THREE.Box3(new THREE.Vector3(15.5, -1, -18.5), new THREE.Vector3(28.0, 5, -8.5)) },
+  { name: 'records-south', box: new THREE.Box3(new THREE.Vector3(15.5, -1, -28.5), new THREE.Vector3(28.0, 5, -18.5)) },
+  { name: 'stairwell-upper', box: new THREE.Box3(new THREE.Vector3(18.2, -0.2, 19.1), new THREE.Vector3(25.2, 8.2, 26.0)) },
+  { name: 'stairwell-lower', box: new THREE.Box3(new THREE.Vector3(18.2, -12.4, 19.1), new THREE.Vector3(25.2, -0.2, 26.0)) },
+  // Below-ground and upper storeys split cleanly into south/north halves so each shader stays compact.
+  floorLightZone('basement-south', {
+    minX: BASEMENT_ORIGIN.x + BASEMENT_BOUNDS[0],
+    maxX: BASEMENT_ORIGIN.x + BASEMENT_BOUNDS[2],
+    minZ: BASEMENT_ORIGIN.z + BASEMENT_BOUNDS[1],
+    maxZ: BASEMENT_ORIGIN.z + BASEMENT_BOUNDS[1] / 2,
+  }, BASEMENT_ORIGIN.elevation),
+  floorLightZone('basement-north', {
+    minX: BASEMENT_ORIGIN.x + BASEMENT_BOUNDS[0],
+    maxX: BASEMENT_ORIGIN.x + BASEMENT_BOUNDS[2],
+    minZ: BASEMENT_ORIGIN.z + BASEMENT_BOUNDS[1] / 2,
+    maxZ: BASEMENT_ORIGIN.z + BASEMENT_BOUNDS[3],
+  }, BASEMENT_ORIGIN.elevation),
+  floorLightZone('floor1-south', { ...ARCHIVE_FLOOR1_WORLD_BOUNDS, maxZ: 9.6 }, ARCHIVE_FLOOR1_ORIGIN.elevation),
+  floorLightZone('floor1-north', { ...ARCHIVE_FLOOR1_WORLD_BOUNDS, minZ: 9.6 }, ARCHIVE_FLOOR1_ORIGIN.elevation),
+  floorLightZone('floor2-south', { ...ARCHIVE_FLOOR2_WORLD_BOUNDS, maxZ: 9.6 }, ARCHIVE_FLOOR2_ORIGIN.elevation),
+  floorLightZone('floor2-north', { ...ARCHIVE_FLOOR2_WORLD_BOUNDS, minZ: 9.6 }, ARCHIVE_FLOOR2_ORIGIN.elevation),
+  floorLightZone('floor4', ARCHIVE_FLOOR4_WORLD_BOUNDS, ARCHIVE_FLOOR4_ORIGIN.elevation),
 ] as const;
 export const ARCHIVE_SPATIAL_ZONES = ARCHIVE_ZONES;
 
@@ -281,6 +788,11 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
   const containerMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   containerMaterial.name = 'archive-shadow-spatial-container';
   const cachedMeshes = new WeakMap<THREE.Mesh, MeshRecord>();
+  // Registered shadow receivers, checked for transform changes. Bounded by
+  // registered receivers (never a full-scene walk), and authored-immutable
+  // plates are exempt from the per-frame sweep: they can only be re-checked by
+  // a full invalidation pass, so the recurring cost tracks movable props only.
+  const tracker = new RegisteredTransformTracker<MeshRecord>();
   const bounds = new THREE.Box3();
   const meshCenter = new THREE.Vector3();
   const synced = new Set<THREE.Material>();
@@ -380,38 +892,48 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
    * traverseVisible, while meshes are collected from the whole subtree exactly
    * like the previous root.traverse pass (invisible meshes still need their
    * material specialised before they are shown). */
+  const scanObjs: THREE.Object3D[] = [];
+  const scanVis: boolean[] = [];
+
   const scan = (root: THREE.Object3D, camera: THREE.Camera, lightScene: THREE.Object3D) => {
     lights.length = 0; points.length = 0; spots.length = 0; meshes.length = 0;
     areaLights = false; cookies = 0;
     let visited = 0;
     if (root === lightScene) {
       stats.graphWalks++;
-      const walk = (object: THREE.Object3D, visible: boolean) => {
+      scanObjs.length = 1;
+      scanVis.length = 1;
+      scanObjs[0] = root;
+      scanVis[0] = true;
+      while (scanObjs.length > 0) {
+        const object = scanObjs.pop()!;
+        const vis = scanVis.pop()! && object.visible;
         visited++;
-        const vis = visible && object.visible;
-        if (vis) {
-          const light = object as Practical;
+        const light = object as Practical;
+        if (vis || ((light instanceof THREE.PointLight || light instanceof THREE.SpotLight) && !light.userData.archiveDynamicShadow)) {
           if (light instanceof THREE.PointLight || light instanceof THREE.SpotLight) {
             if (camera.layers.test(light.layers)) lights.push(light);
-          } else if ((object as THREE.RectAreaLight).isRectAreaLight) areaLights = true;
+          } else if (vis && (object as THREE.RectAreaLight).isRectAreaLight) areaLights = true;
         }
         const mesh = object as THREE.Mesh;
         if (mesh.isMesh && mesh.geometry) meshes.push(mesh);
         const children = object.children;
-        for (let i = 0; i < children.length; i++) walk(children[i], vis);
-      };
-      walk(root, true);
+        for (let i = children.length - 1; i >= 0; i--) {
+          scanObjs.push(children[i]);
+          scanVis.push(vis);
+        }
+      }
     } else {
       // Warmup passes a surrogate root whose traverse() enumerates a slice of
       // the real scene without reparenting. Preserve that contract by using the
       // object's own traversal; this path runs during loading, not per frame.
       stats.graphWalks += 2;
-      lightScene.traverseVisible(object => {
+      lightScene.traverse(object => {
         visited++;
         const light = object as Practical;
         if (light instanceof THREE.PointLight || light instanceof THREE.SpotLight) {
-          if (camera.layers.test(light.layers)) lights.push(light);
-        } else if ((object as THREE.RectAreaLight).isRectAreaLight) areaLights = true;
+          if ((isObjectChainVisible(light) || !light.userData.archiveDynamicShadow) && camera.layers.test(light.layers)) lights.push(light);
+        } else if ((object as THREE.RectAreaLight).isRectAreaLight && isObjectChainVisible(object)) areaLights = true;
       });
       root.traverse(object => {
         visited++;
@@ -528,12 +1050,22 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
       // Cap at 3 point shadows and 3 spot shadows so combined samplers stay <= 6
       const cappedPi = rawPi.slice(0, 3);
       const cappedSi = rawSi.slice(0, 3);
+      const orderShadowFirst = (direct: number[], shadows: number[]) => {
+        if (shadows.length === 0) return direct;
+        const ordered = shadows.slice();
+        for (let k = 0; k < direct.length; k++) {
+          if (!ordered.includes(direct[k])) ordered.push(direct[k]);
+        }
+        return ordered;
+      };
+      const rawPli = collectArchiveDirectLightIndices([], zone.box, points);
+      const rawSli = collectArchiveDirectLightIndices([], zone.box, spots);
 
       const next: ZoneLightSet = {
         pi: cappedPi,
         si: cappedSi,
-        pli: collectArchiveDirectLightIndices([], zone.box, points),
-        sli: collectArchiveDirectLightIndices([], zone.box, spots),
+        pli: orderShadowFirst(rawPli, cappedPi),
+        sli: orderShadowFirst(rawSli, cappedSi),
       };
       const previous = zoneSets.get(zone.name);
       if (!previous || !sameIndices(previous.pi, next.pi) || !sameIndices(previous.si, next.si)
@@ -549,11 +1081,11 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
   };
 
   const ensureShadowMaps = (context: { points: Practical[]; spots: Practical[] }) => {
-    // A late-mounted practical needs its first native shadow draw even when the
-    // renderer and existing practicals are cached.
+    // Only visible active practicals need immediate shadow map allocation;
+    // hidden/off-floor deferred lights bake via stepArchiveStaticShadows on entry.
     for (const list of [context.points, context.spots]) for (let i = 0; i < list.length; i++) {
       const light = list[i];
-      if (light.castShadow && !light.shadow.map) {
+      if (light.castShadow && !light.shadow.map && !light.userData.archiveSkipShadowEnsure && isObjectChainVisible(light)) {
         light.shadow.needsUpdate = true;
         renderer.shadowMap.needsUpdate = true;
       }
@@ -638,7 +1170,12 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
       const source = sources.get(current) ?? current;
       if (!specializable(source)) return current;
       stats.variantLookups++;
-      const key = `${source.uuid}:p${zoneLightSet.map(i => `${i}=${pointLights[i].id}`).join(',')}:s${spotLightSet.map(i => `${i}=${spotLights[i].id}`).join(',')}:lp${pointDirect.join(',')}:ls${spotDirect.join(',')}`;
+      // A scan can return the same fixtures in a different order after scene
+      // topology changes. Material bindings retain fixture objects, so reuse
+      // the existing material for an identical set instead of cloning again.
+      const fixtureSet = (indices: number[], registry: Practical[]) =>
+        indices.map(i => registry[i].id).sort((a, b) => a - b).join(',');
+      const key = `${source.uuid}:p${fixtureSet(zoneLightSet, pointLights)}:s${fixtureSet(spotLightSet, spotLights)}:lp${fixtureSet(pointDirect, pointLights)}:ls${fixtureSet(spotDirect, spotLights)}`;
       let variant = variants.get(key);
       if (!variant) {
         // Shader instrumentation in userData can contain whole uniform/texture
@@ -680,6 +1217,8 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
         if (record.revision === revision && record.geometry === mesh.geometry
           && record.material === mesh.material && record.matrix.equals(mesh.matrixWorld)) {
           stats.meshCacheHits++;
+          // A detached subtree may have been reattached with an otherwise valid cache entry.
+          tracker.register(mesh, record, isImmutableStaticTransform(mesh));
           if (Array.isArray(mesh.material)) {
             for (let i = 0; i < mesh.material.length; i++) sync(mesh.material[i]);
           } else sync(mesh.material);
@@ -733,9 +1272,9 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
       const zoneData = matchedZone ? zoneSets.get(matchedZone.name) : null;
       let pi: number[], si: number[], pli: number[], sli: number[];
       let scope: MeshRecord["scope"] = "layout";
-      // Deforming surfaces may leave their current bounds, so they keep the
-      // whole zone's conservative shadow sets and every direct light. Their
-      // record is layout-scoped, which is invalidated by any zone-set change.
+      // Non-skinned morph props stay anchored in their zone and keep that zone's
+      // conservative light list (instead of pulling all 4-floor lights like Folder_1Shape
+      // did); skinned meshes widen bounds slightly rather than compiling every light in the building.
       if (zoneData) {
         // Enforce the material texture budget: slice shadow lists if needed so every mesh in the zone
         // deterministically shares the exact same zone variant.
@@ -750,14 +1289,25 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
           pi = zoneData.pi.slice(0, pointBudget);
           si = zoneData.si.slice(0, spotBudget);
         }
-        pli = deforming ? pointLights.map((_, i) => i) : zoneData.pli;
-        sli = deforming ? spotLights.map((_, i) => i) : zoneData.sli;
-        scope = deforming ? "layout" : "zone";
+        const canShareZone = !deforming || !(mesh as THREE.SkinnedMesh).isSkinnedMesh;
+        if (canShareZone) {
+          // Share the zone's canonical bucketed light layout across all compatible
+          // meshes in the zone so per-mesh bounds never multiply shader variants.
+          pli = zoneData.pli;
+          sli = zoneData.sli;
+          scope = "zone";
+        } else {
+          deformingBoundsScratch.copy(bounds).expandByScalar(1.0);
+          pli = collectArchiveDirectLightIndices([], deformingBoundsScratch, pointLights);
+          sli = collectArchiveDirectLightIndices([], deformingBoundsScratch, spotLights);
+          scope = "layout";
+        }
       } else {
-        pi = collectArchiveShadowIndices([], bounds, pointLights, spotFrusta);
-        si = collectArchiveShadowIndices([], bounds, spotLights, spotFrusta);
-        pli = deforming ? pointLights.map((_, i) => i) : collectArchiveDirectLightIndices([], bounds, pointLights);
-        sli = deforming ? spotLights.map((_, i) => i) : collectArchiveDirectLightIndices([], bounds, spotLights);
+        const evalBounds = deforming ? deformingBoundsScratch.copy(bounds).expandByScalar(1.0) : bounds;
+        pi = collectArchiveShadowIndices([], evalBounds, pointLights, spotFrusta);
+        si = collectArchiveShadowIndices([], evalBounds, spotLights, spotFrusta);
+        pli = collectArchiveDirectLightIndices([], evalBounds, pointLights);
+        sli = collectArchiveDirectLightIndices([], evalBounds, spotLights);
       }
       if (!batched.isBatchedMesh && !(mesh as THREE.InstancedMesh).isInstancedMesh &&
         !(mesh as THREE.SkinnedMesh).isSkinnedMesh && !mesh.geometry.morphAttributes.position?.length &&
@@ -792,6 +1342,7 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
         scope, zone: matchedZone, revision: scope === 'zone' && matchedZone ? (zoneRevisions.get(matchedZone.name) ?? 0) : layoutRevision,
         matrix: mesh.matrixWorld.clone(), geometry: mesh.geometry, material: mesh.material,
       });
+      tracker.register(mesh, cachedMeshes.get(mesh)!, isImmutableStaticTransform(mesh));
     }
     stats.meshMs += now() - meshStart;
 
@@ -802,6 +1353,16 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
   };
 
   let preparedFrame = -1;
+  let mainSceneDirty = true;
+  const markMainDirty = () => {
+    mainSceneDirty = true;
+    (scene.userData as Record<string, unknown>).__archiveLocalShadowsDirty = true;
+  };
+  const disposeTopologyObserver = observeSubtreeTopology(scene, markMainDirty, subtree => tracker.unregisterSubtree(subtree));
+  const DIRTY_EVENTS = ["shadows:update", "scene:loaded", "subscene:changed"] as const;
+  if (typeof window !== "undefined") {
+    for (const ev of DIRTY_EVENTS) window.addEventListener(ev, markMainDirty);
+  }
   const beforeRender: typeof scene.onBeforeRender = function (this: THREE.Scene, ...args) {
     previousBeforeRender.apply(this, args);
     const camera = args[2];
@@ -809,11 +1370,23 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
     // Shadow/depth/probe/postprocess passes invoke onBeforeRender repeatedly
     // each frame. Local light/shadow specialization is frame-stable, so one
     // full traversal per frame is sufficient for the main render path.
-    // Renderers always expose info.render.frame; a partial stub (tests, offline
-    // harnesses) simply prepares on every call, as before the guard existed.
     const frame = renderer.info?.render?.frame ?? null;
     if (frame !== null && preparedFrame === frame) return;
     preparedFrame = frame;
+
+    const userDirty = Boolean((scene.userData as Record<string, unknown>).__archiveLocalShadowsDirty);
+    // A registered receiver can be moved or reparented without any topology or
+    // dirty event. Observe its registered transform instead of walking the
+    // whole scene again: this is bounded by the shadow receivers we recorded.
+    if (
+      !mainSceneDirty &&
+      !userDirty &&
+      !tracker.anyChanged()
+    ) {
+      return;
+    }
+    mainSceneDirty = false;
+    (scene.userData as Record<string, unknown>).__archiveLocalShadowsDirty = false;
     prepare(scene, camera);
   };
 
@@ -838,11 +1411,22 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
   (scene.userData as Record<string, unknown>).archiveLocalShadowsPrepare = (root?: THREE.Object3D, cam?: THREE.Camera) => {
     if (cam) prepare(root ?? scene, cam, scene);
   };
+  (scene.userData as Record<string, unknown>).archiveLocalShadowsInvalidate = () => {
+    preparedFrame = -1;
+    previousLayout.length = 0;
+    markMainDirty();
+  };
   return () => {
+    disposeTopologyObserver();
+    if (typeof window !== "undefined") {
+      for (const ev of DIRTY_EVENTS) window.removeEventListener(ev, markMainDirty);
+    }
     if (scene.onBeforeRender === beforeRender) scene.onBeforeRender = previousBeforeRender;
     if (renderer.compile === compile) renderer.compile = previousCompile;
     if (renderer.compileAsync === compileAsync) renderer.compileAsync = previousCompileAsync;
     delete (scene.userData as Record<string, unknown>).archiveLocalShadowsPrepare;
+    delete (scene.userData as Record<string, unknown>).archiveLocalShadowsInvalidate;
+    tracker.clear();
     originals.forEach((material, mesh) => { mesh.material = material; });
     variants.forEach(material => material.dispose());
     partitions.forEach((partition, mesh) => {

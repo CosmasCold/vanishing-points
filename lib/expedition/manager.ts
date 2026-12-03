@@ -259,6 +259,9 @@ export function handleLocomotionEvent(event: LocomotionFallEvent) {
     waterDepth: (event as LocomotionFallEvent & { waterDepth?: number }).waterDepth,
     impairment: getCondition().impairment,
     balanceForgiveness: getExpeditionSettings().balanceForgiveness,
+    // Physical impact hardness of the surface that was hit (shared traversal
+    // surface classification): stone hurts more than peat or moss.
+    surfaceSoftness: event.surfaceSoftness,
   });
   if (classification === "minor" && fallDistance < 0.8) return;
 
@@ -433,6 +436,9 @@ export function terminateExpedition(
     // Persist immediately; the outgoing scene remains suspended during the fade.
     const finalized = finalizeExpedition(useExpeditionStore.getState().active ?? active, outcome, reason);
     pendingReport = finalized;
+    // Terminal voice reaction lands before the return transition; the voice
+    // engine itself refuses to use the dry-land groan for a drowning.
+    dispatch("vp:physical-death", { outcome });
     dispatch("vp:expedition-terminated", finalized);
     returnTimer = setTimeout(() => {
       returnTimer = undefined;

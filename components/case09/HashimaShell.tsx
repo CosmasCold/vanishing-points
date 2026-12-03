@@ -244,7 +244,7 @@ function SceneLifecycle({
     return () => {
       gl.info.autoReset = previousAutoReset;
       if (diagnostics) delete w.__hashima;
-      deepDisposeScene(scene, gl);
+      deepDisposeScene(scene, gl, undefined, "case-09");
       if (diagnostics)
         w.__hashimaDisposal = {
           remainingUploadedGeometry: gl.info.memory.geometries,
@@ -268,6 +268,7 @@ function SettledWarmup({ onComplete }: { onComplete: () => void }) {
   }, []);
   return mounted ? (
     <ScenePrecompileWarmup
+      environmentKey="case-09"
       freezeStaticMatrices={false}
       onWarmupComplete={onComplete}
     />
@@ -353,7 +354,7 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
             near: 0.08,
             far: 16000,
           }}
-          gl={{ antialias: true, powerPreference: "high-performance", preserveDrawingBuffer: true }}
+          gl={{ antialias: true, powerPreference: "high-performance" }}
           onCreated={({ gl }) => {
             gl.toneMapping = THREE.NoToneMapping;
             gl.toneMappingExposure = 1;

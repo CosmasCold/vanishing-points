@@ -168,6 +168,7 @@ export const archiveLifecycle = {
     };
     if (typeof window !== "undefined") {
       (window as unknown as { __archiveLifecycleState?: ArchiveLifecycleState }).__archiveLifecycleState = currentState;
+      (window as unknown as { __archiveWarmupComplete?: boolean }).__archiveWarmupComplete = true;
     }
     notify();
   },
@@ -188,6 +189,7 @@ export const archiveLifecycle = {
     };
     if (typeof window !== "undefined") {
       (window as unknown as { __archiveLifecycleState?: ArchiveLifecycleState }).__archiveLifecycleState = currentState;
+      (window as unknown as { __archiveWarmupComplete?: boolean }).__archiveWarmupComplete = true;
     }
     notify();
   },
@@ -270,6 +272,7 @@ export const archiveLifecycle = {
     if (typeof window !== "undefined") {
       (window as unknown as { __archiveLifecycleState?: ArchiveLifecycleState }).__archiveLifecycleState = currentState;
       (window as unknown as { __archiveReady?: boolean }).__archiveReady = false;
+      (window as unknown as { __archiveWarmupComplete?: boolean }).__archiveWarmupComplete = false;
     }
     notify();
   },

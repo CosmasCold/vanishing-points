@@ -1,12 +1,18 @@
 export async function resolve(specifier, context, nextResolve) {
-  if (specifier.startsWith(".") && !/\.[a-z]+$/i.test(specifier)) {
+  const resolvedSpecifier = specifier.startsWith("@/")
+    ? new URL(specifier.slice(2), new URL("../../", import.meta.url)).href
+    : specifier;
+  if (
+    (resolvedSpecifier.startsWith(".") || specifier.startsWith("@/"))
+    && !/\.[a-z]+$/i.test(resolvedSpecifier)
+  ) {
     for (const suffix of [".ts", ".tsx", "/index.ts", "/index.tsx"]) {
       try {
-        return await nextResolve(specifier + suffix, context);
+        return await nextResolve(resolvedSpecifier + suffix, context);
       } catch {
         // try the next candidate
       }
     }
   }
-  return nextResolve(specifier, context);
+  return nextResolve(resolvedSpecifier, context);
 }

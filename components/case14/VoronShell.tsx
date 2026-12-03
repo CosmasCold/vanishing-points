@@ -14,6 +14,7 @@ import VoronPerfOverlay from "./VoronPerfOverlay";
 import { VoronPerfCollector } from "./VoronPerfCollector";
 import { voronProfiler } from "./perf/voronProfiler";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
+import { ScenePrecompileWarmup } from "../shared/ScenePrecompileWarmup";
 import VoronSiteSurvey from "./sheet/VoronSiteSurvey";
 import { PlayerPose } from "../shared/survey/surveyTypes";
 import { VORON_BUILDINGS_CATALOG } from "./sheet/voronSpatialCatalog";
@@ -218,7 +219,15 @@ export default function VoronShell({ onReady }: VoronShellProps) {
           onLookModeChange={setLookMode}
           onPose={handlePose}
         />
-        <FirstFrameSignal onReady={onReady} />
+        <ScenePrecompileWarmup
+          environmentKey="case-14"
+          freezeStaticMatrices={false}
+          disposeOnUnmount={true}
+          onReady={() => {
+            voronProfiler.markFirstFrame();
+            onReady?.();
+          }}
+        />
         <VoronEnvironment onSelectAnchor={handleAnchor} wicketOpen={wicketOpen} serviceGateOpen={serviceGateOpen} />
         <SharedPostProcessing preset="voron" enabled={true} />
       </Canvas>

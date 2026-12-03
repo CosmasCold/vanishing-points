@@ -41,36 +41,6 @@ function labelFor(code: string) {
     .replace("ArrowRight", "→");
 }
 
-function ResumePrompt() {
-  const [context, setContext] = useState(() => inputManager.getContext());
-  useEffect(() => inputManager.subscribe(() => setContext(inputManager.getContext())), []);
-  if (context !== "AWAITING_POINTER_LOCK") return null;
-  return (
-    <div
-      aria-hidden="true"
-      style={{
-        position: "fixed",
-        left: "50%",
-        top: "50%",
-        transform: "translate(-50%, 42px)",
-        zIndex: 60,
-        padding: "6px 14px",
-        border: "1px solid rgba(220, 205, 170, 0.22)",
-        background: "rgba(10, 8, 6, 0.55)",
-        color: "rgba(235, 225, 205, 0.88)",
-        fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-        fontSize: 10,
-        letterSpacing: "0.18em",
-        textTransform: "uppercase",
-        pointerEvents: "none",
-        userSelect: "none",
-      }}
-    >
-      Click to resume
-    </div>
-  );
-}
-
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div
@@ -237,7 +207,6 @@ export default function InputSystemOverlay() {
 
   return (
     <>
-      <ResumePrompt />
       {open && (
         <div
           role="dialog"

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useExpeditionStore } from "@/lib/expedition/store";
+import { useGameStore } from "@/stores/gameStore";
 import { OUTCOME_LABELS, type ExpeditionRecord } from "@/lib/expedition/types";
 import { inputManager } from "@/lib/input/InputManager";
 import styles from "./ExpeditionRegister.module.css";
@@ -29,6 +30,9 @@ export default function ExpeditionRegister() {
       const context = inputManager.getContext();
       if (context !== "EXPLORATION" && context !== "AWAITING_POINTER_LOCK") return;
       ownsInput.current = true;
+      // Reading the ledger is how its own designation enters the record: the
+      // physical register then becomes findable in the A.R.I.S. index.
+      useGameStore.getState().revealArchiveReferences(["ARCH-REG-01"]);
       inputManager.clearAllInput();
       inputManager.setContext("DOSSIER");
       if (document.pointerLockElement) document.exitPointerLock();

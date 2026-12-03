@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useCallback } from "react";
+import { Suspense, useCallback, useLayoutEffect } from "react";
 import { archiveAudio } from "@/lib/archive/audio/archiveAudio";
 import EnvironmentalOverlay from "./EnvironmentalOverlay";
 import InvestigationObjects from "./InvestigationObjects";
@@ -16,8 +16,10 @@ interface ArchiveShellProps {
 }
 
 export default function ArchiveShell({ onReady }: ArchiveShellProps) {
-  useEffect(() => {
-    // Reset state machine on mount so each entry cleanly goes through the readiness gate
+  // Reset in a layout effect: it must run before the child preparation effect,
+  // otherwise a previous entry's readiness (and the environment probe signal)
+  // would be wiped out from under the warmup that is already running.
+  useLayoutEffect(() => {
     archiveLifecycle.reset();
     return () => {
       archiveAudio.stop();

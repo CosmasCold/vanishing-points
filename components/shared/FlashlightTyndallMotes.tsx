@@ -3,6 +3,7 @@
 import { useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
+import { getCameraViewDirection } from "./ArchitecturalKeystoneProjection";
 
 /**
  * ============================================================================
@@ -218,7 +219,7 @@ export default function FlashlightTyndallMotes({
     if (!flashlightOn) return;
 
     camera.getWorldPosition(origin);
-    camera.getWorldDirection(forward);
+    getCameraViewDirection(camera, forward);
 
     // Ride the volume just ahead of the lens, aligned with the view.
     points.position.copy(origin);

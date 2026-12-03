@@ -7,6 +7,7 @@ import FalkenruhCamera from "./FalkenruhCamera";
 import { FalkenruhEnvironment } from "./FalkenruhEnvironment";
 import { FalkenruhAnchor } from "./FalkenruhInvestigationAnchors";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
+import { ScenePrecompileWarmup } from "../shared/ScenePrecompileWarmup";
 import ControlHints from "@/components/shared/ControlHints";
 import FalkenruhSanatoriumSurvey from "./sheet/FalkenruhSanatoriumSurvey";
 import { PlayerPose } from "../shared/survey/surveyTypes";
@@ -173,7 +174,12 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
             depth: true,
           }}
         >
-          <FirstFrameSignal onReady={onReady} />
+          <ScenePrecompileWarmup
+            environmentKey="case-02"
+            freezeStaticMatrices={false}
+            disposeOnUnmount={true}
+            onReady={onReady}
+          />
           <FalkenruhCamera
             inputBlocked={isMapOpen || !!activeAnchor}
             onReturnToArchive={handleReturnToArchive}

@@ -486,3 +486,84 @@ export function createPlasteredWallMaterial({
   material.customProgramCacheKey = () => `archive-plastered-wall-2k-v1:${keySuffix}`;
   return material;
 }
+
+/** Concrete tile size shared by every stairwell wall; the geometry bakes
+ * staircase-local planar UVs in metres against this tile. */
+export const STAIR_CONCRETE_TILE_METRES = 2.4;
+
+let sharedStairwellConcreteMaterial: THREE.MeshStandardMaterial | null = null;
+
+/**
+ * The single concrete material for the whole vertical stairwell system: shaft
+ * walls, storey closures and the stairwell face of the corridor separating
+ * wall all sample the same damaged-concrete set. Geometry is responsible for
+ * planarity (see `applyStairConcreteWorldUVs`), so the material transform stays
+ * 1:1 and every wall shares one texel density and one shader program.
+ */
+export function getStairwellConcreteMaterial(): THREE.MeshStandardMaterial {
+  if (sharedStairwellConcreteMaterial) return sharedStairwellConcreteMaterial;
+
+  const load = (file: string, colorSpace: THREE.ColorSpace) =>
+    getSharedTexture(`/textures/case03/${file}`, {
+      colorSpace,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      anisotropy: 8,
+    });
+  // ARM map: R ambient occlusion, G roughness, B metalness. One texture feeds
+  // all three slots so each channel is read by the shader slot that owns it.
+  const albedo = load("concrete_floor_damaged_01_diff_2k.jpg", THREE.SRGBColorSpace);
+  const albedoNormal = load("concrete_floor_damaged_01_nor_gl_2k.jpg", THREE.NoColorSpace);
+  const arm = load("concrete_floor_damaged_01_arm_2k.jpg", THREE.NoColorSpace);
+
+  const material = new THREE.MeshStandardMaterial({
+    color: "#a2a4a0",
+    map: albedo,
+    normalMap: albedoNormal,
+    normalScale: new THREE.Vector2(1.15, 1.15),
+    roughnessMap: arm,
+    metalnessMap: arm,
+    aoMap: arm,
+    aoMapIntensity: 0.65,
+    roughness: 1.0,
+    metalness: 0.0,
+    envMapIntensity: 0.4,
+  });
+  material.name = "archive-stairwell-concrete";
+  material.userData = { isArchitecturalMaterial: true, preventSanitization: true };
+  material.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <common>",
+      `#include <common>
+      varying vec3 vStairPlasterWorldPos;`,
+    );
+    shader.vertexShader = shader.vertexShader.replace(
+      "#include <worldpos_vertex>",
+      `#include <worldpos_vertex>
+      vStairPlasterWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`,
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <common>",
+      `#include <common>
+      varying vec3 vStairPlasterWorldPos;`,
+    );
+    shader.fragmentShader = shader.fragmentShader.replace(
+      "#include <color_fragment>",
+      `#include <color_fragment>
+      // Sheltered shaft corners collect damp grime and lose light; keep this
+      // subtle so the concrete relief and albedo stay readable.
+      float cornerMaskX = smoothstep(0.85, 1.10, abs(vStairPlasterWorldPos.x));
+      float cornerMaskZ = max(smoothstep(0.40, 0.05, vStairPlasterWorldPos.z), smoothstep(5.08, 5.48, vStairPlasterWorldPos.z));
+      float inCorner = cornerMaskX * cornerMaskZ;
+      float striation = sin(vStairPlasterWorldPos.y * 6.28318) * 0.5 + 0.5;
+      striation = striation * 0.6 + sin(vStairPlasterWorldPos.y * 24.0) * 0.4;
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.60, 0.56), inCorner * striation * 0.30);`,
+    );
+  };
+  material.customProgramCacheKey = () => "archive-stairwell-concrete-damaged-v1";
+  excludeArchiveCoolAmbient(material);
+
+  sharedStairwellConcreteMaterial = material;
+  return material;
+}
+

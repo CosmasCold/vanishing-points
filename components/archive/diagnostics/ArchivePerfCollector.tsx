@@ -2,7 +2,9 @@
 
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { useThree, addAfterEffect } from "@react-three/fiber";
-import * as THREE from "three";
+import type * as THREE from "three";
+import { archiveRendererInstrumentation } from "./ArchiveRendererInstrumentation";
+import { classifyArchiveZoneLabel } from "@/lib/archive/spatialHierarchy";
 
 export interface ArchivePerfData {
   fps: number;
@@ -37,9 +39,6 @@ const INITIAL_ARCHIVE_PERF: ArchivePerfData = {
 let currentPerfData = INITIAL_ARCHIVE_PERF;
 const listeners = new Set<() => void>();
 
-// Accumulation for the per-pass breakdown lives per renderer, not per effect
-// closure: the effect re-subscribes whenever the active zone changes, and a
-// stale wrapper/publisher pair would otherwise silently stop publishing.
 type PassBucket = { calls: number; triangles: number; renders: number };
 const passBucketsByRenderer = new WeakMap<THREE.WebGLRenderer, Map<string, PassBucket>>();
 
@@ -81,6 +80,63 @@ export function useArchivePerfData(): ArchivePerfData {
   return useSyncExternalStore(subscribe, getSnapshot, () => INITIAL_ARCHIVE_PERF);
 }
 
+type TimerQueryExt = {
+  TIME_ELAPSED_EXT: number;
+  GPU_DISJOINT_EXT: number;
+};
+
+type TimerContext = {
+  CURRENT_QUERY?: number;
+  QUERY_RESULT_AVAILABLE?: number;
+  QUERY_RESULT?: number;
+  getExtension?: (name: string) => TimerQueryExt | null;
+  createQuery?: () => WebGLQuery | null;
+  getQuery?: (target: number, pname: number) => WebGLQuery | null;
+  beginQuery?: (target: number, query: WebGLQuery) => void;
+  endQuery?: (target: number) => void;
+  getQueryParameter?: (query: WebGLQuery, pname: number) => unknown;
+  getParameter?: (pname: number) => unknown;
+  deleteQuery?: (query: WebGLQuery) => void;
+};
+
+type RenderTargetLike = (THREE.WebGLRenderTarget & {
+  isWebGLCubeRenderTarget?: boolean;
+  depthTexture?: THREE.DepthTexture & { isDepthTexture?: boolean; format?: unknown };
+  samples?: number;
+}) | null;
+
+function classifyRenderTarget(renderer: THREE.WebGLRenderer, target: RenderTargetLike): {
+  key: string;
+  isShadow: boolean;
+  isCube: boolean;
+} {
+  if (!target) {
+    return { key: "screen/default", isShadow: false, isCube: false };
+  }
+  if (target.isWebGLCubeRenderTarget) {
+    const isCubeShadow = Boolean(target.depthTexture);
+    return {
+      key: isCubeShadow ? "cube-shadow/pass" : "cube-capture/pass",
+      isShadow: isCubeShadow,
+      isCube: true,
+    };
+  }
+  const depth = target.depthTexture;
+  if (depth && (depth.isDepthTexture || depth.format)) {
+    const w = target.width;
+    const h = target.height;
+    if (w === h && (w === 256 || w === 512 || w === 1024 || w === 2048 || w === 4096)) {
+      return { key: `shadow-map/${w}`, isShadow: true, isCube: false };
+    }
+  }
+  const domW = renderer.domElement?.width ?? 0;
+  const domH = renderer.domElement?.height ?? 0;
+  if ((target.samples ?? 0) > 1 || target.width === domW || target.height === domH) {
+    return { key: `color-rt/${target.width}x${target.height}`, isShadow: false, isCube: false };
+  }
+  return { key: `offscreen-rt/${target.width}x${target.height}`, isShadow: false, isCube: false };
+}
+
 /** Mount this inside the R3F Canvas in ArchiveRoomBlockout. */
 export function ArchivePerfCollector({
   activeZone = "Carrel 7-B",
@@ -96,157 +152,225 @@ export function ArchivePerfCollector({
   const recentDtsRef = useRef<number[]>([]);
 
   useEffect(() => {
-    const originalAutoReset = gl.info.autoReset;
-    gl.info.autoReset = false;
-
-    // Scoped per-pass breakdown (enabled via window.__archivePerfBreakdownEnabled).
-    // Categorizes render calls by active render target to attribute draw/triangle
-    // submissions to main/composer, shadow maps, and other offscreen passes.
-    const w = window as unknown as {
+    const win = (typeof window !== "undefined" ? window : {}) as unknown as {
       __archivePerfBreakdownEnabled?: boolean;
+      __archivePerfRecorderActive?: boolean;
+      __archiveGpuTimingEnabled?: boolean;
       __archivePerfBreakdown?: unknown;
-      __archivePerfBreakdownRaw?: unknown;
+      __archivePerfFrame?: unknown;
+      __archiveGpuTiming?: {
+        supported: boolean;
+        lastMs: number | null;
+        fresh: boolean;
+        sequence: number;
+      };
+      __archiveProgramTrace?: unknown[];
+      __archiveReady?: boolean;
+      __archiveWarmupComplete?: boolean;
+      __archiveWarmingUp?: boolean;
     };
-    const originalRender = gl.render;
-    const originalRenderBufferDirect = gl.renderBufferDirect;
-    const passState = {
-      get byPass() {
-        return passBuckets(gl);
-      },
-    };
-    const categorizeTarget = () => {
-      const target = gl.getRenderTarget() as THREE.WebGLRenderTarget & {
-        isWebGLCubeRenderTarget?: boolean;
-        depthTexture?: THREE.DepthTexture;
-      } | null;
-      if (!target) return "screen/default";
-      if ((target as any).isWebGLCubeRenderTarget) {
-        return target.depthTexture ? "cube-shadow/pass" : "cube-capture/pass";
-      }
-      const depth = (target as any).depthTexture as THREE.DepthTexture | undefined;
-      if (depth && ((depth as any).isDepthTexture || (depth as any).format)) {
-        // Directional/spot shadow maps render into depth textures.
-        // Heuristic: shadow map sizes are power-of-two and often square.
-        const w = target.width, h = target.height;
-        if (w === h && (w === 256 || w === 512 || w === 1024 || w === 2048 || w === 4096)) {
-          return `shadow-map/${w}`;
-        }
-      }
-      if ((target as any).samples > 1 || target.width === gl.domElement.width || target.height === gl.domElement.height) {
-        return `color-rt/${target.width}x${target.height}`;
-      }
-      return `offscreen-rt/${target.width}x${target.height}`;
-    };
-    const winObj = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : {};
-    if (!winObj.__archiveProgramTrace) {
-      winObj.__archiveProgramTrace = [];
+
+    if (!win.__archiveProgramTrace) {
+      win.__archiveProgramTrace = [];
     }
 
-    // Attribute every actual draw submission to the render target bound at that
-    // moment. renderer.info is updated inside renderBufferDirect, so this is the
-    // only place where shadow-map, cube-capture and composer submissions can be
-    // separated from the main colour pass without nesting ambiguity.
-    const wrappedRenderBufferDirect = function (
-      this: THREE.WebGLRenderer,
-      ...args: Parameters<THREE.WebGLRenderer["renderBufferDirect"]>
-    ) {
-      const beforePrograms = gl.info.programs?.length ?? 0;
-      const t0 = performance.now();
-      let result: unknown;
-      if (!w.__archivePerfBreakdownEnabled) {
-        result = originalRenderBufferDirect.apply(this, args);
-      } else {
-        const key = categorizeTarget();
-        const beforeCalls = gl.info.render.calls;
-        const beforeTriangles = gl.info.render.triangles;
-        result = originalRenderBufferDirect.apply(this, args);
-        let bucket = passState.byPass.get(key);
-        if (!bucket) {
-          bucket = { calls: 0, triangles: 0, renders: 0 };
-          passState.byPass.set(key, bucket);
-        }
-        bucket.calls += gl.info.render.calls - beforeCalls;
-        bucket.triangles += gl.info.render.triangles - beforeTriangles;
-      }
-      const afterPrograms = gl.info.programs?.length ?? 0;
-      if (afterPrograms > beforePrograms && (winObj.__archiveReady || winObj.__archiveWarmupComplete)) {
-        const trace = ((winObj.__archiveProgramTrace as unknown[]) ??= []);
-        const newProg = gl.info.programs?.[afterPrograms - 1] as {
-          id?: number;
-          cacheKey?: string;
-          program?: { cacheKey?: string };
-        } | undefined;
-        const mat = args[3] as THREE.Material | undefined;
-        const obj = args[4] as THREE.Object3D | undefined;
-        const customKey = typeof (mat as { customProgramCacheKey?: () => string })?.customProgramCacheKey === "function"
-          ? (mat as { customProgramCacheKey: () => string }).customProgramCacheKey()
-          : (mat as unknown as { customProgramCacheKey?: string })?.customProgramCacheKey;
-        let hier = obj?.name || "unnamed";
-        let p = obj?.parent;
-        while (p) {
-          hier = `${p.name || p.type} > ${hier}`;
-          p = p.parent;
-        }
-        trace.push({
-          timestamp: +performance.now().toFixed(2),
-          programId: newProg?.id,
-          cacheKey: newProg?.program?.cacheKey ?? newProg?.cacheKey ?? "",
-          material: {
-            uuid: mat?.uuid,
-            id: (mat as unknown as { id?: number })?.id,
-            name: mat?.name,
-            type: mat?.type,
-            customProgramCacheKey: customKey,
-            defines: mat?.defines ? { ...mat.defines } : undefined,
-          },
-          mesh: {
-            name: obj?.name,
-            uuid: obj?.uuid,
-            hierarchy: hier,
-          },
-          zone: currentPerfData.zone,
-          pass: categorizeTarget(),
-          callstack: new Error().stack || "",
-          blockingMs: +(performance.now() - t0).toFixed(2),
-        });
-      }
-      return result;
-    };
-    gl.renderBufferDirect = wrappedRenderBufferDirect;
-    // Count scene-level render entries per target so a pass's render count (e.g.
-    // how many cube faces or composer stages ran) is visible alongside its draws.
-    const wrappedRender = function (this: THREE.WebGLRenderer, scene: THREE.Object3D, camera: THREE.Camera) {
-      if (!w.__archivePerfBreakdownEnabled) {
-        return originalRender.call(this, scene, camera);
-      }
-      const key = categorizeTarget();
-      let bucket = passState.byPass.get(key);
-      if (!bucket) {
-        bucket = { calls: 0, triangles: 0, renders: 0 };
-        passState.byPass.set(key, bucket);
-      }
-      bucket.renders += 1;
-      return originalRender.call(this, scene, camera);
-    };
-    gl.render = wrappedRender;
+    const byPass = passBuckets(gl);
+    let frameSceneCalls = 0;
+    let frameSceneTriangles = 0;
 
-    const unsubscribe = addAfterEffect(() => {
+    const context = (typeof gl.getContext === "function" ? gl.getContext() : null) as TimerContext | null;
+    const ext = context?.getExtension?.("EXT_disjoint_timer_query_webgl2") ?? null;
+    const timerSupported = Boolean(
+      context &&
+        ext &&
+        typeof context.createQuery === "function" &&
+        typeof context.beginQuery === "function" &&
+        typeof context.endQuery === "function" &&
+        typeof context.deleteQuery === "function" &&
+        context.QUERY_RESULT_AVAILABLE !== undefined &&
+        context.QUERY_RESULT !== undefined,
+    );
+
+    let activeGpuQuery: WebGLQuery | null = null;
+    let pendingGpuQuery: WebGLQuery | null = null;
+    let gpuSequence = 0;
+    let lastGpuMs: number | null = null;
+
+    if (typeof window !== "undefined") {
+      win.__archiveGpuTiming = {
+        supported: timerSupported,
+        lastMs: null,
+        fresh: false,
+        sequence: 0,
+      };
+    }
+
+    const wantDetailedPassStats = () =>
+      Boolean(win.__archivePerfBreakdownEnabled || win.__archivePerfRecorderActive);
+
+    const wantGpuQuery = () =>
+      Boolean(
+        win.__archivePerfRecorderActive ||
+          win.__archivePerfBreakdownEnabled ||
+          win.__archiveGpuTimingEnabled,
+      );
+
+    const resolvePendingGpuQuery = () => {
+      if (!pendingGpuQuery || !timerSupported || !context || !ext) return;
+      const available = Boolean(
+        context.getQueryParameter?.(pendingGpuQuery, context.QUERY_RESULT_AVAILABLE!),
+      );
+      if (!available) return;
+      const disjoint = Boolean(context.getParameter?.(ext.GPU_DISJOINT_EXT));
+      const elapsedNs = Number(
+        context.getQueryParameter?.(pendingGpuQuery, context.QUERY_RESULT!),
+      );
+      context.deleteQuery!(pendingGpuQuery);
+      pendingGpuQuery = null;
+      if (!disjoint && Number.isFinite(elapsedNs)) {
+        gpuSequence += 1;
+        lastGpuMs = +(elapsedNs / 1_000_000).toFixed(3);
+        if (typeof window !== "undefined") {
+          win.__archiveGpuTiming = {
+            supported: true,
+            lastMs: lastGpuMs,
+            fresh: true,
+            sequence: gpuSequence,
+          };
+        }
+      }
+    };
+
+    const broker = archiveRendererInstrumentation(gl);
+    const unsubscribeBroker = broker.subscribe({
+      beforeRender(event) {
+        if (wantDetailedPassStats()) {
+          const { key } = classifyRenderTarget(gl, event.target as RenderTargetLike);
+          let bucket = byPass.get(key);
+          if (!bucket) {
+            bucket = { calls: 0, triangles: 0, renders: 0 };
+            byPass.set(key, bucket);
+          }
+          bucket.renders += 1;
+        }
+        if (
+          event.depth === 0 &&
+          event.args[1] === camera &&
+          timerSupported &&
+          context &&
+          ext &&
+          wantGpuQuery() &&
+          !activeGpuQuery &&
+          !pendingGpuQuery
+        ) {
+          const current =
+            context.CURRENT_QUERY !== undefined
+              ? context.getQuery?.(ext.TIME_ELAPSED_EXT, context.CURRENT_QUERY)
+              : null;
+          if (!current) {
+            const query = context.createQuery!();
+            if (query) {
+              context.beginQuery!(ext.TIME_ELAPSED_EXT, query);
+              activeGpuQuery = query;
+            }
+          }
+        }
+      },
+      afterDraw(event) {
+        const { key, isShadow, isCube } = classifyRenderTarget(gl, event.target as RenderTargetLike);
+        if (event.render?.depth === 0 && event.render.args[1] === camera && !isShadow && !isCube) {
+          frameSceneCalls += event.calls;
+          frameSceneTriangles += event.triangles;
+        }
+        if (wantDetailedPassStats()) {
+          let bucket = byPass.get(key);
+          if (!bucket) {
+            bucket = { calls: 0, triangles: 0, renders: 0 };
+            byPass.set(key, bucket);
+          }
+          bucket.calls += event.calls;
+          bucket.triangles += event.triangles;
+        }
+        if (event.programsDelta > 0 && (win.__archiveReady || win.__archiveWarmupComplete)) {
+          const trace = (win.__archiveProgramTrace ??= []);
+          const programs = gl.info.programs ?? [];
+          const newProg = programs[programs.length - 1] as
+            | { id?: number; cacheKey?: string; program?: { cacheKey?: string } }
+            | undefined;
+          const mat = event.args[3] as THREE.Material | undefined;
+          const obj = event.args[4] as THREE.Object3D | undefined;
+          const customKey =
+            typeof (mat as { customProgramCacheKey?: () => string })?.customProgramCacheKey === "function"
+              ? (mat as { customProgramCacheKey: () => string }).customProgramCacheKey()
+              : undefined;
+          trace.push({
+            atMs: Math.round(performance.now()),
+            frame: gl.info.render.frame,
+            totalPrograms: programs.length,
+            added: event.programsDelta,
+            programId: newProg?.id,
+            cacheKey: newProg?.cacheKey ?? newProg?.program?.cacheKey,
+            materialName: mat?.name,
+            materialType: mat?.type,
+            materialCustomKey: customKey,
+            objectName: obj?.name,
+            objectType: obj?.type,
+            pass: key,
+            blockingMs: +event.durationMs.toFixed(2),
+          });
+        }
+      },
+      afterRender(event) {
+        if (event.depth === 0 && activeGpuQuery && timerSupported && context && ext) {
+          try {
+            context.endQuery!(ext.TIME_ELAPSED_EXT);
+            pendingGpuQuery = activeGpuQuery;
+          } finally {
+            activeGpuQuery = null;
+          }
+        }
+      },
+    });
+
+    const unsubscribeAfterEffect = addAfterEffect(() => {
+      if (typeof window !== "undefined" && win.__archiveGpuTiming && win.__archiveGpuTiming.fresh) {
+        win.__archiveGpuTiming.fresh = false;
+      }
+      if (wantGpuQuery()) resolvePendingGpuQuery();
+
       const now = performance.now();
       const calls = gl.info.render.calls;
       const triangles = gl.info.render.triangles;
-      if (w.__archivePerfBreakdownEnabled && passState.byPass.size) {
-        const passes = Array.from(passState.byPass.entries())
-          .map(([name, v]) => ({ name, ...v }))
-          .sort((a, b) => b.calls - a.calls);
-        w.__archivePerfBreakdown = {
+      const programs = gl.info.programs?.length ?? 0;
+
+      const passes =
+        wantDetailedPassStats() && byPass.size > 0
+          ? Array.from(byPass.entries())
+              .map(([name, v]) => ({ name, ...v }))
+              .sort((a, b) => b.calls - a.calls)
+          : undefined;
+
+      win.__archivePerfFrame = {
+        drawCalls: calls,
+        triangles,
+        sceneDrawCalls: frameSceneCalls,
+        sceneTriangles: frameSceneTriangles,
+        programs,
+        passes,
+      };
+
+      if (win.__archivePerfBreakdownEnabled && passes) {
+        win.__archivePerfBreakdown = {
           frame: gl.info.render.frame,
           totalCalls: calls,
           totalTriangles: triangles,
           passes,
         };
-        // Publication consumed the accumulation window for this frame cycle.
-        passState.byPass.clear();
       }
+
+      frameSceneCalls = 0;
+      frameSceneTriangles = 0;
+      byPass.clear();
       gl.info.reset();
 
       if (lastFrameTimeRef.current === null) {
@@ -267,7 +391,7 @@ export function ArchivePerfCollector({
       }
 
       const elapsed = now - (lastSampleTimeRef.current ?? now);
-      if (elapsed < 200) return; // 5Hz UI update rate keeps CPU cost under 0.05ms
+      if (elapsed < 200) return;
 
       const recentDts = recentDtsRef.current;
       let maxSpike = 0;
@@ -286,27 +410,12 @@ export function ArchivePerfCollector({
         memory?: { usedJSHeapSize?: number };
       }).memory?.usedJSHeapSize;
 
-      // Determine zone from camera position if available
-      let detectedZone = activeZone;
-      const cPos = camera.position;
-      if (cPos.x > 20.0 && cPos.z > 19.20) {
-        detectedZone = "Stairwell";
-      } else if (cPos.x > 18.0 && cPos.z < 2.0) {
-        detectedZone = "Records Annex";
-      } else if (cPos.x > 18.0) {
-        detectedZone = "T-Junction";
-      } else if (cPos.x > 4.40) {
-        detectedZone = "Corridor East";
-      } else if (cPos.z >= 5.85) {
-        detectedZone = "Central Repository";
-      } else {
-        detectedZone = "Carrel 7-B";
-      }
+      const detectedZone = classifyArchiveZoneLabel(camera.position);
 
       let state = "Steady State";
       if (isTransitioning) {
         state = "Zone Transition";
-      } else if ((window as unknown as { __archiveWarmingUp?: boolean }).__archiveWarmingUp) {
+      } else if (win.__archiveWarmingUp) {
         state = "Shader Warmup";
       }
 
@@ -316,10 +425,10 @@ export function ArchivePerfCollector({
         maxSpikeMs: +maxSpike.toFixed(1),
         slowFramesCount: slowFrames,
         drawCalls: calls,
-        triangles: triangles,
+        triangles,
         geometries: gl.info.memory.geometries,
         textures: gl.info.memory.textures,
-        programs: gl.info.programs?.length ?? 0,
+        programs,
         heap: heapSize ? `${(heapSize / (1024 * 1024)).toFixed(1)} MB` : "N/A",
         zone: detectedZone,
         phaseState: state,
@@ -330,15 +439,26 @@ export function ArchivePerfCollector({
     });
 
     return () => {
-      unsubscribe();
-      if (gl.render === wrappedRender) gl.render = originalRender;
-      if (gl.renderBufferDirect === wrappedRenderBufferDirect) {
-        gl.renderBufferDirect = originalRenderBufferDirect;
+      unsubscribeAfterEffect();
+      unsubscribeBroker();
+      if (activeGpuQuery && context && ext) {
+        try {
+          context.endQuery?.(ext.TIME_ELAPSED_EXT);
+        } catch {
+          // Ignore teardown query errors.
+        }
+        context.deleteQuery?.(activeGpuQuery);
+        activeGpuQuery = null;
       }
-      gl.info.autoReset = originalAutoReset;
+      if (pendingGpuQuery && context) {
+        context.deleteQuery?.(pendingGpuQuery);
+        pendingGpuQuery = null;
+      }
+      if (typeof window !== "undefined") {
+        delete win.__archiveGpuTiming;
+      }
     };
   }, [gl, camera, activeZone, isTransitioning]);
 
   return null;
 }
-

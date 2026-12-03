@@ -151,6 +151,11 @@ class BorovskoLifecycleStore {
     this.notify();
   }
 
+  reset() {
+    this.state = { ...INITIAL_STATE, readyComponents: {} };
+    this.notify();
+  }
+
   isPlayableReady(): boolean {
     return this.state.isPlayableReady;
   }

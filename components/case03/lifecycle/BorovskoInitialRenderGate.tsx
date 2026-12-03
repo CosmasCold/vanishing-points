@@ -41,11 +41,16 @@ export default function BorovskoInitialRenderGate() {
 
     gl.render = gatedRender;
 
-    const unsubscribe = borovskoLifecycle.subscribe(() => {
+    const releaseIfReady = () => {
       if (isPrepared()) {
         restore();
       }
-    });
+    };
+    const unsubscribe = borovskoLifecycle.subscribe(releaseIfReady);
+    // Borovsko's lifecycle store is module-level: it may already be prepared
+    // when this gate mounts during a transition, and no further notification
+    // would arrive to release the main render.
+    releaseIfReady();
 
     return () => {
       unsubscribe();

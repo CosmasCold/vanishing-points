@@ -7,53 +7,44 @@ export interface CompassProps {
   angle?: number; // degrees clockwise from North
   label?: string;
   className?: string;
+  size?: number;
+  tone?: "dark" | "paper";
 }
+
+const ROSE = {
+  dark: { ring: "rgba(196,176,136,0.35)", tick: "rgba(196,176,136,0.35)", text: "rgba(236,228,210,0.55)", north: "#c9a45c", south: "rgba(236,228,210,0.28)", hub: "#0c1013", hubEdge: "rgba(127,212,216,0.5)" },
+  paper: { ring: "rgba(60,48,32,0.35)", tick: "rgba(60,48,32,0.3)", text: "rgba(52,42,28,0.6)", north: "#8f3f2e", south: "rgba(52,42,28,0.4)", hub: "#d9cfb1", hubEdge: "rgba(60,48,32,0.5)" },
+};
 
 export function SurveyCompassRose({
   angle = 0,
   label = "NORTH",
   className,
+  size = 58,
+  tone = "dark",
 }: CompassProps) {
+  const c = ROSE[tone];
   return (
     <div
       className={className}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        pointerEvents: "none",
-      }}
-      aria-label={`Compass rose pointing North with ${angle}° offset`}
+      style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 3, pointerEvents: "none" }}
+      aria-label={`Compass rose pointing North${angle ? ` with ${angle}° offset` : ""}`}
     >
-      <svg viewBox="-25 -25 50 50" width="46" height="46">
+      <svg viewBox="-30 -30 60 60" width={size} height={size} aria-hidden>
+        <circle r="27" fill="none" stroke={c.ring} strokeWidth="0.8" />
+        <circle r="21.5" fill="none" stroke={c.tick} strokeWidth="0.35" strokeDasharray="0.8 3" />
         <g transform={`rotate(${angle})`}>
-          {/* North needle */}
-          <polygon points="0,-22 4.5,0 0,-4 -4.5,0" fill="#ef4444" stroke="#7f1d1d" strokeWidth="0.5" />
-          {/* South needle */}
-          <polygon points="0,22 4.5,0 0,4 -4.5,0" fill="#64748b" stroke="#334155" strokeWidth="0.5" />
-          <circle cx="0" cy="0" r="2.5" fill="#0f172a" stroke="#cbd5e1" strokeWidth="0.6" />
-          <text
-            x="0"
-            y="-23"
-            textAnchor="middle"
-            fill="#ef4444"
-            fontSize="8"
-            fontWeight="bold"
-            fontFamily="monospace"
-          >
-            N
-          </text>
+          {Array.from({ length: 12 }).map((_, i) => (
+            <line key={i} x1="0" y1="-27" x2="0" y2={i % 3 === 0 ? "-23.5" : "-25.5"} stroke={c.tick} strokeWidth={i % 3 === 0 ? 0.9 : 0.5} transform={`rotate(${i * 30})`} />
+          ))}
+          <polygon points="0,-19 3.6,0 0,-2.6 -3.6,0" fill={c.north} />
+          <polygon points="0,19 3.6,0 0,2.6 -3.6,0" fill={c.south} />
+          <circle r="2.4" fill={c.hub} stroke={c.hubEdge} strokeWidth="0.8" />
         </g>
+        <text x="0" y="-24.5" textAnchor="middle" fill={c.north} fontSize="4.6" fontFamily="ui-monospace, monospace" letterSpacing="0.5">N</text>
       </svg>
       {label && (
-        <span
-          style={{
-            font: "700 8px/1 monospace",
-            letterSpacing: "0.12em",
-            color: "#94a3b8",
-            marginTop: "2px",
-          }}
-        >
+        <span style={{ font: "500 7px/1 ui-monospace, SFMono-Regular, Menlo, monospace", letterSpacing: "0.22em", color: c.text, textTransform: "uppercase", whiteSpace: "nowrap" }}>
           {label}
         </span>
       )}
@@ -65,46 +56,27 @@ export interface ScaleBarProps {
   meters?: number;
   widthPx?: number;
   className?: string;
+  tone?: "dark" | "paper";
 }
 
 export function SurveyScaleBar({
   meters = 100,
   className,
+  tone = "dark",
 }: ScaleBarProps) {
+  const dark = tone === "dark";
+  const fg = dark ? "rgba(236,228,210,0.55)" : "rgba(52,42,28,0.62)";
+  const bg = dark ? "rgba(8,12,15,0.55)" : "rgba(217,207,177,0.8)";
+  const edge = dark ? "rgba(127,212,216,0.18)" : "rgba(60,48,32,0.25)";
   return (
-    <div
-      className={className}
-      style={{
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        pointerEvents: "none",
-        background: "rgba(13, 21, 28, 0.85)",
-        padding: "4px 8px",
-        borderRadius: "3px",
-        border: "1px solid #283e4a",
-      }}
-      aria-label={`Scale bar: 0 to ${meters} meters`}
-    >
-      <span
-        style={{
-          font: "700 8px/1 monospace",
-          letterSpacing: "0.1em",
-          color: "#94a3b8",
-          marginBottom: "3px",
-        }}
-      >
-        0 — {meters / 4} — {meters / 2} — {meters} METERS
+    <div className={className} style={{ display: "flex", flexDirection: "column", alignItems: "flex-start", gap: 4, pointerEvents: "none", padding: "6px 9px", background: bg, border: `1px solid ${edge}` }} aria-label={`Scale bar: 0 to ${meters} meters`}>
+      <span style={{ font: "500 7px/1 ui-monospace, monospace", letterSpacing: "0.16em", color: fg, textTransform: "uppercase" }}>
+        0 — {meters / 2} — {meters} m
       </span>
-      <svg viewBox="0 0 100 10" width="100" height="10">
-        <rect x="0" y="2" width="25" height="4" fill="#cbd5e1" stroke="#334155" strokeWidth="0.5" />
-        <rect x="25" y="2" width="25" height="4" fill="#475569" stroke="#334155" strokeWidth="0.5" />
-        <rect x="50" y="2" width="25" height="4" fill="#cbd5e1" stroke="#334155" strokeWidth="0.5" />
-        <rect x="75" y="2" width="25" height="4" fill="#475569" stroke="#334155" strokeWidth="0.5" />
-        <line x1="0" y1="0" x2="0" y2="8" stroke="#cbd5e1" strokeWidth="0.8" />
-        <line x1="25" y1="0" x2="25" y2="8" stroke="#cbd5e1" strokeWidth="0.8" />
-        <line x1="50" y1="0" x2="50" y2="8" stroke="#cbd5e1" strokeWidth="0.8" />
-        <line x1="100" y1="0" x2="100" y2="8" stroke="#cbd5e1" strokeWidth="0.8" />
+      <svg viewBox="0 0 100 8" width="96" height="8" aria-hidden>
+        <rect x="0" y="2.5" width="50" height="3" fill={fg} opacity="0.9" />
+        <rect x="50" y="2.5" width="50" height="3" fill="none" stroke={fg} strokeWidth="1" />
+        {[0, 50, 100].map((x) => <line key={x} x1={x} y1="0" x2={x} y2="8" stroke={fg} strokeWidth="1" />)}
       </svg>
     </div>
   );
@@ -113,89 +85,46 @@ export function SurveyScaleBar({
 export interface PlayerMarkerProps {
   pose: PlayerPose;
   showLabel?: boolean;
+  /** Relative scale for the whole marker. Defaults to a survey-sheet-friendly 1. */
+  scale?: number;
+  tone?: "dark" | "paper";
+  /** Ambient locator pulse; disabled for reduced-motion preferences. */
+  pulse?: boolean;
 }
 
-export function SurveyPlayerMarker({ pose, showLabel = true }: PlayerMarkerProps) {
+export function SurveyPlayerMarker({ pose, showLabel = true, scale = 1, tone = "dark", pulse = true }: PlayerMarkerProps) {
   // Convert Three.js yaw (radians) into SVG degrees.
-  // In Three.js: yaw 0 is looking -Z (North in top-down SVG).
-  // SVG top-down coordinates: +X is right, +Z is down.
-  // A heading of 0 rad (facing -Z) means pointing up.
-  // In SVG, pointing up is angle 0° if we draw an arrow pointing up.
-  // When yaw turns right (clockwise, looking +X in 3D: yaw = -PI/2 in Three.js or standard math),
-  // Three.js forward vector is: [-sin(yaw), 0, -cos(yaw)].
-  // So angleInDegrees = (yaw in radians) * (180 / PI).
-  // Notice: forward.x = -sin(yaw), forward.z = -cos(yaw).
-  // Angle with North (dx, dz = 0, -1): atan2(dx, -dz) = atan2(-sin(yaw), cos(yaw)) = -yaw.
+  // Three.js forward is [-sin(yaw), 0, -cos(yaw)]; SVG +Z is down.
   const angleDeg = (-pose.yaw * 180) / Math.PI;
+  const s = scale;
+  const accent = tone === "dark" ? "#7fd4d8" : "#2f6f78";
+  const plate = tone === "dark" ? "rgba(8, 14, 17, 0.9)" : "rgba(217, 207, 177, 0.94)";
+  const ink = tone === "dark" ? "#cdeef0" : "#2b2a22";
+  const floorLabel = pose.currentFloor ? pose.currentFloor : `DATUM ${pose.feetY >= 0 ? "+" : ""}${pose.feetY.toFixed(1)}m`;
 
   return (
-    <g
-      id="survey-player-marker"
-      transform={`translate(${pose.x}, ${pose.z})`}
-      pointerEvents="none"
-    >
-      <defs>
-        <filter id="playerRadarGlow" x="-50%" y="-50%" width="200%" height="200%">
-          <feDropShadow dx="0" dy="0" stdDeviation="1.8" floodColor="#38bdf8" floodOpacity="0.9" />
-        </filter>
-      </defs>
-
-      {/* Pulsing radar radius rings */}
-      <circle r="6.0" fill="none" stroke="#38bdf8" strokeWidth="0.4" strokeDasharray="1.5 1.5" opacity="0.6">
-        <animate attributeName="r" values="4;8;4" dur="2.4s" repeatCount="indefinite" />
-        <animate attributeName="opacity" values="0.7;0.2;0.7" dur="2.4s" repeatCount="indefinite" />
-      </circle>
-
-      {/* Direction Cone / Field of view */}
-      <g transform={`rotate(${angleDeg})`}>
-        <polygon
-          points="0,0 -8,-16 8,-16"
-          fill="rgba(56, 189, 248, 0.22)"
-          stroke="#38bdf8"
-          strokeWidth="0.5"
-          strokeDasharray="1 1"
-        />
-        {/* Direction Arrow */}
-        <polygon
-          points="0,-6.5 3.5,2.5 0,1.0 -3.5,2.5"
-          fill="#38bdf8"
-          stroke="#0f172a"
-          strokeWidth="0.7"
-          filter="url(#playerRadarGlow)"
-        />
-      </g>
-
-      {/* Core center dot */}
-      <circle r="2.2" fill="#ffffff" stroke="#0284c7" strokeWidth="1.0" />
-
-      {/* Coordinates / Floor badge */}
-      {showLabel && (
-        <g transform="translate(0, 7.5)">
-          <rect
-            x="-22"
-            y="0"
-            width="44"
-            height="9"
-            rx="2"
-            fill="rgba(15, 23, 42, 0.88)"
-            stroke="#38bdf8"
-            strokeWidth="0.5"
-          />
-          <text
-            x="0"
-            y="6.2"
-            textAnchor="middle"
-            fill="#bae6fd"
-            fontSize="4.8"
-            fontFamily="monospace"
-            fontWeight="bold"
-          >
-            {pose.currentFloor
-              ? pose.currentFloor
-              : `DATUM ${pose.feetY >= 0 ? "+" : ""}${pose.feetY.toFixed(1)}m`}
-          </text>
+    <g id="survey-player-marker" transform={`translate(${pose.x}, ${pose.z})`} pointerEvents="none">
+      <g transform={`scale(${s})`}>
+        {/* Locator reticle */}
+        <circle r="5.2" fill="none" stroke={accent} strokeWidth="0.35" strokeDasharray="1 2.2" opacity="0.55">
+          {pulse && <animate attributeName="opacity" values="0.55;0.18;0.55" dur="3.2s" repeatCount="indefinite" />}
+        </circle>
+        <circle r="2.6" fill="none" stroke={accent} strokeWidth="0.25" opacity="0.5" />
+        {/* Facing cone */}
+        <g transform={`rotate(${angleDeg})`}>
+          <path d="M 0 0 L -2.9 -6.6 A 7.1 7.1 0 0 1 2.9 -6.6 Z" fill={accent} opacity="0.16" />
+          <path d="M 0 -3.6 L 2 -0.4 L 0 -1.1 L -2 -0.4 Z" fill={accent} stroke={tone === "dark" ? "#0b1114" : "#d9cfb1"} strokeWidth="0.3" />
         </g>
-      )}
+        <circle r="1.05" fill={tone === "dark" ? "#f2fbfb" : "#2b2a22"} stroke={accent} strokeWidth="0.4" />
+        {showLabel && (
+          <g transform="translate(0, 6.6)">
+            <rect x={-(Math.max(floorLabel.length, 4) * 0.86 + 1.6) / 2} y="0" width={Math.max(floorLabel.length, 4) * 0.86 + 1.6} height="3.5" rx="0.35" fill={plate} stroke={accent} strokeWidth="0.22" opacity="0.96" />
+            <text x="0" y="2.55" textAnchor="middle" fill={ink} fontSize="1.85" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" letterSpacing="0.12">
+              {floorLabel}
+            </text>
+          </g>
+        )}
+      </g>
     </g>
   );
 }

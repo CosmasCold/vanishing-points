@@ -58,36 +58,36 @@ export const UNIFIED_LOCOMOTION = {
     WALK: {
       STEP_FREQUENCY_HZ: 1.9,
       STEP_LENGTH: 0.87,
-      VERTICAL_AMPLITUDE: 0.025,
-      LATERAL_AMPLITUDE: 0.012,
+      VERTICAL_AMPLITUDE: 0.010,
+      LATERAL_AMPLITUDE: 0.005,
       MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.25),
-      MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.2),
+      MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.08),
     },
     RUN: {
       STEP_FREQUENCY_HZ: 2.7,
       STEP_LENGTH: 1.33,
-      VERTICAL_AMPLITUDE: 0.04,
-      LATERAL_AMPLITUDE: 0.02,
+      VERTICAL_AMPLITUDE: 0.020,
+      LATERAL_AMPLITUDE: 0.010,
       MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.45),
-      MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.35),
+      MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.16),
     },
     CROUCH: {
       STEP_FREQUENCY_HZ: 1.6,
       STEP_LENGTH: 0.53,
-      VERTICAL_AMPLITUDE: 0.01,
-      LATERAL_AMPLITUDE: 0.008,
+      VERTICAL_AMPLITUDE: 0.005,
+      LATERAL_AMPLITUDE: 0.004,
       MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.12),
-      MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.1),
+      MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.05),
     },
   },
 
   // Legacy amplitude names kept for any direct consumers
-  BOB_VERTICAL: 0.025,
-  BOB_LATERAL: 0.012,
-  BOB_FORWARD: 0.002,
-  SWAY_PITCH: THREE.MathUtils.degToRad(0.2),
+  BOB_VERTICAL: 0.010,
+  BOB_LATERAL: 0.005,
+  BOB_FORWARD: 0.001,
+  SWAY_PITCH: THREE.MathUtils.degToRad(0.08),
   SWAY_ROLL: THREE.MathUtils.degToRad(0.25),
-  SWAY_YAW: THREE.MathUtils.degToRad(0.05),
+  SWAY_YAW: THREE.MathUtils.degToRad(0.025),
 
   // Dynamic envelope rates (attack / decay for head bob intensity)
   BOB_ATTACK_RATE: 12.0,
@@ -107,9 +107,9 @@ export const UNIFIED_LOCOMOTION = {
   // Stage 6: physical investigator presence
   BREATH_PRIMARY_HZ: 0.22,
   BREATH_SECONDARY_HZ: 0.11,
-  BREATH_BOB_METERS: 0.0,
+  BREATH_BOB_METERS: 0.0015,
   BREATH_PITCH_RAD: 0.0,
-  BREATH_LATERAL_METERS: 0.0,
+  BREATH_LATERAL_METERS: 0.0008,
   BREATH_IDLE_SPEED_WINDOW: 0.45,
   INERTIA_MAX_TILT_RAD: 0.006,
   INERTIA_TRACK_GAIN: 0.0022,
@@ -708,7 +708,20 @@ export class BiomechanicalLocomotionSolver {
     locomotionState.isCrouching = isCrouched;
 
     const mode: LocomotionMode = isCrouched ? "crouch" : isSprinting ? "run" : "walk";
-    const gait = UNIFIED_LOCOMOTION.GAIT[mode === "crouch" ? "CROUCH" : mode === "run" ? "RUN" : "WALK"];
+    const walkGait = UNIFIED_LOCOMOTION.GAIT.WALK;
+    const runGait = UNIFIED_LOCOMOTION.GAIT.RUN;
+    // Sprint input requests acceleration; running gait follows actual speed,
+    // avoiding a long running stride while the body is still walking slowly.
+    const runBlend = mode === "run"
+      ? THREE.MathUtils.smoothstep(currentSpeed, UNIFIED_LOCOMOTION.WALK_FORWARD_SPEED, 2.4)
+      : 0;
+    const gait = mode === "crouch" ? UNIFIED_LOCOMOTION.GAIT.CROUCH : {
+      STEP_LENGTH: THREE.MathUtils.lerp(walkGait.STEP_LENGTH, runGait.STEP_LENGTH, runBlend),
+      VERTICAL_AMPLITUDE: THREE.MathUtils.lerp(walkGait.VERTICAL_AMPLITUDE, runGait.VERTICAL_AMPLITUDE, runBlend),
+      LATERAL_AMPLITUDE: THREE.MathUtils.lerp(walkGait.LATERAL_AMPLITUDE, runGait.LATERAL_AMPLITUDE, runBlend),
+      MAX_ROLL_RAD: THREE.MathUtils.lerp(walkGait.MAX_ROLL_RAD, runGait.MAX_ROLL_RAD, runBlend),
+      MAX_PITCH_RAD: THREE.MathUtils.lerp(walkGait.MAX_PITCH_RAD, runGait.MAX_PITCH_RAD, runBlend),
+    };
 
     const localLen = Math.hypot(localMoveDirX, localMoveDirZ);
     const normLocalX = localLen > 0.0001 ? localMoveDirX / localLen : 0;
@@ -821,25 +834,6 @@ export class BiomechanicalLocomotionSolver {
     // Directional lean for sideways movement (small, stable horizon)
     swayRoll += this.smoothedLateralLean * intensity;
 
-    // Idle breathing is disabled (amplitudes are 0 in config) - keep source clean
-    const idleWeight =
-      1 - THREE.MathUtils.clamp(
-        currentSpeed / UNIFIED_LOCOMOTION.BREATH_IDLE_SPEED_WINDOW,
-        0,
-        1,
-      );
-    const breathScale = idleWeight * (isCrouched ? 0.6 : 1.0);
-    if (breathScale > 0.0001 && UNIFIED_LOCOMOTION.BREATH_BOB_METERS > 0) {
-      const primary = Math.sin(this.breathTime * Math.PI * 2 * UNIFIED_LOCOMOTION.BREATH_PRIMARY_HZ);
-      const secondary = Math.sin(this.breathTime * Math.PI * 2 * UNIFIED_LOCOMOTION.BREATH_SECONDARY_HZ);
-      localOffsetY += primary * UNIFIED_LOCOMOTION.BREATH_BOB_METERS * breathScale;
-      localOffsetX += secondary * UNIFIED_LOCOMOTION.BREATH_LATERAL_METERS * breathScale;
-      swayPitch +=
-        Math.sin(this.breathTime * Math.PI * 2 * UNIFIED_LOCOMOTION.BREATH_PRIMARY_HZ + 0.7) *
-        UNIFIED_LOCOMOTION.BREATH_PITCH_RAD *
-        breathScale;
-    }
-
     // Torso inertia on acceleration / braking
     const speedAcceleration = (currentSpeed - this.lastSpeed) / Math.max(0.0001, frameDelta);
     this.lastSpeed = currentSpeed;
@@ -923,6 +917,16 @@ export class BiomechanicalLocomotionSolver {
       this.stopBlend = 0.0001;
     }
 
+    // Settled breathing is positional and very small; it fades in after gait
+    // settles, without rolling the horizon or changing the investigator's pose.
+    if (!isMoving && this.stopBlend > 0 && locomotionState.grounded) {
+      const idle = THREE.MathUtils.smoothstep(this.stopBlend, 0, 1) * (isCrouched ? 0.6 : 1);
+      const lateral = Math.sin(this.breathTime * Math.PI * 2 * UNIFIED_LOCOMOTION.BREATH_SECONDARY_HZ) * UNIFIED_LOCOMOTION.BREATH_LATERAL_METERS * idle;
+      result.worldOffsetX += Math.cos(currentYaw) * lateral;
+      result.worldOffsetZ -= Math.sin(currentYaw) * lateral;
+      result.worldOffsetY += Math.sin(this.breathTime * Math.PI * 2 * UNIFIED_LOCOMOTION.BREATH_PRIMARY_HZ) * UNIFIED_LOCOMOTION.BREATH_BOB_METERS * idle;
+    }
+
     // Apply global motion strength (0 disables additive locomotion camera motion).
     const ms = THREE.MathUtils.clamp(motionStrength, 0, 1);
     if (ms < 0.999) {
@@ -938,6 +942,11 @@ export class BiomechanicalLocomotionSolver {
       result.headBankRoll *= ms;
     }
 
+    // Vestibular stabilisation keeps ordinary walking/turning horizons level.
+    // Position, stride, yaw and pitch still carry the gait; explicit injury and
+    // traversal reactions remain additive after this ordinary-motion stage.
+    result.swayRoll = 0;
+    result.headBankRoll = 0;
     // One injury gait for every camera. This changes alternate steps rather
     // than adding a constant lean, and obeys both comfort controls.
     const injuryMotion = getExpeditionSettings().injuryCameraEffects

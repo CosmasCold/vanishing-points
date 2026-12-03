@@ -103,12 +103,17 @@ async function main() {
       for (let i = 0; i < 240 && !(window.__gameStore && window.__vpInputManager); i++) {
         await new Promise((r) => setTimeout(r, 100));
       }
+      // Software-rendered headless frames can be slow to start; sample until the
+      // loop has clearly ticked rather than grading the moment of first paint.
       let frames = 0;
       const t0 = performance.now();
       await new Promise((resolve) => {
-        const tick = () => { frames++; performance.now() - t0 > 400 ? resolve() : requestAnimationFrame(tick); };
+        const tick = () => {
+          frames++;
+          frames > 6 || performance.now() - t0 > 3000 ? resolve() : requestAnimationFrame(tick);
+        };
         requestAnimationFrame(tick);
-        setTimeout(resolve, 2000);
+        setTimeout(resolve, 3500);
       });
       return { store: !!window.__gameStore, im: !!window.__vpInputManager, frames, hidden: document.hidden };
     })()`,
@@ -401,9 +406,13 @@ async function main() {
       out.ascend = api.getPosition();
       api.setKeys({ Space: false });
       out.waterState = api.getWaterState();
-      // Swim forward on the surface, then leave the water.
+      // Swim forward on the surface, then leave the water. Software-rendered
+      // headless frames arrive slowly, so wait for displacement rather than a wall time.
+      const start = api.getPosition();
       api.setKeys({ KeyW: true });
-      await new Promise((r) => setTimeout(r, 1200));
+      for (let i = 0; i < 24 && Math.hypot(api.getPosition().x - start.x, api.getPosition().z - start.z) < 0.3; i++) {
+        await new Promise((r) => setTimeout(r, 250));
+      }
       api.setKeys({ KeyW: false });
       out.forward = api.getPosition();
       api.teleport(0, 2.4, 70, 0, 0);

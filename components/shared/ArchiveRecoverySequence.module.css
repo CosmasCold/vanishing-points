@@ -1,0 +1,70 @@
+/* Archive critical-return recovery. Purely sensory: no copy, no blocking UI.
+ * The component animates opacity per frame; the layers below are the material. */
+
+.root {
+  position: fixed;
+  inset: 0;
+  z-index: 84;
+  pointer-events: none;
+  overflow: hidden;
+  contain: strict;
+  isolation: isolate;
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  will-change: opacity;
+}
+
+/* Fast-clearing centre defocus: the scene is legible again within ~1.4 s. */
+.initial {
+  background: radial-gradient(ellipse 72% 66% at 50% 45%, rgba(12, 10, 8, 0.14), transparent 72%);
+  backdrop-filter: blur(3px) saturate(0.88) brightness(0.97);
+  -webkit-backdrop-filter: blur(3px) saturate(0.88) brightness(0.97);
+}
+
+/* Slower peripheral defocus and desaturation, held longest at the edges. */
+.peripheral {
+  backdrop-filter: blur(7.5px) saturate(0.7) brightness(0.9);
+  -webkit-backdrop-filter: blur(7.5px) saturate(0.7) brightness(0.9);
+  mask-image: radial-gradient(ellipse 66% 62% at 50% 45%, transparent 24%, #000 76%);
+  -webkit-mask-image: radial-gradient(ellipse 66% 62% at 50% 45%, transparent 24%, #000 76%);
+}
+
+/* Restrained peripheral darkness, breathing with the recovery rhythm. */
+.vignette {
+  background: radial-gradient(
+    ellipse 74% 70% at 50% 45%,
+    rgba(3, 3, 3, 0) 20%,
+    rgba(3, 3, 3, 0.4) 58%,
+    rgba(2, 2, 2, 0.92) 100%
+  );
+}
+
+/* Cool, dimmed adaptation clearing towards the reading-room light. */
+.exposure {
+  background: radial-gradient(ellipse 72% 66% at 50% 45%, rgba(8, 10, 12, 0.16), rgba(2, 3, 4, 0.58));
+}
+
+/* Warm light returning to the eye; peaks mid-sequence, then settles. */
+.warmth {
+  background: radial-gradient(
+    ellipse 64% 58% at 50% 42%,
+    rgba(255, 192, 122, 0.3),
+    rgba(255, 170, 90, 0.08) 58%,
+    transparent 82%
+  );
+  mix-blend-mode: screen;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .initial,
+  .peripheral,
+  .warmth {
+    display: none;
+  }
+  .layer {
+    will-change: auto;
+  }
+}

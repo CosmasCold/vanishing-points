@@ -1,7 +1,7 @@
 "use client";
 
 import "@/lib/case01/assetUrlResolver";
-import { useEffect, useState, useCallback, useRef, Suspense } from "react";
+import { useEffect, useLayoutEffect, useState, useCallback, useRef, Suspense } from "react";
 import * as THREE from "three";
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
 import { useGameStore } from "@/stores/gameStore";
@@ -11,6 +11,7 @@ import StElmoCamera from "./StElmoCamera";
 import StElmoInspectionModal, { StElmoTargetId } from "./StElmoInspectionModal";
 import SubsceneManager, { preloadSubscene } from "./SubsceneManager";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
+import { pruneEnvironmentAssets, retainEnvironmentAsset } from "@/lib/engine/engineLifecycle";
 import { applyShadowOptimization } from "@/hooks/useShadowOptimization";
 import StElmoPerfOverlay from "./StElmoPerfOverlay";
 import StElmoLightReporter from "./StElmoLightReporter";
@@ -145,6 +146,7 @@ function SceneBridge() {
     };
 
     (window as unknown as { __stElmoAuditTextures: unknown }).__stElmoAuditTextures = auditActiveTextures;
+    for (const path of ST_ELMO_GLB_PATHS) retainEnvironmentAsset("case-01", path);
 
     // Initial mount diagnostic
     console.log("[GPU DIAGNOSTIC: MOUNT]", {
@@ -190,7 +192,8 @@ function SceneBridge() {
         const session = useGameStore.getState().session;
         if (session.phase === "case" && session.currentCaseId === "case-01-st-elmo") return;
         try {
-          deepDisposeScene(scene, gl, ST_ELMO_GLB_PATHS);
+          pruneEnvironmentAssets("case-01");
+          deepDisposeScene(scene, gl, ST_ELMO_GLB_PATHS, "case-01");
         } catch (err) {
           console.warn("[StElmo Disposal] Non-fatal error during scene cleanup:", err);
         }
@@ -300,39 +303,52 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
   // Keeper's House, shed or exterior: it layered unwanted noises over the surf.
 
   useEffect(() => {
-    onReady?.();
     console.log("[ALLOCATION DIAGNOSTIC]", {
       canvasesInDOM: document.querySelectorAll("canvas").length,
       audioElements: document.querySelectorAll("audio").length,
       totalImagesInDOM: document.querySelectorAll("img").length,
       videoElements: document.querySelectorAll("video").length,
     });
-  }, [onReady]);
+  }, []);
 
-  // Dismiss the loading overlay once St. Elmo shader warmup, texture pre-upload,
-  // and render target preparation are complete and the first playable frame is ready.
-  useEffect(() => {
+  const reportedReadyRef = useRef(false);
+
+  // Reset the readiness state machine before St. Elmo's preparation effect
+  // starts, so a previous visit's progress can never leak into this one.
+  useLayoutEffect(() => {
+    reportedReadyRef.current = false;
     stElmoLifecycle.reset();
-    const unsub = stElmoLifecycle.subscribe(() => {
-      if (stElmoLifecycle.isPlayableReady()) {
-        setLifecycleStage("ready");
-        setOverlayOpacity(0);
-      }
-    });
+  }, []);
 
-    const fallbackTimer = window.setTimeout(() => {
-      if (!stElmoLifecycle.isPlayableReady()) {
-        stElmoLifecycle.markPlayableReady();
+  // Dismiss the loading overlay only when St. Elmo shader warmup, texture
+  // pre-upload and render target preparation have actually completed. There is
+  // no timer fallback: a timeout must never declare an unprepared scene ready.
+  useEffect(() => {
+    const applySnapshot = () => {
+      const snapshot = stElmoLifecycle.getSnapshot();
+      if (snapshot.isPlayableReady) {
         setLifecycleStage("ready");
         setOverlayOpacity(0);
+        if (!reportedReadyRef.current) {
+          reportedReadyRef.current = true;
+          onReady?.();
+        }
+      } else if (snapshot.stage === "error") {
+        setLifecycleStage("error");
+        setLifecycleErrorDetail(
+          snapshot.errorDetail ?? snapshot.message ?? "St. Elmo preparation failed",
+        );
       }
-    }, 12000);
+    };
+    const unsub = stElmoLifecycle.subscribe(applySnapshot);
+    // The store is module-level and may already be ready if this shell mounted
+    // during the transition fade; a subscription alone would never be notified.
+    applySnapshot();
 
     return () => {
       unsub();
-      window.clearTimeout(fallbackTimer);
     };
-  }, []);
+  }, [onReady]);
 
   const handleInteract = useCallback((id: string) => {
     if (id === "st-elmo-exit") {

@@ -11,6 +11,7 @@ import KalyraCamera from "./KalyraCamera";
 import { KalyraEnvironment } from "./KalyraEnvironment";
 import { KalyraAnchor } from "./KalyraInvestigationAnchors";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
+import { ScenePrecompileWarmup } from "../shared/ScenePrecompileWarmup";
 import KalyraSettlementSurvey from "./sheet/KalyraSettlementSurvey";
 import { PlayerPose } from "../shared/survey/surveyTypes";
 import styles from "./KalyraShell.module.css";
@@ -193,7 +194,6 @@ export default function KalyraShell({ onReady }: KalyraShellProps) {
           powerPreference: "high-performance",
           toneMapping: THREE.ACESFilmicToneMapping,
           toneMappingExposure: 1.02,
-          preserveDrawingBuffer: true,
         }}
       >
         <KalyraCamera
@@ -201,7 +201,12 @@ export default function KalyraShell({ onReady }: KalyraShellProps) {
           onReturnToArchive={handleReturnToArchive}
           onPose={handlePoseUpdate}
         />
-        <FirstFrameSignal onReady={onReady} />
+        <ScenePrecompileWarmup
+          environmentKey="case-15"
+          freezeStaticMatrices={false}
+          disposeOnUnmount={true}
+          onReady={onReady}
+        />
         <KalyraEnvironment onSelectAnchor={handleSelectAnchor} />
         <SharedPostProcessing preset="kalyra" enabled={true} />
       </Canvas>

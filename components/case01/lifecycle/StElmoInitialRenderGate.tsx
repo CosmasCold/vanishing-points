@@ -41,11 +41,16 @@ export default function StElmoInitialRenderGate() {
 
     gl.render = gatedRender;
 
-    const unsubscribe = stElmoLifecycle.subscribe(() => {
+    const releaseIfReady = () => {
       if (isPrepared()) {
         restore();
       }
-    });
+    };
+    const unsubscribe = stElmoLifecycle.subscribe(releaseIfReady);
+    // St. Elmo's lifecycle store is module-level: it may already be prepared
+    // when this gate mounts during a transition, and no further notification
+    // would arrive to release the main render.
+    releaseIfReady();
 
     return () => {
       unsubscribe();

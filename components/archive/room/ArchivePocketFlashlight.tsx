@@ -125,21 +125,12 @@ export default function ArchivePocketFlashlight() {
       const on = (event as CustomEvent<{on?: boolean}>).detail?.on;
       set(typeof on === 'boolean' ? on : !enabled.current);
     };
-    const key = (event: KeyboardEvent) => {
-      const element = event.target as HTMLElement | null;
-      const typing = !!element?.isContentEditable || ['INPUT','TEXTAREA','SELECT'].includes(element?.tagName ?? '');
-      const modal = !!document.querySelector('.archiveInspectionModal,.archiveInspectionRoot,[role="dialog"]');
-      const ready =
-        !!(window as unknown as {__archiveReady?:boolean}).__archiveReady &&
-        inputManager.getContext() === 'EXPLORATION';
-      if (archivePocketKey(event, ready, typing, modal, inputManager.settings.bindings.flashlight)) {
-        event.preventDefault();set(!enabled.current);
-      }
-    };
-    window.addEventListener('keydown', key);
+    const unsubscribe = inputManager.subscribeAction('flashlight', () => {
+      if ((window as unknown as {__archiveReady?:boolean}).__archiveReady) set(!enabled.current);
+    });
     window.addEventListener('archive:toggle-flashlight', toggle);
     return () => {
-      window.removeEventListener('keydown', key);
+      unsubscribe();
       window.removeEventListener('archive:toggle-flashlight', toggle);
     };
   }, []);
@@ -274,7 +265,7 @@ export default function ArchivePocketFlashlight() {
       userData={{archiveDynamicShadow: true, enabled: false}}
       shadow-autoUpdate={false} shadow-needsUpdate
       shadow-mapSize-width={1024} shadow-mapSize-height={1024}
-      shadow-camera-near={.04} shadow-camera-far={10}
-      shadow-bias={-.00005} shadow-normalBias={.003} />
+      shadow-camera-near={0.18} shadow-camera-far={10}
+      shadow-bias={-.00008} shadow-normalBias={.005} />
   </group>;
 }

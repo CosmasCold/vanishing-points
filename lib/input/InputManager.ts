@@ -133,6 +133,7 @@ class InputManager {
   private context: InputContext = "LOADING";
   private contextStack: InputContext[] = [];
   private listeners = new Set<Listener>();
+  private actionListeners = new Map<ActionId, Set<() => void>>();
   private canvas: HTMLCanvasElement | null = null;
   private keysDown = new Set<string>();
   private keysPressedThisFrame = new Set<string>();
@@ -149,6 +150,16 @@ class InputManager {
     this.listeners.add(fn);
     return () => {
       this.listeners.delete(fn);
+    };
+  }
+  /** Subscribe to a non-repeating gameplay action through the shared key owner. */
+  subscribeAction(action: ActionId, listener: () => void) {
+    let listeners = this.actionListeners.get(action);
+    if (!listeners) { listeners = new Set(); this.actionListeners.set(action, listeners); }
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+      if (!listeners.size) this.actionListeners.delete(action);
     };
   }
   private emit() {
@@ -240,6 +251,16 @@ class InputManager {
     if (e.repeat) return;
     this.keysDown.add(e.code);
     this.keysPressedThisFrame.add(e.code);
+    if (!this.actionListeners.size) return;
+    const target = e.target as HTMLElement | null;
+    const typing = !!target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
+    if (this.context !== "EXPLORATION" || typing || e.ctrlKey || e.metaKey || e.altKey ||
+      document.querySelector('[role="dialog"],.archiveInspectionModal,.archiveInspectionRoot')) return;
+    for (const [action, listeners] of this.actionListeners) {
+      if (!this.settings.bindings[action].includes(e.code)) continue;
+      e.preventDefault();
+      listeners.forEach(listener => listener());
+    }
   };
 
   private onKeyUp = (e: KeyboardEvent) => {

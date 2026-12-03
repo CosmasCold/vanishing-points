@@ -3,6 +3,11 @@
 import { useEffect, useRef, useState, useCallback, useLayoutEffect } from "react";
 import ArchiveLoadingOverlay from "@/components/archive/ArchiveLoadingOverlay";
 import { archiveLifecycle } from "@/components/archive/room/ArchiveLifecycleStore";
+import {
+  beginEnvironmentTransition,
+  endEnvironmentTransition,
+} from "@/lib/engine/engineLifecycle";
+import { flushDeferredSharedTextureReleases } from "@/lib/sharedTextureCache";
 export type TransitionStage = "idle" | "fade-out" | "black" | "mounting" | "fade-in";
 
 interface SceneTransitionProps {
@@ -26,6 +31,21 @@ export default function SceneTransition({
   requestedKey.current = activeSceneKey;
   const generation = useRef(0);
   const [mountedGeneration, setMountedGeneration] = useState(0);
+  const transitionActiveRef = useRef(false);
+
+  const acquireActiveTransition = useCallback(() => {
+    if (transitionActiveRef.current) return;
+    transitionActiveRef.current = true;
+    beginEnvironmentTransition();
+  }, []);
+
+  const releaseActiveTransition = useCallback(() => {
+    if (!transitionActiveRef.current) return;
+    transitionActiveRef.current = false;
+    endEnvironmentTransition();
+    flushDeferredSharedTextureReleases();
+  }, []);
+
   useLayoutEffect(() => {
     if (activeSceneKey !== prevSceneKeyRef.current) generation.current++;
   }, [activeSceneKey]);
@@ -89,6 +109,10 @@ export default function SceneTransition({
     } else if (isLeavingArchive) {
       archiveLifecycle.setTransitionOverlayActive(false);
     }
+
+    // Both environments stay mounted until the incoming one reports ready, so
+    // shared resources must survive the whole transition window.
+    acquireActiveTransition();
 
     setTransitionStage("fade-out");
     setOverlayOpacity(1);
@@ -154,6 +178,20 @@ export default function SceneTransition({
       archiveLifecycle.setTransitionOverlayActive(false);
     }
   }, [activeSceneKey]);
+
+  // The transition window closes once the new environment has faded in, which
+  // completes releases that were deferred while both environments were alive.
+  useEffect(() => {
+    if (transitionStage !== "idle") return;
+    releaseActiveTransition();
+  }, [transitionStage, releaseActiveTransition]);
+
+  // An unmount mid-transition must not leave the window open forever.
+  useEffect(() => {
+    return () => {
+      releaseActiveTransition();
+    };
+  }, [releaseActiveTransition]);
 
   // Step 5: After fade-in completes, return to idle.
   useEffect(() => {

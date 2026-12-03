@@ -1,53 +1,73 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useState,
-} from "react";
+import { useCallback, useEffect, useState } from "react";
 
 import LoadingScreen from "@/components/boot/LoadingScreen";
 import { bootTasks } from "@/lib/boot/bootTasks";
+import { createWarmupLifetime } from "@/lib/engine/engineLifecycle";
 
 type BootSequenceProps = {
   onComplete: () => void;
 };
 
-export default function BootSequence({
-  onComplete,
-}: BootSequenceProps) {
+/**
+ * Drives boot tasks under the shared lifecycle: progress is weighted by real
+ * asset readiness, and unmounting cancels every in-flight load so a retired
+ * boot sequence cannot finish downloading or publish readiness.
+ */
+export default function BootSequence({ onComplete }: BootSequenceProps) {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
+    const lifetime = createWarmupLifetime();
+    const totalWeight = bootTasks.reduce((sum, task) => sum + task.weight, 0) || 1;
 
     const runBoot = async () => {
-      // Allow an intentional, restrained establishing breath (1000ms)
-      // for the nocturnal rain to settle while genuine assets ready.
-      const minSettle = new Promise<void>((resolve) => {
-        window.setTimeout(resolve, 1000);
-      });
+      const completion = new Array<number>(bootTasks.length).fill(0);
 
-      await Promise.all([
-        ...bootTasks.map(async (task) => {
+      const publishProgress = () => {
+        if (lifetime.cancelled) return;
+        const weighted = bootTasks.reduce(
+          (sum, task, index) => sum + task.weight * completion[index],
+          0,
+        );
+        window.dispatchEvent(
+          new CustomEvent("vp:boot-progress", {
+            detail: { progress: Math.min(1, weighted / totalWeight) },
+          }),
+        );
+      };
+
+      await Promise.all(
+        bootTasks.map(async (task, index) => {
+          if (lifetime.cancelled) return;
           try {
-            await task.run();
+            await task.run({
+              isCancelled: () => lifetime.cancelled,
+              reportProgress: (fraction) => {
+                const next = Math.max(
+                  completion[index],
+                  Math.min(1, fraction),
+                );
+                completion[index] = next;
+                publishProgress();
+              },
+            });
           } catch {
-            // Non-blocking fallback
+            // Non-blocking fallback: the scene resolves any missing asset lazily.
           }
         }),
-        minSettle,
-      ]);
+      );
 
-      if (!cancelled) {
-        setReady(true);
-      }
+      if (lifetime.cancelled) return;
+      publishProgress();
+      if (!lifetime.cancelled) setReady(true);
     };
 
     void runBoot();
 
     return () => {
-      cancelled = true;
+      lifetime.cancelled = true;
     };
   }, []);
 

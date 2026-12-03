@@ -4,6 +4,7 @@ import {
   type TerrainClimbConfig,
   type TerrainWaterConfig,
 } from "./terrainCollision";
+import type { SurfaceRegion } from "@/lib/physics/surfaceClassification";
 
 /**
  * Environment adapter: the only thing a case supplies to the shared player.
@@ -32,6 +33,11 @@ export interface EnvironmentAdapterSpec {
   maxDrop?: number;
   standingEyeHeight?: number;
   crouchingEyeHeight?: number;
+  /**
+   * Authored physical surface regions for this case. Classification only: the
+   * shared probe reads them, collision and geometry are unchanged.
+   */
+  surfaces?: readonly SurfaceRegion[];
   climb?: TerrainClimbConfig;
   water?: TerrainWaterConfig;
   speedOverrides?: TerrainWalkerConfig["speedOverrides"];
@@ -65,6 +71,7 @@ export function createEnvironmentAdapter(spec: EnvironmentAdapterSpec): TerrainW
     spawn: spec.spawn,
     maxStep: spec.maxStep,
     maxDrop: spec.maxDrop,
+    surfaces: spec.surfaces,
     canOccupy: buildOccupancy(spec, resolve),
     canStand: spec.canStand,
     standingEyeHeight: spec.standingEyeHeight,

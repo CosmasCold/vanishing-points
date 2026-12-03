@@ -4,7 +4,7 @@ import { useMemo, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeCompatibleGeometries } from "@/lib/geometry/mergeCompatibleGeometries";
 import { stElmoTerrainHeight } from "./StElmoTerrainMath";
 
 const BUSH_PATH = "/objects/case01/foliage_bush_runtime.glb";
@@ -153,14 +153,14 @@ function extractPrototypes(scene: THREE.Object3D): BushPrototype[] {
 
   const prototypes: BushPrototype[] = [];
   for (const group of materialGroups.values()) {
-    const geometry = group.geometries.length === 1
-      ? group.geometries[0]
-      : mergeGeometries(group.geometries, false);
-    if (!geometry) continue;
-    geometry.computeBoundingSphere();
-    prototypes.push({ geometry, material: group.material });
-    if (group.geometries.length > 1) {
-      group.geometries.forEach((g) => g.dispose());
+    // Same authored library as the recovery pass: some meshes carry `uv1` and
+    // some do not. Merge only compatible attribute sets so no batch is
+    // rejected and no vegetation is dropped.
+    const batches = mergeCompatibleGeometries(group.geometries);
+    for (const batch of batches) {
+      batch.geometry.computeBoundingSphere();
+      prototypes.push({ geometry: batch.geometry, material: group.material });
+      for (const source of batch.sources) source.dispose();
     }
   }
 

@@ -78,7 +78,7 @@ async function verifyConsoleErrors() {
   // including available stack traces, before the isolated browser is closed.
   const ids = [...text.matchAll(/msgid=(\d+)\s+\[error\]/g)].map((match) => Number(match[1]));
   for (const msgid of ids) {
-    const detail = await client.callTool("get_console_message", { msgid });
+    const detail = await client.callTool("get_console_message", { pageId, msgid });
     if (detail.isError) throw new Error(`Console message ${msgid}: ${payloadText(detail)}`);
     console.log(`CONSOLE ERROR ${msgid}\n${payloadText(detail)}`);
   }

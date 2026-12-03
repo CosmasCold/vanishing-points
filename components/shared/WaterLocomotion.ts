@@ -90,10 +90,18 @@ export function isSwimmingMode(mode: WaterMode) {
   return mode === "surface-swim" || mode === "underwater";
 }
 
-/** Wading drag/pace for a depth, shared by every environment with water. */
+/** Wading pace declines continuously as immersion increases. */
 export function wadingSpeedScale(depth: number) {
-  if (depth <= WATER_LOCOMOTION.shallowDepth) return WATER_LOCOMOTION.shallowWadeScale;
-  if (depth <= WATER_LOCOMOTION.waistDepth) return 0.52;
-  if (depth <= WATER_LOCOMOTION.maximumWadingDepth) return WATER_LOCOMOTION.deepWadeScale;
-  return WATER_LOCOMOTION.blockedWadeScale;
+  const interpolate = (a: number, b: number, from: number, to: number) => {
+    const t = Math.max(0, Math.min(1, (depth - a) / (b - a)));
+    const smooth = t * t * (3 - 2 * t);
+    return from + (to - from) * smooth;
+  };
+  if (depth <= WATER_LOCOMOTION.shallowDepth)
+    return interpolate(0, WATER_LOCOMOTION.shallowDepth, 1, WATER_LOCOMOTION.shallowWadeScale);
+  if (depth <= WATER_LOCOMOTION.waistDepth)
+    return interpolate(WATER_LOCOMOTION.shallowDepth, WATER_LOCOMOTION.waistDepth, WATER_LOCOMOTION.shallowWadeScale, 0.52);
+  if (depth <= WATER_LOCOMOTION.maximumWadingDepth)
+    return interpolate(WATER_LOCOMOTION.waistDepth, WATER_LOCOMOTION.maximumWadingDepth, 0.52, WATER_LOCOMOTION.deepWadeScale);
+  return interpolate(WATER_LOCOMOTION.maximumWadingDepth, WATER_LOCOMOTION.maximumWadingDepth + 0.15, WATER_LOCOMOTION.deepWadeScale, WATER_LOCOMOTION.blockedWadeScale);
 }

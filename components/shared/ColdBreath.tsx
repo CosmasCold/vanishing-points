@@ -3,6 +3,7 @@
 import { useRef, useMemo, useEffect } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
+import { getCameraViewDirection } from "./ArchitecturalKeystoneProjection";
 
 export interface ColdBreathProps {
   /** Suppress the breath while the player is submerged (case 03). */
@@ -303,7 +304,7 @@ export default function ColdBreath({
       return;
     }
     if (mesh) mesh.visible = true;
-    camera.getWorldDirection(camForwardScratch);
+    getCameraViewDirection(camera, camForwardScratch);
     camRightScratch.crossVectors(camForwardScratch, upVector).normalize();
     camUpScratch.crossVectors(camRightScratch, camForwardScratch).normalize();
 

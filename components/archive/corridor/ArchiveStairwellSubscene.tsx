@@ -1,9 +1,16 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { useTexture } from "@react-three/drei";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { applyBrassPatina } from "../shaders/ArchiveAgingShaders";
-import { excludeArchiveCoolAmbient } from "./ArchiveCorridorMaterials";
+import {
+  excludeArchiveCoolAmbient,
+  getStairwellConcreteMaterial,
+  STAIR_CONCRETE_TILE_METRES,
+} from "./ArchiveCorridorMaterials";
+import { BASEMENT_HEIGHT } from "@/lib/archive/archiveBasementLayout";
+import { registerShadowLight } from "@/hooks/useShadowOptimization";
+
+export { STAIR_CONCRETE_TILE_METRES };
 
 export interface StairwellSubsceneProps {
   position?: [number, number, number];
@@ -13,53 +20,25 @@ export interface StairwellSubsceneProps {
 /**
  * ARCHIVE FIVE-LEVEL SWITCHBACK STAIRWELL
  * 
- * Five levels connected by four switchback storeys (3.20m rise per storey):
- * - Level +1: +3.20m (Upper Observatory / Attic Access)
- * - Level  0:  0.00m (Corridor Threshold Entrance)
- * - Level -1: -3.20m (Sublevel Archives)
- * - Level -2: -6.40m (Restricted Records)
- * - Level -3: -9.60m (Sub-Basement Vault)
+ * Five levels connected by four switchback storeys (4.00m rise per storey):
+ * - Floor 4: +4.00m (Observatory & Attic)
+ * - Floor 3:  0.00m (Main Archive)
+ * - Floor 2: -4.00m (General Archives)
+ * - Floor 1: -8.00m (Restricted Records & Administration)
+ * - Basement B: -12.00m (Basement & Archival Vault)
  * 
  * Each storey has:
- * - Flight A (Left, x in [-1.10, -0.10]): 9 risers (0.1778m), 8 treads (0.28m), 1.60m vertical rise, 2.24m run.
- *   Descends in +Z from Floor Landing (z = 1.20m) to Intermediate Landing (z = 3.44m).
- * - Intermediate Landing (z in [3.44, 4.64]): 1.20m deep x 2.20m wide at Y = baseY - 1.60m.
- * - Flight B (Right, x in [+0.10, +1.10]): 9 risers, 8 treads, 1.60m vertical rise, 2.24m run.
- *   Descends in -Z from Intermediate Landing (z = 3.44m) to Lower Floor Landing (z = 1.20m).
- * - Floor Landing (z in [0.00, 1.20]): 1.20m deep x 2.20m wide at Y = baseY - 3.20m.
+ * - Flight A (Left, x in [-1.10, -0.10]): 12 risers (0.1667m), 11 treads (0.28m), 2.00m vertical rise, 3.08m run.
+ *   Descends in +Z from Floor Landing (z = 1.20m) to Intermediate Landing (z = 4.28m).
+ * - Intermediate Landing (z in [4.28, 5.48]): 1.20m deep x 2.20m wide at Y = baseY - 2.00m.
+ * - Flight B (Right, x in [+0.10, +1.10]): 12 risers, 11 treads, 2.00m vertical rise, 3.08m run.
+ *   Descends in -Z from Intermediate Landing (z = 4.28m) to Lower Floor Landing (z = 1.20m).
+ * - Floor Landing (z in [0.00, 1.20]): 1.20m deep x 2.20m wide at Y = baseY - 4.00m.
  * - Central well gap: 0.20m (x in [-0.10, +0.10]) with continuous railings and newel posts.
  */
 
-export const STOREY_RISE = 3.20;
-export const HALF_RISE = 1.60;
-export const NUM_RISERS = 9;
-export const RISER_HEIGHT = HALF_RISE / NUM_RISERS; // ~0.17778m
-export const NUM_TREADS = 8;
-export const TREAD_DEPTH = 0.28;
-export const FLIGHT_RUN = NUM_TREADS * TREAD_DEPTH; // 2.24m
-export const FLIGHT_WIDTH = 1.00;
-export const WELL_GAP = 0.20;
-export const SHAFT_CLEAR_WIDTH = FLIGHT_WIDTH * 2 + WELL_GAP; // 2.20m
-export const HALF_CLEAR_W = SHAFT_CLEAR_WIDTH / 2; // 1.10m
-export const LANDING_DEPTH = 1.20;
-export const SHAFT_CLEAR_LENGTH = LANDING_DEPTH + FLIGHT_RUN + LANDING_DEPTH; // 4.64m
-export const WALL_THICKNESS = 0.18;
-export const FLOOR_THICKNESS = 0.16;
-
-export const FLOOR_LEVELS = [
-  { level: 1, y: 3.20, code: "LEVEL +1", name: "OBSERVATORY & ATTIC" },
-  { level: 0, y: 0.00, code: "LEVEL 0", name: "ARCHIVE CORRIDOR" },
-  { level: -1, y: -3.20, code: "LEVEL -1", name: "SUBLEVEL ARCHIVES" },
-  { level: -2, y: -6.40, code: "LEVEL -2", name: "RESTRICTED RECORDS" },
-  { level: -3, y: -9.60, code: "LEVEL -3", name: "ARCHIVAL VAULT" },
-];
-
-export const STOREYS = [
-  { index: 0, yUpper: 3.20, yMid: 1.60, yLower: 0.00 },
-  { index: 1, yUpper: 0.00, yMid: -1.60, yLower: -3.20 },
-  { index: 2, yUpper: -3.20, yMid: -4.80, yLower: -6.40 },
-  { index: 3, yUpper: -6.40, yMid: -8.00, yLower: -9.60 },
-];
+import { STOREY_RISE, HALF_RISE, NUM_RISERS, RISER_HEIGHT, NUM_TREADS, TREAD_DEPTH, FLIGHT_RUN, FLIGHT_WIDTH, WELL_GAP, SHAFT_CLEAR_WIDTH, HALF_CLEAR_W, LANDING_DEPTH, SHAFT_CLEAR_LENGTH, WALL_THICKNESS, FLOOR_THICKNESS, FLOOR_LEVELS, STOREYS } from '@/lib/archive/archiveStairwellLayout';
+export { STOREY_RISE, HALF_RISE, NUM_RISERS, RISER_HEIGHT, NUM_TREADS, TREAD_DEPTH, FLIGHT_RUN, FLIGHT_WIDTH, WELL_GAP, SHAFT_CLEAR_WIDTH, HALF_CLEAR_W, LANDING_DEPTH, SHAFT_CLEAR_LENGTH, WALL_THICKNESS, FLOOR_THICKNESS, FLOOR_LEVELS, STOREYS } from '@/lib/archive/archiveStairwellLayout';
 
 function createBox(
   pos: [number, number, number],
@@ -82,12 +61,16 @@ function createBox(
 }
 
 /** The shaft walls are single tall boxes, so their authored 0..1 UVs would stretch
- * one texture across ~16 m. Bake world-aligned planar UVs instead, using the
+ * one texture across ~16 m. Bake stairwell-aligned planar UVs instead, using the
  * vertex's dominant world normal: u/v are metres along the two tangent axes, so
- * every wall section shares one continuous, equal-density mapping. */
-export const STAIR_CONCRETE_TILE_METRES = 2.4;
-
-function applyStairConcreteWorldUVs(mesh: THREE.Mesh, tile = STAIR_CONCRETE_TILE_METRES) {
+ * every wall section shares one continuous, equal-density mapping. `originX/Z`
+ * place a wall authored outside the shaft into the same tiling phase. */
+export function applyStairConcreteWorldUVs(
+  mesh: THREE.Mesh,
+  tile = STAIR_CONCRETE_TILE_METRES,
+  originX = 0,
+  originZ = 0,
+) {
   mesh.updateWorldMatrix(true, false);
   const geometry = mesh.geometry;
   const position = geometry.attributes.position;
@@ -102,9 +85,9 @@ function applyStairConcreteWorldUVs(mesh: THREE.Mesh, tile = STAIR_CONCRETE_TILE
     vertexNormal.fromBufferAttribute(normal, i).applyMatrix3(normalMatrix).normalize();
     const ax = Math.abs(vertexNormal.x), ay = Math.abs(vertexNormal.y), az = Math.abs(vertexNormal.z);
     let u: number, v: number;
-    if (ax >= ay && ax >= az) { u = point.z; v = point.y; }
-    else if (ay >= ax && ay >= az) { u = point.x; v = point.z; }
-    else { u = point.x; v = point.y; }
+    if (ax >= ay && ax >= az) { u = point.z - originZ; v = point.y; }
+    else if (ay >= ax && ay >= az) { u = point.x - originX; v = point.z - originZ; }
+    else { u = point.x - originX; v = point.y; }
     uv[i * 2] = u / tile;
     uv[i * 2 + 1] = v / tile;
   }
@@ -241,12 +224,20 @@ function createPlaqueTexture(line1: string, line2: string): THREE.CanvasTexture 
   ctx.textBaseline = "middle";
 
   ctx.font = "bold 32px 'Times New Roman', Georgia, serif";
+  const line1Width = ctx.measureText(line1).width;
+  if (line1Width > 452) {
+    ctx.font = `bold ${(32 * 452 / line1Width).toFixed(1)}px 'Times New Roman', Georgia, serif`;
+  }
   ctx.fillStyle = "rgba(255, 245, 220, 0.4)";
   ctx.fillText(line1, 256, 56);
   ctx.fillStyle = "#1e1408";
   ctx.fillText(line1, 255, 55);
 
   ctx.font = "italic 24px 'Times New Roman', Georgia, serif";
+  const line2Width = ctx.measureText(line2).width;
+  if (line2Width > 452) {
+    ctx.font = `italic ${(24 * 452 / line2Width).toFixed(1)}px 'Times New Roman', Georgia, serif`;
+  }
   ctx.fillStyle = "rgba(255, 245, 220, 0.4)";
   ctx.fillText(line2, 256, 106);
   ctx.fillStyle = "#26190a";
@@ -337,84 +328,10 @@ function batchStaticMeshes(root: THREE.Group, extraObjects: THREE.Object3D[] = [
 }
 
 export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotationY = 0 }: StairwellSubsceneProps) {
-  // Borovsko bridge concrete, shared (same URLs -> same cached texture objects,
-  // no duplicate GPU upload). Its ARM map is packed: R ambient occlusion,
-  // G roughness, B metalness. Bind the one texture to all three slots so each
-  // channel is read by the shader slot that owns it.
-  const [concreteAlbedo, concreteNormal, concreteArm] = useTexture([
-    "/textures/case03/concrete_floor_damaged_01_diff_2k.jpg",
-    "/textures/case03/concrete_floor_damaged_01_nor_gl_2k.jpg",
-    "/textures/case03/concrete_floor_damaged_01_arm_2k.jpg",
-  ]);
-
-  const concreteTextures = useMemo(() => {
-    const configure = (texture: THREE.Texture, srgb: boolean) => {
-      if (texture.wrapS !== THREE.RepeatWrapping) texture.wrapS = THREE.RepeatWrapping;
-      if (texture.wrapT !== THREE.RepeatWrapping) texture.wrapT = THREE.RepeatWrapping;
-      // Repeat is baked into the geometry UVs, so the shared transform stays 1:1
-      // and the bridge material is never altered.
-      if (!texture.userData.archiveStairConcreteConfigured) {
-        texture.userData.archiveStairConcreteConfigured = true;
-        if (texture.anisotropy < 8) texture.anisotropy = 8;
-      }
-      const colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
-      if (texture.colorSpace !== colorSpace) {
-        texture.colorSpace = colorSpace;
-        texture.needsUpdate = true;
-      }
-    };
-    // nor_gl is OpenGL-convention (green = +Y), which is Three's normalMap default.
-    configure(concreteAlbedo, true);
-    configure(concreteNormal, false);
-    configure(concreteArm, false);
-    return { concreteAlbedo, concreteNormal, concreteArm };
-  }, [concreteAlbedo, concreteNormal, concreteArm]);
-
   const materials = useMemo(() => {
-    const { concreteAlbedo: albedo, concreteNormal: albedoNormal, concreteArm: arm } = concreteTextures;
-    const plaster = new THREE.MeshStandardMaterial({
-      color: "#a2a4a0",
-      map: albedo,
-      normalMap: albedoNormal,
-      normalScale: new THREE.Vector2(1.15, 1.15),
-      roughnessMap: arm,
-      metalnessMap: arm,
-      aoMap: arm,
-      aoMapIntensity: 0.65,
-      roughness: 1.0,
-      metalness: 0.0,
-      envMapIntensity: 0.4,
-    });
-    plaster.onBeforeCompile = (shader) => {
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vStairPlasterWorldPos;`
-      );
-      shader.vertexShader = shader.vertexShader.replace(
-        "#include <worldpos_vertex>",
-        `#include <worldpos_vertex>
-        vStairPlasterWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <common>",
-        `#include <common>
-        varying vec3 vStairPlasterWorldPos;`
-      );
-      shader.fragmentShader = shader.fragmentShader.replace(
-        "#include <color_fragment>",
-        `#include <color_fragment>
-        // Sheltered shaft corners collect damp grime and lose light; keep this
-        // subtle so the concrete relief and albedo stay readable.
-        float cornerMaskX = smoothstep(0.85, 1.10, abs(vStairPlasterWorldPos.x));
-        float cornerMaskZ = max(smoothstep(0.40, 0.05, vStairPlasterWorldPos.z), smoothstep(4.24, 4.64, vStairPlasterWorldPos.z));
-        float inCorner = cornerMaskX * cornerMaskZ;
-        float striation = sin(vStairPlasterWorldPos.y * 6.28318) * 0.5 + 0.5;
-        striation = striation * 0.6 + sin(vStairPlasterWorldPos.y * 24.0) * 0.4;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(0.62, 0.60, 0.56), inCorner * striation * 0.30);`
-      );
-    };
-    plaster.customProgramCacheKey = () => "archive-stairwell-concrete-damaged-v1";
+    // One concrete material for the whole stairwell system; the corridor network
+    // binds the same instance to the stairwell face of its separating wall.
+    const plaster = getStairwellConcreteMaterial();
 
     const floor = new THREE.MeshStandardMaterial({
       color: "#3a281a",
@@ -617,8 +534,10 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       brassHardware,
     } = materials;
 
-    const totalHeight = 16.60;
-    const centerY = -3.20; // Midpoint between +3.20 and -9.60
+    const shaftWallBottom = -12.00 - 0.20;
+    const shaftWallTop = 4.00 + STOREY_RISE;
+    const totalHeight = shaftWallTop - shaftWallBottom;
+    const centerY = (shaftWallTop + shaftWallBottom) / 2;
 
     // 1. OUTER SHAFT ENCLOSING WALLS
     // Side walls and slabs start flush at z = 0.00 (where they interface cleanly with
@@ -649,7 +568,7 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
         true
       )
     );
-    // North Wall (Back): inner face at z = SHAFT_CLEAR_LENGTH (4.64)
+    // North Wall (Back): inner face at z = SHAFT_CLEAR_LENGTH (5.48)
     root.add(
       createBox(
         [0, centerY, SHAFT_CLEAR_LENGTH + WALL_THICKNESS / 2],
@@ -660,10 +579,10 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
         true
       )
     );
-    // Shaft Ceiling (top slab at +6.40)
+    // Shaft Ceiling (top slab at +8.00)
     root.add(
       createBox(
-        [0, 3.20 + 3.20 + FLOOR_THICKNESS / 2, shaftEnclosureCenterZ],
+        [0, 4.00 + 4.00 + FLOOR_THICKNESS / 2, shaftEnclosureCenterZ],
         [SHAFT_CLEAR_WIDTH + WALL_THICKNESS * 2, FLOOR_THICKNESS, shaftEnclosureLength],
         plaster,
         "shaft-ceiling-slab"
@@ -672,7 +591,7 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
     // Shaft Basement Foundation (bottom slab below Level -3)
     root.add(
       createBox(
-        [0, -9.60 - 0.20 - FLOOR_THICKNESS / 2, shaftEnclosureCenterZ],
+        [0, -12.00 - 0.20 - FLOOR_THICKNESS / 2, shaftEnclosureCenterZ],
         [SHAFT_CLEAR_WIDTH + WALL_THICKNESS * 2, FLOOR_THICKNESS, shaftEnclosureLength],
         floor,
         "shaft-foundation-slab"
@@ -683,87 +602,9 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
     // Inner face at z = 0.00
     for (const lvl of FLOOR_LEVELS) {
       const y = lvl.y;
-      const isLevel0 = lvl.level === 0;
 
-      // At Level 0, the corridor portal wall and InstitutionalHallwayDoor own the entrance opening (1.26m wide).
-      // Sublevels and attic (+1, -1, -2, -3) retain their enclosing structural south walls, casings, and solid doors.
-      if (!isLevel0) {
-        // Wall sections flanking the central doorway (width 1.10m, door width 0.96m)
-        const sideWallW = (SHAFT_CLEAR_WIDTH - 1.10) / 2; // 0.55m each side
-        root.add(
-          createBox(
-            [-HALF_CLEAR_W + sideWallW / 2, y + 1.60, -WALL_THICKNESS / 2],
-            [sideWallW, 3.20, WALL_THICKNESS],
-            plaster,
-            `south-wall-left-lvl${lvl.level}`
-          )
-        );
-        root.add(
-          createBox(
-            [HALF_CLEAR_W - sideWallW / 2, y + 1.60, -WALL_THICKNESS / 2],
-            [sideWallW, 3.20, WALL_THICKNESS],
-            plaster,
-            `south-wall-right-lvl${lvl.level}`
-          )
-        );
-        // Lintel wall above doorway opening (doorway height 2.30m)
-        const lintelH = 3.20 - 2.30; // 0.90m
-        root.add(
-          createBox(
-            [0, y + 2.30 + lintelH / 2, -WALL_THICKNESS / 2],
-            [1.10, lintelH, WALL_THICKNESS],
-            plaster,
-            `south-wall-lintel-lvl${lvl.level}`
-          )
-        );
 
-        // Architrave / Door Casing around opening
-        root.add(createBox([-0.54, y + 1.15, -0.01], [0.08, 2.32, 0.06], doorFrameWood, `casing-l-lvl${lvl.level}`));
-        root.add(createBox([+0.54, y + 1.15, -0.01], [0.08, 2.32, 0.06], doorFrameWood, `casing-r-lvl${lvl.level}`));
-        root.add(createBox([0, y + 2.31, -0.01], [1.16, 0.08, 0.06], doorFrameWood, `casing-top-lvl${lvl.level}`));
-        // Plinth blocks at the base of door casings where they meet the skirting and floor
-        root.add(createBox([-0.54, y + 0.10, 0.00], [0.10, 0.20, 0.08], doorFrameWood, `casing-plinth-l-lvl${lvl.level}`));
-        root.add(createBox([+0.54, y + 0.10, 0.00], [0.10, 0.20, 0.08], doorFrameWood, `casing-plinth-r-lvl${lvl.level}`));
-        // Dark timber threshold saddle bridging into the doorway opening
-        root.add(createBox([0, y + 0.0125, -0.02], [1.12, 0.025, 0.16], doorFrameWood, `threshold-lvl${lvl.level}`));
-
-        // Levels +1, -1, -2, -3: Closed solid architectural door
-        const isVault = lvl.level === -3;
-        const isRestricted = lvl.level === -2;
-        const doorMat = isVault ? vaultMetal : doorWood;
-
-        // Door leaf
-        root.add(
-          createBox([0, y + 1.15, -0.04], [0.98, 2.24, 0.05], doorMat, `door-leaf-lvl${lvl.level}`, true)
-        );
-
-        if (isVault) {
-          // Sub-Basement Vault door styling (heavy steel reinforced ribs and spoke lock wheel)
-          root.add(createBox([0, y + 1.15, -0.01], [0.94, 0.08, 0.03], metalTrim));
-          root.add(createBox([0, y + 1.80, -0.01], [0.94, 0.08, 0.03], metalTrim));
-          root.add(createBox([0, y + 0.50, -0.01], [0.94, 0.08, 0.03], metalTrim));
-          // Vault central lock hub and spokes
-          root.add(createBox([0.30, y + 1.15, -0.01], [0.14, 0.14, 0.05], metalTrim));
-          root.add(createBox([0.30, y + 1.15, 0.01], [0.22, 0.035, 0.03], brassHardware));
-          root.add(createBox([0.30, y + 1.15, 0.01], [0.035, 0.22, 0.03], brassHardware));
-        } else {
-          // Victorian panel door with raised moldings
-          for (const py of [y + 0.60, y + 1.65]) {
-            for (const px of [-0.22, 0.22]) {
-              root.add(createBox([px, py, -0.012], [0.34, 0.76, 0.015], doorFrameWood));
-              root.add(createBox([px, py, -0.008], [0.28, 0.70, 0.012], doorWood));
-            }
-          }
-          if (isRestricted) {
-            // Iron cross straps for Restricted Records
-            root.add(createBox([0, y + 1.15, -0.01], [0.94, 0.06, 0.025], metalTrim));
-          }
-          // Brass lever handle and backplate
-          root.add(createBox([0.40, y + 1.05, 0.01], [0.05, 0.16, 0.015], brassHardware));
-          root.add(createBox([0.36, y + 1.08, 0.03], [0.12, 0.025, 0.03], brassHardware));
-        }
-      }
-
+      // Each completed floor owns its portal wall and interactive door.
       // Engraved Brass Identification Plaque
       const plaqueTex = createPlaqueTexture(lvl.code, lvl.name);
       if (plaqueTex) {
@@ -773,18 +614,30 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
           metalness: 0.65,
         });
         const plaque = new THREE.Mesh(new THREE.PlaneGeometry(0.38, 0.12), plaqueMat);
-        if (isLevel0) {
-          // Plaque facing inward into stairwell above corridor door
-          plaque.position.set(0, y + 2.55, 0.01);
-          plaque.rotation.y = 0;
-          root.add(plaque);
-        } else {
-          // Mounted on door at eye level facing player on landing (+Z)
-          plaque.position.set(0, y + 1.55, lvl.level === -3 ? 0.032 : 0.025);
-          plaque.rotation.y = 0;
-          root.add(plaque);
-        }
+        plaque.position.set(0, y + 2.55, 0.01);
+        root.add(plaque);
       }
+    }
+
+    // 2b. SOUTH STOREY CLOSURES
+    // Every floor's stairwall is 3.2 m tall (the basement's 3.65 m) while a
+    // switchback storey rises 4.00 m. Without these concrete bands the open
+    // shaft looks into the inter-storey floor void above each landing wall.
+    // The ground storey is closed by the corridor separating wall (4.00 m) and
+    // the attic wall already reaches the shaft ceiling.
+    for (const lvl of FLOOR_LEVELS) {
+      if (lvl.level === 0 || lvl.level === 1) continue;
+      const landingWallTop = lvl.level === -3 ? BASEMENT_HEIGHT : 3.2;
+      const bandHeight = STOREY_RISE - landingWallTop;
+      if (bandHeight <= 0.001) continue;
+      root.add(
+        createBox(
+          [0, lvl.y + landingWallTop + bandHeight / 2, -WALL_THICKNESS / 2],
+          [SHAFT_CLEAR_WIDTH + WALL_THICKNESS * 2, bandHeight, WALL_THICKNESS],
+          plaster,
+          `south-storey-closure-lvl${lvl.level}`
+        )
+      );
     }
 
     // 3. FIVE FLOOR LANDINGS (z in [0.00, 1.20])
@@ -821,7 +674,7 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       root.add(createBox([-WELL_GAP / 4, y + 0.45, LANDING_DEPTH + 0.02], [0.03, 0.84, 0.03], railWood));
       root.add(createBox([+WELL_GAP / 4, y + 0.45, LANDING_DEPTH + 0.02], [0.03, 0.84, 0.03], railWood));
 
-      // Level +1 Dead-End Safety Guard (blocks right side x in [0.10, 1.10] where no stair exists above +3.20)
+      // Level +1 Dead-End Safety Guard (blocks right side x in [0.10, 1.10] where no stair exists above +4.00)
       if (lvl.level === 1) {
         const guardW = FLIGHT_WIDTH;
         const guardX = +HALF_CLEAR_W - guardW / 2; // +0.60
@@ -831,22 +684,13 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
         }
       }
 
-      // Level -3 Dead-End Safety Guard (blocks left side x in [-1.10, -0.10] where no stair descends below -9.60)
-      if (lvl.level === -3) {
-        const guardW = FLIGHT_WIDTH;
-        const guardX = -HALF_CLEAR_W + guardW / 2; // -0.60
-        root.add(createBox([guardX, y + 0.92, LANDING_DEPTH], [guardW, 0.06, 0.06], railWood, "lvl-3-safety-rail"));
-        for (let bx = -1.05; bx <= -0.15; bx += 0.15) {
-          root.add(createBox([bx, y + 0.45, LANDING_DEPTH], [0.03, 0.84, 0.03], railWood));
-        }
-      }
     }
 
-    // 4. FOUR INTERMEDIATE HALF-LANDINGS (z in [3.44, 4.64])
+    // 4. FOUR INTERMEDIATE HALF-LANDINGS (z in [4.28, 5.48])
     for (const storey of STOREYS) {
       const yMid = storey.yMid;
-      const midDeckDepth = LANDING_DEPTH - 0.05; // 1.15m (z in [3.49, 4.64])
-      const midDeckCenterZ = LANDING_DEPTH + FLIGHT_RUN + 0.05 + midDeckDepth / 2; // 3.44 + 0.05 + 0.575 = 4.065
+      const midDeckDepth = LANDING_DEPTH - 0.05; // 1.15m (z in [4.33, 5.48])
+      const midDeckCenterZ = LANDING_DEPTH + FLIGHT_RUN + 0.05 + midDeckDepth / 2; // 4.28 + 0.05 + 0.575 = 4.065
       // Intermediate landing slab
       root.add(
         createBox(
@@ -857,7 +701,7 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
           true
         )
       );
-      // Oak nosing strip along intermediate landing front edge (z in [3.44, 3.49])
+      // Oak nosing strip along intermediate landing front edge (z in [4.28, 3.49])
       root.add(
         createBox(
           [0, yMid - 0.015, LANDING_DEPTH + FLIGHT_RUN + 0.025],
@@ -874,7 +718,7 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       root.add(createBox([+HALF_CLEAR_W - 0.015, yMid + 0.08, midDeckCenterZ], [0.03, 0.16, midDeckDepth], doorFrameWood));
       root.add(createBox([+HALF_CLEAR_W - 0.018, yMid + 0.165, midDeckCenterZ], [0.036, 0.02, midDeckDepth], doorFrameWood));
 
-      // Guardrail across central well opening at z = 3.44 (x in [-0.10, +0.10]), anchoring cleanly into newel posts
+      // Guardrail across central well opening at z = 4.28 (x in [-0.10, +0.10]), anchoring cleanly into newel posts
       root.add(createBox([0, yMid + 0.90, LANDING_DEPTH + FLIGHT_RUN - 0.02], [WELL_GAP + 0.06, 0.06, 0.06], railWood));
       root.add(createBox([-WELL_GAP / 4, yMid + 0.45, LANDING_DEPTH + FLIGHT_RUN - 0.02], [0.03, 0.84, 0.03], railWood));
       root.add(createBox([+WELL_GAP / 4, yMid + 0.45, LANDING_DEPTH + FLIGHT_RUN - 0.02], [0.03, 0.84, 0.03], railWood));
@@ -885,17 +729,20 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
     const stairScotiaGeo = new THREE.BoxGeometry(FLIGHT_WIDTH - 0.02, 0.012, 0.012);
     const stairRiserGeo = new THREE.BoxGeometry(FLIGHT_WIDTH - 0.02, RISER_HEIGHT, 0.022);
 
-    const treadsInstanced = new THREE.InstancedMesh(stairTreadGeo, treadWood, 64);
+    const totalTreads = STOREYS.length * 2 * NUM_TREADS;
+    const totalRisers = STOREYS.length * 2 * NUM_RISERS;
+
+    const treadsInstanced = new THREE.InstancedMesh(stairTreadGeo, treadWood, totalTreads);
     treadsInstanced.name = "stairwell-treads-instanced";
     treadsInstanced.castShadow = true;
     treadsInstanced.receiveShadow = true;
 
-    const scotiasInstanced = new THREE.InstancedMesh(stairScotiaGeo, treadWood, 64);
+    const scotiasInstanced = new THREE.InstancedMesh(stairScotiaGeo, treadWood, totalTreads);
     scotiasInstanced.name = "stairwell-scotias-instanced";
     scotiasInstanced.castShadow = true;
     scotiasInstanced.receiveShadow = true;
 
-    const risersInstanced = new THREE.InstancedMesh(stairRiserGeo, riserWood, 72);
+    const risersInstanced = new THREE.InstancedMesh(stairRiserGeo, riserWood, totalRisers);
     risersInstanced.name = "stairwell-risers-instanced";
     risersInstanced.castShadow = true;
     risersInstanced.receiveShadow = true;
@@ -909,7 +756,7 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       // ============================================================
       // FLIGHT A (LEFT): Descends in +Z from yUpper to yMid
       // X in [-1.10, -0.10], center x = -0.60, width 1.00m
-      // Z in [1.20, 3.44], run 2.24m
+      // Z in [1.20, 4.28], run 3.08m
       // ============================================================
       const flightAX = -HALF_CLEAR_W + FLIGHT_WIDTH / 2; // -0.60
       const innerRailX_A = -WELL_GAP / 2 - 0.02; // -0.12
@@ -1029,7 +876,7 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       // ============================================================
       // FLIGHT B (RIGHT): Descends in -Z from yMid to yLower
       // X in [+0.10, +1.10], center x = +0.60, width 1.00m
-      // Z in [1.20, 3.44], run 2.24m
+      // Z in [1.20, 4.28], run 3.08m
       // ============================================================
       const flightBX = +HALF_CLEAR_W - FLIGHT_WIDTH / 2; // +0.60
       const innerRailX_B = +WELL_GAP / 2 + 0.02; // +0.12
@@ -1181,11 +1028,18 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       const lz = LANDING_DEPTH / 2;
       const ly = y + 2.25;
 
-      decorativeRoot.add(createBox([lx + 0.02, ly, lz], [0.04, 0.18, 0.12], metalTrim));
-      decorativeRoot.add(createBox([lx + 0.10, ly + 0.04, lz], [0.14, 0.03, 0.03], brassHardware));
-      decorativeRoot.add(createBox([lx + 0.18, ly + 0.08, lz], [0.08, 0.04, 0.08], brassHardware));
+      const backplate = createBox([lx + 0.02, ly, lz], [0.04, 0.18, 0.12], metalTrim);
+      backplate.castShadow = false;
+      decorativeRoot.add(backplate);
+      const arm = createBox([lx + 0.10, ly + 0.04, lz], [0.14, 0.03, 0.03], brassHardware);
+      arm.castShadow = false;
+      decorativeRoot.add(arm);
+      const collar = createBox([lx + 0.18, ly + 0.08, lz], [0.08, 0.04, 0.08], brassHardware);
+      collar.castShadow = false;
+      decorativeRoot.add(collar);
       const shade = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampGlass);
       shade.position.set(lx + 0.18, ly + 0.02, lz);
+      shade.castShadow = false;
       decorativeRoot.add(shade);
     }
 
@@ -1195,10 +1049,15 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       const lx = 0.00;
       const ly = yMid + 2.25;
 
-      decorativeRoot.add(createBox([lx, ly, lz - 0.02], [0.12, 0.18, 0.04], metalTrim));
-      decorativeRoot.add(createBox([lx, ly + 0.04, lz - 0.10], [0.03, 0.03, 0.14], brassHardware));
+      const midPlate = createBox([lx, ly, lz - 0.02], [0.12, 0.18, 0.04], metalTrim);
+      midPlate.castShadow = false;
+      decorativeRoot.add(midPlate);
+      const midArm = createBox([lx, ly + 0.04, lz - 0.10], [0.03, 0.03, 0.14], brassHardware);
+      midArm.castShadow = false;
+      decorativeRoot.add(midArm);
       const shade = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), lampGlass);
       shade.position.set(lx, ly + 0.02, lz - 0.18);
+      shade.castShadow = false;
       decorativeRoot.add(shade);
     }
 
@@ -1215,10 +1074,11 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       light.position.set(lx, ly, lz);
       light.castShadow = true;
       light.shadow.mapSize.set(512, 512);
-      light.shadow.camera.near = 0.05;
+      light.shadow.camera.near = 0.16;
+      light.shadow.bias = -0.0002;
       light.shadow.normalBias = 0.018;
       light.shadow.autoUpdate = false;
-      light.shadow.needsUpdate = true;
+      light.shadow.needsUpdate = false;
       root.add(light);
     }
 
@@ -1232,15 +1092,29 @@ export default function ArchiveStairwellSubscene({ position = [0, 0, 0], rotatio
       midLight.position.set(lx, ly, lz);
       midLight.castShadow = true;
       midLight.shadow.mapSize.set(512, 512);
-      midLight.shadow.camera.near = 0.05;
+      midLight.shadow.camera.near = 0.16;
+      midLight.shadow.bias = -0.0002;
       midLight.shadow.normalBias = 0.018;
       midLight.shadow.autoUpdate = false;
-      midLight.shadow.needsUpdate = true;
+      midLight.shadow.needsUpdate = false;
       root.add(midLight);
     }
 
     return root;
   }, [materials]);
+
+  useEffect(() => {
+    const cleanups: Array<() => void> = [];
+    lamps.traverse((obj) => {
+      const light = obj as THREE.PointLight;
+      if (light.isPointLight && light.castShadow) {
+        cleanups.push(registerShadowLight(light, "stairwell"));
+      }
+    });
+    return () => {
+      cleanups.forEach((fn) => fn());
+    };
+  }, [lamps]);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} name="archive-stairwell-subscene">

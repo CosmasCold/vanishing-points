@@ -124,7 +124,7 @@ export function ArchivalCeilingSpotLight({
         // so practicals only update when explicitly dirtied (moving or door swing).
         spotRef.current.shadow.autoUpdate = false;
         spotRef.current.shadow.needsUpdate = true;
-        triggerShadowUpdate(gl);
+        triggerShadowUpdate(gl, spotRef.current);
       }
     }, 120);
     return () => {
@@ -137,7 +137,7 @@ export function ArchivalCeilingSpotLight({
     if (!castShadow) return;
     if (spotRef.current) {
       spotRef.current.shadow.needsUpdate = true;
-      triggerShadowUpdate(gl);
+      triggerShadowUpdate(gl, spotRef.current);
       doorState.current = corridorDoorOpen;
     }
   }, [corridorDoorOpen, castShadow, gl]);
@@ -146,10 +146,10 @@ export function ArchivalCeilingSpotLight({
     const light = spotRef.current;
     if (!castShadow || !light) return;
     light.getWorldPosition(positionScratch.current);
-    if (positionScratch.current.distanceToSquared(shadowPosition.current) > 0.000004) {
+    if (positionScratch.current.distanceToSquared(shadowPosition.current) > 0.0004) {
       shadowPosition.current.copy(positionScratch.current);
       light.shadow.needsUpdate = true;
-      triggerShadowUpdate(gl);
+      triggerShadowUpdate(gl, light);
     }
   });
 
@@ -197,7 +197,7 @@ export function RepositoryNewBookshelfAsset({
   const { scene } = useGLTF(path);
 
   const object = useMemo(() => {
-    const cacheKey = `${path}:deflected:${targetHeight}`;
+    const cacheKey = `${path}:deflected:${targetHeight}:artifact-wood-v1`;
     let template = STATIC_ASSET_BAKE_CACHE.get(cacheKey);
     if (!template) {
       scene.updateMatrixWorld(true);
@@ -228,6 +228,12 @@ export function RepositoryNewBookshelfAsset({
         const upgraded = mats.map((m) => {
           if (m instanceof THREE.MeshStandardMaterial) {
             const clonedMat = m.clone();
+            // The artifact shelf separates its joinery from books and handles.
+            // Keep the original albedo and normal maps so the grain remains visible.
+            if (path === "/objects/repository/artifactbookshelf.glb" &&
+                ["Book_shelf", "Centre_shelves", "Shelves", "Drawers"].includes(m.name)) {
+              clonedMat.color.multiplyScalar(0.58);
+            }
             if (clonedMat.map) clonedMat.map.anisotropy = 16;
             if (clonedMat.normalMap) clonedMat.normalMap.anisotropy = 16;
             return clonedMat;

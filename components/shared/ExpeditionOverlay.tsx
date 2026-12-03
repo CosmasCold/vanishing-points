@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import ExpeditionIncidentRecord from "@/components/archive/ExpeditionIncidentRecord";
+import ArchiveRecoverySequence from "./ArchiveRecoverySequence";
 import { inputManager, type InputContext } from "@/lib/input/InputManager";
 import { conditionLabel, getCondition, subscribeCondition, type ConditionSnapshot } from "@/lib/expedition/condition";
 import { getExpeditionSettings, subscribeExpeditionSettings } from "@/lib/expedition/settings";
@@ -18,6 +19,8 @@ import type { ExpeditionRecord } from "@/lib/expedition/types";
 export default function ExpeditionOverlay() {
   const [record, setRecord] = useState<ExpeditionRecord | null>(null);
   const [fading, setFading] = useState(false);
+  const [recovering, setRecovering] = useState(false);
+  const recoveryPending = useRef(false);
   const [condition, setCondition] = useState<ConditionSnapshot>(() => ({ ...getCondition() }));
   const [showIndicator, setShowIndicator] = useState(() => getExpeditionSettings().showConditionIndicator);
   const ownsInput = useRef(false);
@@ -25,6 +28,12 @@ export default function ExpeditionOverlay() {
   const returnFocus = useRef<HTMLElement | null>(null);
   const close = useCallback(() => {
     setRecord(null);
+    // A critical return ends with one nonverbal recovery beat once the incident
+    // record is set down. It never blocks play; ordinary returns skip it.
+    if (recoveryPending.current) {
+      recoveryPending.current = false;
+      setRecovering(true);
+    }
     if (!ownsInput.current) return;
     ownsInput.current = false;
     inputManager.clearAllInput();
@@ -58,6 +67,10 @@ export default function ExpeditionOverlay() {
       if (!detail) return;
       const context = inputManager.getContext();
       if (context === "TRANSITION" || context === "LOADING") return;
+      // Only the automatic post-return record arms the recovery beat; a record
+      // opened later from the register or survey is a recollection, not a return.
+      recoveryPending.current =
+        event.type === "vp:expedition-report" && detail.outcome !== "voluntary-return";
       if (!ownsInput.current) {
         returnContext.current = context === "SURVEY" ? "SURVEY" : "AWAITING_POINTER_LOCK";
         returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -101,6 +114,9 @@ export default function ExpeditionOverlay() {
 
   return (
     <>
+      {recovering && (
+        <ArchiveRecoverySequence active onComplete={() => setRecovering(false)} />
+      )}
       {fading && (
         <div
           aria-hidden="true"

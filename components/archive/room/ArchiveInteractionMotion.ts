@@ -42,15 +42,12 @@ export class ArchiveTerminalCamera {
   private startRotation = new THREE.Quaternion();
   private targetPosition = new THREE.Vector3();
   private targetRotation = new THREE.Quaternion();
-  private savedShift = 0;
-  private startShift = 0;
 
   begin(camera: THREE.PerspectiveCamera, focus: ArchiveTerminalFocus, reduced = false) {
     if (this.phase !== 'idle') return;
     this.reduced = reduced;
     this.savedPosition.copy(camera.position);this.savedRotation.copy(camera.quaternion);
-    this.savedShift = camera.projectionMatrix.elements[9];
-    this.startPosition.copy(camera.position);this.startRotation.copy(camera.quaternion);this.startShift = this.savedShift;
+    this.startPosition.copy(camera.position);this.startRotation.copy(camera.quaternion);
     const pose = archiveTerminalPose(camera, focus);
     this.targetPosition.copy(pose.position);this.targetRotation.copy(pose.rotation);
     this.phase = 'enter';this.progress = 0;
@@ -58,7 +55,6 @@ export class ArchiveTerminalCamera {
   leave(camera: THREE.PerspectiveCamera) {
     if (this.phase === 'idle' || this.phase === 'exit') return;
     this.startPosition.copy(camera.position);this.startRotation.copy(camera.quaternion);
-    this.startShift = camera.projectionMatrix.elements[9];
     this.phase = 'exit';this.progress = 0;
   }
   update(camera: THREE.PerspectiveCamera, delta: number): 'idle'|'holding'|'closed' {
@@ -70,8 +66,6 @@ export class ArchiveTerminalCamera {
     const ease = archiveEase(this.progress);
     camera.position.lerpVectors(this.startPosition, exiting ? this.savedPosition : this.targetPosition, ease);
     camera.quaternion.slerpQuaternions(this.startRotation, exiting ? this.savedRotation : this.targetRotation, ease);
-    camera.projectionMatrix.elements[9] = THREE.MathUtils.lerp(this.startShift, exiting ? this.savedShift : 0, ease);
-    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld(true);
     if (this.progress === 1) {
       this.phase = exiting ? 'idle' : 'focused';

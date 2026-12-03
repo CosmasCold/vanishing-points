@@ -4,7 +4,7 @@ import { useMemo, useEffect, useRef } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
-import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { mergeCompatibleGeometries } from "@/lib/geometry/mergeCompatibleGeometries";
 import { stElmoTerrainHeight as stElmoBaseTerrainHeight } from "./StElmoTerrainMath";
 
 const BUSH_PATH = "/objects/case01/foliage_bush_runtime.glb";
@@ -130,14 +130,17 @@ function extractPrototypes(scene: THREE.Object3D): BushPrototype[] {
 
   const prototypes: BushPrototype[] = [];
   for (const group of materialGroups.values()) {
-    const geometry = group.geometries.length === 1
-      ? group.geometries[0]
-      : mergeGeometries(group.geometries, false);
-    if (!geometry) continue;
-    geometry.computeBoundingSphere();
-    prototypes.push({ geometry, material: group.material });
-    if (group.geometries.length > 1) {
-      group.geometries.forEach((g) => g.dispose());
+    // Authored bush meshes mix second-UV (`uv1`) and first-UV-only geometry.
+    // Merge only compatible attribute sets; every batch keeps its authored
+    // channels and the same material, so no vegetation is dropped and no
+    // texture coordinates are invented.
+    const batches = mergeCompatibleGeometries(group.geometries);
+    for (const batch of batches) {
+      batch.geometry.computeBoundingSphere();
+      prototypes.push({ geometry: batch.geometry, material: group.material });
+      // Merged inputs are copies owned by this component; pass-through
+      // geometries are used directly and must stay alive.
+      for (const source of batch.sources) source.dispose();
     }
   }
 

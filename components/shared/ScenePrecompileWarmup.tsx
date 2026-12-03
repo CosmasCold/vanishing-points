@@ -1,137 +1,148 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { useThree } from "@react-three/fiber";
+import { useEnvironmentWarmup } from "@/lib/engine/sceneWarmup";
+import {
+  isImmutableStaticTransform,
+  pruneEnvironmentAssets,
+  retainEnvironmentAsset,
+} from "@/lib/engine/engineLifecycle";
+import { deepDisposeScene } from "@/lib/sceneDisposer";
+
+let nextSharedMountId = 1;
 
 export interface ScenePrecompileWarmupProps {
+  environmentKey?: string;
   onWarmupComplete?: () => void;
+  onReady?: () => void;
+  onError?: (detail: string) => void;
   freezeStaticMatrices?: boolean;
+  assetPaths?: readonly string[];
+  disposeOnUnmount?: boolean;
 }
 
 /**
- * Universal Scene Precompile & Warmup Component
- * 
- * 1. Runs gl.compile(scene, camera) during loading overlays so WebGL shader programs
- *    are compiled and linked upfront, eliminating camera-turn frame drops.
- * 2. Pre-uploads textures asynchronously using requestIdleCallback / sliced batches.
- * 3. Enforces frustumCulled = true on all static prop meshes and particle systems.
- * 4. Freezes matrixAutoUpdate = false on static meshes to eliminate redundant CPU matrix updates.
+ * Universal scene precompile & warmup gate.
+ *
+ * 1. Freezes matrices on static props that are positively identified as
+ *    immutable (dynamic, interactive and animated objects are left alone).
+ * 2. Compiles shader programs against the real camera and scene lighting.
+ * 3. Pre-uploads textures in frame-budgeted slices.
+ * 4. Optionally manages generation-scoped asset leases, disposal, and
+ *    first-rendered-frame readiness notification (`onReady`).
  */
 export function ScenePrecompileWarmup({
+  environmentKey = "shared-scene",
   onWarmupComplete,
+  onReady,
+  onError,
   freezeStaticMatrices = true,
+  assetPaths,
+  disposeOnUnmount = false,
 }: ScenePrecompileWarmupProps) {
-  const { gl, scene, camera } = useThree();
+  const { scene, gl } = useThree();
   const warmedRef = useRef(false);
+  const readyFiredRef = useRef(false);
+  const frameCountRef = useRef(0);
+  const onReadyRef = useRef(onReady);
+  onReadyRef.current = onReady;
+  const onErrorRef = useRef(onError);
+  onErrorRef.current = onError;
 
   useEffect(() => {
-    if (warmedRef.current) return;
-    warmedRef.current = true;
-
-    const runWarmup = async () => {
-      try {
-        // 1. Upfront Shader Program Compilation
-        // Compiles all active materials in the scene against the current camera frustum and lights
-        // Utilizing KHR_parallel_shader_compile non-blocking asynchronous compilation when available.
-        const hasAsync = typeof (gl as any).compileAsync === "function";
-        if (hasAsync) {
-          try {
-            await (gl as any).compileAsync(scene, camera);
-          } catch (e) {
-            console.warn("[ScenePrecompileWarmup] gl.compileAsync warning:", e);
-          }
-        } else if (gl.compile) {
-          try {
-            gl.compile(scene, camera);
-          } catch (e) {
-            console.warn("[ScenePrecompileWarmup] gl.compile warning:", e);
-          }
-        }
-
-        // 2. Frustum Culling & Static Matrix Freezing
-        const uniqueTextures = new Set<THREE.Texture>();
-
-        scene.traverse((obj) => {
-          if ((obj as THREE.Mesh).isMesh) {
-            const mesh = obj as THREE.Mesh;
-            // Preserve deliberate culling policy for shader-displaced meshes.
-
-            // Compute bounding sphere once for accurate, zero-cost culling
-            if (mesh.geometry && !mesh.geometry.boundingSphere) {
-              mesh.geometry.computeBoundingSphere();
-            }
-
-            // Freeze static matrix updates on non-animated props
-            if (
-              freezeStaticMatrices &&
-              mesh.matrixAutoUpdate &&
-              !mesh.userData?.isDynamic &&
-              !mesh.userData?.isInteractive &&
-              !mesh.userData?.isAnimated
-            ) {
-              // Baked GLTF meshes already have matrixAutoUpdate=false and an
-              // authored matrix. updateMatrix() would replace it with identity
-              // TRS and collapse unrelated parts onto their parent's origin.
-              mesh.updateMatrix();
-              mesh.updateMatrixWorld();
-              mesh.matrixAutoUpdate = false;
-            }
-
-            // Collect textures for asynchronous GPU pre-upload
-            const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-            for (const m of mats) {
-              if (!m) continue;
-              const slots = [
-                "map", "normalMap", "roughnessMap", "metalnessMap",
-                "aoMap", "emissiveMap", "alphaMap", "lightMap"
-              ] as const;
-              for (const slot of slots) {
-                const tex = (m as unknown as Record<string, unknown>)[slot];
-                if (tex && (tex as THREE.Texture).isTexture) {
-                  uniqueTextures.add(tex as THREE.Texture);
-                }
-              }
-            }
-          }
-        });
-
-        // 3. Frame-Paced Asynchronous Texture Uploads
-        const textures = Array.from(uniqueTextures);
-        const batchSize = 6;
-
-        const uploadBatch = (startIndex: number) => {
-          return new Promise<void>((resolve) => {
-            const schedule =
-              typeof requestIdleCallback !== "undefined"
-                ? (cb: () => void) => requestIdleCallback(cb, { timeout: 30 })
-                : (cb: () => void) => setTimeout(cb, 16);
-
-            schedule(() => {
-              const end = Math.min(startIndex + batchSize, textures.length);
-              for (let i = startIndex; i < end; i++) {
-                try {
-                  gl.initTexture(textures[i]);
-                } catch {}
-              }
-              resolve();
-            });
-          });
-        };
-
-        for (let i = 0; i < textures.length; i += batchSize) {
-          await uploadBatch(i);
-        }
-
-        onWarmupComplete?.();
-      } catch (err) {
-        console.warn("[ScenePrecompileWarmup] Non-fatal error during warmup:", err);
-        onWarmupComplete?.();
+    warmedRef.current = false;
+    readyFiredRef.current = false;
+    frameCountRef.current = 0;
+    const ownerId = `${environmentKey}:${nextSharedMountId++}`;
+    let released = false;
+    if (assetPaths) {
+      for (const path of assetPaths) retainEnvironmentAsset(ownerId, path);
+    }
+    return () => {
+      if (released) return;
+      released = true;
+      pruneEnvironmentAssets(ownerId);
+      if (disposeOnUnmount) {
+        try {
+          deepDisposeScene(
+            scene,
+            gl,
+            assetPaths ? [...assetPaths] : undefined,
+            ownerId,
+          );
+        } catch {}
       }
     };
+  }, [environmentKey, assetPaths, disposeOnUnmount, scene, gl]);
 
-    void runWarmup();
-  }, [gl, scene, camera, freezeStaticMatrices, onWarmupComplete]);
+  useFrame(() => {
+    if (!warmedRef.current || readyFiredRef.current) return;
+    frameCountRef.current += 1;
+    if (frameCountRef.current >= 2) {
+      readyFiredRef.current = true;
+      onReadyRef.current?.();
+    }
+  });
+
+  useEnvironmentWarmup({
+    key: environmentKey,
+    lifecycle: {
+      setStage: () => {},
+      markReady: () => {},
+      markError: (_msg, detail) => {
+        onErrorRef.current?.(detail ?? _msg);
+      },
+    },
+    stages: {
+      textures: "warming-shaders",
+      programs: "warming-shaders",
+    },
+    waitForScene: async (isCancelled) => {
+      if (isCancelled() || !freezeStaticMatrices) return;
+      scene.traverse((object) => {
+        // Positive identification only: the object must live inside a subtree
+        // that its author explicitly marked as immutable static geometry.
+        // The absence of a dynamic flag is not evidence of immutability.
+        if (!isImmutableStaticTransform(object)) return;
+
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh || !mesh.matrixAutoUpdate) return;
+        if (
+          (mesh as THREE.SkinnedMesh).isSkinnedMesh ||
+          (mesh as THREE.InstancedMesh).isInstancedMesh ||
+          (mesh as THREE.BatchedMesh).isBatchedMesh ||
+          mesh.geometry?.morphAttributes?.position?.length
+        ) {
+          // Deformed by bones, per-instance matrices, batching or morph
+          // targets: its matrix is not the whole transform.
+          return;
+        }
+        if (
+          mesh.userData?.isDynamic ||
+          mesh.userData?.isInteractive ||
+          mesh.userData?.isAnimated
+        ) {
+          return;
+        }
+        // Baked meshes already have matrixAutoUpdate=false and an authored
+        // matrix, so they are skipped above; calling updateMatrix() would
+        // replace that authored matrix with an identity TRS.
+        mesh.updateMatrix();
+        mesh.updateMatrixWorld();
+        mesh.matrixAutoUpdate = false;
+      });
+    },
+    collectRoot: () => scene,
+    compileRoot: () => scene,
+    includeShadowPrograms: false,
+    includeProgramBindings: false,
+    onComplete: () => {
+      warmedRef.current = true;
+      onWarmupComplete?.();
+    },
+  });
 
   return null;
 }

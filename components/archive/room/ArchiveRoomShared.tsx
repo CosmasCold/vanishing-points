@@ -8,6 +8,7 @@ import { clearSharedTextureCache, getSharedTexture } from "@/lib/sharedTextureCa
 import { applyArchiveWoodFinish } from "./ArchiveWoodFinish";
 import { isArchiveBoundsWithinDepth } from "./ArchiveVisibility";
 import { applyPhysicalMaterialFinish } from "@/components/shared/PhysicalMaterialFinish";
+import { markImmutableStaticTransform } from "@/lib/engine/engineLifecycle";
 
 /* ============================================================
    ARCHIVE ROOM & REPOSITORY SPATIAL DIMENSIONS & METRICS
@@ -498,6 +499,10 @@ export function getCachedStaticAsset(
   });
 
   baked.updateMatrixWorld(true);
+  // Positively identified static geometry: authored asset geometry baked to
+  // world matrices, with every mesh already frozen. Marking it lets the shared
+  // warmup freeze only what the author declared immutable.
+  markImmutableStaticTransform(baked);
   STATIC_ASSET_BAKE_CACHE.set(path, baked);
   return baked;
 }
@@ -988,6 +993,21 @@ export function ArchiveFloorAgingOverlay({
       <planeGeometry args={[width - 0.025, frontZ - backZ - 0.025]} />
     </mesh>
   );
+}
+
+const GLTF_BOUNDS_CACHE = new WeakMap<THREE.Object3D, { sizeY: number; centerX: number; minY: number; centerZ: number }>();
+
+/** Compute and cache a GLTF scene's bounding metrics once per loaded asset. */
+export function getCachedGltfBounds(scene: THREE.Object3D) {
+  let cached = GLTF_BOUNDS_CACHE.get(scene);
+  if (!cached) {
+    const bounds = new THREE.Box3().setFromObject(scene);
+    const size = bounds.getSize(new THREE.Vector3());
+    const center = bounds.getCenter(new THREE.Vector3());
+    cached = { sizeY: size.y, centerX: center.x, minY: bounds.min.y, centerZ: center.z };
+    GLTF_BOUNDS_CACHE.set(scene, cached);
+  }
+  return cached;
 }
 
 export interface ArchiveRoomBlockoutProps {

@@ -65,6 +65,7 @@ function Warmup({ done }: { done: () => void }) {
   }, []);
   return settled ? (
     <ScenePrecompileWarmup
+      environmentKey="case-05"
       freezeStaticMatrices={false}
       onWarmupComplete={done}
     />
@@ -400,7 +401,7 @@ function Lifecycle({
       sceneTimer.pending = [];
       gl.info.autoReset = reset;
       if (diag) delete w.__sedlec;
-      deepDisposeScene(scene, gl);
+      deepDisposeScene(scene, gl, undefined, "case-05");
       if (diag)
         w.__sedlecDisposal = {
           geometries: gl.info.memory.geometries,

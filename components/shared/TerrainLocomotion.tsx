@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { usePhysicalPresentation } from "./PhysicalPresentation";
@@ -38,10 +38,14 @@ const _terrainVel = new THREE.Vector2();
 const _terrainVelB = new THREE.Vector2();
 import { updateCameraWithKeystone } from "./ArchitecturalKeystoneProjection";
 import {
+  createTerrainSurfaceSampler,
   terrainPositionBlocked,
   type TerrainClimbConfig,
   type TerrainWalkerConfig,
 } from "./terrainCollision";
+import { ladderDecision } from "@/lib/physics/traversalStandard";
+import { traversalSurfaces } from "@/lib/physics/surfaceClassification";
+import { TraversalDebugOverlay } from "./traversal/TraversalDebugOverlay";
 
 /** Shared terrain adapter for the existing unified gait / camera architecture.
  * Axis sliding + 20cm substeps prevent tunnelling at low frame rates. */
@@ -117,6 +121,20 @@ export function TerrainLocomotion({
   });
   const solver = useRef(new BiomechanicalLocomotionSolver(config.spawn.yaw));
   const advanced = useRef(new AdvancedLocomotionController());
+  // Shared physical surface sampler for this environment (collider metadata,
+  // authored regions and mesh-level lookup). Pooled: no per-frame allocation.
+  const surfaceSampler = useMemo(() => createTerrainSurfaceSampler(config), [config]);
+
+  // Terrain-region surface metadata is shared with the probe, the debug overlay
+  // and the survey hazard layer through the one traversal surface registry.
+  useEffect(() => {
+    const regions = config.surfaces ?? [];
+    if (regions.length === 0) return;
+    const prefix = `${config.caseId ?? "terrain"}:`;
+    const owned = regions.map((region) => ({ ...region, id: region.id.startsWith(prefix) ? region.id : prefix + region.id }));
+    owned.forEach((region) => traversalSurfaces.register(region));
+    return () => owned.forEach((region) => traversalSurfaces.unregister(region.id));
+  }, [config.caseId, config.surfaces]);
   const blockedRef = useRef(blocked);
   blockedRef.current = blocked;
   const useRefLatest = useRef(onUse);
@@ -153,10 +171,13 @@ export function TerrainLocomotion({
       // surfaces would otherwise read as a bottomless gap at every ledge.
       return { height: Number.isFinite(h) ? h : -Infinity, solid: inside && Number.isFinite(h) };
     },
-    blocked: (x, z) => {
+    blocked: (x, z, feetY) => {
       const d = probeData.current;
-      return terrainPositionBlocked(x, z, d.config, 0.34, d.feetY + 0.6);
+      // Waist-height body test by default; the shared probe may ask at another
+      // feet height (verifying a standable top or a blocked landing).
+      return terrainPositionBlocked(x, z, d.config, 0.34, feetY ?? d.feetY + 0.6);
     },
+    surface: (x, z, feetY) => surfaceSampler(x, z, feetY),
   });
 
   useEffect(() => {
@@ -201,8 +222,19 @@ export function TerrainLocomotion({
         const exitY = c?.exit.y ?? c?.topY ?? 0;
         const atBase = c ? Math.abs(p.floor - c.baseY) < 1.3 : false;
         const atTop = c ? Math.abs(p.floor - exitY) < 1.1 || Math.abs(p.floor - c.topY) < 1.1 : false;
+        // Shared ladder standard: the authored ladder must be a physically
+        // climbable height with usable rungs. Proximity is the interaction range
+        // below, which is the same for every case.
+        const mountVerdict = c
+          ? ladderDecision({
+              height: Math.abs(c.topY - (atTop && !atBase ? exitY : c.baseY)),
+              suitability: 0.8,
+              distance: 0,
+            })
+          : null;
         if (
           c &&
+          mountVerdict?.ok &&
           !climbState.current.active &&
           Math.hypot(p.x - c.x, p.z - c.z) < 1.9 &&
           (atBase || atTop)
@@ -569,6 +601,8 @@ export function TerrainLocomotion({
       sidleRequested: anyDown("sidle"),
       traversalRequested: anyDown("jumpOrAscend"),
       probe: probe.current,
+      surface: surfaceSampler,
+      wetness: cfg.wetness?.(),
       motionStrength: locomotionState.cameraMotionStrength,
       escapeFloor: cfg.bounds.minY,
     });
@@ -610,6 +644,7 @@ export function TerrainLocomotion({
         fallDuration: adv.fallDuration,
         impactSpeed: adv.events.impactSpeed,
         surface,
+        surfaceSoftness: adv.events.softness,
         waterDepth: surface === "water" ? depth : undefined,
         safeX: p.x,
         safeY: adv.feetY,
@@ -735,7 +770,15 @@ export function TerrainLocomotion({
       const exitY = c.exit.y ?? c.topY;
       const atBase = Math.abs(p.floor - c.baseY) < 1.0;
       const atTop = Math.abs(p.floor - exitY) < 0.85 || Math.abs(p.floor - c.topY) < 0.85;
+      // The ladder itself must be a climbable height with usable rungs; the
+      // attach radius below is this case's proximity rule.
+      const ladderOk = ladderDecision({
+        height: Math.abs(c.topY - (atBase ? c.baseY : exitY)),
+        suitability: 0.8,
+        distance: 0,
+      }).ok;
       if (
+        ladderOk &&
         f > 0 &&
         dist < (c.attachRadius ?? 0.95) &&
         (atBase ? facing > 0.3 : true) &&
@@ -827,5 +870,16 @@ export function TerrainLocomotion({
     );
     onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
   });
+
+  // Development-only traversal visualisation (F7, off by default). Compiles out
+  // of production builds and does no work until enabled.
+  if (process.env.NODE_ENV !== "production") {
+    return (
+      <TraversalDebugOverlay
+        probe={probe.current}
+        getPose={() => ({ x: body.current.x, z: body.current.z, feetY: body.current.y, yaw: body.current.yaw })}
+      />
+    );
+  }
   return null;
 }

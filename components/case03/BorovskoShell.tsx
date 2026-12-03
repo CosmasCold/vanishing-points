@@ -9,6 +9,7 @@ import { SMAAPreset, EdgeDetectionMode } from "postprocessing";
 import ErrorBoundary from "@/components/shell/ErrorBoundary";
 import SharedPostProcessing from "@/components/shared/SharedPostProcessing";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
+import { pruneEnvironmentAssets, retainEnvironmentAsset } from "@/lib/engine/engineLifecycle";
 import { applyShadowOptimization } from "@/hooks/useShadowOptimization";
 import BorovskoInitialRenderGate from "./lifecycle/BorovskoInitialRenderGate";
 import BorovskoPrecompileWarmup from "./lifecycle/BorovskoPrecompileWarmup";
@@ -198,9 +199,11 @@ interface BorovskoShellProps {
 function BorovskoSceneDisposer() {
   const { scene, gl } = useThree();
   useEffect(() => {
+    for (const path of BOROVSKO_GLTF_PATHS) retainEnvironmentAsset("case-03", path);
     return () => {
       try {
-        deepDisposeScene(scene, gl, BOROVSKO_GLTF_PATHS);
+        pruneEnvironmentAssets("case-03");
+        deepDisposeScene(scene, gl, BOROVSKO_GLTF_PATHS, "case-03");
       } catch (err) {
         console.warn("[Borovsko Disposal] Error during scene cleanup:", err);
       }
@@ -233,40 +236,48 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
     }
   }, []);
 
+  const reportedReadyRef = React.useRef(false);
+
+  // Reset before the child preparation effect runs. The store is module-level,
+  // so without this an immediate repeat visit would inherit the previous
+  // visit's readiness and release the overlay onto an unprepared scene.
+  React.useLayoutEffect(() => {
+    reportedReadyRef.current = false;
+    borovskoLifecycle.reset();
+  }, []);
+
   // Dismiss the loading overlay once Borovsko shader warmup, texture pre-upload,
   // and render target preparation are complete and the first playable frame is ready.
   React.useEffect(() => {
-    const unsub = borovskoLifecycle.subscribe(() => {
+    const applySnapshot = () => {
       const snap = borovskoLifecycle.getSnapshot();
       setLifecycleProgress(snap.progress);
       setLifecycleMessage(snap.message);
       if (snap.isPlayableReady) {
         setLifecycleStage("ready");
         setOverlayOpacity(0);
+        if (!reportedReadyRef.current) {
+          reportedReadyRef.current = true;
+          onReady?.();
+        }
+      } else if (snap.stage === "error") {
+        setLifecycleStage("error");
+        setLifecycleErrorDetail(
+          snap.errorDetail ?? snap.message ?? "Borovsko preparation failed",
+        );
       }
-    });
+    };
+    const unsub = borovskoLifecycle.subscribe(applySnapshot);
+    // The store is module-level and may already be ready if this shell mounted
+    // during the transition fade; a subscription alone would never be notified.
+    applySnapshot();
 
-    const fallbackTimer = window.setTimeout(() => {
-      if (!borovskoLifecycle.isPlayableReady()) {
-        borovskoLifecycle.markReady();
-        setLifecycleStage("ready");
-        setOverlayOpacity(0);
-      }
-    }, 12000);
-
+    // No timer fallback: readiness is only published once Borovsko's shared
+    // warmup has actually completed. A timeout must never drop the overlay
+    // onto an unprepared scene.
     return () => {
       unsub();
-      window.clearTimeout(fallbackTimer);
     };
-  }, []);
-
-  // If you need to trigger the end of a loading screen, you can call onReady()
-  // once the scene has loaded, similar to how the Archive does it.
-  // For now, we will fire it immediately inside a useEffect.
-  React.useEffect(() => {
-    if (onReady) {
-      onReady();
-    }
   }, [onReady]);
 
   React.useEffect(() => {

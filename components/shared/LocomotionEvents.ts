@@ -24,6 +24,12 @@ export interface LocomotionFallEvent {
   /** Vertical speed at impact (m/s, positive magnitude). */
   impactSpeed: number;
   surface: LandingSurface;
+  /**
+   * 0..1 softness of the physical surface that was hit (from the shared surface
+   * classification). Fed to the shared impact classifier, so the same fall hurts
+   * more on stone than on peat.
+   */
+  surfaceSoftness?: number;
   /** Measured water column at contact; omitted when depth is unknown or dry. */
   waterDepth?: number;
   /** Last verified safe support position, before the fall. */

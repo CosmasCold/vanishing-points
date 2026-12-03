@@ -25,6 +25,9 @@ export interface GameStore {
   relationships: Relationship[];
   events: InvestigationEvent[];
   archiveSurveyRevealed: string[];
+  /** Designations, identifiers and file numbers found in the field; the
+   * records terminal only retrieves holdings once they have been discovered. */
+  archiveRefsRevealed: string[];
   hydrated: boolean;
   setHydrated: (hydrated: boolean) => void;
   setPhase: (phase: GamePhase) => void;
@@ -39,6 +42,7 @@ export interface GameStore {
   setEvidenceState: (evidenceId: string, state: EvidenceState) => void;
   addObservation: (observation: Observation) => void;
   revealArchiveSurveyZones: (zoneIds: readonly string[]) => void;
+  revealArchiveReferences: (references: readonly string[]) => void;
 }
 
 const seededEvidence = Object.fromEntries([...case01Evidence, ...case02Evidence].map((e) => [e.id, e]));
@@ -60,6 +64,7 @@ export const useGameStore = create<GameStore>()(
       relationships: [],
       events: [],
       archiveSurveyRevealed: [],
+      archiveRefsRevealed: [],
       hydrated: false,
       setHydrated: (hydrated) => set({ hydrated }),
       setPhase: (phase) => set((state) => ({ session: { ...state.session, phase } })),
@@ -178,6 +183,13 @@ export const useGameStore = create<GameStore>()(
         const additions = zoneIds.filter((id) => !known.has(id));
         return additions.length ? { archiveSurveyRevealed: [...state.archiveSurveyRevealed, ...additions] } : state;
       }),
+      revealArchiveReferences: (references) => set((state) => {
+        const known = new Set(state.archiveRefsRevealed.map((reference) => reference.toUpperCase()));
+        const additions = references
+          .map((reference) => reference.trim().toUpperCase())
+          .filter((reference) => reference.length > 0 && !known.has(reference));
+        return additions.length ? { archiveRefsRevealed: [...state.archiveRefsRevealed, ...additions] } : state;
+      }),
     }),
     {
       name: "vanishing-points-investigation",
@@ -190,6 +202,7 @@ export const useGameStore = create<GameStore>()(
         relationships: state.relationships,
         events: state.events,
         archiveSurveyRevealed: state.archiveSurveyRevealed,
+        archiveRefsRevealed: state.archiveRefsRevealed,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);

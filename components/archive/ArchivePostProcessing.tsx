@@ -109,6 +109,13 @@ export default function ArchivePostProcessing({
   focusDistance: propFocusDistance = 0.72,
 }: ArchivePostProcessingProps) {
   const [active, setActive] = useState(true);
+  const [pauseDuringBoot, setPauseDuringBoot] = useState(
+    () =>
+      !(
+        archiveLifecycle.isWarmupComplete() &&
+        archiveLifecycle.getSnapshot().readyComponents["environment-probe"] === true
+      ),
+  );
   const [msaa, setMsaa] = useState(MSAA_SAMPLES);
   const [ao, setAo] = useState(enableAO);
   const [bloom, setBloom] = useState(enableBloom);
@@ -138,6 +145,28 @@ export default function ArchivePostProcessing({
       window.removeEventListener("archive:inspection-end", handleInspectionEnd as EventListener);
     };
   }, []);
+
+  useEffect(() => {
+    const syncBootPause = () => {
+      const readyToCompose =
+        archiveLifecycle.isWarmupComplete() &&
+        archiveLifecycle.getSnapshot().readyComponents["environment-probe"] === true;
+      setPauseDuringBoot((prev) => (prev === !readyToCompose ? prev : !readyToCompose));
+    };
+    syncBootPause();
+    return archiveLifecycle.subscribe(syncBootPause);
+  }, []);
+
+  useEffect(() => {
+    const win = window as unknown as { __archiveComposerActive?: boolean };
+    win.__archiveComposerActive = !pauseDuringBoot;
+    if (!pauseDuringBoot) {
+      window.dispatchEvent(new Event("archive:composer-active"));
+    }
+    return () => {
+      win.__archiveComposerActive = false;
+    };
+  }, [pauseDuringBoot]);
 
   useEffect(() => {
     (window as unknown as { __archivePostProcessing?: unknown }).__archivePostProcessing = {
@@ -185,6 +214,7 @@ export default function ArchivePostProcessing({
     <SharedPostProcessing
       preset="archive"
       enabled={active}
+      pauseRendering={pauseDuringBoot}
       enableAO={ao}
       enableBloom={bloom}
       enableVignette={enableVignette}

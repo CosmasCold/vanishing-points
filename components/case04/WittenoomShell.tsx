@@ -235,7 +235,9 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
         />
         <InvestigatorSurfaceAudio scene="wittenoom" volume={0.65} />
         <ScenePrecompileWarmup
+          environmentKey="case-04"
           freezeStaticMatrices={false}
+          disposeOnUnmount={true}
           onWarmupComplete={() => setCompiled(true)}
         />
         {compiled && <FirstRenderedFrame onReady={finish} />}

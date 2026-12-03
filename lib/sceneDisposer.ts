@@ -5,6 +5,10 @@ import {
   releaseSharedGeometry,
   releaseSharedMaterial,
 } from "./sharedTextureCache";
+import {
+  isEnvironmentAssetLeased,
+  isEnvironmentTransitionInFlight,
+} from "./engine/engineLifecycle";
 
 const TEXTURE_SLOTS = [
   "map",
@@ -31,39 +35,67 @@ export const SHARED_GLTF_PATHS = new Set<string>([
   "/objects/case01/victorian_street_lamp.glb",
 ]);
 
+function declaredAssetPath(obj: THREE.Object3D): string | null {
+  const userData = obj.userData;
+  if (!userData) return null;
+  if (typeof userData.assetPath === "string") return userData.assetPath;
+  if (typeof userData.sharedAssetPath === "string") return userData.sharedAssetPath;
+  return null;
+}
+
+/**
+ * Objects whose GPU resources are owned by the GLTF loader cache rather than by
+ * the unmounted scene. Their geometry is shared with every future mount of the
+ * same asset, so disposing it here would either double free or break the cache.
+ */
+function isCachedGltfObject(obj: THREE.Object3D): boolean {
+  const assetPath = declaredAssetPath(obj);
+  if (!assetPath) return false;
+  return SHARED_GLTF_PATHS.has(assetPath) || isEnvironmentAssetLeased(assetPath);
+}
+
 export function isSharedObject(obj: THREE.Object3D): boolean {
   if (obj.userData?.isSharedAsset) return true;
-  if (typeof obj.userData?.assetPath === "string" && SHARED_GLTF_PATHS.has(obj.userData.assetPath)) return true;
-  if (typeof obj.userData?.sharedAssetPath === "string" && SHARED_GLTF_PATHS.has(obj.userData.sharedAssetPath)) return true;
+  const path = declaredAssetPath(obj);
+  if (path && (SHARED_GLTF_PATHS.has(path) || isEnvironmentAssetLeased(path))) {
+    return true;
+  }
 
-  let curr: THREE.Object3D | null = obj.parent;
-  while (curr) {
-    if (curr.userData?.isSharedAsset) return true;
-    if (typeof curr.userData?.assetPath === "string" && SHARED_GLTF_PATHS.has(curr.userData.assetPath)) return true;
-    if (typeof curr.userData?.sharedAssetPath === "string" && SHARED_GLTF_PATHS.has(curr.userData.sharedAssetPath)) return true;
-    curr = curr.parent;
+  let current: THREE.Object3D | null = obj.parent;
+  while (current) {
+    if (current.userData?.isSharedAsset) return true;
+    const parentPath = declaredAssetPath(current);
+    if (
+      parentPath &&
+      (SHARED_GLTF_PATHS.has(parentPath) || isEnvironmentAssetLeased(parentPath))
+    ) {
+      return true;
+    }
+    current = current.parent;
   }
   return false;
 }
 
 /**
  * Safely disposes a texture respecting reference counts.
- * Only calls texture.dispose() if it is not shared, or if its reference count drops to 0.
+ * Only calls texture.dispose() if it is not shared, or if its reference count
+ * drops to 0.
  */
 export function safeDisposeTexture(
   texture: THREE.Texture,
-  disposedTextures?: Set<string>
+  disposedTextures?: Set<string>,
+  ownerId?: string,
 ): void {
   if (!texture || !texture.isTexture) return;
-
-  if (texture.userData?.isSharedTexture || texture.userData?.sharedTextureKey) {
-    releaseSharedTexture(texture);
-    return;
-  }
 
   if (disposedTextures) {
     if (disposedTextures.has(texture.uuid)) return;
     disposedTextures.add(texture.uuid);
+  }
+
+  if (texture.userData?.isSharedTexture || texture.userData?.sharedTextureKey) {
+    releaseSharedTexture(texture, ownerId);
+    return;
   }
 
   try {
@@ -78,18 +110,19 @@ export function safeDisposeTexture(
  */
 export function safeDisposeGeometry(
   geometry: THREE.BufferGeometry,
-  disposedGeometries?: Set<string>
+  disposedGeometries?: Set<string>,
+  ownerId?: string,
 ): void {
   if (!geometry) return;
-
-  if (geometry.userData?.isSharedAsset || geometry.userData?.sharedAssetKey) {
-    releaseSharedGeometry(geometry);
-    return;
-  }
 
   if (disposedGeometries) {
     if (disposedGeometries.has(geometry.uuid)) return;
     disposedGeometries.add(geometry.uuid);
+  }
+
+  if (geometry.userData?.isSharedAsset || geometry.userData?.sharedAssetKey) {
+    releaseSharedGeometry(geometry, ownerId);
+    return;
   }
 
   try {
@@ -105,34 +138,41 @@ export function safeDisposeGeometry(
 export function safeDisposeMaterial(
   material: THREE.Material,
   disposedMaterials?: Set<string>,
-  disposedTextures?: Set<string>
+  disposedTextures?: Set<string>,
+  ownerId?: string,
 ): void {
   if (!material) return;
-
-  if (material.userData?.isSharedAsset || material.userData?.sharedAssetKey) {
-    releaseSharedMaterial(material);
-    return;
-  }
 
   if (disposedMaterials) {
     if (disposedMaterials.has(material.uuid)) return;
     disposedMaterials.add(material.uuid);
   }
 
+  if (material.userData?.isSharedAsset || material.userData?.sharedAssetKey) {
+    releaseSharedMaterial(material, ownerId);
+    return;
+  }
+
   // Dispose texture slots
   TEXTURE_SLOTS.forEach((slot) => {
     const tex = (material as unknown as Record<string, unknown>)[slot];
     if (tex && typeof tex === "object" && (tex as THREE.Texture).isTexture) {
-      safeDisposeTexture(tex as THREE.Texture, disposedTextures);
+      safeDisposeTexture(tex as THREE.Texture, disposedTextures, ownerId);
     }
   });
 
   // Custom shader material uniforms
   if ("uniforms" in material && material.uniforms) {
-    const uniforms = (material as unknown as Record<string, unknown>).uniforms as Record<string, { value: unknown }>;
-    Object.values(uniforms).forEach((u) => {
-      if (u && u.value && typeof u.value === "object" && (u.value as THREE.Texture).isTexture) {
-        safeDisposeTexture(u.value as THREE.Texture, disposedTextures);
+    const uniforms = (material as unknown as Record<string, unknown>)
+      .uniforms as Record<string, { value: unknown }>;
+    Object.values(uniforms).forEach((uniform) => {
+      if (
+        uniform &&
+        uniform.value &&
+        typeof uniform.value === "object" &&
+        (uniform.value as THREE.Texture).isTexture
+      ) {
+        safeDisposeTexture(uniform.value as THREE.Texture, disposedTextures, ownerId);
       }
     });
   }
@@ -145,63 +185,87 @@ export function safeDisposeMaterial(
 }
 
 /**
- * Deep scene disposal: recursively traverses the unmounted scene hierarchy and disposes
- * all geometries, materials, texture slots, uniforms, light maps, GLTF caches, render lists,
- * and shadow map render targets strictly respecting reference counts.
+ * Deep scene disposal: recursively traverses the unmounted scene hierarchy and
+ * disposes geometries, materials, texture slots, uniforms, light maps and
+ * render-target attachments strictly respecting reference counts.
+ *
+ * The GLTF loader cache is only cleared for assets that no mounted environment
+ * still leases, and never in the middle of a transition: the incoming
+ * environment may share those exact buffers.
  */
 export function deepDisposeScene(
   scene: THREE.Object3D,
   gl?: THREE.WebGLRenderer | null,
-  glbPathsToClear?: string[]
+  glbPathsToClear?: string[],
+  ownerId?: string,
 ): void {
   const disposedGeometries = new Set<string>();
   const disposedMaterials = new Set<string>();
   const disposedTextures = new Set<string>();
 
   scene.traverse((obj) => {
-    // Skip persistent shared root hierarchies
-    if (isSharedObject(obj)) return;
+    // Skip persistent shared root hierarchies and cached GLTF assets.
+    if (isSharedObject(obj) || isCachedGltfObject(obj)) return;
 
     // 1. Geometries
     if ("geometry" in obj && (obj as THREE.Mesh).geometry instanceof THREE.BufferGeometry) {
-      safeDisposeGeometry((obj as THREE.Mesh).geometry, disposedGeometries);
+      safeDisposeGeometry((obj as THREE.Mesh).geometry, disposedGeometries, ownerId);
     }
 
     // 2. Materials and their Texture slots
     if ("material" in obj && (obj as THREE.Mesh).material) {
-      const meshMat = (obj as THREE.Mesh).material as THREE.Material | THREE.Material[];
-      const mats: THREE.Material[] = Array.isArray(meshMat) ? meshMat : [meshMat];
-      mats.forEach((mat: THREE.Material) => {
-        if (mat) {
-          safeDisposeMaterial(mat, disposedMaterials, disposedTextures);
+      const meshMaterial = (obj as THREE.Mesh).material as
+        | THREE.Material
+        | THREE.Material[];
+      const materials: THREE.Material[] = Array.isArray(meshMaterial)
+        ? meshMaterial
+        : [meshMaterial];
+      materials.forEach((material: THREE.Material) => {
+        if (material) {
+          safeDisposeMaterial(material, disposedMaterials, disposedTextures, ownerId);
         }
       });
     }
 
     // 3. Light textures / cookies
-    if (obj instanceof THREE.Light && "map" in obj && (obj as any).map instanceof THREE.Texture) {
-      safeDisposeTexture((obj as any).map, disposedTextures);
+    if (
+      obj instanceof THREE.Light &&
+      "map" in obj &&
+      (obj as unknown as { map?: THREE.Texture }).map?.isTexture
+    ) {
+      safeDisposeTexture(
+        (obj as unknown as { map: THREE.Texture }).map,
+        disposedTextures,
+        ownerId,
+      );
     }
 
-    // 4. Custom Render Targets on objects (e.g. probes, cameras)
-    if ("renderTarget" in obj && (obj as any).renderTarget?.dispose) {
+    // 4. Custom render targets on objects (e.g. probes, cameras)
+    if (
+      "renderTarget" in obj &&
+      (obj as unknown as { renderTarget?: THREE.WebGLRenderTarget }).renderTarget
+        ?.dispose
+    ) {
       try {
-        (obj as any).renderTarget.dispose();
+        (obj as unknown as { renderTarget: THREE.WebGLRenderTarget }).renderTarget.dispose();
       } catch {}
     }
   });
 
-  // 5. Clear GLTF cache for specific paths individually (excluding shared assets)
+  // 5. Clear GLTF caches only for paths no mounted environment still needs.
   if (glbPathsToClear && glbPathsToClear.length > 0) {
-    glbPathsToClear.forEach((path) => {
-      if (SHARED_GLTF_PATHS.has(path)) return;
-      try {
-        useGLTF.clear(path);
-      } catch {}
-    });
+    if (!isEnvironmentTransitionInFlight()) {
+      glbPathsToClear.forEach((path) => {
+        if (SHARED_GLTF_PATHS.has(path)) return;
+        if (isEnvironmentAssetLeased(path)) return;
+        try {
+          useGLTF.clear(path);
+        } catch {}
+      });
+    }
   }
 
-  // 6. Clear WebGL Renderer state, render targets, shadow maps
+  // 6. Clear WebGL renderer state, render targets, shadow maps
   if (gl) {
     try {
       gl.setRenderTarget(null);

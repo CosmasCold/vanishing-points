@@ -10,6 +10,9 @@ const require = createRequire(import.meta.url);
 const ts = require("typescript");
 const jsx = require("react/jsx-runtime");
 const memory = new Map();
+// CSS modules are a build-time concern; resolve any class name to itself so the
+// hook's own handlers and markup stay under test.
+const cssModule = new Proxy({}, { get: (_, name) => String(name) });
 globalThis.window = Object.assign(new EventTarget(), { localStorage: { getItem: (k) => memory.get(k) ?? null, setItem: (k, v) => memory.set(k, v), removeItem: (k) => memory.delete(k) } });
 globalThis.localStorage = window.localStorage;
 class FakeElement {
@@ -25,7 +28,7 @@ function compile(relative, mocks) {
   const source = fs.readFileSync(new URL(relative, import.meta.url), "utf8");
   const output = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX, esModuleInterop: true } }).outputText;
   const mod = { exports: {} };
-  new Function("require", "module", "exports", output)((id) => id in mocks ? mocks[id] : require(id), mod, mod.exports);
+  new Function("require", "module", "exports", output)((id) => id in mocks ? mocks[id] : id.endsWith(".css") ? { __esModule: true, default: cssModule } : require(id), mod, mod.exports);
   return mod.exports;
 }
 const { inputManager } = compile("../../lib/input/InputManager.ts", { "@/components/shared/UnifiedLocomotion": { locomotionState: {} } });
@@ -64,6 +67,7 @@ const { useExpeditionSurvey } = compile("../../components/shared/survey/useExped
 const { default: ExpeditionOverlay } = compile("../../components/shared/ExpeditionOverlay.tsx", {
   react,
   "@/components/archive/ExpeditionIncidentRecord": { __esModule: true, default: Report },
+  "./ArchiveRecoverySequence": { __esModule: true, default: () => null },
   "@/lib/input/InputManager": { inputManager },
   "@/lib/expedition/condition": { getCondition: () => ({ level: "normal", breath: 1 }), subscribeCondition: () => () => {}, conditionLabel: () => "Normal" },
   "@/lib/expedition/settings": { getExpeditionSettings: () => ({ showConditionIndicator: false }), subscribeExpeditionSettings: () => () => {} },

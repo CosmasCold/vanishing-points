@@ -347,7 +347,7 @@ export function FlashlightRig({
       obstacleCollidersRef.current = targets;
     }
 
-    cam.getWorldDirection(flashlightCamForward);
+    flashlightCamForward.set(0, 0, -1).applyQuaternion(cameraWorldQuaternion);
     flashlightObstacleRay.set(cameraWorldPosition, flashlightCamForward);
     flashlightObstacleRay.far = 0.85;
     const obstacleHits = obstacleCollidersRef.current.length > 0

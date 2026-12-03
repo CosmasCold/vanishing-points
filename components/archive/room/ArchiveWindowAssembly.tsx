@@ -5,10 +5,12 @@ import * as THREE from "three";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { getSharedTexture } from "@/lib/sharedTextureCache";
+import { neutralWoodSample } from "../corridor/ArchiveCorridorMaterials";
 import {
   ROOM_HEIGHT,
   BACK_WALL_Z,
   WINDOW_CENTER_Y,
+  WINDOW_INNER_WIDTH,
   WINDOW_HEIGHT,
 } from "./ArchiveRoomShared";
 
@@ -590,155 +592,176 @@ function getWindowTextures() {
   return cachedWindowTextures;
 }
 
-/* ============================================================
-   HISTORIC WOODEN DOUBLE HUNG WINDOW ASSET
-   ============================================================ */
-export function WindowAsset() {
-  const { scene } = useGLTF("/objects/archive/wooden_double_hung_window.glb");
+let cachedSharedWindowTemplate: THREE.Group | null = null;
 
-  const object = useMemo(() => {
-    const { normalTex, roughnessTex } = getWindowTextures();
-    const root = scene.clone(true);
+function prepareDoubleHungWindowGeometry(scene: THREE.Group, useLocalSillPos: boolean): THREE.Group {
+  const { normalTex, roughnessTex } = getWindowTextures();
+  const root = scene.clone(true);
 
-    root.traverse((child) => {
-      if (!(child instanceof THREE.Mesh)) return;
-      child.visible = true;
-      child.castShadow = true;
-      child.receiveShadow = true;
+  root.traverse((child) => {
+    if (!(child instanceof THREE.Mesh)) return;
+    child.visible = true;
+    child.castShadow = true;
+    child.receiveShadow = true;
 
-      if (child.name === "Object_2") {
-        // Manipulate lower wooden sash down by 1.803 units so it sits flush on the bottom sill (closed window)
-        const geom = child.geometry.clone();
-        const posAttr = geom.attributes.position;
-        const indexAttr = geom.index;
-        if (posAttr && indexAttr) {
-          const numVerts = posAttr.count;
-          const numTris = indexAttr.count / 3;
-          const adj: number[][] = Array.from({ length: numVerts }, () => []);
-          for (let t = 0; t < numTris; t++) {
-            const a = indexAttr.getX(t * 3);
-            const b = indexAttr.getX(t * 3 + 1);
-            const c = indexAttr.getX(t * 3 + 2);
-            adj[a].push(b, c);
-            adj[b].push(a, c);
-            adj[c].push(a, b);
-          }
-          const visited = new Uint8Array(numVerts);
-          const lowerSashVerts = new Set<number>();
-          for (let v = 0; v < numVerts; v++) {
-            if (visited[v]) continue;
-            const comp: number[] = [];
-            const q = [v];
-            visited[v] = 1;
-            let sumX = 0, sumY = 0, sumZ = 0;
-            while (q.length > 0) {
-              const curr = q.pop()!;
-              comp.push(curr);
-              sumX += posAttr.getX(curr);
-              sumY += posAttr.getY(curr);
-              sumZ += posAttr.getZ(curr);
-              for (const n of adj[curr]) {
-                if (!visited[n]) {
-                  visited[n] = 1;
-                  q.push(n);
-                }
+    if (child.name === "Object_2") {
+      // Manipulate lower wooden sash down by 1.803 units so it sits flush on the bottom sill (closed window)
+      const geom = child.geometry.clone();
+      const posAttr = geom.attributes.position;
+      const indexAttr = geom.index;
+      if (posAttr && indexAttr) {
+        const numVerts = posAttr.count;
+        const numTris = indexAttr.count / 3;
+        const adj: number[][] = Array.from({ length: numVerts }, () => []);
+        for (let t = 0; t < numTris; t++) {
+          const a = indexAttr.getX(t * 3);
+          const b = indexAttr.getX(t * 3 + 1);
+          const c = indexAttr.getX(t * 3 + 2);
+          adj[a].push(b, c);
+          adj[b].push(a, c);
+          adj[c].push(a, b);
+        }
+        const visited = new Uint8Array(numVerts);
+        const lowerSashVerts = new Set<number>();
+        for (let v = 0; v < numVerts; v++) {
+          if (visited[v]) continue;
+          const comp: number[] = [];
+          const q = [v];
+          visited[v] = 1;
+          let sumX = 0, sumY = 0, sumZ = 0;
+          while (q.length > 0) {
+            const curr = q.pop()!;
+            comp.push(curr);
+            sumX += posAttr.getX(curr);
+            sumY += posAttr.getY(curr);
+            sumZ += posAttr.getZ(curr);
+            for (const n of adj[curr]) {
+              if (!visited[n]) {
+                visited[n] = 1;
+                q.push(n);
               }
             }
-            const avgX = sumX / comp.length;
-            const avgY = sumY / comp.length;
-            const avgZ = sumZ / comp.length;
-            if (Math.abs(avgX) < 2.3 && avgY >= 0.05 && avgY <= 0.25 && avgZ >= 2.0 && avgZ <= 5.5) {
-              comp.forEach((vert) => lowerSashVerts.add(vert));
-            }
           }
-          for (const v of lowerSashVerts) {
+          const avgX = sumX / comp.length;
+          const avgY = sumY / comp.length;
+          const avgZ = sumZ / comp.length;
+          if (Math.abs(avgX) < 2.3 && avgY >= 0.05 && avgY <= 0.25 && avgZ >= 2.0 && avgZ <= 5.5) {
+            comp.forEach((vert) => lowerSashVerts.add(vert));
+          }
+        }
+        for (const v of lowerSashVerts) {
+          posAttr.setZ(v, posAttr.getZ(v) - 1.803);
+        }
+        posAttr.needsUpdate = true;
+        geom.computeBoundingBox();
+        geom.computeBoundingSphere();
+      }
+      child.geometry = geom;
+    }
+
+    if (child.name === "Object_3") {
+      child.castShadow = false;
+      child.receiveShadow = false;
+      const geom = child.geometry.clone();
+      const posAttr = geom.attributes.position;
+
+      if (posAttr) {
+        // Translate lower sash glass panes (Y > 0.05) down by 1.803 units into closed position
+        for (let v = 0; v < posAttr.count; v++) {
+          if (posAttr.getY(v) > 0.05) {
             posAttr.setZ(v, posAttr.getZ(v) - 1.803);
           }
-          posAttr.needsUpdate = true;
-          geom.computeBoundingBox();
-          geom.computeBoundingSphere();
         }
-        child.geometry = geom;
+        posAttr.needsUpdate = true;
+        geom.computeBoundingBox();
+        geom.computeBoundingSphere();
       }
 
-      if (child.name === "Object_3") {
-        child.castShadow = false;
-        child.receiveShadow = false;
-        const geom = child.geometry.clone();
-        const posAttr = geom.attributes.position;
+      child.geometry = geom;
 
-        if (posAttr) {
-          // Translate lower sash glass panes (Y > 0.05) down by 1.803 units into closed position
-          for (let v = 0; v < posAttr.count; v++) {
-            if (posAttr.getY(v) > 0.05) {
-              posAttr.setZ(v, posAttr.getZ(v) - 1.803);
-            }
-          }
-          posAttr.needsUpdate = true;
-          geom.computeBoundingBox();
-          geom.computeBoundingSphere();
-        }
+      const glassMat = new THREE.MeshPhysicalMaterial({
+        name: "archive-carrel-aged-clear-glass",
+        color: new THREE.Color("#eef2ee"),
+        transparent: true,
+        opacity: 0.055,
+        roughness: 0.06,
+        metalness: 0.0,
+        normalMap: normalTex || null,
+        normalScale: new THREE.Vector2(0.16, 0.16),
+        roughnessMap: roughnessTex || null,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.06,
+        ior: 1.5,
+        specularIntensity: 1.0,
+        envMapIntensity: 1.7,
+        userData: { archiveGlass: true },
+        side: THREE.DoubleSide,
+        depthWrite: false,
+      });
 
-        child.geometry = geom;
+      glassMat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          "#include <color_fragment>",
+          `#include <color_fragment>
+          #ifdef USE_ROUGHNESSMAP
+          vec2 paneUv = vRoughnessMapUv;
+          float edgeDistance = min(min(paneUv.x, 1.0 - paneUv.x), min(paneUv.y, 1.0 - paneUv.y));
+          float edgeCondensationMask = 1.0 - smoothstep(0.0, 0.085, edgeDistance);
+          vec3 mistColor = vec3(0.30, 0.28, 0.24);
+          diffuseColor.rgb = mix(diffuseColor.rgb, mistColor, edgeCondensationMask * 0.16);
+          diffuseColor.a = clamp(diffuseColor.a + edgeCondensationMask * 0.10, 0.0, 1.0);
+          #endif`
+        );
+      };
+      glassMat.customProgramCacheKey = () => "archive-window-aged-clear-glass-v4";
 
-        // Vintage architectural glass. The previous version read the alpha of a
-        // JPEG roughness map as a condensation mask; JPEGs have no alpha, so
-        // that mask was 1.0 across every pane. Every mullion therefore sat
-        // behind a uniformly milky, self-lit sheet, which is what made the
-        // window look opaque with bright borders. The mask is now derived from
-        // the pane UVs (a real border band), and the glazing itself is a thin
-        // dielectric: near-zero opacity, sharp collar, IOR 1.5.
-        const glassMat = new THREE.MeshPhysicalMaterial({
-          name: "archive-carrel-aged-clear-glass",
-          color: new THREE.Color("#eef2ee"),
-          transparent: true,
-          opacity: 0.055,
-          roughness: 0.06,
-          metalness: 0.0,
-          normalMap: normalTex || null,
-          normalScale: new THREE.Vector2(0.16, 0.16),
-          roughnessMap: roughnessTex || null,
-          clearcoat: 1.0,
-          clearcoatRoughness: 0.06,
-          ior: 1.5,
-          specularIntensity: 1.0,
-          envMapIntensity: 1.7,
-          userData: { archiveGlass: true },
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        });
-
-        glassMat.onBeforeCompile = (shader) => {
-          shader.fragmentShader = shader.fragmentShader.replace(
-            "#include <color_fragment>",
-            `#include <color_fragment>
-            #ifdef USE_ROUGHNESSMAP
-            // Distance to the pane border in UV space: a 0-10 cm condensation
-            // band that follows the actual glazing edge, never the whole pane.
-            vec2 paneUv = vRoughnessMapUv;
-            float edgeDistance = min(min(paneUv.x, 1.0 - paneUv.x), min(paneUv.y, 1.0 - paneUv.y));
-            float edgeCondensationMask = 1.0 - smoothstep(0.0, 0.085, edgeDistance);
-            vec3 mistColor = vec3(0.30, 0.28, 0.24);
-            diffuseColor.rgb = mix(diffuseColor.rgb, mistColor, edgeCondensationMask * 0.16);
-            diffuseColor.a = clamp(diffuseColor.a + edgeCondensationMask * 0.10, 0.0, 1.0);
-            #endif`
-          );
-        };
-        glassMat.customProgramCacheKey = () => "archive-window-aged-clear-glass-v4";
-
-        child.material = glassMat;
-      } else {
-        // Wooden window frame and bottom sill: localized rot, water staining, and peeling finish
-        const mats = Array.isArray(child.material) ? child.material : [child.material];
-        const upgraded = mats.map((m) => {
-          if (m instanceof THREE.MeshStandardMaterial) {
-            const frameMat = m.clone();
-            frameMat.color.multiplyScalar(0.52);
-            frameMat.roughness = 0.78;
-            frameMat.metalness = 0.02;
-            const prevCompile = frameMat.onBeforeCompile;
-            frameMat.onBeforeCompile = (shader, renderer) => {
-              prevCompile?.(shader, renderer);
+      child.material = glassMat;
+    } else {
+      const mats = Array.isArray(child.material) ? child.material : [child.material];
+      const upgraded = mats.map((m) => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          const frameMat = m.clone();
+          frameMat.color.set(frameMat.map ? "#ffffff" : "#423026");
+          frameMat.roughness = 0.78;
+          frameMat.metalness = 0.02;
+          const prevCompile = frameMat.onBeforeCompile;
+          frameMat.onBeforeCompile = (shader, renderer) => {
+            prevCompile?.(shader, renderer);
+            if (useLocalSillPos) {
+              shader.vertexShader = shader.vertexShader.replace(
+                "#include <common>",
+                `#include <common>
+                varying float vFrameSillZ;`
+              );
+              shader.vertexShader = shader.vertexShader.replace(
+                "#include <begin_vertex>",
+                `#include <begin_vertex>
+                vFrameSillZ = position.z;`
+              );
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <common>",
+                `#include <common>
+                varying float vFrameSillZ;`
+              );
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <color_fragment>",
+                `#include <color_fragment>
+                {
+                  ${neutralWoodSample("diffuseColor", "#423026", 0.20, 0.58, 0.12)}
+                  float sillZone = smoothstep(1.25, 0.25, vFrameSillZ);
+                  vec3 waterStain = diffuseColor.rgb * vec3(0.58, 0.50, 0.42);
+                  diffuseColor.rgb = mix(diffuseColor.rgb, waterStain, sillZone * 0.65);
+                }`
+              );
+              shader.fragmentShader = shader.fragmentShader.replace(
+                "#include <roughnessmap_fragment>",
+                `#include <roughnessmap_fragment>
+                {
+                  float sillZone = smoothstep(1.25, 0.25, vFrameSillZ);
+                  roughnessFactor = mix(roughnessFactor, 0.94, sillZone * 0.85);
+                }`
+              );
+            } else {
               shader.vertexShader = shader.vertexShader.replace(
                 "#include <common>",
                 `#include <common>
@@ -758,11 +781,11 @@ export function WindowAsset() {
                 "#include <color_fragment>",
                 `#include <color_fragment>
                 {
+                  ${neutralWoodSample("diffuseColor", "#423026", 0.20, 0.58, 0.12)}
                   float sillZone = smoothstep(1.45, 1.12, vFrameWorldPos.y);
                   vec3 waterStain = diffuseColor.rgb * vec3(0.58, 0.50, 0.42);
                   diffuseColor.rgb = mix(diffuseColor.rgb, waterStain, sillZone * 0.65);
-                }
-                `
+                }`
               );
               shader.fragmentShader = shader.fragmentShader.replace(
                 "#include <roughnessmap_fragment>",
@@ -770,33 +793,75 @@ export function WindowAsset() {
                 {
                   float sillZone = smoothstep(1.45, 1.12, vFrameWorldPos.y);
                   roughnessFactor = mix(roughnessFactor, 0.94, sillZone * 0.85);
-                }
-                `
+                }`
               );
-              shader.fragmentShader = shader.fragmentShader.replace(
-                "material.roughness += geometryRoughness;",
-                `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
-                vec3 dNdx = dFdx( normal );
-                vec3 dNdy = dFdy( normal );
-                geometryRoughness = max( geometryRoughness, clamp( 0.35 * sqrt( dot( dNdx, dNdx ) + dot( dNdy, dNdy ) ), 0.0, 0.22 ) );
-                #endif
-                material.roughness += geometryRoughness;`
-              );
-            };
-            frameMat.customProgramCacheKey = () => "window-sill-rot-v2-spec-aa";
-            return frameMat;
-          }
-          return m;
-        });
-        child.material = Array.isArray(child.material) ? upgraded : upgraded[0];
-      }
-    });
+            }
+            shader.fragmentShader = shader.fragmentShader.replace(
+              "material.roughness += geometryRoughness;",
+              `#if defined( USE_NORMALMAP ) || defined( USE_CLEARCOAT_NORMALMAP )
+              vec3 dNdx = dFdx( normal );
+              vec3 dNdy = dFdy( normal );
+              geometryRoughness = max( geometryRoughness, clamp( 0.35 * sqrt( dot( dNdx, dNdx ) + dot( dNdy, dNdy ) ), 0.0, 0.22 ) );
+              #endif
+              material.roughness += geometryRoughness;`
+            );
+          };
+          frameMat.customProgramCacheKey = () =>
+            useLocalSillPos ? "window-sill-rot-walnut-v3-local-aa" : "window-sill-rot-walnut-v3-spec-aa";
+          return frameMat;
+        }
+        return m;
+      });
+      child.material = Array.isArray(child.material) ? upgraded : upgraded[0];
+    }
+  });
 
-    root.scale.setScalar(WINDOW_HEIGHT / 6.93259106);
-    root.position.y = -((0.013801 * WINDOW_HEIGHT) / 6.93259106);
-    root.updateMatrixWorld(true);
-    return root;
+  root.scale.setScalar(WINDOW_HEIGHT / 6.93259106);
+  root.position.y = -((0.013801 * WINDOW_HEIGHT) / 6.93259106);
+  root.updateMatrixWorld(true);
+  return root;
+}
+
+export function ArchiveDoubleHungWindow({
+  position = [0, 0, 0],
+  rotationY = Math.PI,
+  width = WINDOW_INNER_WIDTH,
+  height = WINDOW_HEIGHT,
+  depthScale = 1,
+}: {
+  position?: readonly [number, number, number];
+  rotationY?: number;
+  width?: number;
+  height?: number;
+  depthScale?: number;
+}) {
+  const { scene } = useGLTF("/objects/archive/wooden_double_hung_window.glb");
+
+  const object = useMemo(() => {
+    if (!cachedSharedWindowTemplate) {
+      cachedSharedWindowTemplate = prepareDoubleHungWindowGeometry(scene, true);
+    }
+    return cachedSharedWindowTemplate.clone(true);
   }, [scene]);
+
+  return (
+    <group
+      position={[position[0], position[1], position[2]]}
+      rotation={[0, rotationY, 0]}
+      scale={[width / WINDOW_INNER_WIDTH, height / WINDOW_HEIGHT, depthScale]}
+    >
+      <primitive object={object} />
+    </group>
+  );
+}
+
+/* ============================================================
+   HISTORIC WOODEN DOUBLE HUNG WINDOW ASSET
+   ============================================================ */
+export function WindowAsset() {
+  const { scene } = useGLTF("/objects/archive/wooden_double_hung_window.glb");
+
+  const object = useMemo(() => prepareDoubleHungWindowGeometry(scene, false), [scene]);
 
   return (
     <group

@@ -38,7 +38,6 @@ export const ST_ELMO_GLB_PATHS = [
   "/objects/case01/victorian_street_lamp.glb",
   "/objects/case01/worn_shed_pbr_game-ready.glb",
   "/objects/case01/OldHouse.glb",
-  "/objects/case01/st-elmo-lighthouse.glb",
 ];
 
 type TextureUniform = { value?: unknown };

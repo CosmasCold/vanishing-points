@@ -9,7 +9,12 @@ const marker = '// VP: frame temporaries belong to the invocation, not the modul
 /** Source lifetime repair for R3F 9.8.2. No runtime registry/state mutation.
  * Fail on upstream changes so a dependency upgrade requires explicit review. */
 export function patchFiberLoop(source) {
-  if (source.includes(marker)) return source;
+  if (source.includes(marker)) {
+    for (const fragment of ['  const subscribers = state.internal.subscribers;', '    const subscription = subscribers[i];', '  const frame = requestAnimationFrame(loop);', '  let repeat = 0;', '    const state = root.store.getState();']) {
+      if (!source.includes(fragment)) throw new Error(`Incomplete R3F frame patch: ${fragment}`);
+    }
+    return source;
+  }
   const changes = [
     ['let subscribers;\nlet subscription;\nfunction update(timestamp, state, frame) {', `${marker}\nfunction update(timestamp, state, frame) {`],
     ['  subscribers = state.internal.subscribers;', '  const subscribers = state.internal.subscribers;'],

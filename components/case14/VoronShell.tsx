@@ -1,4 +1,5 @@
 "use client";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -56,9 +57,8 @@ export default function VoronShell({ onReady }: VoronShellProps) {
   const [discovered, setDiscovered] = useState<string[]>([]);
 
   const returnToArchive = useCallback(() => {
-    clearCase();
-    setPhase("archive");
-  }, [clearCase, setPhase]);
+    withdrawExpedition();
+  }, []);
 
   const toggleWicket = useCallback(() => {
     setWicketOpen((open) => !open);

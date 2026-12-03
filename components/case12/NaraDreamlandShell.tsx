@@ -1,4 +1,5 @@
 "use client";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 
 import React, { useState, useCallback, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -25,7 +26,7 @@ function FirstFrameSignal({ onReady }: { onReady?: () => void }) {
 }
 
 export default function NaraDreamlandShell({ onReady }: NaraDreamlandShellProps) {
-  const returnToArchive = useGameStore((state) => state.returnToArchive);
+  const returnToArchive = withdrawExpedition;
   const [activeAnchor, setActiveAnchor] = useState<NaraAnchor | null>(null);
 
   const handleReturnToArchive = useCallback(() => {

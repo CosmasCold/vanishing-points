@@ -42,6 +42,8 @@ export class PhysicalTraversal {
     surfacePhysics?: (x: number, z: number, feetY: number) => SurfaceSample;
     /** 0..1 environmental wetness (rain, spray, groundwater). */
     wetness?: number;
+    /** Feet elevation below which the fall is abandoned to recovery. */
+    escapeFloor?: number;
   }) {
     const { x, z, feetY, yaw, dt, target, velocity } = input;
     const previous = this.previous;
@@ -57,6 +59,7 @@ export class PhysicalTraversal {
       sidleRequested: input.sidleRequested, traversalRequested: input.traversalRequested,
       probe: input.probe, motionStrength: locomotionState.cameraMotionStrength,
       surface: input.surfacePhysics ?? regionSurface, wetness: input.wetness,
+      escapeFloor: input.escapeFloor,
     });
     const safe = result.recovery;
     if (safe || result.events.fallStarted || result.events.impactSpeed > 0) {

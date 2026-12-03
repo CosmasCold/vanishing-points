@@ -93,8 +93,11 @@ export interface ExpeditionRecord {
   distance: number;
   areasVisited: string[];
   discoveries: number;
+  /** Investigation identities already known at departure, retained for reload recovery. */
+  discoveryBaseline?: string[];
   documents: number;
   photographs: number;
+  photographIds?: string[];
   surveys: number;
   incidents: ExpeditionIncident[];
   injuries: ExpeditionInjury[];

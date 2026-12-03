@@ -1,17 +1,16 @@
 "use client";
 
-import { useGameStore } from "@/stores/gameStore";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 import StElmoRecurringVictorianLamp from "../case01/StElmoRecurringVictorianLamp";
 
 export default function BorovskoVictorianLamp({ position }: { position: [number, number, number] }) {
-  const returnToArchive = useGameStore((s) => s.returnToArchive);
 
   return (
     <group 
       position={position} 
       onClick={(e) => {
         e.stopPropagation();
-        returnToArchive();
+        withdrawExpedition();
       }}
       userData={{ interactable: "borovsko-exit" }}
     >

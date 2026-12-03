@@ -13,6 +13,7 @@ import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { FBXLoader } from "three/examples/jsm/loaders/FBXLoader.js";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { stElmoTerrainHeight as stElmoBaseTerrainHeight } from "./StElmoTerrainMath";
+import { stElmoGroundEdgeZ } from "@/lib/case01/stElmoGroundSupport";
 import StElmoPacificGerstnerOcean from "./StElmoOcean";
 import StElmoForestFloorPatches from "./StElmoForestFloorPatches";
 import StElmoExteriorDebrisScatter from "./StElmoExteriorDebris";
@@ -709,20 +710,7 @@ function buildTerrainGeometry() {
   // so its outer portions projected past the rock transition toward the sea.
   // Keep a small, irregular inland lip so the apron owns the entire seaward
   // transition instead of having grass/soil sticking through it.
-  const coastalCutZ = (x: number) => {
-    const ax = Math.abs(x);
-    if (ax >= 118) return 14.7;
-    if (ax <= 102) {
-      return 15.15 +
-        0.22 * Math.sin(x * 0.052) +
-        0.10 * Math.sin(x * 0.137 + 0.8);
-    }
-    const t = (ax - 102) / 16;
-    const inner = 15.15 +
-      0.22 * Math.sin(x * 0.052) +
-      0.10 * Math.sin(x * 0.137 + 0.8);
-    return THREE.MathUtils.lerp(inner, 14.7, THREE.MathUtils.smoothstep(t, 0, 1));
-  };
+  const coastalCutZ = (x: number) => stElmoGroundEdgeZ(x);
 
   for (let iz = 0; iz <= segmentsZ; iz += 1) {
     const z = 20 - (depth * iz) / segmentsZ;
@@ -4319,21 +4307,7 @@ export default function StElmoLocationTerrain() {
     // The primary ground ends around z=15.15, so the rock apron must begin
     // there. The previous apron began at z=17-18m, leaving a physical void
     // between the two meshes.
-    const coastalApronTopZ = (x: number) => {
-      const ax = Math.abs(x);
-      if (ax >= 118) return 14.7;
-      if (ax <= 102) {
-        return 15.15 +
-          0.22 * Math.sin(x * 0.052) +
-          0.10 * Math.sin(x * 0.137 + 0.8);
-      }
-      const t = (ax - 102) / 16;
-      const inner =
-        15.15 +
-        0.22 * Math.sin(x * 0.052) +
-        0.10 * Math.sin(x * 0.137 + 0.8);
-      return THREE.MathUtils.lerp(inner, 14.7, THREE.MathUtils.smoothstep(t, 0, 1));
-    };
+    const coastalApronTopZ = (x: number) => stElmoGroundEdgeZ(x);
 
     const sections = [
       { x: -110, topY: stElmoTerrainHeight(-110, coastalApronTopZ(-110)) - 0.055, topZ: coastalApronTopZ(-110), toeY: -5.72, toeZ: 29.6 },

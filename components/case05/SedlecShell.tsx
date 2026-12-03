@@ -1,4 +1,5 @@
 "use client";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -419,7 +420,7 @@ export default function SedlecShell({ onReady }: { onReady?: () => void }) {
   const walker = useRef<TerrainWalkerHandle | null>(null),
     target = useRef<string | null>(null),
     dialog = useRef<HTMLElement | null>(null);
-  const returnToArchive = useGameStore((s) => s.returnToArchive);
+  const returnToArchive = withdrawExpedition;
   const leave = useCallback(() => {
     document.exitPointerLock?.();
     returnToArchive();

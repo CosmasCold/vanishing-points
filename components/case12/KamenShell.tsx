@@ -1,4 +1,5 @@
 "use client";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -40,9 +41,8 @@ export default function KamenShell({ onReady }: KamenShellProps) {
   });
 
   const returnToArchive = useCallback(() => {
-    clearCase();
-    setPhase("archive");
-  }, [clearCase, setPhase]);
+    withdrawExpedition();
+  }, []);
 
   const selectAnchor = useCallback(
     (anchor: KamenAnchor) => {

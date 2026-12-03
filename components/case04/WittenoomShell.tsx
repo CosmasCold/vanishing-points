@@ -1,4 +1,5 @@
 "use client";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -148,7 +149,7 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
   const walker = useRef<TerrainWalkerHandle | null>(null);
   const dialog = useRef<HTMLDivElement>(null),
     previousFocus = useRef<HTMLElement | null>(null);
-  const returnToArchive = useGameStore((s) => s.returnToArchive);
+  const returnToArchive = withdrawExpedition;
   const finish = useCallback(() => {
     setReady(true);
     onReady?.();

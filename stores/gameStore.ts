@@ -48,6 +48,25 @@ export interface GameStore {
 const seededEvidence = Object.fromEntries([...case01Evidence, ...case02Evidence].map((e) => [e.id, e]));
 const seededHypotheses = Object.fromEntries([...case01Hypotheses, ...case02Hypotheses].map((h) => [h.id, h]));
 
+/** A case must supply authored reasoning criteria before it can be concluded. */
+export function canConcludeInvestigation(_caseId: string, _state: Pick<GameStore, "evidence" | "hypotheses">): boolean {
+  // No existing case currently defines a complete resolution criterion.
+  return false;
+}
+
+export function reconcileInvestigationSave(persisted: unknown, current: GameStore): GameStore {
+  const saved = (persisted ?? {}) as Partial<GameStore>;
+  const evidence = { ...current.evidence, ...saved.evidence };
+  const hypotheses = { ...current.hypotheses, ...saved.hypotheses };
+  for (const [id, definition] of Object.entries(current.evidence)) {
+    if (saved.evidence?.[id]) evidence[id] = { ...definition, epistemicState: saved.evidence[id].epistemicState };
+  }
+  for (const [id, definition] of Object.entries(current.hypotheses)) {
+    if (saved.hypotheses?.[id]) hypotheses[id] = { ...definition, status: saved.hypotheses[id].status };
+  }
+  return { ...current, ...saved, evidence, hypotheses };
+}
+
 export const useGameStore = create<GameStore>()(
   persist(
     (set) => ({
@@ -83,7 +102,7 @@ export const useGameStore = create<GameStore>()(
           ...state.caseProgress,
           [caseId]: {
             caseId,
-            lifecycle: "OPEN",
+            lifecycle: state.caseProgress[caseId]?.lifecycle ?? "OPEN",
             opened: true,
             locationSelected: state.caseProgress[caseId]?.locationSelected ?? false,
             travelInitiated: state.caseProgress[caseId]?.travelInitiated ?? false,
@@ -125,6 +144,9 @@ export const useGameStore = create<GameStore>()(
         };
       }),
       completeCase: (caseId) => set((state) => {
+        // No authored resolution criteria exist yet. Viewing CONCLUDE alone is
+        // not evidence that an investigation has been resolved.
+        if (!canConcludeInvestigation(caseId, state)) return state;
         const current = state.caseProgress[caseId] ?? {
           caseId, lifecycle: "CONNECT", opened: true, locationSelected: true, travelInitiated: true,
         };
@@ -194,6 +216,7 @@ export const useGameStore = create<GameStore>()(
     {
       name: "vanishing-points-investigation",
       version: 2,
+      merge: reconcileInvestigationSave,
       partialize: (state) => ({
         caseProgress: state.caseProgress,
         evidence: state.evidence,

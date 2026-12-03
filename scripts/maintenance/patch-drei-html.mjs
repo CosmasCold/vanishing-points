@@ -7,7 +7,11 @@ import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
 
 export function patchHtml(source, format) {
-  if (source.includes("vpHtmlLifetime")) return source;
+  if (source.includes("vpHtmlLifetime")) {
+    if (!source.includes("queueMicrotask") || !source.includes("currentRoot.unmount()") && format === "esm" ||
+        !source.includes("e.unmount()") && format === "cjs") throw new Error(`Incomplete drei Html ${format} patch`);
+    return source;
+  }
   const replacements = format === "esm" ? [
     ["const currentRoot = root.current = ReactDOM.createRoot(el);", "const currentRoot = root.current || (root.current = ReactDOM.createRoot(el));\n        const vpHtmlLifetime = {};\n        currentRoot.vpHtmlLifetime = vpHtmlLifetime;"],
     ["if (target) target.removeChild(el);\n        currentRoot.unmount();", "if (target && el.parentNode === target) target.removeChild(el);\n        queueMicrotask(() => {\n          if (currentRoot.vpHtmlLifetime !== vpHtmlLifetime) return;\n          if (root.current === currentRoot) root.current = null;\n          currentRoot.unmount();\n        });"],
@@ -23,6 +27,8 @@ export function patchHtml(source, format) {
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const manifest = JSON.parse(readFileSync(new URL("../../node_modules/@react-three/drei/package.json", import.meta.url), "utf8"));
+  if (manifest.version !== "10.7.8") throw new Error(`Review drei Html teardown patch for ${manifest.version}; expected 10.7.8`);
   for (const [name, format] of [["Html.js", "esm"], ["Html.cjs.js", "cjs"]]) {
     const path = new URL(`../../node_modules/@react-three/drei/web/${name}`, import.meta.url);
     const source = readFileSync(path, "utf8");

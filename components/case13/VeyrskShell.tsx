@@ -1,4 +1,5 @@
 "use client";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -53,9 +54,8 @@ export default function VeyrskShell({ onReady }: VeyrskShellProps) {
   const [discoveredAnchors, setDiscoveredAnchors] = useState<string[]>([]);
 
   const handleReturnToArchive = useCallback(() => {
-    clearCase();
-    setPhase("archive");
-  }, [clearCase, setPhase]);
+    withdrawExpedition();
+  }, []);
 
   const handleSelectAnchor = useCallback(
     (anchor: VeyrskAnchor) => {

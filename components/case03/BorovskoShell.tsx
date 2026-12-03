@@ -242,8 +242,8 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
   // so without this an immediate repeat visit would inherit the previous
   // visit's readiness and release the overlay onto an unprepared scene.
   React.useLayoutEffect(() => {
-    reportedReadyRef.current = false;
     borovskoLifecycle.reset();
+    reportedReadyRef.current = false;
   }, []);
 
   // Dismiss the loading overlay once Borovsko shader warmup, texture pre-upload,

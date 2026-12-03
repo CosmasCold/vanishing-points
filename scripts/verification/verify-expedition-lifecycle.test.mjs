@@ -60,9 +60,10 @@ function harness({ interrupted = null } = {}) {
     static now() { return now; }
   }
   const storage = new Map();
+  let writes = 0;
   const localStorage = {
     getItem: (key) => storage.get(key) ?? null,
-    setItem: (key, value) => storage.set(key, value),
+    setItem: (key, value) => { writes++; storage.set(key, value); },
     removeItem: (key) => storage.delete(key),
   };
   if (interrupted) localStorage.setItem("vp.expedition.v1", JSON.stringify({
@@ -88,13 +89,17 @@ function harness({ interrupted = null } = {}) {
       archiveReturns++;
       game.session = { phase: "archive", currentCaseId: null, currentSceneId: null };
     },
+    completeCase(caseId) {
+      game.caseProgress[caseId].lifecycle = 'ARCHIVE';
+      game.returnToArchive();
+    },
     setCase(caseId) {
       game.session = { phase: "case", currentCaseId: caseId, currentSceneId: `${caseId}-arrival` };
     },
   };
   const middleware = require("zustand/middleware");
   const overrides = {
-    "@/stores/gameStore": { useGameStore: { getState: () => game } },
+    "@/stores/gameStore": { useGameStore: { getState: () => game }, canConcludeInvestigation: () => game.resolutionValid === true },
     "zustand/middleware": {
       ...middleware,
       // Keep the real Zustand persistence middleware with VM-local storage.
@@ -149,7 +154,7 @@ function harness({ interrupted = null } = {}) {
   const persisted = () => JSON.parse(localStorage.getItem("vp.expedition.v1")).state;
   manager.installExpeditionRuntime();
   return { manager, store, condition, settings, input, game, events, clock, document, fire, seen, key, enter, persisted,
-    get archiveReturns() { return archiveReturns; } };
+    get archiveReturns() { return archiveReturns; }, get writes() { return writes; } };
 }
 
 function contact(patch = {}) {
@@ -318,7 +323,7 @@ for (const injured of [false, true]) {
     const evidence = h.game.evidence, observations = h.game.observations;
     const progress = JSON.stringify({ evidence, observations, caseProgress: h.game.caseProgress });
     h.manager.recordTravel(1.5, { x: 4, y: 2, z: 6, floor: "Upper gallery" });
-    h.manager.recordPhotograph(); h.manager.recordSurveyDiscovery();
+    h.manager.recordPhotograph(original.id, 'photo-1'); h.manager.recordSurveyDiscovery();
     h.store.getState().addAnnotation({ id: "retained-note", caseId: "case-01", source: "player", kind: "route", title: "Safe route", note: "Keep this", x: 4, y: 2, z: 6, createdAt: "2026-11-30", updatedAt: "2026-11-30" });
     if (injured) h.condition.applyInjury({ severity: "serious", kind: "fall" });
     const record = h.manager.withdrawExpedition();
@@ -327,7 +332,7 @@ for (const injured of [false, true]) {
     assert.equal(record.distance, 1.5);
     assert.equal(record.photographs, 1);
     assert.equal(record.surveys, 1);
-    assert.equal(record.discoveries, 2);
+    assert.equal(record.discoveries, 0, 'prior discoveries are not attributed again');
     assert.equal(record.areasVisited[0], "Upper gallery");
     assert.equal(h.game.evidence, evidence);
     assert.equal(h.game.observations, observations);
@@ -340,8 +345,89 @@ for (const injured of [false, true]) {
     assert.equal(h.persisted().records.length, 1);
     assert.equal(h.persisted().annotations[0].id, "retained-note");
     assert.equal(h.seen("vp:expedition-finalized").length, 1);
-    assert.equal(h.seen("vp:expedition-report").length, 0);
+    assert.equal(h.seen("vp:expedition-report").length, 1);
     assert.equal(h.condition.getCondition().impairment, 0);
     assert.equal(h.condition.getCondition().breath, 1);
   });
 }
+
+test('only new case-specific identities count once in each expedition', () => {
+  const h = harness();
+  h.game.evidence.retained.caseId = 'case-01';
+  h.enter();
+  h.game.evidence.found = { id: 'found', caseId: 'case-01', epistemicState: 'OBSERVED' };
+  h.game.evidence.other = { id: 'other', caseId: 'case-02', epistemicState: 'OBSERVED' };
+  h.game.observations.push({ id: 'note', caseId: 'case-01' });
+  h.manager.recordDiscovery(); h.manager.recordDiscovery();
+  assert.equal(h.manager.getActiveExpedition().discoveries, 2);
+  const first = h.manager.withdrawExpedition();
+  assert.equal(first.discoveries, 2);
+  h.fire('vp:scene-ready', { sceneKey: 'archive' });
+  h.enter();
+  h.manager.recordDiscovery();
+  assert.equal(h.manager.getActiveExpedition().discoveries, 0);
+});
+
+test('investigation completion requires conclusion and delivers one report', () => {
+  const h = harness();
+  h.enter();
+  assert.equal(h.manager.markInvestigationComplete('case-01'), null);
+  h.game.caseProgress['case-01'].lifecycle = 'CONCLUDE';
+  assert.equal(h.manager.markInvestigationComplete('case-01'), null);
+  h.game.resolutionValid = true;
+  const record = h.manager.markInvestigationComplete('case-01');
+  assert.equal(record.outcome, 'investigation-completed');
+  assert.equal(h.manager.markInvestigationComplete('case-01'), null);
+  h.fire('vp:scene-ready', { sceneKey: 'archive' });
+  h.fire('vp:scene-ready', { sceneKey: 'archive' });
+  assert.equal(h.seen('vp:expedition-report').length, 1);
+});
+
+test('continuous travel checkpoints bounded writes and flushes on pagehide and withdrawal', () => {
+  const h = harness();
+  h.enter();
+  const before = h.writes;
+  for (let i = 0; i < 100; i++) h.manager.recordTravel(0.1, { x: i / 10, y: 0, z: 0, floor: 'ground' });
+  assert.equal(h.writes, before, 'movement stays in memory');
+  h.clock.advance(5000);
+  assert.equal(h.writes, before + 1, 'one coherent timed checkpoint');
+  assert.ok(Math.abs(h.persisted().active.distance - 10) < 1e-8);
+  h.manager.recordTravel(1, { x: 11, y: 0, z: 0 });
+  h.fire('pagehide');
+  assert.ok(Math.abs(h.persisted().active.distance - 11) < 1e-8);
+  const restored = harness({ interrupted: h.persisted().active });
+  assert.ok(Math.abs(restored.persisted().records[0].distance - 11) < 1e-8, 'checkpoint survives reload and interruption recovery');
+  h.manager.recordTravel(1, { x: 12, y: 0, z: 0 });
+  h.manager.withdrawExpedition();
+  assert.ok(Math.abs(h.persisted().records[0].distance - 12) < 1e-8);
+});
+
+test('newly discovered documents are attributed once and not on a later visit', () => {
+  const h = harness(); h.enter();
+  h.game.evidence.doc = { id: 'doc', caseId: 'case-01', sourceType: 'PHYSICAL_DOCUMENT', epistemicState: 'OBSERVED' };
+  h.manager.recordDiscovery(); h.manager.recordDiscovery();
+  assert.equal(h.manager.getActiveExpedition().documents, 1);
+  h.manager.withdrawExpedition(); h.fire('vp:scene-ready', { sceneKey: 'archive' }); h.enter();
+  h.manager.recordDiscovery();
+  assert.equal(h.manager.getActiveExpedition().documents, 0);
+});
+
+test('late and duplicate photograph events cannot affect another expedition', () => {
+  const h = harness(); const first = h.enter();
+  h.manager.recordPhotograph(first.id, 'plate'); h.manager.recordPhotograph(first.id, 'plate');
+  assert.equal(h.manager.getActiveExpedition().photographs, 1);
+  h.manager.withdrawExpedition(); h.fire('vp:scene-ready', { sceneKey: 'archive' });
+  h.enter(); h.manager.recordPhotograph(first.id, 'late');
+  assert.equal(h.manager.getActiveExpedition().photographs, 0);
+});
+
+test('continuous elevations do not become floor identities', () => {
+  const h = harness(); h.enter();
+  for (let i = 0; i < 10; i++) h.manager.recordTravel(1, { x: i, y: i / 10, z: 0, floor: i / 10 });
+  h.manager.flushExpeditionTravel();
+  assert.deepEqual(Array.from(h.manager.getActiveExpedition().areasVisited), []);
+  assert.ok(h.manager.getActiveExpedition().route.every(sample => sample.floor === undefined));
+  h.manager.recordTravel(1, { x: 11, y: 1, z: 0, floor: 'platform' });
+  h.manager.flushExpeditionTravel();
+  assert.deepEqual(Array.from(h.manager.getActiveExpedition().areasVisited), ['platform']);
+});

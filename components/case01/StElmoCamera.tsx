@@ -3,7 +3,15 @@
 import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { PerspectiveCamera } from "@react-three/drei";
-import { stElmoTerrainHeight } from "./StElmoTerrainMath";
+import {
+  ST_ELMO_GROUND_BOUNDS,
+  ST_ELMO_WATER_SURFACE_Y,
+  createStElmoCoastalApronSampler,
+  resolveStElmoSupport,
+  stElmoGroundSurfaceAt,
+  type StElmoCoastalApronSampler,
+  type StElmoSupportSample,
+} from "@/lib/case01/stElmoGroundSupport";
 import * as THREE from "three";
 import { usePhysicalPresentation } from "../shared/PhysicalPresentation";
 import { PhysicalTraversal } from "../shared/PhysicalTraversal";
@@ -62,10 +70,10 @@ const PLAYER_HEAD_OFFSET = UNIFIED_LOCOMOTION.HEAD_OFFSET;
 const WALK_SPEED = UNIFIED_LOCOMOTION.WALK_SPEED;
 const RUN_SPEED = UNIFIED_LOCOMOTION.RUN_SPEED;
 const CROUCH_SPEED = UNIFIED_LOCOMOTION.CROUCH_SPEED;
-const GROUND_MIN_X = -61.0;
-const GROUND_MAX_X = 61.0;
-const GROUND_MIN_Z = -137.0;
-const CLIFF_BOUNDARY_Z = 18.82;
+const GROUND_MIN_X = ST_ELMO_GROUND_BOUNDS.minX;
+const GROUND_MAX_X = ST_ELMO_GROUND_BOUNDS.maxX;
+const GROUND_MIN_Z = ST_ELMO_GROUND_BOUNDS.minZ;
+const CLIFF_BOUNDARY_Z = ST_ELMO_GROUND_BOUNDS.maxZ;
 
 // Initial spawn orientation: face North (+Z) up the arrival trail toward the island and lighthouse
 const INITIAL_YAW = Math.PI;
@@ -467,12 +475,13 @@ overheadRaycaster.far = PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET + 0.15;
 const overheadRayOrigin = new THREE.Vector3();
 const overheadRayDir = new THREE.Vector3(0, 1, 0);
 
-function checkOverheadClearance(
+function overheadClearanceAt(
   x: number,
   feetY: number,
   z: number,
   colliders: ColliderMesh[],
-): boolean {
+): number {
+  let clearanceFound = Infinity;
   overheadRayOrigin.set(x, feetY + 0.15, z);
   overheadRaycaster.set(overheadRayOrigin, overheadRayDir);
   overheadHitsScratch.length = 0;
@@ -496,29 +505,47 @@ function checkOverheadClearance(
     // Standing head is at feetY + (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET) = 2.17m.
     // If any ceiling, header, beam, or upper floor underside is below 2.17m, uncrouching is blocked.
     if (clearance > 0.4 && clearance < (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET)) {
-      return false;
+      clearanceFound = Math.min(clearanceFound, clearance);
     }
   }
-  return true;
+  return clearanceFound;
 }
 
-function floorForPosition(
+function checkOverheadClearance(
+  x: number,
+  feetY: number,
+  z: number,
+  colliders: ColliderMesh[],
+): boolean {
+  return overheadClearanceAt(x, feetY, z, colliders) === Infinity;
+}
+
+interface FloorSurfaceSample {
+  height: number;
+  /** True only when a structural floor mesh produced the height. */
+  fromFloor: boolean;
+  stair: boolean;
+}
+
+function sampleFloorSurface(
   x: number,
   z: number,
   assetFloors: THREE.Mesh[],
   currentFloor?: number,
   isInterior: boolean = false,
-): number {
+  apron: StElmoCoastalApronSampler | null = null,
+): FloorSurfaceSample {
   const terrainFloor = isInterior
     ? 0.0
-    : stElmoTerrainHeight(x, z) - 0.05;
+    : stElmoGroundSurfaceAt(x, z, apron).height;
+  const terrainFallback: FloorSurfaceSample = { height: terrainFloor, fromFloor: false, stair: false };
 
-  if (!assetFloors.length) return terrainFloor;
+  if (!assetFloors.length) return terrainFallback;
 
   const nearLighthouse = x > 7 && x < 19 && z > 3 && z < 17;
   const nearHouse = x > -10 && x < 10 && z > -12 && z < 9 && !nearLighthouse;
   const nearShed = x > 24 && x < 36 && z > -36 && z < -24;
-  if (!isInterior && !nearHouse && !nearShed && !nearLighthouse) return terrainFloor;
+  if (!isInterior && !nearHouse && !nearShed && !nearLighthouse) return terrainFallback;
 
   floorRayOrigin.set(x, isInterior ? 32 : 25, z);
   floorRaycaster.set(floorRayOrigin, floorRayDir);
@@ -574,14 +601,43 @@ function floorForPosition(
     // If there is a solid floor directly above or at the stair step (e.g. catwalk floor deck over lower stair),
     // the floor takes precedence so the player does not drop into the underlying tread.
     if (bestAsset !== null && bestAsset >= bestStairAsset - 0.02) {
-      return bestAsset;
+      return { height: bestAsset, fromFloor: true, stair: false };
     }
-    return bestStairAsset;
+    return { height: bestStairAsset, fromFloor: true, stair: true };
   }
   if (bestAsset !== null) {
-    return bestAsset;
+    return { height: bestAsset, fromFloor: true, stair: false };
   }
-  return terrainFloor;
+  return terrainFallback;
+}
+
+function floorForPosition(
+  x: number,
+  z: number,
+  assetFloors: THREE.Mesh[],
+  currentFloor?: number,
+  isInterior: boolean = false,
+  apron: StElmoCoastalApronSampler | null = null,
+): number {
+  return sampleFloorSurface(x, z, assetFloors, currentFloor, isInterior, apron).height;
+}
+
+function supportForPosition(
+  x: number,
+  z: number,
+  assetFloors: THREE.Mesh[],
+  currentFloor: number | undefined,
+  isInterior: boolean,
+  apron: StElmoCoastalApronSampler | null,
+): StElmoSupportSample {
+  const floor = sampleFloorSurface(x, z, assetFloors, currentFloor, isInterior, apron);
+  return resolveStElmoSupport({
+    x,
+    z,
+    isInterior,
+    floor: floor.fromFloor ? { height: floor.height, stair: floor.stair } : null,
+    apron,
+  });
 }
 
 const CENTER_SCREEN_UV = new THREE.Vector2(0, 0);
@@ -620,6 +676,7 @@ export default function StElmoCamera({
   const { gl, scene } = useThree();
   const collidersRef = useRef<ColliderMesh[]>([]);
   const floorsRef = useRef<THREE.Mesh[]>([]);
+  const coastalApronRef = useRef<StElmoCoastalApronSampler | null>(null);
   const isCrouchedRef = useRef(false);
   const crouchToggledRef = useRef(false);
   const currentEyeHeightRef = useRef<number>(PLAYER_EYE_HEIGHT);
@@ -700,6 +757,7 @@ export default function StElmoCamera({
     // so an interior transition cannot inherit exterior boulders or walls.
     collidersRef.current = [];
     floorsRef.current = [];
+    coastalApronRef.current = null;
     interactableRootsRef.current = [];
 
     // Interaction targets, collision meshes, and floor meshes are static scene geometry.
@@ -710,6 +768,9 @@ export default function StElmoCamera({
       interactableRootsRef.current = collectInteractableMeshes(scene);
       collidersRef.current = collectCollisionMeshes(scene);
       floorsRef.current = collectFloorMeshes(scene);
+      coastalApronRef.current = createStElmoCoastalApronSampler(
+        scene.getObjectByName("st-elmo-coastal-rock-apron") ?? null,
+      );
     };
 
     const firstFrame = requestAnimationFrame(refresh);
@@ -1070,6 +1131,7 @@ export default function StElmoCamera({
           floorsRef.current,
           playerFeetY,
           isInterior,
+          coastalApronRef.current,
         );
         const prospectiveFeetY =
           candidateFloor > playerFeetY && candidateFloor - playerFeetY <= 0.35
@@ -1115,9 +1177,13 @@ export default function StElmoCamera({
         traversalRequested: inputManager.isDown("jumpOrAscend") || inputManager.settings.bindings.jumpOrAscend.some(code => keys[code]),
         sidleRequested: inputManager.isDown("sidle") || inputManager.settings.bindings.sidle.some(code => keys[code]),
         probe: {
-          sample: (x,z) => ({ height: floorForPosition(x,z,floorsRef.current,resolvedFloor,isInterior), solid: true }),
+          sample: (x, z) => supportForPosition(x, z, floorsRef.current, resolvedFloor, isInterior, coastalApronRef.current),
           blocked: (x,z,feetY = resolvedFloor) => { const r = resolveGameplayColliders(x,z,collidersRef.current,feetY,feetY+currentEyeH+PLAYER_HEAD_OFFSET); return Math.hypot(r.x-x,r.z-z) > 0.02; },
+          headroom: (x, z, feetY) => overheadClearanceAt(x, feetY, z, collidersRef.current),
         },
+        // The Pacific surface ends a fall: the shared controller recovers the
+        // body at the last verified footing instead of dropping endlessly.
+        escapeFloor: ST_ELMO_WATER_SURFACE_Y - 0.2,
       });
       basePos.set(physicalStep.pose.x, physicalStep.pose.y + currentEyeH, physicalStep.pose.z);
 
@@ -1337,6 +1403,7 @@ export default function StElmoCamera({
             floorsRef.current,
             basePositionRef.current.y - currentEyeHeightRef.current,
             isInterior,
+            coastalApronRef.current,
           )
         }
       />

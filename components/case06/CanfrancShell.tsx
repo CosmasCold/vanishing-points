@@ -1,4 +1,5 @@
 "use client";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 
 import React, { useState, useCallback, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -31,9 +32,8 @@ export default function CanfrancShell({ onReady }: CanfrancShellProps) {
   const [activeAnchor, setActiveAnchor] = useState<CanfrancAnchor | null>(null);
 
   const handleReturnToArchive = useCallback(() => {
-    clearCase();
-    setPhase("archive");
-  }, [clearCase, setPhase]);
+    withdrawExpedition();
+  }, []);
 
   const handleSelectAnchor = useCallback(
     (anchor: CanfrancAnchor) => {

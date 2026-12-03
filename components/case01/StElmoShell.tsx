@@ -11,6 +11,7 @@ import StElmoCamera from "./StElmoCamera";
 import StElmoInspectionModal, { StElmoTargetId } from "./StElmoInspectionModal";
 import SubsceneManager, { preloadSubscene } from "./SubsceneManager";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
+import { withdrawExpedition } from "@/lib/expedition/manager";
 import { pruneEnvironmentAssets, retainEnvironmentAsset } from "@/lib/engine/engineLifecycle";
 import { applyShadowOptimization } from "@/hooks/useShadowOptimization";
 import StElmoPerfOverlay from "./StElmoPerfOverlay";
@@ -294,9 +295,6 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
   } | null>(null);
   const [activePrompt, setActivePrompt] = useState<string | null>(null);
 
-  const setPhase = useGameStore((s) => s.setPhase);
-  const clearCase = useGameStore((s) => s.clearCase);
-  const completeCase = useGameStore((s) => s.completeCase);
 
   // St. Elmo's sole dedicated ambience is StElmoOceanAmbience.
   // Do not run the legacy boot-ambience loop inside the lighthouse,
@@ -316,8 +314,8 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
   // Reset the readiness state machine before St. Elmo's preparation effect
   // starts, so a previous visit's progress can never leak into this one.
   useLayoutEffect(() => {
-    reportedReadyRef.current = false;
     stElmoLifecycle.reset();
+    reportedReadyRef.current = false;
   }, []);
 
   // Dismiss the loading overlay only when St. Elmo shader warmup, texture
@@ -353,9 +351,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
   const handleInteract = useCallback((id: string) => {
     if (id === "st-elmo-exit") {
       recordPhysicalInteraction("st-elmo-exit", "case-01");
-      completeCase("case-01");
-      setPhase("archive");
-      clearCase();
+      withdrawExpedition();
       return;
     }
 
@@ -663,7 +659,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
     if (id === "vance-recording" || id === "st-elmo-lamp-mechanism" || id === "case-01-field-observation") {
       setInspectionTarget(id as StElmoTargetId);
     }
-  }, [setPhase, clearCase, completeCase, isTransitioning]);
+  }, [isTransitioning]);
 
   const handleInteractableChange = useCallback((id: string | null) => {
     const hud = interactionHudRef.current;

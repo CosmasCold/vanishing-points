@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-const installed = new WeakSet<THREE.Material>();
+const installed = new WeakMap<THREE.Material, THREE.Material["onBeforeCompile"]>();
 
 /** GGX lobe filtering in perceptual-roughness space. Texture assets and
  * material parameters remain intact; only subpixel normal variance widens it.
@@ -16,11 +16,13 @@ export const SPECULAR_FILTER_GLSL = /* glsl */ `
 `;
 
 export function applyPhysicalMaterialFinish(material: THREE.Material) {
-  if (!(material as THREE.MeshStandardMaterial).isMeshStandardMaterial || installed.has(material)) return;
-  installed.add(material);
+  if (!(material as THREE.MeshStandardMaterial).isMeshStandardMaterial || installed.get(material) === material.onBeforeCompile) return;
   const previous = material.onBeforeCompile;
   const previousKey = material.customProgramCacheKey.bind(material);
   const authoredKey = previousKey();
+  // Recipe clones can already carry this exact shader hook. Weak identity
+  // alone would append another program key on every scene re-creation.
+  if (authoredKey.includes("|physical-finish-v1")) { installed.set(material, material.onBeforeCompile); return; }
   const customKey = material.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey;
   material.onBeforeCompile = (shader, renderer) => {
     previous.call(material, shader, renderer);
@@ -54,5 +56,6 @@ export function applyPhysicalMaterialFinish(material: THREE.Material) {
       ${physical}`);
   };
   material.customProgramCacheKey = () => `${customKey ? previousKey() : authoredKey}|physical-finish-v1`;
+  installed.set(material, material.onBeforeCompile);
   material.needsUpdate = true;
 }

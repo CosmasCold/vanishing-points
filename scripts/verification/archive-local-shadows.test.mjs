@@ -4,6 +4,51 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 
 const { installArchiveLocalShadows, installArchiveLocalShadowShader } = await import('../../components/archive/room/ArchiveLocalShadows.ts');
+const { archiveMaterialSource } = await import('../../components/archive/room/ArchiveMaterialSource.ts');
+const { bindArchivePendantEmission } = await import('../../components/archive/room/ArchivePendantResponse.ts');
+
+test('fixture emission mounted after shadow preparation cannot inherit an old lighting binding', () => {
+  const f = fixture(); let emission;
+  try {
+    f.mesh.name = 'Object_4'; f.material.name = 'CeilingLamp_BankersGreen_Shade';
+    f.render(); const key = f.mesh.material.customProgramCacheKey();
+    emission = bindArchivePendantEmission(f.mesh);
+    f.scene.userData.__archiveLocalShadowsDirty = true; f.render();
+    assert.equal(f.mesh.material.customProgramCacheKey(), key.replace('|archive-age-plaster-v2', ''));
+    assert.equal((f.mesh.material.customProgramCacheKey().match(/local-shadow-v10/g) || []).length, 1);
+    const authored = archiveMaterialSource(f.mesh.material);
+    f.scene.userData.archiveLocalShadowsRelease(f.mesh);
+    assert.equal(f.mesh.material, authored, 'release preserves the current emission binding');
+    assert.notEqual(authored, f.material, 'the first-frame binding has been superseded');
+  } finally { emission?.dispose(); f.dispose(); }
+});
+
+test('cached receiver clones resolve to authored materials across subscene lifetimes', () => {
+  const f = fixture();
+  try {
+    f.render();
+    const cached = f.mesh.clone();
+    const key = cached.material.customProgramCacheKey();
+    assert.equal(archiveMaterialSource(cached.material), f.material);
+    f.scene.add(cached); f.render();
+    f.scene.userData.archiveLocalShadowsRelease(cached);
+    assert.equal(cached.material, f.material, 'release restores authored source even for a clone of a prepared tree');
+    f.render();
+    assert.equal(cached.material.customProgramCacheKey(), key);
+  } finally { f.dispose(); }
+});
+
+test('animated emission does not change an authored aging shader when GPU resources are released', () => {
+  const f = fixture();
+  try {
+    f.render(); const key = f.mesh.material.customProgramCacheKey();
+    f.material.emissive.set('#ffcc88'); f.render();
+    assert.equal(f.mesh.material.customProgramCacheKey(), key);
+    f.scene.userData.archiveLocalShadowsRelease(f.mesh); f.render();
+    assert.equal(f.mesh.material.customProgramCacheKey(), key);
+    assert.ok(f.mesh.material.emissive.equals(f.material.emissive));
+  } finally { f.dispose(); }
+});
 
 test('probe uniforms retain fixture identity when hidden storeys compact native light arrays', () => {
   const scene = new THREE.Scene(), hiddenFloor = new THREE.Group();
@@ -196,6 +241,18 @@ function fixture(search = '') {
   };
   return { scene, camera, light, mesh, material, renderer, dispose, render };
 }
+
+test('subscene release restores source materials and does not retain detached receiver variants', () => {
+  const f = fixture();
+  try {
+    f.render(); const variant = f.mesh.material; let disposed = 0;
+    variant.addEventListener('dispose', () => disposed++);
+    f.scene.userData.archiveLocalShadowsRelease(f.mesh);
+    assert.equal(f.mesh.material, f.material); assert.equal(disposed, 1);
+    f.mesh.removeFromParent(); f.render();
+    assert.equal(disposed, 1, 'later preparation does not dispose the same variant again');
+  } finally { f.dispose(); f.mesh.geometry.dispose(); f.material.dispose(); }
+});
 
 test('hidden receivers are prepared and portal visibility reuses variants without changing casters', () => {
   const f = fixture();

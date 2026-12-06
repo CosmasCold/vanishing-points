@@ -5,6 +5,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { triggerShadowUpdate } from '@/hooks/useShadowOptimization';
 import { ARCHIVE_PENDANT_COLOR, archivePendantOutput } from './ArchivePendantResponse';
+import { useArchiveInteractionState } from '../subscenes/ArchiveInteractionState';
 
 /** Locations measured against the fitted shipped assets, before parent rotation. */
 export const CARREL_DESK_EMITTER: [number, number, number] = [0, .435, .07];
@@ -39,20 +40,22 @@ export default function ArchiveDeskLampLight({
   /** Small shade-aperture spill; shares the task light's switch/filament response. */
   spillIntensity?: number;
 }) {
+  const interactionState = useArchiveInteractionState();
+  const effectiveOn = eventName === 'repository:toggle-desk-lamp' ? (interactionState?.repositoryLampOn.current ?? on) : on;
   const light = useRef<THREE.SpotLight>(null);
   const spill = useRef<THREE.PointLight>(null);
-  const requested = useRef(on), power = useRef(on ? 1 : 0);
+  const requested = useRef(effectiveOn), power = useRef(effectiveOn ? 1 : 0);
   const { gl } = useThree();
   const target = useMemo(() => {
     const object = new THREE.Object3D(); object.position.fromArray(targetPosition); return object;
   }, [targetPosition[0], targetPosition[1], targetPosition[2]]);
   useEffect(() => {
-    requested.current = on;
+    requested.current = effectiveOn;
     if (light.current) {
       light.current.shadow.needsUpdate = true;
       triggerShadowUpdate(gl, light.current);
     }
-  }, [on, gl]);
+  }, [effectiveOn, gl]);
   useEffect(() => {
     const toggle = (event: Event) => {
       const value = (event as CustomEvent<{on?: boolean}>).detail?.on;
@@ -80,7 +83,7 @@ export default function ArchiveDeskLampLight({
   return <>
     <primitive object={target} />
     <spotLight ref={light} name={`${eventName}:task-light`} position={emitter}
-      target={target} color={ARCHIVE_PENDANT_COLOR} intensity={on ? intensity : 0}
+      target={target} color={ARCHIVE_PENDANT_COLOR} intensity={effectiveOn ? intensity : 0}
       distance={2.9} decay={2} angle={angle} penumbra={penumbra}
       visible castShadow userData={{archiveDeskLamp: true}}
       shadow-autoUpdate={false}
@@ -90,7 +93,7 @@ export default function ArchiveDeskLampLight({
       shadow-normalBias={.003} shadow-bias={-.00005} />
     {spillIntensity > 0 && <pointLight ref={spill} name={`${eventName}:shade-spill`}
       position={[emitter[0], emitter[1] - .035, emitter[2]]}
-      color={ARCHIVE_PENDANT_COLOR} intensity={on ? spillIntensity : 0}
+      color={ARCHIVE_PENDANT_COLOR} intensity={effectiveOn ? spillIntensity : 0}
       distance={.85} decay={2} castShadow={false} />}
   </>;
 }

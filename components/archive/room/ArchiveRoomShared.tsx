@@ -8,6 +8,7 @@ import { clearSharedTextureCache, getSharedTexture } from "@/lib/sharedTextureCa
 import { applyArchiveWoodFinish } from "./ArchiveWoodFinish";
 import { isArchiveBoundsWithinDepth } from "./ArchiveVisibility";
 import { applyPhysicalMaterialFinish } from "@/components/shared/PhysicalMaterialFinish";
+import { archiveMaterialSource } from "./ArchiveMaterialSource";
 import { markImmutableStaticTransform } from "@/lib/engine/engineLifecycle";
 import { CARREL_DOOR_APERTURE } from "@/lib/archive/spatialHierarchy";
 
@@ -176,6 +177,7 @@ export function deduplicateGLTFMaterial(
 
 /** Share a recipe-specific clone, never mutate the loader's source material. */
 export function cloneArchiveMaterial<T extends THREE.Material>(source: T, recipe: string): T {
+  source = archiveMaterialSource(source) as T;
   const key = `${recipe}:${source.uuid}`;
   let clone = CANONICAL_MATERIAL_CACHE.get(key);
   if (!clone) {

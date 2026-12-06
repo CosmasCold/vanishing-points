@@ -55,7 +55,7 @@ export function startTraversal(run) {
     state.activeMs += Math.min(dt, 100); // a compiler stall must not consume the walking interval
     state.phase = 'walking';
     const target = c.getCurrentInteractable();
-    if (typeof target === 'string' && /door/.test(target) && !state.clicked.includes(target)) {
+    if (state.run.interactDoors !== false && typeof target === 'string' && /door/.test(target) && !state.clicked.includes(target)) {
       state.clicked.push(target);
       state.interactions.push({ t: now, target, position });
       key('keydown', interact); key('keyup', interact);

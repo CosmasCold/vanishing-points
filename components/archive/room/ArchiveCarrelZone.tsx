@@ -4,6 +4,7 @@ import { triggerShadowUpdate, invalidateMovingShadowCaster } from "@/hooks/useSh
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useArchiveInteractionState } from "../subscenes/ArchiveInteractionState";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { createMaterialBatches, batchStaticArchiveMeshes, type MaterialBatchEntry } from "./ArchiveMaterialBatch";
@@ -1106,6 +1107,8 @@ export function RightStorageAsset({
   const drawerRef = useRef<THREE.Group>(null);
   const drawerZRef = useRef(0);
   const isMovingRef = useRef(false);
+  const restoreMount = useArchiveInteractionState()?.independentLifecycle;
+  const initialDrawerOpen = useRef(drawerOpen);
 
   const { bodyBatched, drawerObject, fitScale, offset } = useMemo(() => {
     scene.updateMatrixWorld(true);
@@ -1206,6 +1209,7 @@ export function RightStorageAsset({
     const oy = -fittedBounds.min.y;
     const oz = -fittedCenter.z;
 
+    if (restoreMount) drawerGroup.position.z = initialDrawerOpen.current ? 0.32 : 0;
     return {
       bodyBatched: bodyBatchedMesh,
       drawerObject: drawerGroup,

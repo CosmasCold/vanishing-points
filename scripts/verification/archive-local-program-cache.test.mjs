@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { WebGLPrograms } from 'three/src/renderers/webgl/WebGLPrograms.js';
-import { patchArchivePrograms } from '../maintenance/patch-three-archive-programs.mjs';
+import { patchArchivePrograms, patchProgramLeases } from '../maintenance/patch-three-archive-programs.mjs';
+import vm from 'node:vm';
 const { installArchiveLocalShadowShader } = await import('../../components/archive/room/ArchiveLocalShadows.ts');
 
 function nativePrograms() {
@@ -14,6 +15,38 @@ function nativePrograms() {
   return WebGLPrograms(renderer, { get: () => null }, { has: () => false },
     { precision: 'highp', getMaxPrecision: x => x }, {}, { numPlanes: 0, numIntersection: 0 });
 }
+
+test('program leases retain native cache entries independently of disposed materials and release through the native cache', () => {
+  const program = { usedTimes: 1 }, cache = { programs: [program], released: 0, captureShaderStages() {}, releaseShaderStages() {}, releaseProgram(p) { if (--p.usedTimes === 0) { this.programs.splice(this.programs.indexOf(p),1); this.released++; } } };
+  const source = `let programCache;\n\t\t\tprogramCache = new WebGLPrograms( _this, environments, extensions, capabilities, bindingStates, clipping );`;
+  const patched = patchProgramLeases(source);
+  assert.equal(patchProgramLeases(patched), patched);
+  assert.throws(() => patchProgramLeases('drift'), /Unsupported/);
+  const renderer = {};
+  let uploaded = null;
+  let resets = 0, indexUpload = null;
+  vm.runInNewContext(patched, { _this: renderer, WebGLPrograms: function() { return cache; }, objects: {update(object) { uploaded = object; return object.geometry; }}, _gl:{ ELEMENT_ARRAY_BUFFER:123 }, attributes:{update(index,target){indexUpload=[index,target]}}, environments:{},extensions:{},capabilities:{},bindingStates:{reset(){resets++}},clipping:{}, Symbol });
+  const api = renderer[Symbol.for('vp.nativeProgramLeases')], a = {}, b = {};
+  const geometryOwner = {geometry:{index:{}}}; api.uploadGeometry(geometryOwner); assert.equal(uploaded, geometryOwner);
+  assert.equal(resets,1); assert.deepEqual(indexUpload,[geometryOwner.geometry.index,123]);
+  api.capture(a); api.capture(a); api.capture(b); assert.equal(program.usedTimes, 3);
+  cache.releaseProgram(program); assert.equal(program.usedTimes, 2, 'material disposal preserves the compiled program');
+  api.release(a); assert.equal(cache.programs.length, 1);
+  api.release(b); api.release(b); assert.equal(cache.programs.length, 0); assert.equal(cache.released, 1);
+});
+
+test('custom shader stage identities survive material disposal while a native program lease exists', () => {
+  const cache = nativePrograms(), owner = {};
+  const first = new THREE.ShaderMaterial();
+  const before = cache.getProgramCacheKey(parameters(cache, first, 1));
+  cache.captureShaderStages(owner); cache.releaseShaderCache(first);
+  const next = new THREE.ShaderMaterial();
+  assert.equal(cache.getProgramCacheKey(parameters(cache, next, 1)), before);
+  cache.releaseShaderCache(next); cache.releaseShaderStages(owner);
+  const last = new THREE.ShaderMaterial();
+  assert.notEqual(cache.getProgramCacheKey(parameters(cache, last, 1)), before, 'final release frees source-stage identities');
+  cache.releaseShaderCache(last); cache.dispose();
+});
 function lights(n) {
   return Object.fromEntries(['sun', 'directional', 'point', 'spot', 'spotLightMap', 'rectArea', 'hemi',
     'sunShadowMap', 'directionalShadowMap', 'pointShadowMap', 'spotShadowMap'].map(k => [k, new Array(n)]));

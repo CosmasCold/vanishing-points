@@ -1,4 +1,6 @@
 import React, { useMemo, useState, useRef, useEffect, useCallback, Suspense } from "react";
+import { useArchiveInteractionState } from "../subscenes/ArchiveInteractionState";
+import { archiveMaterialSource } from "../room/ArchiveMaterialSource";
 import { springObjectAxis } from "@/lib/cinematics/physicalMotion";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
@@ -142,6 +144,8 @@ doorwayOpen?: boolean;
 wing?: "east" | "west";
 /** Isolated connected lighting prototype: retain corridor/portal shells only. */
 connectionsOnly?: boolean;
+includeStairwell?: boolean;
+preserveSharedCaches?: boolean;
 }
 export const MAIN_CORRIDOR_WIDTH = 2.85; // Wall-to-wall width aligned to the double-door body, not its projecting header
 export const MAIN_CORRIDOR_FLOOR_WIDTH = MAIN_CORRIDOR_WIDTH; // Main hallway floor stays at the original width
@@ -175,6 +179,7 @@ const CORRIDOR_DOOR_ROUGHNESS_FLOOR = 0.30;
 const CORRIDOR_MATERIAL_CACHE = new WeakMap<THREE.Material, THREE.Material>();
 const ownedCorridorMaterials = new Set<THREE.Material>();
 function simplifyCorridorMaterial(material: THREE.Material): THREE.Material {
+material = archiveMaterialSource(material);
 const cached = CORRIDOR_MATERIAL_CACHE.get(material);
 if (cached) { ownedCorridorMaterials.add(cached); return cached; }
 const simplified = material.clone();
@@ -193,6 +198,7 @@ const HALLWAY_DOOR_CACHE = new Map<string, THREE.Object3D>();
 const HALLWAY_HARDWARE_PATTERN = /handel|handle|knob|hinge|latch/i;
 const HALLWAY_HARDWARE_MATERIAL_CACHE = new WeakMap<THREE.Material, THREE.Material>();
 function getHallwayHardwareMaterial(material: THREE.Material): THREE.Material {
+material = archiveMaterialSource(material);
 const cached = HALLWAY_HARDWARE_MATERIAL_CACHE.get(material);
 if (cached) return cached;
 const hardware = material.clone();
@@ -553,10 +559,17 @@ doorKey?: string;
 instancedStaticFrameAndPlaque?: boolean;
 }) {
 const { scene } = useGLTF("/objects/archive/door_wooden_old_-9mb.glb");
+const interactionState = useArchiveInteractionState();
+const effectiveKey = doorKey ?? label;
+const restoredOpen = useRef(Boolean(interactionState?.independentLifecycle && effectiveKey && interactionState.openDoors.current.has(effectiveKey)));
 const object = useMemo(() => {
 scene.updateMatrixWorld(true);
 const template = getHallwayDoorTemplate(scene, HALLWAY_DOOR_HEIGHT);
 const cloned = template.clone(true);
+if (restoredOpen.current) {
+  const leaf = cloned.getObjectByName("door");
+  if (leaf) leaf.rotation.y = -Math.PI * 0.48;
+}
 if (instancedStaticFrameAndPlaque) {
   cloned.traverse((child) => {
     if (child instanceof THREE.Mesh && child.name === "F_f_0") {
@@ -567,10 +580,9 @@ if (instancedStaticFrameAndPlaque) {
 }
 return cloned;
 }, [scene, instancedStaticFrameAndPlaque]);
-const [doorOpen, setDoorOpen] = useState(false);
+const [doorOpen, setDoorOpen] = useState(restoredOpen.current);
 const isAnimatingRef = useRef(false);
 const doorLeafRef = useRef<THREE.Object3D | null>(null);
-const effectiveKey = doorKey ?? label;
 const interactionRoot = useRef<THREE.Group>(null);
 useRegisterInteractable(interactionRoot);
 
@@ -708,7 +720,7 @@ const TJUNCTION_RUNNER_START_Z = -8.76;
 const TJUNCTION_RUNNER_END_Z = 8.52;
 const TJUNCTION_RUNNER_LEN = TJUNCTION_RUNNER_END_Z - TJUNCTION_RUNNER_START_Z;
 const TJUNCTION_RUNNER_CENTER_Z = (TJUNCTION_RUNNER_START_Z + TJUNCTION_RUNNER_END_Z) / 2;
-const TJUNCTION_CENTER_X = MAIN_CORRIDOR_LENGTH + TJUNCTION_DEPTH / 2;
+export const TJUNCTION_CENTER_X = MAIN_CORRIDOR_LENGTH + TJUNCTION_DEPTH / 2;
 
 let sharedCorridorShellAssets: SharedCorridorShellAssets | null = null;
 
@@ -1677,7 +1689,7 @@ function InstitutionalCeilingLamp({
     </group>
   );
 }
-export default function ArchiveCorridorNetwork({ position = [0, 0, 0], rotationY = 0, wing = "east", connectionsOnly = false }: CorridorNetworkProps) {
+export default function ArchiveCorridorNetwork({ position = [0, 0, 0], rotationY = 0, wing = "east", connectionsOnly = false, includeStairwell = true, preserveSharedCaches = false }: CorridorNetworkProps) {
   const isWest = wing === "west";
   const doorKeyFor = (label: string) => (isWest ? `west/${label}` : label);
   const departmentDoorLabel = (key: string) =>
@@ -1688,11 +1700,11 @@ export default function ArchiveCorridorNetwork({ position = [0, 0, 0], rotationY
       archiveLifecycle.reportComponentReady("corridor");
     }
     return () => {
-      if (!isWest) {
+      if (!isWest && !preserveSharedCaches) {
         clearArchiveCorridorCaches();
       }
     };
-  }, [isWest]);
+  }, [isWest, preserveSharedCaches]);
 
   const stairwellGroupRef = useRef<THREE.Group>(null);
   const recordsGroupRef = useRef<THREE.Group>(null);
@@ -1929,7 +1941,7 @@ supplied vintage double-door model to each opening. */}
 </group>
 
 {/* Ground-Level Stairwell Subscene connected at +TJUNCTION_WIDTH / 2 (+Z) */}
-{!isWest && !connectionsOnly && (
+{!isWest && !connectionsOnly && includeStairwell && (
   <Suspense fallback={null}>
     <group ref={stairwellGroupRef} name="stairwell-subscene-group">
       <ArchiveStairwellSubscene
@@ -1999,7 +2011,7 @@ supplied vintage double-door model to each opening. */}
   </Suspense>
 )}
 <Suspense fallback={null}>
-  {!connectionsOnly && <ArchiveDepartmentRooms wing={wing} />}
+  {!connectionsOnly && <ArchiveDepartmentRooms wing={wing} prepareIncrementally={preserveSharedCaches} />}
 </Suspense>
 </group>
 );

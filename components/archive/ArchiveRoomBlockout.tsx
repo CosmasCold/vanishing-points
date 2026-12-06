@@ -9,7 +9,11 @@ import styles from "./ArchiveShell.module.css";
 import { archiveInteractionRegistry } from "./room/ArchiveInteractionRegistry";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { useGameStore } from "@/stores/gameStore";
-import ArchiveCorridorNetwork from "./corridor/ArchiveCorridorNetwork";
+import ArchiveCorridorNetwork, { TJUNCTION_CENTER_X, TJUNCTION_WIDTH } from "./corridor/ArchiveCorridorNetwork";
+import ArchiveStairwellSubscene from "./corridor/ArchiveStairwellSubscene";
+import ArchiveSubsceneManager from "./subscenes/ArchiveSubsceneManager";
+import ArchiveSharedLighting from "./subscenes/ArchiveSharedLighting";
+import { ArchiveInteractionStateContext } from "./subscenes/ArchiveInteractionState";
 import ArchiveFloor4 from "./ArchiveFloor4";
 import { FlashlightRig } from '../shared/FlashlightRig';
 import { ArchiveTerminalCamera, archiveChairMotion, type ArchiveTerminalFocus } from './room/ArchiveInteractionMotion';
@@ -52,11 +56,8 @@ import {
   ARCHIVE_GLB_PATHS,
   optimizeArchivalMaterial,
 } from "./room/ArchiveRoomShared";
-import ArchiveArchitecture from "./room/ArchiveArchitecture";
-import ArchiveCarrelZone from "./room/ArchiveCarrelZone";
-import ArchiveRepositoryZone from "./room/ArchiveRepositoryZone";
+import ArchiveCarrelRepositoryScene from "./subscenes/ArchiveCarrelRepositoryScene";
 import { ArchiveRadiator } from "./room/ArchiveRadiator";
-import { CarrelIndirectLighting, RepositoryIndirectLighting } from "./room/ArchiveIndirectLighting";
 import { ARCHIVE_COOL_AMBIENT_COLOR, ARCHIVE_COOL_AMBIENT_INTENSITY } from "./corridor/ArchiveCorridorMaterials";
 import { createArchiveZoneCullingState, updateArchiveZoneCulling, disposeArchiveZoneCulling } from "./room/ArchiveZoneCulling";
 import ArchivePrecompileWarmup from "./room/ArchivePrecompileWarmup";
@@ -2687,8 +2688,24 @@ function ArchiveAudioSystem({
 }
 
 export default function ArchiveRoomBlockout() {
+  const subscenesEnabled = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("archiveSubscenes") === "1";
   const [doorOpen, setDoorOpen] = useState(false);
   const deskLampOnRef = useRef(false);
+  const uvLampOnRef = useRef(false);
+  const repositoryLampOnRef = useRef(true);
+  useEffect(() => {
+    const toggle = () => { uvLampOnRef.current = !uvLampOnRef.current; };
+    const toggleRepositoryLamp = (event: Event) => {
+      const on = (event as CustomEvent<{ on?: boolean }>).detail?.on;
+      repositoryLampOnRef.current = typeof on === "boolean" ? on : !repositoryLampOnRef.current;
+    };
+    window.addEventListener("repository:toggle-uv", toggle);
+    window.addEventListener("repository:toggle-desk-lamp", toggleRepositoryLamp);
+    return () => {
+      window.removeEventListener("repository:toggle-uv", toggle);
+      window.removeEventListener("repository:toggle-desk-lamp", toggleRepositoryLamp);
+    };
+  }, []);
   const [storageDrawerOpen, setStorageDrawerOpen] = useState(false);
   const [archiveNotice, setArchiveNotice] = useState<string | null>(null);
 
@@ -3086,6 +3103,7 @@ export default function ArchiveRoomBlockout() {
         dpr={[1, 1.5]}
         frameloop="always"
       >
+        <ArchiveInteractionStateContext.Provider value={{ openDoors: openDoorsRef, uvLampOn: uvLampOnRef, repositoryLampOn: repositoryLampOnRef, independentLifecycle: subscenesEnabled }}>
         <ArchiveCanvasDisposer />
         <ArchiveInitialRenderGate />
         <ArchivePerfCollector />
@@ -3112,63 +3130,25 @@ export default function ArchiveRoomBlockout() {
           westCorridorDoorOpen={westCorridorDoorOpen}
           openDoorsRef={openDoorsRef}
         />
-        <fog
-          attach="fog"
-          args={["#090b0e", 7.0, 22.0]}
-        />
-
-        {/* Warm underside bounce gently lifts ceilings; the sky/floor-facing fill
-            and direct practical lighting retain their approved balance. */}
-        <hemisphereLight
-          name="archive-ambient-sky-fill"
-          args={["#e3d3ae", "#4b3e2d", 0.18]}
-        />
-        <ambientLight
-          name="archive-low-level-ambient-fill"
-          color="#e1cd9f"
-          intensity={0.062}
-        />
-        <ambientLight
-          name="archive-cool-readability-ambient"
-          color={ARCHIVE_COOL_AMBIENT_COLOR}
-          intensity={ARCHIVE_COOL_AMBIENT_INTENSITY}
-        />
+        <ArchiveSharedLighting />
 
         <Suspense fallback={null}>
-          {/* Spatial Zone A: Architecture, Carrel 7-B, and Repository */}
-          <group name="archive-architecture-root">
-            <ArchiveArchitecture
-              doorOpen={doorOpen}
-              corridorDoorOpen={corridorDoorOpen}
-            />
-          </group>
-
-          <group name="archive-carrel-zone-root">
-            <ArchiveCarrelZone
-              deskLampOn={deskLampOnRef.current}
-              drawerOpen={storageDrawerOpen}
-              caseRetrieved={dossierRetrieved}
-            />
-          </group>
-
-          {/* Historic heating layout: placed beneath the carrel window, on clear
-              corridor wall spans, and at the repository/stair transitions. */}
-          <group name="archive-indirect-lighting">
-            <CarrelIndirectLighting deskLampOn={deskLampOnRef.current} />
-          </group>
+          {subscenesEnabled ? <ArchiveSubsceneManager openDoors={openDoorsRef.current} core={{
+            doorOpen, corridorDoorOpen, westCorridorDoorOpen, deskLampOn: deskLampOnRef.current,
+            drawerOpen: storageDrawerOpen, caseRetrieved: dossierRetrieved, isSeated, seatedChairId,
+          }} /> : <ArchiveCarrelRepositoryScene
+            doorOpen={doorOpen}
+            corridorDoorOpen={corridorDoorOpen}
+            westCorridorDoorOpen={westCorridorDoorOpen}
+            deskLampOn={deskLampOnRef.current}
+            drawerOpen={storageDrawerOpen}
+            caseRetrieved={dossierRetrieved}
+            isSeated={isSeated}
+            seatedChairId={seatedChairId}
+          />}
 
           <group name="archive-radiator-layout">
-            <group name="archive-radiator-carrel">
-              {/* East wall. The back of the sections clears the 51 mm chair-rail
-                  projection (face 3.32 - 0.051) by 28 mm, so the cast iron stands
-                  proud of the dado on its floor-connected risers instead of being
-                  buried in the plaster. */}
-              <ArchiveRadiator position={[3.13, 0, 4.50]} rotationY={Math.PI / 2} />
-            </group>
-            <group name="archive-radiator-repository">
-              <ArchiveRadiator position={[2.92, 0, 13.76]} />
-            </group>
-            <group name="archive-radiator-corridor">
+            {!subscenesEnabled && <><group name="archive-radiator-corridor">
               <ArchiveRadiator position={[6.18, 0, 11.47]} />
               <ArchiveRadiator position={[11.24, 0, 11.47]} />
               <ArchiveRadiator position={[15.64, 0, 8.93]} rotationY={Math.PI} />
@@ -3179,7 +3159,7 @@ export default function ArchiveRoomBlockout() {
             </group>
             <group name="archive-radiator-records">
               <ArchiveRadiator position={[18.22, 0, -5.45]} rotationY={Math.PI / 2} />
-            </group>
+            </group></>}
             <group name="archive-radiator-stairwell">
               <ArchiveRadiator position={[22.52, 0, 22.9]} rotationY={Math.PI / 2} excludeCoolAmbient />
             </group>
@@ -3194,19 +3174,6 @@ export default function ArchiveRoomBlockout() {
             </group>
           </group>
 
-          <RepositoryIndirectLighting />
-
-          <Suspense fallback={null}>
-            <group name="archive-repository-zone-root">
-              <ArchiveRepositoryZone
-                isSeated={isSeated}
-                seatedChairId={seatedChairId}
-                corridorDoorOpen={corridorDoorOpen}
-                westCorridorDoorOpen={westCorridorDoorOpen}
-              />
-            </group>
-          </Suspense>
-
           {/* Local environment reflection probe for Carrel 7-B and Repository (static single bake) */}
           <ArchiveEnvironmentProbe triggerKey={undefined} />
 
@@ -3215,14 +3182,21 @@ export default function ArchiveRoomBlockout() {
 
           {/* Initial Precompile Warmup: Progressive, frame-budgeted shader compilation */}
           {/* Spatial Zone B: Connected Institutional Corridor Network */}
-          <Suspense fallback={null}>
+          {!subscenesEnabled && <Suspense fallback={null}>
             <group
               name="archive-corridor-network-root"
               position={[REPOSITORY_WIDTH / 2 - 0.06, 0, REPOSITORY_CENTER_Z + 0.2]}
             >
               <ArchiveCorridorNetwork />
             </group>
-          </Suspense>
+          </Suspense>}
+
+          {/* Remains on its legacy lifecycle; the east corridor no longer owns it. */}
+          {subscenesEnabled && <Suspense fallback={null}>
+            <group name="stairwell-subscene-group" position={[REPOSITORY_WIDTH / 2 - 0.06, 0, REPOSITORY_CENTER_Z + 0.2]}>
+              <ArchiveStairwellSubscene position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2]} />
+            </group>
+          </Suspense>}
 
           {/* Spatial Zone C: Opposing (West) Institutional Corridor Wing */}
           <Suspense fallback={null}>
@@ -3262,6 +3236,7 @@ export default function ArchiveRoomBlockout() {
           <FlashlightRig enabled={false} intensity={480} bounceIntensity={2.4} waterInteraction={false} archive />
           <ArchivePrecompileWarmup />
         </Suspense>
+        </ArchiveInteractionStateContext.Provider>
       </Canvas>
     </div>
   );

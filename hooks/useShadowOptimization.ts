@@ -13,6 +13,7 @@ const rendererListeners = new WeakMap<THREE.WebGLRenderer, () => void>();
 const SHADOW_EVENTS = ["shadows:update", "scene:loaded", "subscene:changed"] as const;
 
 function isLightHierarchyVisible(light: THREE.Object3D): boolean {
+  if (light.userData.archiveSubsceneRetainedLight) return false;
   let cur: THREE.Object3D | null = light;
   while (cur) {
     if (!cur.visible) return false;
@@ -58,13 +59,19 @@ export function registerShadowLight(light: THREE.Light, zoneKey?: string): () =>
     // Defer baking until the light's zone geometry is actually visible so closed rooms
     // don't bake empty shadow maps or cause a multi-floor spike on Frame 1.
     sl.shadow.needsUpdate = false;
-    sl.userData.__archiveShadowBaked = false;
-    staticShadowBakeQueue.add(light);
+    // A returning subscene may have adopted the exact native shadow map before
+    // this registration effect runs. Do not discard that readiness on mount.
+    if (!sl.userData.__archiveShadowBaked || !sl.shadow.map) {
+      sl.userData.__archiveShadowBaked = false;
+      staticShadowBakeQueue.add(light);
+    }
   }
-  return () => {
-    registeredShadowLights.delete(light);
-    staticShadowBakeQueue.delete(light);
-  };
+  return () => unregisterShadowLight(light);
+}
+
+export function unregisterShadowLight(light: THREE.Light): void {
+  registeredShadowLights.delete(light);
+  staticShadowBakeQueue.delete(light);
 }
 
 /** Discover and register shadow-casting lights in the active scene. Call on
@@ -219,6 +226,7 @@ export function triggerShadowUpdate(gl?: THREE.WebGLRenderer | null, light?: THR
   const targetGl = gl ?? activeRenderer;
   if (!targetGl?.shadowMap) return;
   if (light) {
+    if (light.userData.archiveSubsceneRetainedLight) return;
     const castShadow = (light as THREE.Light & { castShadow?: boolean }).castShadow;
     if (castShadow !== false) {
       const shadowAny = light as ShadowLight;

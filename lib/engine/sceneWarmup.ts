@@ -375,20 +375,16 @@ export function renderableProgramSignature(
       } catch {
         customKey = "";
       }
-      const maps =
-        (std.map ? 1 : 0) |
-        (std.normalMap ? 2 : 0) |
-        (std.roughnessMap ? 4 : 0) |
-        (std.metalnessMap ? 8 : 0) |
-        (std.aoMap ? 16 : 0) |
-        (std.emissiveMap ? 32 : 0) |
-        (std.alphaMap ? 64 : 0) |
-        (std.bumpMap ? 128 : 0) |
-        (std.envMap ? 256 : 0) |
-        (std.lightMap ? 512 : 0);
-      const channels = `${std.map?.channel ?? 0}${std.normalMap?.channel ?? 0}${std.roughnessMap?.channel ?? 0}${std.metalnessMap?.channel ?? 0}${std.aoMap?.channel ?? 0}${std.emissiveMap?.channel ?? 0}${std.alphaMap?.channel ?? 0}${std.bumpMap?.channel ?? 0}${std.lightMap?.channel ?? 0}`;
+      // Every native map feature participates. Omitting physical maps collapsed
+      // specular-intensity and clearcoat variants into an already-verified key,
+      // leaving their first real draw to compile synchronously during traversal.
+      const slots = ["map", "normalMap", "roughnessMap", "metalnessMap", "aoMap", "emissiveMap", "alphaMap", "bumpMap", "envMap", "lightMap", "displacementMap",
+        "clearcoatMap", "clearcoatNormalMap", "clearcoatRoughnessMap", "iridescenceMap", "iridescenceThicknessMap", "sheenColorMap", "sheenRoughnessMap",
+        "specularMap", "specularColorMap", "specularIntensityMap", "transmissionMap", "thicknessMap", "anisotropyMap"] as const;
+      const maps = slots.map(slot => Boolean((std as unknown as Record<string, unknown>)[slot]) ? "1" : "0").join("");
+      const channels = slots.map(slot => ((std as unknown as Record<string, THREE.Texture | undefined>)[slot]?.channel ?? 0)).join(":");
       const hasFog = Boolean((material as { fog?: boolean }).fog);
-      return `${material.type}:${customKey}:mb${maps}:ch${channels}:s${material.side}:tr${material.transparent ? 1 : 0}:at${material.alphaTest > 0 ? 1 : 0}:atc${material.alphaToCoverage ? 1 : 0}:vc${material.vertexColors ? 1 : 0}:fg${hasFog ? 1 : 0}:dt${material.dithering ? 1 : 0}:pa${material.premultipliedAlpha ? 1 : 0}:fs${std.flatShading ? 1 : 0}:cc${(std.clearcoat ?? 0) > 0 ? 1 : 0}:sh${(std.sheen ?? 0) > 0 ? 1 : 0}`;
+      return `${material.type}:${customKey}:mb${maps}:ch${channels}:s${material.side}:tr${material.transparent ? 1 : 0}:at${material.alphaTest > 0 ? 1 : 0}:atc${material.alphaToCoverage ? 1 : 0}:vc${material.vertexColors ? 1 : 0}:fg${hasFog ? 1 : 0}:dt${material.dithering ? 1 : 0}:pa${material.premultipliedAlpha ? 1 : 0}:fs${std.flatShading ? 1 : 0}:nm${std.normalMapType}:cc${(std.clearcoat ?? 0) > 0 ? 1 : 0}:sh${(std.sheen ?? 0) > 0 ? 1 : 0}:ir${std.iridescence > 0 ? 1 : 0}:an${std.anisotropy > 0 ? 1 : 0}:tx${std.transmission > 0 ? 1 : 0}:di${std.dispersion > 0 ? 1 : 0}`;
     })
     .join("|");
 
@@ -522,6 +518,7 @@ export async function compileScenePrograms(
   const submissions: Promise<unknown>[] = [];
   const submittedKeys: string[] = [];
   const batchSize = 1;
+  let sliceStarted = performance.now();
 
   let firstCompileFailure: unknown = null;
   try {
@@ -679,10 +676,12 @@ export async function compileScenePrograms(
         publishShaderReadiness(registry);
       }
 
-      if (i + batchSize < objects.length) {
+      if (i + batchSize < objects.length &&
+        (options.sliceBudgetMs === undefined || performance.now() - sliceStarted >= options.sliceBudgetMs)) {
         const waiting = performance.now();
         await yieldToBrowser();
         metrics.yieldMs += performance.now() - waiting;
+        sliceStarted = performance.now();
       }
     }
 
@@ -718,20 +717,41 @@ export async function compileScenePrograms(
 
 const shadowDepthMaterialCache = new Map<string, THREE.MeshDepthMaterial>();
 const shadowDistanceMaterialCache = new Map<string, THREE.MeshDistanceMaterial>();
-let shadowWarmupTarget: THREE.WebGLRenderTarget | null = null;
+const rendererShadowResources = new WeakMap<THREE.WebGLRenderer, {
+  depth: Map<string, THREE.MeshDepthMaterial>;
+  distance: Map<string, THREE.MeshDistanceMaterial>;
+  target: THREE.WebGLRenderTarget | null;
+}>();
+function shadowResources(renderer: THREE.WebGLRenderer) {
+  let resources = rendererShadowResources.get(renderer);
+  if (!resources) {
+    resources = { depth: new Map(), distance: new Map(), target: null };
+    rendererShadowResources.set(renderer, resources);
+  }
+  return resources;
+}
 
-function getShadowWarmupTarget(): THREE.WebGLRenderTarget {
-  if (!shadowWarmupTarget) {
-    shadowWarmupTarget = new THREE.WebGLRenderTarget(16, 16, {
+export function disposeShadowWarmupResources(renderer: THREE.WebGLRenderer): void {
+  const resources = rendererShadowResources.get(renderer); if (!resources) return;
+  for (const material of resources.depth.values()) material.dispose();
+  for (const material of resources.distance.values()) material.dispose();
+  resources.target?.dispose(); rendererShadowResources.delete(renderer);
+}
+
+function getShadowWarmupTarget(renderer: THREE.WebGLRenderer): THREE.WebGLRenderTarget {
+  const resources = shadowResources(renderer);
+  if (!resources.target) {
+    resources.target = new THREE.WebGLRenderTarget(16, 16, {
       colorSpace: THREE.LinearSRGBColorSpace,
     });
   }
-  return shadowWarmupTarget;
+  return resources.target;
 }
 
 export function getShadowDepthMaterial(
   mesh: THREE.Mesh,
   source: THREE.Material,
+  renderer?: THREE.WebGLRenderer,
 ): THREE.Material {
   if (mesh.customDepthMaterial) return mesh.customDepthMaterial;
   const std = source as THREE.MeshStandardMaterial;
@@ -754,7 +774,8 @@ export function getShadowDepthMaterial(
       ? `${std.displacementMap.uuid}:${std.displacementScale}:${std.displacementBias}`
       : "";
   const key = `${mapKey}:${alphaMapKey}:${alphaTest}:${displacementKey}:${side}:${Boolean(std.wireframe)}`;
-  let material = shadowDepthMaterialCache.get(key);
+  const cache = renderer ? shadowResources(renderer).depth : shadowDepthMaterialCache;
+  let material = cache.get(key);
   if (!material) {
     material = new THREE.MeshDepthMaterial();
     material.map = std.map ?? null;
@@ -765,7 +786,7 @@ export function getShadowDepthMaterial(
     material.displacementBias = std.displacementBias ?? 0;
     material.wireframe = Boolean(std.wireframe);
     material.side = side;
-    shadowDepthMaterialCache.set(key, material);
+    cache.set(key, material);
   }
   return material;
 }
@@ -773,6 +794,7 @@ export function getShadowDepthMaterial(
 export function getShadowDistanceMaterial(
   mesh: THREE.Mesh,
   source: THREE.Material,
+  renderer?: THREE.WebGLRenderer,
 ): THREE.Material {
   if (mesh.customDistanceMaterial) return mesh.customDistanceMaterial;
   const std = source as THREE.MeshStandardMaterial;
@@ -795,7 +817,8 @@ export function getShadowDistanceMaterial(
       ? `${std.displacementMap.uuid}:${std.displacementScale}:${std.displacementBias}`
       : "";
   const key = `${mapKey}:${alphaMapKey}:${alphaTest}:${displacementKey}:${side}:${Boolean(std.wireframe)}`;
-  let material = shadowDistanceMaterialCache.get(key);
+  const cache = renderer ? shadowResources(renderer).distance : shadowDistanceMaterialCache;
+  let material = cache.get(key);
   if (!material) {
     material = new THREE.MeshDistanceMaterial();
     material.map = std.map ?? null;
@@ -807,7 +830,7 @@ export function getShadowDistanceMaterial(
     (material as THREE.Material & { wireframe?: boolean }).wireframe =
       Boolean(std.wireframe);
     material.side = side;
-    shadowDistanceMaterialCache.set(key, material);
+    cache.set(key, material);
   }
   return material;
 }
@@ -892,7 +915,7 @@ export async function compileShadowPrograms(
     let pending: Promise<unknown> | null = null;
     try {
       mesh.material = shadowMaterial;
-      renderer.setRenderTarget(getShadowWarmupTarget());
+      renderer.setRenderTarget(getShadowWarmupTarget(renderer));
       renderer.shadowMap.enabled = true;
       if (typeof renderer.compileAsync === "function") {
         pending = renderer.compileAsync(subset, shadowCamera, scene);
@@ -929,7 +952,7 @@ export async function compileShadowPrograms(
       if (isCancelled()) break;
       if (!material) continue;
 
-      const depthMaterial = getShadowDepthMaterial(mesh, material);
+      const depthMaterial = getShadowDepthMaterial(mesh, material, renderer);
       const depthStd = depthMaterial as THREE.MeshDepthMaterial;
       const depthKey = `${lightSignature}:${geometryFlavor}:${uvSignature}:${depthMaterial.type}:${typeof depthMaterial.customProgramCacheKey === "function" ? depthMaterial.customProgramCacheKey() : ""}:${depthMaterial.side}:${depthStd.depthPacking}:${depthStd.alphaMap ? 1 : 0}:${depthStd.map ? `1@${depthStd.map.channel ?? 0}` : 0}:${depthMaterial.alphaTest > 0 ? 1 : 0}:${depthStd.displacementMap ? 1 : 0}:${Boolean(depthStd.wireframe)}`;
       if (!depthKeys.has(depthKey)) {
@@ -938,7 +961,7 @@ export async function compileShadowPrograms(
       }
 
       if (isCancelled()) break;
-      const distanceMaterial = getShadowDistanceMaterial(mesh, material);
+      const distanceMaterial = getShadowDistanceMaterial(mesh, material, renderer);
       const distanceStd = distanceMaterial as THREE.MeshDistanceMaterial & {
         wireframe?: boolean;
       };

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import {
@@ -973,13 +973,22 @@ function DepartmentRoom({
   );
 }
 
-export default function ArchiveDepartmentRooms({ wing }: { wing: ArchiveDepartmentWing }) {
+export default function ArchiveDepartmentRooms({ wing, prepareIncrementally = false }: { wing: ArchiveDepartmentWing; prepareIncrementally?: boolean }) {
   const materials = useMemo(() => getOrCreateDepartmentAssets(), []);
   useEffect(() => retainDepartmentAssets(), []);
+  const [mountedRooms, setMountedRooms] = useState(() => prepareIncrementally ? 0 : ARCHIVE_DEPARTMENT_ROOMS[wing].length);
+  useEffect(() => {
+    if (!prepareIncrementally || mountedRooms >= ARCHIVE_DEPARTMENT_ROOMS[wing].length) return;
+    // Cached assets remove Suspense's natural yields on return. Spread actual
+    // owner construction across commits instead of rebuilding six rooms in one.
+    // The region cannot become Ready until every required room has mounted.
+    const frame = requestAnimationFrame(() => setMountedRooms(count => count + 1));
+    return () => cancelAnimationFrame(frame);
+  }, [wing, mountedRooms, prepareIncrementally]);
 
   return (
     <group name={`archive-floor-3-departments-${wing}`}>
-      {ARCHIVE_DEPARTMENT_ROOMS[wing].map((room) => (
+      {ARCHIVE_DEPARTMENT_ROOMS[wing].slice(0, mountedRooms).map((room) => (
         <DepartmentRoom
           key={room.id}
           room={room}

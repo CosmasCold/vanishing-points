@@ -3,6 +3,7 @@ import { syncArchiveSurfaceResponse } from "./ArchiveSurfaceResponse";
 import { partitionArchiveShadowGeometry } from "./ArchiveShadowPartition";
 import { applyArchiveSpecularFootprint } from "./ArchiveSpecularFootprint";
 import { applyArchiveMaterialAging, archiveAgeSurface } from "./ArchiveMaterialAging";
+import { archiveMaterialSource, registerArchiveMaterialSource } from "./ArchiveMaterialSource";
 import {
   ARCHIVE_DEPARTMENT_CORRIDOR_ORIGINS,
   ARCHIVE_DEPARTMENT_ROOMS,
@@ -814,6 +815,7 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
   const originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   const variants = new Map<string, THREE.Material>();
   const sources = new WeakMap<THREE.Material, THREE.Material>();
+  const agingSurfaces = new WeakMap<THREE.Material, ReturnType<typeof archiveAgeSurface>>();
   const partitions = new Map<THREE.Mesh, { geometry: THREE.BufferGeometry; empty: THREE.BufferGeometry; meshes: THREE.Mesh[] }>();
   const containerMaterial = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   containerMaterial.name = 'archive-shadow-spatial-container';
@@ -1199,7 +1201,7 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
     const maxTextures = renderer.capabilities.maxTextures;
 
     const replace = (current: THREE.Material, zoneLightSet: number[], spotLightSet: number[], pointDirect: number[], spotDirect: number[]) => {
-      const source = sources.get(current) ?? current;
+      const source = archiveMaterialSource(current);
       if (!specializable(source)) return current;
       if (source.name === 'archive-corridor-wainscot' && !referenceTexturePath.has(source)) {
         const maps = Object.values(source).filter(value => (value as THREE.Texture)?.isTexture).length;
@@ -1246,8 +1248,11 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
         variant.customProgramCacheKey = source.customProgramCacheKey.bind(source);
         variant.userData = source.userData;
         applyArchiveSpecularFootprint(variant);
-        applyArchiveMaterialAging(variant);
-        const surface = archiveAgeSurface(variant);
+        // Native aging is an authored surface classification, not an animated
+        // emissive state. Preserve the same lobe before and after GPU eviction.
+        let surface = agingSurfaces.get(source);
+        if (surface === undefined) { surface = archiveAgeSurface(source); agingSurfaces.set(source, surface); }
+        applyArchiveMaterialAging(variant, surface);
         if (surface === 'plaster' || surface === 'wood') variant.shadowSide = THREE.DoubleSide;
         installArchiveLocalShadowShader(variant, pointLights, spotLights, zoneLightSet, spotLightSet, pointDirect, spotDirect,
           referenceTexturePath.get(source) ? renderer.capabilities.maxTextureSize : undefined, mode);
@@ -1260,6 +1265,7 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
           };
         }
         variants.set(key, variant); sources.set(variant, source);
+        registerArchiveMaterialSource(variant, source);
         stats.variantsCreated++;
       }
       sync(variant);
@@ -1401,7 +1407,11 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
         }
         geometries.forEach(geometry => geometry.dispose());
       }
-      if (!originals.has(mesh)) originals.set(mesh, mesh.material);
+      // Authored bindings can change after the first preparation (for example
+      // the fixture emission effect). Restore that current source on release,
+      // rather than the transient material seen on the first rendered frame.
+      originals.set(mesh, Array.isArray(mesh.material)
+        ? mesh.material.map(archiveMaterialSource) : archiveMaterialSource(mesh.material));
       mesh.material = Array.isArray(mesh.material)
         ? mesh.material.map(material => replace(material, pi, si, pli, sli))
         : replace(mesh.material, pi, si, pli, sli);
@@ -1426,6 +1436,29 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
     (scene.userData as Record<string, unknown>).__archiveLocalShadowsDirty = true;
   };
   const disposeTopologyObserver = observeSubtreeTopology(scene, markMainDirty, subtree => tracker.unregisterSubtree(subtree));
+  // Subscene release occurs before React detaches the hierarchy. Restore source
+  // bindings and drop strong receiver references; program ownership is separate.
+  debugScene.archiveLocalShadowsRelease = (root: THREE.Object3D) => {
+    const removed = new Set<THREE.Object3D>();
+    root.traverse(object => removed.add(object));
+    tracker.unregisterSubtree(root);
+    for (const [mesh, partition] of partitions) if (removed.has(mesh)) {
+      mesh.geometry = partition.geometry;
+      for (const part of partition.meshes) { part.removeFromParent(); part.geometry.dispose(); }
+      partition.empty.dispose(); partitions.delete(mesh);
+    }
+    for (const [mesh, material] of originals) if (removed.has(mesh)) {
+      mesh.material = material; originals.delete(mesh); cachedMeshes.delete(mesh);
+    }
+    const used = new Set<THREE.Material>();
+    for (const mesh of originals.keys()) {
+      for (const material of Array.isArray(mesh.material) ? mesh.material : [mesh.material]) used.add(material);
+    }
+    for (const [key, material] of variants) if (!used.has(material)) {
+      material.dispose(); variants.delete(key); synced.delete(material);
+    }
+    markMainDirty();
+  };
   const DIRTY_EVENTS = ["shadows:update", "scene:loaded", "subscene:changed"] as const;
   if (typeof window !== "undefined") {
     for (const ev of DIRTY_EVENTS) window.addEventListener(ev, markMainDirty);
@@ -1493,6 +1526,7 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
     if (renderer.compileAsync === compileAsync) renderer.compileAsync = previousCompileAsync;
     delete (scene.userData as Record<string, unknown>).archiveLocalShadowsPrepare;
     delete (scene.userData as Record<string, unknown>).archiveLocalShadowsInvalidate;
+    delete debugScene.archiveLocalShadowsRelease;
     tracker.clear();
     originals.forEach((material, mesh) => { mesh.material = material; });
     variants.forEach(material => material.dispose());

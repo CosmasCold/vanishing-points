@@ -36,6 +36,45 @@ Archive-specific rendering lives in `components/archive/`: `ArchivePostProcessin
 
 ## Performance baseline
 
+### Archive subscene trial (2026-12-06)
+
+Native lighting remains authoritative. The rejected hybrid production integration
+is retained on `archive-hybrid-phase3-reference-2026-12-06`; normal gameplay uses
+the native renderer. `?archiveSubscenes=1` enables the unfinished lifecycle trial.
+It is not accepted for rollout to the remaining six regions.
+
+The eight boundaries are Carrel/Repository, east corridor with its rooms, west
+corridor with its rooms, stairwell, General Archives, Restricted Records and
+Administration, Basement, and Observatory/attic. Only the first two have managed
+residency. Ambient illumination, environment reflections, player, camera,
+postprocessing, audio, interaction management and persisted gameplay state remain
+in the shared Archive layer. Exact native fixtures remain available across a
+boundary when they contribute to neighboring lighting or shadows.
+
+The manager tracks Unloaded, Loading, Preparing, Ready, Active, Retained and
+Released states. Preparation uses the existing Archive scheduler and native
+shader implementation, with bounded submission and explicit readiness. Glazed
+portals retain both sides; opaque doors and architectural occlusion can release
+the remote region after a grace period. There is no ordinary transition screen
+or input barrier.
+
+Released regions are detached from the render scene and evict unshared GPU
+geometry and textures. Their CPU object construction and loader source cache are
+retained for reuse; this is not a claim of CPU-memory reclamation. Native program
+and shader-stage leases preserve already-created compatible programs until the
+Archive itself exits. Shared resources and retained native fixtures are excluded
+from region disposal. All leases are released on Archive teardown.
+
+Verification uses [the lifecycle harness](../../scripts/performance/archive-subscene-lifecycle.mjs)
+and the fixed-pose capture harness below. Run managed and fallback measurements
+against the same production build, viewport and fresh browser profile. Older
+servers and their startup timings are not a valid comparison. Geometry byte
+counters describe source ArrayBuffers, not measured GPU allocation savings.
+Acceptance still requires matched native captures, repeat traversal without
+unexpected program creation, expedition departure/return, and demonstrated
+performance benefit. Existing closed-room cold preparation and return stalls
+must be reported rather than hidden by the functional harness's pass status.
+
 Measurement harness: `scripts/performance/archive-realism-shots.mjs` captures 19
 fixed Archive poses into an output directory, writes per-pose summary JSON
 (triangles, draw calls, shader programs, mean luma) and a contact sheet.

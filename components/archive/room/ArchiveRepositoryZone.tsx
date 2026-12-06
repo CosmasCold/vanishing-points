@@ -1,5 +1,6 @@
 "use client";
 import { springObjectAxis } from "@/lib/cinematics/physicalMotion";
+import { useArchiveInteractionState } from "../subscenes/ArchiveInteractionState";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -1019,7 +1020,14 @@ export function RepositoryCeilingLamp({corridorDoorOpen}: {corridorDoorOpen?: bo
 }
 
 export function RepositoryUVWallLamp() {
-  const [uvOn, setUvOn] = useState(false);
+  const interactionState = useArchiveInteractionState();
+  const [uvOn, setUvOn] = useState(() => interactionState?.uvLampOn.current ?? false);
+  // Receiver specialization can run as soon as the mesh attaches. Construct
+  // the authored emissive surface atomically, before that first observation;
+  // incremental JSX property assignment briefly presents a plain dark tube.
+  const tubeParameters = useMemo(() => ({
+    color: "#171028", roughness: .26, metalness: 0, emissive: "#6b36ce",
+  }), []);
   const targets = useMemo(() => [-0.09, 0.09].map((x) => {
     const target = new THREE.Object3D();
     target.position.set(x, -0.63, -0.43);
@@ -1097,8 +1105,7 @@ export function RepositoryUVWallLamp() {
           UV itself is invisible, so no atmospheric beam or halo is drawn. */}
       <mesh position={[0,-.014,-.11]} rotation={[0,0,Math.PI/2]}>
         <cylinderGeometry args={[.012,.012,.35,24]} />
-        <meshStandardMaterial color="#171028" roughness={.26} metalness={0}
-          emissive="#6b36ce" emissiveIntensity={uvOn ? .35 : 0} />
+        <meshStandardMaterial args={[tubeParameters]} emissiveIntensity={uvOn ? .35 : 0} />
       </mesh>
       {targets.map((target,index) => <group key={target.uuid}>
         <primitive object={target} />
@@ -1874,6 +1881,8 @@ export function RepositoryDoubleDoorAsset({
   const leftDoorRef = useRef<THREE.Object3D | null>(null);
   const rightDoorRef = useRef<THREE.Object3D | null>(null);
   const isMovingRef = useRef(false);
+  const restoreMount = useArchiveInteractionState()?.independentLifecycle;
+  const mountOpen = useRef(corridorDoorOpen);
 
   const object = useMemo(() => {
     const cloned = scene.clone(true);
@@ -1907,11 +1916,15 @@ export function RepositoryDoubleDoorAsset({
   useEffect(() => {
     leftDoorRef.current = object.getObjectByName("EntranceDoorLeft") ?? null;
     rightDoorRef.current = object.getObjectByName("EntranceDoorRight") ?? null;
+    if (restoreMount) {
+      if (leftDoorRef.current) leftDoorRef.current.rotation.z = mountOpen.current ? -Math.PI * 0.48 : 0;
+      if (rightDoorRef.current) rightDoorRef.current.rotation.z = mountOpen.current ? Math.PI * 0.48 : 0;
+    }
     return () => {
       leftDoorRef.current = null;
       rightDoorRef.current = null;
     };
-  }, [object]);
+  }, [object, restoreMount]);
 
   useFrame((state, delta) => {
     const leftDoor = leftDoorRef.current;

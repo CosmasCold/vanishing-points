@@ -8,6 +8,7 @@ import { inputManager } from "@/lib/input/InputManager";
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
+import { useArchiveInteractionState } from "../subscenes/ArchiveInteractionState";
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
@@ -568,6 +569,8 @@ export function RearDoorAsset({ doorOpen: propDoorOpen }: { doorOpen?: boolean }
   const isMovingRef = useRef(false);
 
   const doorOpen = propDoorOpen !== undefined ? propDoorOpen : internalDoorOpen;
+  const restoreMount = useArchiveInteractionState()?.independentLifecycle;
+  const mountOpen = useRef(doorOpen);
 
   useEffect(() => {
     const toggle = () => setInternalDoorOpen((open) => !open);
@@ -646,10 +649,11 @@ export function RearDoorAsset({ doorOpen: propDoorOpen }: { doorOpen?: boolean }
 
   useEffect(() => {
     doorLeafRef.current = object.getObjectByName("door") ?? null;
+    if (restoreMount && doorLeafRef.current) doorLeafRef.current.rotation.y = mountOpen.current ? -Math.PI * 0.48 : 0;
     return () => {
       doorLeafRef.current = null;
     };
-  }, [object]);
+  }, [object, restoreMount]);
 
   useFrame((state, delta) => {
     const targetLeaf = doorLeafRef.current;
@@ -1886,11 +1890,13 @@ export function FilingCabinetsBatchedAsset() {
 export interface ArchiveArchitectureProps {
   doorOpen?: boolean;
   corridorDoorOpen?: boolean;
+  includeAmbient?: boolean;
 }
 
 export default function ArchiveArchitecture({
   doorOpen = false,
   corridorDoorOpen = true,
+  includeAmbient = true,
 }: ArchiveArchitectureProps) {
   const doorOpeningWidth = DOOR_OPENING_WIDTH;
   const cabinetLampRef = useRef<THREE.PointLight | null>(null);
@@ -2148,7 +2154,7 @@ roughnessFactor = clamp(
   return (
     <group name="archive-architecture">
       {/* Restrained warm bounce preserves near-black detail under the practicals. */}
-      <ambientLight intensity={0.035} color="#4a4030" />
+      {includeAmbient && <ambientLight intensity={0.035} color="#4a4030" />}
 
       {/* Floor */}
       <mesh

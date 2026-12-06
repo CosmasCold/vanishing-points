@@ -75,3 +75,6 @@ next-env.d.ts
 /artifacts/captures/archive-realism/archive-rebalanced/
 /artifacts/captures/archive-realism/archive-traversal/
 /artifacts/captures/archive-realism/archive-door/
+
+# Generated benchmark captures
+/artifacts/captures/

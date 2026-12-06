@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { useEffect, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { practicalOutput } from '@/lib/cinematics/physicalMotion';
+import { archiveMaterialSource } from './ArchiveMaterialSource';
 
 // Camera-balanced tungsten through aged amber glass. Preserve the old photopic
 // output when changing chromaticity, rather than making the room brighter.
@@ -25,6 +26,7 @@ export function bindArchivePendantEmission(root: THREE.Object3D) {
     if (!mesh.isMesh) return;
     const original = mesh.material;
     const replace = (material: THREE.Material) => {
+      material = archiveMaterialSource(material);
       if (material.userData?.archiveFixtureFrame) return material;
       const opalGlobe = material.userData?.archiveOpalGlobe === true;
       const bulb = mesh.name === 'Object_4' && !opalGlobe;

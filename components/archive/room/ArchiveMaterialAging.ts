@@ -33,11 +33,11 @@ float archiveAgeLine(float distance,float halfWidth){
 }
 `;
 
-export function applyArchiveMaterialAging(material:THREE.Material){
+export function applyArchiveMaterialAging(material:THREE.Material, authoredSurface = archiveAgeSurface(material)){
   // The corridor scan already contains its age, stains and worn pile.
   if(material.userData.archiveScannedWear)return;
   if(installed.has(material))return;
-  const surface=archiveAgeSurface(material);
+  const surface=authoredSurface;
   if(surface==='none')return;
   installed.add(material);
   const previous=material.onBeforeCompile,key=material.customProgramCacheKey.bind(material);

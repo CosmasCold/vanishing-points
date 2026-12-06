@@ -44,6 +44,7 @@ export type RenderGatePredicate = (...args: unknown[]) => boolean;
 export interface ArchiveRendererBroker {
   subscribe: (observer: RendererObserver) => () => void;
   gate: (predicate: RenderGatePredicate) => () => void;
+  drawGate: (predicate: RenderGatePredicate) => () => void;
 }
 
 const BROKER_KEY = Symbol.for("archive.renderer.instrumentation.broker");
@@ -68,6 +69,7 @@ export function archiveRendererInstrumentation(gl: THREE.WebGLRenderer): Archive
 
   const observers = new Set<RendererObserver>();
   const gates = new Set<RenderGatePredicate>();
+  const drawGates = new Set<RenderGatePredicate>();
 
   const originalRender = gl.render;
   const originalRenderBufferDirect = gl.renderBufferDirect;
@@ -158,6 +160,7 @@ export function archiveRendererInstrumentation(gl: THREE.WebGLRenderer): Archive
   } as THREE.WebGLRenderer["render"];
 
   const wrappedRenderBufferDirect = function (this: unknown, ...args: unknown[]) {
+    for (const predicate of drawGates) if (!predicate(...args)) return;
     if (observers.size === 0 || !isDiagnosticsEnabled()) {
       return (originalRenderBufferDirect as (...a: unknown[]) => unknown).apply(this, args);
     }
@@ -197,7 +200,7 @@ export function archiveRendererInstrumentation(gl: THREE.WebGLRenderer): Archive
   } as THREE.WebGLRenderer["renderBufferDirect"];
 
   const syncAttachment = () => {
-    const activeCount = observers.size + gates.size;
+    const activeCount = observers.size + gates.size + drawGates.size;
     if (activeCount > 0 && !installed) {
       originalAutoReset = gl.info?.autoReset ?? true;
       gl.render = wrappedRender;
@@ -216,6 +219,11 @@ export function archiveRendererInstrumentation(gl: THREE.WebGLRenderer): Archive
   };
 
   const broker: ArchiveRendererBroker = {
+    drawGate(predicate) {
+      drawGates.add(predicate); syncAttachment();
+      let active = true;
+      return () => { if (active) { active = false; drawGates.delete(predicate); syncAttachment(); } };
+    },
     subscribe(observer) {
       observers.add(observer);
       syncAttachment();

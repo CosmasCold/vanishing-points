@@ -202,6 +202,7 @@ export default function ArchivePrecompileWarmup() {
         mark("environmentWaitEnd");
 
         const isArchiveScene = Boolean(
+          scene.userData.archiveSubscenesPrepareInitial ||
           scene.getObjectByName("archive-architecture-root") ||
             scene.getObjectByName("archive-carrel-zone-root") ||
             scene.getObjectByName("archive-repository-zone-root") ||
@@ -390,6 +391,12 @@ export default function ArchivePrecompileWarmup() {
         if (isCancelled()) return;
         mark("textureUploadEnd");
 
+        const prepareInitialSubscenes = scene.userData.archiveSubscenesPrepareInitial as (() => Promise<void>) | undefined;
+        if (prepareInitialSubscenes) {
+          await prepareInitialSubscenes();
+          if (isCancelled()) return;
+          mark("initialSubscenesReady");
+        }
         const tier1Programs = gl.info.programs?.length ?? readinessRegistry.size;
         archiveLifecycle.reportCriticalWarmupComplete(tier1Programs, tier1Programs);
         archiveLifecycle.reportWarmupComplete(tier1Programs, tier1Programs);

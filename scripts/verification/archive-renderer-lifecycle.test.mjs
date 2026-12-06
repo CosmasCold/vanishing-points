@@ -20,6 +20,17 @@ function fixture() {
   };
   return gl;
 }
+
+test('subscene draw readiness gates colour submission while depth work remains available', () => {
+  const gl = fixture(), broker = load().archiveRendererInstrumentation(gl);
+  const original = gl.renderBufferDirect;
+  const off = broker.drawGate((_camera, _scene, _geometry, material) => material.depth === true);
+  gl.renderBufferDirect(null, null, null, { depth: false });
+  assert.equal(gl.info.render.calls, 0);
+  gl.renderBufferDirect(null, null, null, { depth: true });
+  assert.equal(gl.info.render.calls, 1);
+  off(); assert.equal(gl.renderBufferDirect, original);
+});
 test('one owner across module reloads, arbitrary cleanup order, remount and gate isolation', () => {
   const window = {}; const a = load(window), b = load(window), gl = fixture();
   const original = gl.render, direct = gl.renderBufferDirect;

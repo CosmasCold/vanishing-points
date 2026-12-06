@@ -14,6 +14,7 @@ import { ARCHIVE_FLOOR4_WORLD_BOUNDS, ARCHIVE_FLOOR4_ORIGIN } from "@/lib/archiv
 import { BASEMENT_BOUNDS, BASEMENT_ORIGIN } from "@/lib/archive/archiveBasementLayout";
 import { isImmutableStaticTransform } from "@/lib/engine/engineLifecycle";
 import { RegisteredTransformTracker, observeSubtreeTopology } from "@/lib/engine/trackedTransforms";
+import { ArchiveLightDataTexture, ARCHIVE_LIGHT_DATA_GLSL } from "./ArchiveLightDataTexture";
 
 type Practical = THREE.PointLight | THREE.SpotLight;
 
@@ -173,7 +174,8 @@ export function ensureArchiveShadowMaps(lights: Practical[], renderer: THREE.Web
 /** Match WebGLLights' stable shadow/cookie ordering exactly. */
 function compareShadowLights(a: Practical, b: Practical) {
   return (b.castShadow ? 2 : 0) - (a.castShadow ? 2 : 0)
-    + ((b as THREE.SpotLight).map ? 1 : 0) - ((a as THREE.SpotLight).map ? 1 : 0);
+    + ((b as THREE.SpotLight).map ? 1 : 0) - ((a as THREE.SpotLight).map ? 1 : 0)
+    || a.id - b.id;
 }
 
 /** Fragment samplers outside the selected shadow maps. Three r186 also samples
@@ -366,7 +368,7 @@ function orderCanonicalLocalLights(
 }
 
 export function installArchiveLocalShadowShader(material: THREE.Material, points: Practical[], spots: Practical[], pointIndicesRaw: number[], spotIndicesRaw: number[],
-  pointLightIndicesRaw = points.map((_, index) => index), spotLightIndicesRaw = spots.map((_, index) => index)) {
+  pointLightIndicesRaw = points.map((_, index) => index), spotLightIndicesRaw = spots.map((_, index) => index), textureMaxSize?: number, mode: 'A' | 'B' | 'C' = 'C') {
   const rawCookieIndices = spots.flatMap((light, i) => (light as THREE.SpotLight | undefined)?.map ? [i] : [])
     .filter(i => spotIndicesRaw.includes(i) || spotLightIndicesRaw.includes(i));
   // Put cookie-bearing shadow lights before shadow-only ones, and place all shadow/cookie
@@ -387,6 +389,15 @@ export function installArchiveLocalShadowShader(material: THREE.Material, points
   const pointDirectLights = pointLightIndices.map(index => (index >= 0 ? points[index] : null));
   const spotDirectLights = spotLightIndices.map(index => (index >= 0 ? spots[index] : null));
   const cookieIndices = orderedCookies;
+  const pointSpecialCount = pointIndices.length;
+  const spotSpecialCount = new Set([...spotIndices, ...cookieIndices]).size;
+  const pointActiveCount = pointLightIndices.filter(index => index >= 0).length;
+  const spotActiveCount = spotLightIndices.filter(index => index >= 0).length;
+  const ordinaryPoints = pointLightIndices.slice(pointSpecialCount).filter(i => i >= 0).map(i => points[i]);
+  const ordinarySpots = spotLightIndices.slice(spotSpecialCount).filter(i => i >= 0).map(i => spots[i]);
+  const ordinaryLights = [...ordinaryPoints, ...ordinarySpots];
+  const lightData = textureMaxSize === undefined ? null : new ArchiveLightDataTexture(ordinaryLights.length, textureMaxSize);
+  if (lightData) material.addEventListener('dispose', () => lightData.dispose());
   const spotCookieLights = cookieIndices.map(index => spots[index]);
   const structural = material.shadowSide === THREE.DoubleSide;
   // The stable Archive registry includes hidden storeys. Three's native uniform
@@ -397,6 +408,7 @@ export function installArchiveLocalShadowShader(material: THREE.Material, points
   const beforeDraw = material.onBeforeRender;
   material.onBeforeRender = function (...args) {
     drawCamera = args[2];
+    if (lightData) lightData.update(ordinaryLights, drawCamera, isObjectChainVisible);
     beforeDraw.apply(this, args);
   };
   const directUniforms = (bound: (Practical | null)[], neutral: typeof NEUTRAL_POINT_LIGHT | typeof NEUTRAL_SPOT_LIGHT) => {
@@ -433,7 +445,9 @@ export function installArchiveLocalShadowShader(material: THREE.Material, points
         const shadow = light.shadow, value = values[i];
         value.shadowIntensity = isObjectChainVisible(light) ? shadow.intensity : 0;
         value.shadowBias = shadow.bias;
-        value.shadowNormalBias = shadow.normalBias;
+        // Structural receivers use the same shader and sampler interface. Bias
+        // is per-material data: clamp here rather than specializing vertex GLSL.
+        value.shadowNormalBias = structural ? Math.min(shadow.normalBias, 0.004) : shadow.normalBias;
         value.shadowRadius = shadow.radius;
         value.shadowMapSize.copy(shadow.mapSize);
         value.shadowCameraNear = shadow.camera.near;
@@ -452,7 +466,19 @@ export function installArchiveLocalShadowShader(material: THREE.Material, points
   // spots first within that group, then cookie-only spots. Fixture identity is
   // carried by uniform bindings, never by generated shader source or its key.
   const sharedSpotCount = spotIndices.filter(i => rawCookieIndices.includes(i)).length;
-  const signature = `local-shadow-v9:b${structural ? 1 : 0}:p${pointLightIndices.length}:s${spotLightIndices.length}:ph${pointIndices.length}:sh${spotIndices.length}:cookies${cookieIndices.length}:shared${sharedSpotCount}`;
+  // These are the counts used by the generated source and its uniform bindings,
+  // independent of portal visibility. The pinned WebGLPrograms integration reads
+  // them BEFORE both cache-key generation and native define substitution.
+  // Do not normalize any material/geometry/pass features or other light families.
+  if (mode === 'A') Object.defineProperty(material, Symbol.for('vp.archive.localLightLayout'), { configurable: true, value: Object.freeze({
+    numPointLights: pointLightIndices.length,
+    numSpotLights: spotLightIndices.length,
+    numPointLightShadows: pointIndices.length,
+    numSpotLightShadows: spotIndices.length,
+    numSpotLightMaps: cookieIndices.length,
+    numSpotLightShadowsWithMaps: sharedSpotCount,
+  }) });
+  const signature = `local-shadow-v10:${mode}:${lightData ? 'data-texture' : `p${pointLightIndices.length}:s${spotLightIndices.length}`}:ph${pointIndices.length}:sh${spotIndices.length}:cookies${cookieIndices.length}:shared${sharedSpotCount}`;
 
   material.onBeforeCompile = (shader, renderer) => {
     original.call(material, shader, renderer);
@@ -549,9 +575,7 @@ export function installArchiveLocalShadowShader(material: THREE.Material, points
     vertex = vertex.replace(
       /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_POINT_LIGHT_SHADOWS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
       () => coordinates.Point.map((_, slot) => {
-        const bias = structural
-          ? `min( archivePointLightShadows[ ${slot} ].shadowNormalBias, 0.004 )`
-          : `archivePointLightShadows[ ${slot} ].shadowNormalBias`;
+        const bias = `archivePointLightShadows[ ${slot} ].shadowNormalBias`;
         return `{\nshadowWorldPosition = worldPosition + vec4( shadowWorldNormal * ${bias}, 0 );\narchivePointCoord[ ${slot} ] = archivePointShadowMatrix[ ${slot} ] * shadowWorldPosition;\n}`;
       }).join('\n'),
     );
@@ -560,7 +584,7 @@ export function installArchiveLocalShadowShader(material: THREE.Material, points
       () => coordinates.Spot.map((globalIndex, coordSlot) => {
         const shadowSlot = spotIndices.indexOf(globalIndex);
         const biasLine = shadowSlot >= 0
-          ? `#if defined( USE_SHADOWMAP )\nshadowWorldPosition.xyz += shadowWorldNormal * ${structural ? `min( archiveSpotLightShadows[ ${shadowSlot} ].shadowNormalBias, 0.004 )` : `archiveSpotLightShadows[ ${shadowSlot} ].shadowNormalBias`};\n#endif`
+          ? `#if defined( USE_SHADOWMAP )\nshadowWorldPosition.xyz += shadowWorldNormal * archiveSpotLightShadows[ ${shadowSlot} ].shadowNormalBias;\n#endif`
           : '';
         return `{\nshadowWorldPosition = worldPosition;\n${biasLine}\narchiveSpotCoord[ ${coordSlot} ] = archiveSpotLightMatrix[ ${coordSlot} ] * shadowWorldPosition;\n}`;
       }).join('\n'),
@@ -594,7 +618,7 @@ export function installArchiveLocalShadowShader(material: THREE.Material, points
     let lightsBegin = THREE.ShaderChunk.lights_fragment_begin;
     lightsBegin = lightsBegin.replace(
       /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_POINT_LIGHTS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
-      () => pointLightIndices.map((globalIndex, localSlot) => {
+      () => pointLightIndices.slice(0, mode === 'A' ? pointLightIndices.length : pointSpecialCount).map((globalIndex, localSlot) => {
         const shadowSlot = pointIndices.indexOf(globalIndex);
         const shadowBlock = shadowSlot >= 0
           ? `#if defined( USE_SHADOWMAP ) && ( defined( SHADOWMAP_TYPE_PCF ) || defined( SHADOWMAP_TYPE_BASIC ) )
@@ -603,11 +627,11 @@ directLight.color *= ( directLight.visible && receiveShadow ) ? getPointShadow( 
 #endif`
           : '';
         return `{\npointLight = archivePointLights[ ${localSlot} ];\ngetPointLightInfo( pointLight, geometryPosition, directLight );\n${shadowBlock}\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n}`;
-      }).join('\n'),
+      }).join('\n') + (mode === 'A' ? '' : lightData ? `\nfor ( int archiveIndex = 0; archiveIndex < archivePointLightCount; ++archiveIndex ) {\npointLight = archiveDecodePoint( archiveIndex );\ngetPointLightInfo( pointLight, geometryPosition, directLight );\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n}` : pointLightIndices.length ? `\nfor ( int archiveIndex = ${pointSpecialCount}; archiveIndex < ${pointLightIndices.length}; ++archiveIndex ) {\nif ( archiveIndex >= archivePointLightCount ) break;\npointLight = archivePointLights[ archiveIndex ];\ngetPointLightInfo( pointLight, geometryPosition, directLight );\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n}` : ''),
     );
     lightsBegin = lightsBegin.replace(
       /#pragma unroll_loop_start\s+for\s*\(\s*int\s+i\s*=\s*0\s*;\s*i\s*<\s*NUM_SPOT_LIGHTS\s*;\s*i\s*\+\+\s*\)\s*\{([\s\S]+?)\}\s+#pragma unroll_loop_end/,
-      () => spotLightIndices.map((globalIndex, localSlot) => {
+      () => spotLightIndices.slice(0, mode === 'A' ? spotLightIndices.length : spotSpecialCount).map((globalIndex, localSlot) => {
         const cookieSlot = cookieIndices.indexOf(globalIndex);
         const shadowSlot = spotIndices.indexOf(globalIndex);
         const coordSlot = coordinates.Spot.indexOf(globalIndex);
@@ -624,7 +648,7 @@ directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( archi
 #endif`
           : '';
         return `{\nspotLight = archiveSpotLights[ ${localSlot} ];\ngetSpotLightInfo( spotLight, geometryPosition, directLight );\n${cookieBlock}\n${shadowBlock}\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n}`;
-      }).join('\n'),
+      }).join('\n') + (mode === 'A' ? '' : lightData ? `\nfor ( int archiveIndex = 0; archiveIndex < archiveSpotLightCount; ++archiveIndex ) {\nspotLight = archiveDecodeSpot( archivePointLightCount + archiveIndex );\ngetSpotLightInfo( spotLight, geometryPosition, directLight );\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n}` : spotLightIndices.length ? `\nfor ( int archiveIndex = ${spotSpecialCount}; archiveIndex < ${spotLightIndices.length}; ++archiveIndex ) {\nif ( archiveIndex >= archiveSpotLightCount ) break;\nspotLight = archiveSpotLights[ archiveIndex ];\ngetSpotLightInfo( spotLight, geometryPosition, directLight );\nRE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );\n}` : ''),
     );
     shader.fragmentShader = shader.fragmentShader.replace('#include <lights_fragment_begin>', lightsBegin);
 
@@ -653,14 +677,22 @@ directLight.color *= ( directLight.visible && receiveShadow ) ? getShadow( archi
         const nativeName = `${kind.toLowerCase()}Lights`;
         const name = `archive${kind}Lights`;
         const native = shader.uniforms[nativeName];
-        if (native) {
-          shader.uniforms[name] = directUniforms(boundList, neutralLight);
+        const specialCount = kind === 'Point' ? pointSpecialCount : spotSpecialCount;
+        const uniformList = lightData ? boundList.slice(0, specialCount) : boundList;
+        if (native && uniformList.length) {
+          shader.uniforms[name] = directUniforms(uniformList, neutralLight);
+        }
+        if (lightData || boundList.length) {
+          const countName = `archive${kind}LightCount`;
+          shader.uniforms[countName] = { value: lightData ? (kind === 'Point' ? ordinaryPoints.length : ordinarySpots.length) : (kind === 'Point' ? pointActiveCount : spotActiveCount) };
+          pars += `\nuniform int ${countName};\n`;
         }
         pars = pars.replace(
           `uniform ${kind}Light ${nativeName}[ NUM_${kind.toUpperCase()}_LIGHTS ];`,
-          boundList.length ? `uniform ${kind}Light ${name}[ ${boundList.length} ];` : '',
+          uniformList.length ? `uniform ${kind}Light ${name}[ ${uniformList.length} ];` : '',
         );
       }
+      if (lightData) { shader.uniforms.archiveOrdinaryLights = { value: lightData.texture }; pars += ARCHIVE_LIGHT_DATA_GLSL; }
       shader.fragmentShader = shader.fragmentShader.replace('#include <lights_pars_begin>', pars);
     }
   };
@@ -740,7 +772,7 @@ type Zone = (typeof ARCHIVE_ZONES)[number];
 
 /** Cached zone light selection. Shared by every mesh inside the zone until the
  * light layout of that zone actually changes. */
-type ZoneLightSet = { pi: number[]; si: number[]; pli: number[]; sli: number[] };
+type ZoneLightSet = { pi: number[]; si: number[]; pli: number[]; sli: number[]; fixtures: string };
 
 type MeshRecord = {
   /** `zone` records only depend on that zone's cached sets; `layout` records
@@ -763,12 +795,6 @@ export type ArchiveLocalShadowStats = {
   zoneRevisions: Record<string, number>;
 };
 
-const sameIndices = (a: number[], b: number[]) => {
-  if (a.length !== b.length) return false;
-  for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
-  return true;
-};
-
 /** Retain native light output, PCF filtering, shadow cameras and cached maps.
  * Only omit shadow samplers for lights with provably zero influence on a mesh.
  * Variants share all authored textures and preserve existing shader hooks.
@@ -781,6 +807,10 @@ const sameIndices = (a: number[], b: number[]) => {
  * - per-mesh records keyed by revision, geometry, material and world matrix.
  */
 export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.WebGLRenderer) {
+  const params = typeof window === 'undefined' ? null : new URLSearchParams(window.location.search);
+  const requested = params?.get('archiveLighting');
+  const mode: 'A' | 'B' | 'C' = params?.get('archiveDiagnostics') === '1' && (requested === 'A' || requested === 'B' || requested === 'C') ? requested : 'A';
+  scene.userData.archiveLightingMode = mode;
   const originals = new Map<THREE.Mesh, THREE.Material | THREE.Material[]>();
   const variants = new Map<string, THREE.Material>();
   const sources = new WeakMap<THREE.Material, THREE.Material>();
@@ -828,6 +858,9 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
   // Material sampler budgets only change with the light layout, environment and
   // the material's own texture bindings.
   const samplerBudgets = new WeakMap<THREE.Material, { stamp: number; budget: number }>();
+  const referenceTexturePath = new WeakMap<THREE.Material, boolean>();
+  const referenceSelections: Array<Record<string, unknown>> = [];
+  (scene.userData as Record<string, unknown>).archiveWainscotTextureSelections = referenceSelections;
 
   // Authored material state copied by syncArchiveSurfaceResponse. Variants of
   // the same source share one fingerprint per prepare, so nine zone variants
@@ -887,13 +920,10 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
     return Boolean((material as THREE.MeshStandardMaterial).displacementMap);
   };
 
-  /** One combined traversal for the common runtime case (root === light scene):
-   * lights respect visible-subtree and camera-layer semantics exactly like
-   * traverseVisible, while meshes are collected from the whole subtree exactly
-   * like the previous root.traverse pass (invisible meshes still need their
-   * material specialised before they are shown). */
+  /** The authored fixture registry is independent of render visibility. Runtime
+   * uniforms gate inactive fixtures; hiding a mesh ancestor must not remove a
+   * fixture or reindex the layouts of unrelated receivers. */
   const scanObjs: THREE.Object3D[] = [];
-  const scanVis: boolean[] = [];
 
   const scan = (root: THREE.Object3D, camera: THREE.Camera, lightScene: THREE.Object3D) => {
     lights.length = 0; points.length = 0; spots.length = 0; meshes.length = 0;
@@ -902,25 +932,19 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
     if (root === lightScene) {
       stats.graphWalks++;
       scanObjs.length = 1;
-      scanVis.length = 1;
       scanObjs[0] = root;
-      scanVis[0] = true;
       while (scanObjs.length > 0) {
         const object = scanObjs.pop()!;
-        const vis = scanVis.pop()! && object.visible;
         visited++;
         const light = object as Practical;
-        if (vis || ((light instanceof THREE.PointLight || light instanceof THREE.SpotLight) && !light.userData.archiveDynamicShadow)) {
-          if (light instanceof THREE.PointLight || light instanceof THREE.SpotLight) {
-            if (camera.layers.test(light.layers)) lights.push(light);
-          } else if (vis && (object as THREE.RectAreaLight).isRectAreaLight) areaLights = true;
-        }
+        if (light instanceof THREE.PointLight || light instanceof THREE.SpotLight) {
+          if (camera.layers.test(light.layers)) lights.push(light);
+        } else if ((object as THREE.RectAreaLight).isRectAreaLight && camera.layers.test(object.layers)) areaLights = true;
         const mesh = object as THREE.Mesh;
         if (mesh.isMesh && mesh.geometry) meshes.push(mesh);
         const children = object.children;
         for (let i = children.length - 1; i >= 0; i--) {
           scanObjs.push(children[i]);
-          scanVis.push(vis);
         }
       }
     } else {
@@ -932,8 +956,8 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
         visited++;
         const light = object as Practical;
         if (light instanceof THREE.PointLight || light instanceof THREE.SpotLight) {
-          if ((isObjectChainVisible(light) || !light.userData.archiveDynamicShadow) && camera.layers.test(light.layers)) lights.push(light);
-        } else if ((object as THREE.RectAreaLight).isRectAreaLight && isObjectChainVisible(object)) areaLights = true;
+          if (camera.layers.test(light.layers)) lights.push(light);
+        } else if ((object as THREE.RectAreaLight).isRectAreaLight && camera.layers.test(object.layers)) areaLights = true;
       });
       root.traverse(object => {
         visited++;
@@ -1066,11 +1090,19 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
         si: cappedSi,
         pli: orderShadowFirst(rawPli, cappedPi),
         sli: orderShadowFirst(rawSli, cappedSi),
+        fixtures: '',
       };
+      const identities = (indices: number[], registry: Practical[]) => indices
+        .map(index => `${registry[index].id}:${(registry[index] as THREE.SpotLight).map ? 1 : 0}`)
+        .sort().join(',');
+      next.fixtures = [identities(next.pi, points), identities(next.si, spots),
+        identities(next.pli, points), identities(next.sli, spots)].join('|');
       const previous = zoneSets.get(zone.name);
-      if (!previous || !sameIndices(previous.pi, next.pi) || !sameIndices(previous.si, next.si)
-        || !sameIndices(previous.pli, next.pli) || !sameIndices(previous.sli, next.sli)) {
-        zoneSets.set(zone.name, next);
+      // Refresh registry offsets even when membership is unchanged. Offsets
+      // may shift when an unrelated fixture mounts on another floor; they are
+      // not a reason to replace a receiver's material or shader layout.
+      zoneSets.set(zone.name, next);
+      if (!previous || previous.fixtures !== next.fixtures) {
         zoneRevisions.set(zone.name, (zoneRevisions.get(zone.name) ?? 0) + 1);
         stats.zoneRecomputes++;
       }
@@ -1169,12 +1201,38 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
     const replace = (current: THREE.Material, zoneLightSet: number[], spotLightSet: number[], pointDirect: number[], spotDirect: number[]) => {
       const source = sources.get(current) ?? current;
       if (!specializable(source)) return current;
+      if (source.name === 'archive-corridor-wainscot' && !referenceTexturePath.has(source)) {
+        const maps = Object.values(source).filter(value => (value as THREE.Texture)?.isTexture).length;
+        const standard = source as THREE.MeshPhysicalMaterial;
+        const environment = standard.isMeshStandardMaterial && scene.environment && !standard.envMap ? 1 : 0;
+        const lighting = (standard.isMeshStandardMaterial ? 1 + (standard.transmission > 0 ? 1 : 0) : 0) +
+          (context.areaLights && standard.isMeshStandardMaterial ? 2 : 0);
+        let maxZoneSamplers = 0, shadowSamplers = 0, cookieSamplers = 0, limitingZone = '';
+        for (const [name, zone] of zoneSets) {
+          const shadows = zone.pi.length + zone.si.length;
+          const cookies = new Set([...zone.si, ...zone.sli].filter(i => Boolean((spotLights[i] as THREE.SpotLight | undefined)?.map))).size;
+          if (shadows + cookies > maxZoneSamplers) {
+            maxZoneSamplers = shadows + cookies; shadowSamplers = shadows; cookieSamplers = cookies; limitingZone = name;
+          }
+        }
+        const reserve = maps + environment + lighting + maxZoneSamplers + 1;
+        const maxTextureSize = renderer.capabilities.maxTextureSize;
+        const reason = !Number.isFinite(maxTextureSize) ? 'texture-size-unavailable' :
+          pointLights.length + spotLights.length > maxTextureSize ? 'texture-height-exceeded' :
+          maxTextures < reserve ? 'insufficient-fragment-samplers' : null;
+        const selected = mode === 'C' && reason === null;
+        referenceTexturePath.set(source, selected);
+        referenceSelections.push({ sourceMaterial: source.name, selected, reason: mode !== 'C' ? 'diagnostic-mode' : reason, maxTextures, maxTextureSize,
+          materialSamplers: maps, environmentSamplers: environment, lightingSamplers: lighting,
+          cookieSamplers, shadowSamplers, numericalSamplers: 1, requiredSamplers: reserve,
+          remainingSamplers: maxTextures - reserve, limitingZone, shaderGenerationCount: 0 });
+      }
       stats.variantLookups++;
       // A scan can return the same fixtures in a different order after scene
       // topology changes. Material bindings retain fixture objects, so reuse
       // the existing material for an identical set instead of cloning again.
       const fixtureSet = (indices: number[], registry: Practical[]) =>
-        indices.map(i => registry[i].id).sort((a, b) => a - b).join(',');
+        indices.map(i => `${registry[i].id}:${(registry[i] as THREE.SpotLight).map ? 1 : 0}`).sort().join(',');
       const key = `${source.uuid}:p${fixtureSet(zoneLightSet, pointLights)}:s${fixtureSet(spotLightSet, spotLights)}:lp${fixtureSet(pointDirect, pointLights)}:ls${fixtureSet(spotDirect, spotLights)}`;
       let variant = variants.get(key);
       if (!variant) {
@@ -1191,7 +1249,16 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
         applyArchiveMaterialAging(variant);
         const surface = archiveAgeSurface(variant);
         if (surface === 'plaster' || surface === 'wood') variant.shadowSide = THREE.DoubleSide;
-        installArchiveLocalShadowShader(variant, pointLights, spotLights, zoneLightSet, spotLightSet, pointDirect, spotDirect);
+        installArchiveLocalShadowShader(variant, pointLights, spotLights, zoneLightSet, spotLightSet, pointDirect, spotDirect,
+          referenceTexturePath.get(source) ? renderer.capabilities.maxTextureSize : undefined, mode);
+        if (source.name === 'archive-corridor-wainscot') {
+          const selection = referenceSelections.find(entry => entry.sourceMaterial === source.name);
+          const originalCompile = variant.onBeforeCompile;
+          variant.onBeforeCompile = function (...args) {
+            if (selection) selection.shaderGenerationCount = Number(selection.shaderGenerationCount) + 1;
+            return originalCompile.apply(this, args);
+          };
+        }
         variants.set(key, variant); sources.set(variant, source);
         stats.variantsCreated++;
       }

@@ -13,7 +13,8 @@ type Vec3 = { x: number; y: number; z: number };
 type VisibilityState = { activeZones?: number; activeRooms?: string[]; occupiedRoom?: string; floor?: number; doors?: Record<string, boolean>; updatedAt?: number };
 type Breakdown = { passes?: Array<{ name?: string; calls?: number; triangles?: number }> };
 type ShadowStats = { lights?: number; activeLightIds?: string[]; prepareMs?: number; lastPrepareMs?: number; maxPrepareMs?: number; invalidations?: number; invalidationsByReason?: Record<string, number> };
-type FrameSnapshot = { drawCalls?: number; triangles?: number; sceneDrawCalls?: number; sceneTriangles?: number; programs?: number; passes?: Array<{ name?: string; calls?: number; triangles?: number }> };
+type RepositoryPass = { name: string; calls: number; triangles: number };
+type FrameSnapshot = { drawCalls?: number; triangles?: number; sceneDrawCalls?: number; sceneTriangles?: number; repositoryCalls?: number; repositoryTriangles?: number; repositoryUniqueTriangles?: number; repositoryPasses?: RepositoryPass[]; repositoryVisibleWallPartitions?: number; programs?: number; passes?: Array<{ name?: string; calls?: number; triangles?: number }> };
 
 interface RecorderBuffers {
   timestamps: Float64Array;
@@ -30,6 +31,11 @@ interface RecorderBuffers {
   activeLights: Uint32Array;
   sceneCalls: Int32Array;
   sceneTriangles: Int32Array;
+  repositoryCalls: Int32Array;
+  repositoryTriangles: Int32Array;
+  repositoryUniqueTriangles: Int32Array;
+  repositoryPasses: Array<RepositoryPass[] | undefined>;
+  repositoryVisibleWallPartitions: Int32Array;
   shadowCalls: Int32Array;
   shadowTriangles: Int32Array;
   drawCalls: Int32Array;
@@ -64,6 +70,7 @@ let activeLightIdentities: string[] = [];
 let worstForegroundStalls: Array<Record<string, number>> = [];
 let lastLightScanAt = -Infinity;
 let activeScene: THREE.Scene | null = null;
+let activeRenderer: THREE.WebGLRenderer | null = null;
 let lastFrameAt = 0;
 let lastRoom = "";
 let lastFloor = 0;
@@ -74,6 +81,33 @@ let lastGpuSequence = -1;
 let lastNotifyAt = 0;
 let lastSampleBackground = false;
 let suspendedSinceSample = false;
+let restoreTrace: (() => void) | null = null;
+
+/** Install WebGL call tracing only while an explicitly requested recording runs. */
+function traceWebGL(renderer: THREE.WebGLRenderer): () => void {
+  const gl = renderer.getContext() as unknown as Record<string, (...args: unknown[]) => unknown>;
+  const host = window as unknown as { __archiveResourceEvents?: unknown[]; __archiveShaderOperations?: unknown[] };
+  const restorers: Array<() => void> = [];
+  for (const name of ['bufferData', 'bufferSubData', 'texImage2D', 'texSubImage2D', 'compressedTexImage2D', 'compressedTexSubImage2D', 'compileShader', 'linkProgram']) {
+    const original = gl[name];
+    if (typeof original !== 'function') continue;
+    const wrapped = function (this: unknown, ...args: unknown[]) {
+      const start = performance.now();
+      try { return original.apply(this, args); }
+      finally {
+        const shader = name === 'compileShader' || name === 'linkProgram';
+        const events = shader ? (host.__archiveShaderOperations ??= []) : (host.__archiveResourceEvents ??= []);
+        const data = args.find(value => ArrayBuffer.isView(value) || value instanceof ArrayBuffer);
+        events.push({ t: start, operation: name, durationMs: performance.now() - start,
+          bytes: ArrayBuffer.isView(data) ? data.byteLength : data instanceof ArrayBuffer ? data.byteLength : null });
+        if (events.length > 2048) events.shift();
+      }
+    };
+    gl[name] = wrapped;
+    restorers.push(() => { if (gl[name] === wrapped) gl[name] = original; });
+  }
+  return () => restorers.forEach(restore => restore());
+}
 
 function notify() {
   stateListeners.forEach((listener) => listener());
@@ -89,6 +123,8 @@ function makeBuffers(): RecorderBuffers {
     floor: new Int16Array(MAX_SAMPLES), activeRooms: new Int16Array(MAX_SAMPLES),
     activeLights: new Uint32Array(MAX_SAMPLES), sceneCalls: new Int32Array(MAX_SAMPLES),
     sceneTriangles: new Int32Array(MAX_SAMPLES), shadowCalls: new Int32Array(MAX_SAMPLES),
+    repositoryCalls: new Int32Array(MAX_SAMPLES), repositoryTriangles: new Int32Array(MAX_SAMPLES), repositoryVisibleWallPartitions: new Int32Array(MAX_SAMPLES),
+    repositoryUniqueTriangles: new Int32Array(MAX_SAMPLES), repositoryPasses: new Array(MAX_SAMPLES),
     shadowTriangles: new Int32Array(MAX_SAMPLES), drawCalls: new Int32Array(MAX_SAMPLES),
     drawTriangles: new Int32Array(MAX_SAMPLES), programs: new Int16Array(MAX_SAMPLES),
     heapBytes: new Float64Array(MAX_SAMPLES), visibilityMs: new Float32Array(MAX_SAMPLES),
@@ -99,9 +135,14 @@ function makeBuffers(): RecorderBuffers {
   };
 }
 
-function controlsPosition(): Vec3 {
+function diagnosticsEnabled(): boolean {
+  return process.env.NODE_ENV !== "production" ||
+    (typeof window !== "undefined" && new URLSearchParams(window.location.search).get("archiveDiagnostics") === "1");
+}
+
+function controlsPosition(camera: THREE.Camera): Vec3 {
   const controls = (window as unknown as { __archiveCameraControls?: { getPosition?: () => Vec3 } }).__archiveCameraControls;
-  return controls?.getPosition?.() ?? { x: 0, y: 0, z: 0 };
+  return controls?.getPosition?.() ?? { x: camera.position.x, y: camera.position.y, z: camera.position.z };
 }
 
 function currentRoom(visibility: VisibilityState, perfZone: string, position: Vec3): string {
@@ -161,6 +202,8 @@ function sampleArrays(buffers: RecorderBuffers) {
       yaw: +buffers.yaw[i].toFixed(4), pitch: +buffers.pitch[i].toFixed(4), doorMask: buffers.doorMask[i],
       activeRooms: buffers.activeRooms[i], activeLights: buffers.activeLights[i],
       sceneCalls: buffers.sceneCalls[i], sceneTriangles: buffers.sceneTriangles[i],
+      repositoryCalls: buffers.repositoryCalls[i], repositoryTriangles: buffers.repositoryTriangles[i], repositoryVisibleWallPartitions: buffers.repositoryVisibleWallPartitions[i],
+      repositoryUniqueTriangles: buffers.repositoryUniqueTriangles[i], repositoryPasses: buffers.repositoryPasses[i],
       shadowCalls: buffers.shadowCalls[i], shadowTriangles: buffers.shadowTriangles[i],
       drawCalls: buffers.drawCalls[i], drawTriangles: buffers.drawTriangles[i],
       programs: buffers.programs[i], heapBytes: buffers.heapBytes[i],
@@ -181,12 +224,36 @@ function downloadReport() {
   const frameTimes = renderedSamples.map((sample) => Number(sample.frameMs));
   const stalls = samples.filter((sample) => Number(sample.traversalStall) === 1).length;
   const backgroundStalls = samples.filter((sample) => Number(sample.traversalStall) === 2).length;
+  const referencePrograms = (activeRenderer?.info.programs ?? []).filter(program =>
+    program.cacheKey.includes('archive-corridor-wainscot') && program.cacheKey.includes('data-texture'));
+  const context = activeRenderer?.getContext();
+  const referenceProgramStatus = referencePrograms.map(program => {
+    try {
+      const linked = context?.getProgramParameter(program.program as WebGLProgram, context.LINK_STATUS);
+      return { id: program.id, linked: typeof linked === 'boolean' ? linked : null,
+        infoLog: linked === false ? context?.getProgramInfoLog(program.program as WebGLProgram) : undefined };
+    } catch (error) { return { id: program.id, linked: null, error: String(error) }; }
+  });
   const report = {
     schema: "archive-steady-state-performance/v2",
     timingBasis: "completed-render-cycle; foreground nonzero main-scene frames for successful gameplay statistics",
+    triangleAccounting: {
+      contentSnapshots: 'Resident geometry counted once per mesh/instance, including concealed meshes. Not a submitted-work counter.',
+      repositoryTriangles: 'Actual main-camera draws, including transmission, normal/depth and double-sided passes. Excludes other cameras.',
+      repositoryUniqueTriangles: 'Main-camera mesh/geometry/material-group submissions counted once across those passes. Full authored triangles are preserved.',
+      repositoryPasses: 'Actual submitted work split by draw camera, depth/normal material and native transmission render target; includes shadow/reflection cameras.',
+    },
     doorMaskBits: { carrel: 1, corridor: 2, westCorridor: 4, records: 8, stairwell: 16 },
     capturedAt: new Date().toISOString(),
     durationMs: recorderState.elapsedMs,
+    diagnosticImplementation: 'archive-wainscot-selection-v1',
+    buildId: document.documentElement.innerHTML.match(/\\"b\\":\\"([^"\\]+)\\"/)?.[1] ?? null,
+    lightingConfiguration: activeScene?.userData.archiveLightingMode ?? 'unknown',
+    lightTextureStats: (window as unknown as { __archiveLightTextureStats?: unknown }).__archiveLightTextureStats ?? {},
+    pageUrl: window.location.href,
+    wainscotTextureSelections: activeScene?.userData.archiveWainscotTextureSelections ?? [],
+    wainscotTexturePrograms: referenceProgramStatus,
+    performanceTimeOriginMs: recorderState.startedAt,
     boundedSampleCapacity: MAX_SAMPLES,
     summary: {
       samples: samples.length,
@@ -209,6 +276,10 @@ function downloadReport() {
     events: activeEvents,
     visibilityEvents: normalizeExternalEvents((window as unknown as { __archiveVisibilityEvents?: unknown }).__archiveVisibilityEvents),
     resourceEvents: normalizeExternalEvents((window as unknown as { __archiveResourceEvents?: unknown }).__archiveResourceEvents),
+    programTrace: (window as unknown as { __archiveProgramTrace?: unknown[] }).__archiveProgramTrace ?? [],
+    repositorySubmissions: Object.values((window as unknown as { __archiveRepositorySubmissions?: Record<string, { triangles: number }> }).__archiveRepositorySubmissions ?? {})
+      .sort((a, b) => b.triangles - a.triangles).slice(0, 100),
+    shaderOperations: normalizeExternalEvents((window as unknown as { __archiveShaderOperations?: unknown }).__archiveShaderOperations),
     contentSnapshots: activeContentSnapshots,
     samples,
   };
@@ -221,8 +292,10 @@ function downloadReport() {
   window.setTimeout(() => URL.revokeObjectURL(url), 0);
 }
 
-function toggleRecording() {
+function toggleRecording(renderer: THREE.WebGLRenderer) {
   if (recorderState.recording) {
+    restoreTrace?.();
+    restoreTrace = null;
     recorderState = { ...recorderState, recording: false, elapsedMs: performance.now() - recorderState.startedAt };
     (window as unknown as { __archivePerfRecorderActive?: boolean }).__archivePerfRecorderActive = false;
     (window as unknown as { __archivePerfBreakdownEnabled?: boolean }).__archivePerfBreakdownEnabled = false;
@@ -236,6 +309,9 @@ function toggleRecording() {
   activeContentSnapshots = [];
   (window as unknown as { __archiveVisibilityEvents?: unknown[] }).__archiveVisibilityEvents = [];
   (window as unknown as { __archiveResourceEvents?: unknown[] }).__archiveResourceEvents = [];
+  (window as unknown as { __archiveProgramTrace?: unknown[] }).__archiveProgramTrace = [];
+  (window as unknown as { __archiveShaderOperations?: unknown[] }).__archiveShaderOperations = [];
+  (window as unknown as { __archiveLightTextureStats?: unknown }).__archiveLightTextureStats = {};
   activeLightIdentities = [];
   worstForegroundStalls = [];
   lastLightScanAt = -Infinity;
@@ -251,7 +327,9 @@ function toggleRecording() {
   suspendedSinceSample = lastSampleBackground;
   const startedAt = performance.now();
   recorderState = { recording: true, startedAt, elapsedMs: 0, sampleCount: 0 };
-  const win = window as unknown as { __archivePerfRecorderActive?: boolean };
+  restoreTrace = traceWebGL(renderer);
+  const win = window as unknown as { __archivePerfRecorderActive?: boolean; __archiveRepositorySubmissions?: Record<string, never> };
+  win.__archiveRepositorySubmissions = {};
   win.__archivePerfRecorderActive = true;
   (window as unknown as { __archivePerfBreakdownEnabled?: boolean }).__archivePerfBreakdownEnabled = true;
   captureContentSnapshot();
@@ -259,17 +337,18 @@ function toggleRecording() {
 }
 
 export function ArchiveSteadyStateRecorder() {
-  const { scene, camera } = useThree();
+  const { scene, camera, gl } = useThree();
+  activeRenderer = gl;
   const directionScratch = React.useRef(new THREE.Vector3());
   activeScene = scene;
   const sceneRef = React.useRef(scene);
   sceneRef.current = scene;
   useEffect(() => {
-    if (process.env.NODE_ENV === "production") return;
+    if (!diagnosticsEnabled()) return;
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.code === "F10" && !event.repeat) {
         event.preventDefault();
-        toggleRecording();
+        toggleRecording(gl);
       }
     };
     const recordEvent = (kind: string) => {
@@ -296,10 +375,17 @@ export function ArchiveSteadyStateRecorder() {
       window.removeEventListener("blur", onBlur);
       document.removeEventListener("pointerlockchange", onPointerLock);
       (window as unknown as { __archivePerfRecorderActive?: boolean }).__archivePerfRecorderActive = false;
+      (window as unknown as { __archivePerfBreakdownEnabled?: boolean }).__archivePerfBreakdownEnabled = false;
+      restoreTrace?.();
+      restoreTrace = null;
+      recorderState = initialState;
+      if (activeRenderer === gl) activeRenderer = null;
     };
-  }, []);
+  }, [gl]);
 
-  useEffect(() => addAfterEffect(() => {
+  useEffect(() => {
+    if (!diagnosticsEnabled()) return;
+    return addAfterEffect(() => {
     if (!recorderState.recording || !activeBuffers) return;
     const sampleStart = performance.now();
     const now = sampleStart;
@@ -311,7 +397,7 @@ export function ArchiveSteadyStateRecorder() {
     const breakdown = frameSnapshot?.passes ? { passes: frameSnapshot.passes } : (window as unknown as { __archivePerfBreakdown?: Breakdown }).__archivePerfBreakdown;
     const shadow = (window as unknown as { __archiveLocalShadowStats?: ShadowStats }).__archiveLocalShadowStats;
     const cpu = (window as unknown as { __archiveCpuSubsystemTimings?: { visibilityMs?: number } }).__archiveCpuSubsystemTimings;
-    const position = controlsPosition();
+    const position = controlsPosition(camera);
     const direction = directionScratch.current;
     camera.getWorldDirection(direction);
     const yaw = Math.atan2(direction.x, -direction.z);
@@ -364,6 +450,11 @@ export function ArchiveSteadyStateRecorder() {
     }
     activeBuffers.activeLights[i] = activeLightIdentities.length;
     activeBuffers.sceneCalls[i] = frameSnapshot?.sceneDrawCalls ?? perf.drawCalls; activeBuffers.sceneTriangles[i] = sceneTriangles;
+    activeBuffers.repositoryCalls[i] = frameSnapshot?.repositoryCalls ?? 0;
+    activeBuffers.repositoryTriangles[i] = frameSnapshot?.repositoryTriangles ?? 0;
+    activeBuffers.repositoryUniqueTriangles[i] = frameSnapshot?.repositoryUniqueTriangles ?? 0;
+    activeBuffers.repositoryPasses[i] = frameSnapshot?.repositoryPasses;
+    activeBuffers.repositoryVisibleWallPartitions[i] = frameSnapshot?.repositoryVisibleWallPartitions ?? 0;
     activeBuffers.shadowCalls[i] = shadowCalls; activeBuffers.shadowTriangles[i] = shadowTriangles;
     activeBuffers.drawCalls[i] = frameDrawCalls; activeBuffers.drawTriangles[i] = frameSnapshot?.triangles ?? perf.triangles;
     activeBuffers.programs[i] = frameSnapshot?.programs ?? perf.programs;
@@ -392,9 +483,9 @@ export function ArchiveSteadyStateRecorder() {
     }
     const programTrace = (window as unknown as { __archiveProgramTrace?: unknown[] }).__archiveProgramTrace;
     if (programTrace?.length) {
-      const lastProgram = programTrace[programTrace.length - 1] as { timestamp?: number; material?: unknown; pass?: string };
-      if (lastProgram.timestamp && lastProgram.timestamp >= now - 2) {
-        activeEvents.push({ t: +(now - recorderState.startedAt).toFixed(2), kind: "shader-compiled", material: lastProgram.material, pass: lastProgram.pass });
+      const lastProgram = programTrace[programTrace.length - 1] as { atMs?: number; materialName?: unknown; pass?: string };
+      if (lastProgram.atMs && lastProgram.atMs >= now - 2) {
+        activeEvents.push({ t: +(now - recorderState.startedAt).toFixed(2), kind: "shader-compiled", material: lastProgram.materialName, pass: lastProgram.pass });
         if (activeEvents.length > 512) activeEvents.shift();
       }
     }
@@ -402,7 +493,8 @@ export function ArchiveSteadyStateRecorder() {
     activeBuffers.count = Math.min(MAX_SAMPLES, activeBuffers.count + 1);
     recorderState = { ...recorderState, elapsedMs: now - recorderState.startedAt, sampleCount: activeBuffers.count };
     if (now - lastNotifyAt >= 250) { lastNotifyAt = now; notify(); }
-  }), [camera]);
+    });
+  }, [camera]);
 
   return null;
 }
@@ -414,7 +506,7 @@ export function ArchiveSteadyStateRecorderOverlay() {
     stateListeners.add(listener);
     return () => { stateListeners.delete(listener); };
   }, []);
-  if (process.env.NODE_ENV === "production" || !recorderState.recording) return null;
+  if (!recorderState.recording) return null;
   return (
     <div style={{ position: "fixed", top: 8, right: 8, zIndex: 100000, padding: "5px 9px", borderRadius: 4, color: "#fecaca", background: "rgba(80, 15, 15, .9)", border: "1px solid rgba(248,113,113,.65)", font: "11px ui-monospace, SFMono-Regular, Menlo, monospace", pointerEvents: "none" }}>
       ● REC {((recorderState.elapsedMs || performance.now() - recorderState.startedAt) / 1000).toFixed(1)}s · {recorderState.sampleCount} samples · F10 stop/download

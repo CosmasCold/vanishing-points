@@ -82,9 +82,10 @@ export default function BorovskoLoadingOverlay({
               borderRadius: "50%",
               top: Math.round(Math.random() * 100) + "%",
               left: Math.round(Math.random() * 100) + "%",
-              animation: reduceMotion
-                ? "none"
-                : `borovsko-mist-drift-${i % 3} ${6 + Math.random() * 8}s linear infinite`,
+              animationName: reduceMotion ? "none" : `borovsko-mist-drift-${i % 3}`,
+              animationDuration: `${6 + Math.random() * 8}s`,
+              animationTimingFunction: "linear",
+              animationIterationCount: "infinite",
               animationDelay: -(Math.random() * 8).toFixed(2) + "s",
               opacity: 0.08 + Math.random() * 0.14,
               filter: "blur(2px)",

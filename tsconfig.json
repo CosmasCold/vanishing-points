@@ -54,7 +54,9 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts",
     ".next-voron-perf/types/**/*.ts",
-    ".next-voron-perf/dev/types/**/*.ts"
+    ".next-voron-perf/dev/types/**/*.ts",
+    ".next-archive-hybrid/types/**/*.ts",
+    ".next-archive-hybrid/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules",

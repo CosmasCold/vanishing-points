@@ -88,7 +88,88 @@ test('equivalent shadow and cookie layouts share shader source independently of 
   a.material.dispose(); b.material.dispose();
 });
 
-function fixture() {
+test('ordinary lights share GLSL within the same capacity and bind only selected fixtures', () => {
+  function compile(ordinaryCount) {
+    const points = Array.from({ length: ordinaryCount + 1 }, (_, i) => new THREE.PointLight(0xffffff, i + 1));
+    const spots = Array.from({ length: ordinaryCount + 1 }, (_, i) => new THREE.SpotLight(0xffffff, i + 1));
+    points[0].castShadow = spots[0].castShadow = true;
+    spots[0].map = new THREE.Texture();
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+    for (const light of [...points, ...spots]) scene.add(light);
+    for (const light of spots) scene.add(light.target);
+    scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+    const material = new THREE.MeshStandardMaterial();
+    installArchiveLocalShadowShader(material, points, spots, [0], [0]);
+    const shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+      uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.standard.uniforms) };
+    material.onBeforeCompile(shader, {});
+    material.onBeforeRender({}, scene, camera, null, null, null);
+    return { material, shader };
+  }
+  const small = compile(1), large = compile(3);
+  assert.equal(small.material.customProgramCacheKey(), large.material.customProgramCacheKey());
+  assert.equal(small.shader.vertexShader, large.shader.vertexShader);
+  assert.equal(small.shader.fragmentShader, large.shader.fragmentShader);
+  assert.equal(small.shader.uniforms.archivePointLightCount.value, 2);
+  assert.equal(large.shader.uniforms.archivePointLightCount.value, 4);
+  assert.equal(small.shader.uniforms.archiveSpotLightCount.value, 2);
+  assert.equal(large.shader.uniforms.archiveSpotLightCount.value, 4);
+  assert.equal(small.shader.uniforms.archivePointLights.value[2].color.getHex(), 0);
+  assert.equal(large.shader.uniforms.archivePointLights.value[3].color.r, 4);
+  assert.match(small.shader.fragmentShader, /archiveIndex >= archivePointLightCount/);
+  assert.match(small.shader.fragmentShader, /archiveIndex >= archiveSpotLightCount/);
+  small.material.dispose(); large.material.dispose();
+});
+
+test('texture reference keeps source stable across light counts and disposes bindings', () => {
+  function compile(count) {
+    const points = Array.from({ length: count }, () => new THREE.PointLight(0xffffff, 2));
+    const spots = Array.from({ length: count }, () => new THREE.SpotLight(0xffffff, 3));
+    points[0].castShadow = spots[0].castShadow = true;
+    const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera();
+    for (const light of [...points, ...spots]) scene.add(light);
+    for (const light of spots) scene.add(light.target);
+    scene.updateMatrixWorld(true); camera.updateMatrixWorld(true);
+    const material = new THREE.MeshStandardMaterial();
+    installArchiveLocalShadowShader(material, points, spots, [0], [0], undefined, undefined, 4096);
+    const shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+      uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.standard.uniforms) };
+    material.onBeforeCompile(shader, {});
+    material.onBeforeRender({}, scene, camera, null, null, null);
+    return { material, shader };
+  }
+  const a = compile(4), b = compile(12);
+  assert.equal(a.material.customProgramCacheKey(), b.material.customProgramCacheKey());
+  assert.equal(a.shader.vertexShader, b.shader.vertexShader);
+  assert.equal(a.shader.fragmentShader, b.shader.fragmentShader);
+  assert.equal(a.shader.uniforms.archivePointLightCount.value, 3);
+  assert.equal(b.shader.uniforms.archivePointLightCount.value, 11);
+  assert.notEqual(a.shader.uniforms.archiveOrdinaryLights.value, b.shader.uniforms.archiveOrdinaryLights.value);
+  assert.equal(a.shader.uniforms.archiveOrdinaryLights.value.image.data[4], 2);
+  let disposed = false;
+  a.shader.uniforms.archiveOrdinaryLights.value.addEventListener('dispose', () => { disposed = true; });
+  a.material.dispose(); b.material.dispose();
+  assert.equal(disposed, true);
+});
+
+test('diagnostic expanded and bounded modes have distinct source and cache keys', () => {
+  const points = [new THREE.PointLight(), new THREE.PointLight()];
+  function build(mode) {
+    const material = new THREE.MeshStandardMaterial();
+    installArchiveLocalShadowShader(material, points, [], [], [], undefined, undefined, undefined, mode);
+    const shader = { vertexShader: THREE.ShaderLib.standard.vertexShader, fragmentShader: THREE.ShaderLib.standard.fragmentShader,
+      uniforms: THREE.UniformsUtils.clone(THREE.ShaderLib.standard.uniforms) };
+    material.onBeforeCompile(shader, {});
+    return { material, shader };
+  }
+  const a = build('A'), b = build('B');
+  assert.notEqual(a.material.customProgramCacheKey(), b.material.customProgramCacheKey());
+  assert.doesNotMatch(a.shader.fragmentShader, /archiveIndex >= archivePointLightCount/);
+  assert.match(b.shader.fragmentShader, /archiveIndex >= archivePointLightCount/);
+  a.material.dispose(); b.material.dispose();
+});
+
+function fixture(search = '') {
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera();
   const light = new THREE.PointLight(0xffffff, 3, 4);
@@ -103,7 +184,11 @@ function fixture() {
     capabilities: { maxTextures: 32 }, shadowMap: { needsUpdate: false },
     info: { render: { frame: 0 } }, compile() {}, async compileAsync() {},
   };
-  const dispose = installArchiveLocalShadows(scene, renderer);
+  const previousWindow = globalThis.window;
+  if (search) globalThis.window = { location: { search }, addEventListener() {}, removeEventListener() {} };
+  let dispose;
+  try { dispose = installArchiveLocalShadows(scene, renderer); }
+  finally { if (previousWindow === undefined) delete globalThis.window; else globalThis.window = previousWindow; }
   const render = () => {
     scene.updateMatrixWorld(true);
     renderer.info.render.frame++;
@@ -116,6 +201,7 @@ test('hidden receivers are prepared and portal visibility reuses variants withou
   const f = fixture();
   try {
     f.render();
+    assert.equal(f.scene.userData.archiveLightingMode, 'A');
     const variant = f.mesh.material;
     assert.notEqual(variant, f.material);
     const stats = f.scene.userData.archiveLocalShadowStats;
@@ -136,6 +222,41 @@ test('hidden receivers are prepared and portal visibility reuses variants withou
     assert.equal(stats.prepares, prepares, 'same frame prepares only once');
   } finally { f.dispose(); }
   assert.equal(f.mesh.material, f.material);
+});
+
+test('wainscot preparation selects and retains the data-texture path when samplers fit', () => {
+  const f = fixture('?archiveDiagnostics=1&archiveLighting=C');
+  f.material.name = 'archive-corridor-wainscot';
+  f.renderer.capabilities.maxTextureSize = 4096;
+  try {
+    f.render();
+    const variant = f.mesh.material;
+    assert.match(variant.customProgramCacheKey(), /data-texture/);
+    const selection = f.scene.userData.archiveWainscotTextureSelections[0];
+    assert.equal(selection.sourceMaterial, 'archive-corridor-wainscot');
+    assert.equal(selection.selected, true);
+    assert.equal(selection.numericalSamplers, 1);
+    assert.equal(selection.shadowSamplers, 1);
+    assert.equal(selection.reason, null);
+    f.mesh.visible = true; f.render();
+    assert.equal(f.mesh.material, variant);
+    assert.match(variant.customProgramCacheKey(), /data-texture/);
+  } finally { f.dispose(); }
+});
+
+test('wainscot selection reports an insufficient sampler budget', () => {
+  const f = fixture('?archiveDiagnostics=1&archiveLighting=C');
+  f.material.name = 'archive-corridor-wainscot';
+  f.renderer.capabilities.maxTextureSize = 4096;
+  f.renderer.capabilities.maxTextures = 2;
+  try {
+    f.render();
+    const selection = f.scene.userData.archiveWainscotTextureSelections[0];
+    assert.equal(selection.selected, false);
+    assert.equal(selection.reason, 'insufficient-fragment-samplers');
+    assert.ok(selection.remainingSamplers < 0);
+    assert.doesNotMatch(f.mesh.material.customProgramCacheKey(), /data-texture/);
+  } finally { f.dispose(); }
 });
 
 test('late mounts and transform changes are observed without culler invalidation', () => {
@@ -166,11 +287,45 @@ test('reordering the same fixture set reuses receiver materials', () => {
     const variant = f.mesh.material;
     const stats = f.scene.userData.archiveLocalShadowStats;
     const created = stats.variantsCreated;
+    const revision = stats.layoutRevision;
     f.scene.remove(f.light);
     f.scene.add(f.light);
     f.render();
     assert.equal(f.mesh.material, variant);
     assert.equal(stats.variantsCreated, created);
+    assert.equal(stats.layoutRevision, revision);
+  } finally { f.dispose(); }
+});
+
+test('mounting an unrelated earlier registry entry does not invalidate existing receiver zones', () => {
+  const unrelated = new THREE.PointLight(0xffffff, 3, 2);
+  unrelated.castShadow = true; unrelated.position.set(50, -8, 50);
+  const f = fixture();
+  try {
+    f.render();
+    const variant = f.mesh.material;
+    const before = f.scene.userData.archiveLocalShadowStats.zoneRevisions.carrel;
+    f.scene.add(unrelated); f.render();
+    assert.equal(f.scene.userData.archiveLocalShadowStats.zoneRevisions.carrel, before);
+    assert.equal(f.mesh.material, variant);
+    f.scene.remove(unrelated); f.render();
+    assert.equal(f.mesh.material, variant);
+    assert.equal(f.scene.userData.archiveLocalShadowStats.zoneRevisions.carrel, before);
+  } finally { f.dispose(); }
+});
+
+test('fixture visibility is runtime state even for a registered dynamic light', () => {
+  const f = fixture(); f.light.userData.archiveDynamicShadow = true;
+  try {
+    f.render(); const variant = f.mesh.material;
+    const revision = f.scene.userData.archiveLocalShadowStats.layoutRevision;
+    for (const visible of [false, true, false, true]) {
+      f.light.visible = visible;
+      f.scene.userData.__archiveLocalShadowsDirty = true;
+      f.render();
+      assert.equal(f.mesh.material, variant);
+      assert.equal(f.scene.userData.archiveLocalShadowStats.layoutRevision, revision);
+    }
   } finally { f.dispose(); }
 });
 

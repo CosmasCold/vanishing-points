@@ -3,9 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "predev": "node scripts/maintenance/patch-drei-html.mjs",
-    "prebuild": "node scripts/maintenance/patch-drei-html.mjs",
-    "postinstall": "node scripts/performance/patch-fiber-loop.mjs",
+    "predev": "node scripts/maintenance/patch-drei-html.mjs && node scripts/maintenance/patch-three-archive-programs.mjs",
+    "prebuild": "node scripts/maintenance/patch-drei-html.mjs && node scripts/maintenance/patch-three-archive-programs.mjs",
+    "postinstall": "node scripts/performance/patch-fiber-loop.mjs && node scripts/maintenance/patch-three-archive-programs.mjs",
     "dev": "next dev",
     "build": "next build",
     "start": "next start",

@@ -3,7 +3,7 @@
 import React, { useEffect, useRef, useSyncExternalStore } from "react";
 import { useThree, addAfterEffect } from "@react-three/fiber";
 import type * as THREE from "three";
-import { archiveRendererInstrumentation } from "./ArchiveRendererInstrumentation";
+import { archiveRendererInstrumentation, type AfterDrawEvent } from "./ArchiveRendererInstrumentation";
 import { classifyArchiveZoneLabel } from "@/lib/archive/spatialHierarchy";
 
 export interface ArchivePerfData {
@@ -40,6 +40,19 @@ let currentPerfData = INITIAL_ARCHIVE_PERF;
 const listeners = new Set<() => void>();
 
 type PassBucket = { calls: number; triangles: number; renders: number };
+type RepositoryPass = { name: string; calls: number; triangles: number };
+
+/** Use the actual draw camera/material, not render-target dimensions. Native
+ * transmission draws opaque meshes again inside the same renderer.render. */
+export function archiveDrawPass(event: AfterDrawEvent, camera: THREE.Camera): string {
+  const material = event.args[3] as THREE.MeshDepthMaterial & THREE.MeshDistanceMaterial & THREE.MeshNormalMaterial;
+  const depth = material?.isMeshDepthMaterial || material?.isMeshDistanceMaterial;
+  if (event.args[0] !== camera) return depth ? 'shadow' : 'reflection';
+  if (material?.isMeshNormalMaterial) return 'main-normal';
+  if (depth) return 'main-depth';
+  if (event.render?.target && event.target !== event.render.target) return 'main-transmission';
+  return 'main-color';
+}
 const passBucketsByRenderer = new WeakMap<THREE.WebGLRenderer, Map<string, PassBucket>>();
 
 function passBuckets(renderer: THREE.WebGLRenderer): Map<string, PassBucket> {
@@ -155,6 +168,7 @@ export function ArchivePerfCollector({
     const win = (typeof window !== "undefined" ? window : {}) as unknown as {
       __archivePerfBreakdownEnabled?: boolean;
       __archivePerfRecorderActive?: boolean;
+      __archiveRepositorySubmissions?: Record<string, { name: string; path: string; calls: number; triangles: number; instances: number; maxTrianglesPerDraw: number; passes: Record<string, { calls: number; triangles: number }> }>;
       __archiveGpuTimingEnabled?: boolean;
       __archivePerfBreakdown?: unknown;
       __archivePerfFrame?: unknown;
@@ -177,6 +191,13 @@ export function ArchivePerfCollector({
     const byPass = passBuckets(gl);
     let frameSceneCalls = 0;
     let frameSceneTriangles = 0;
+    let repositoryCalls = 0, repositoryTriangles = 0;
+    let repositoryUniqueTriangles = 0;
+    const repositoryPasses = new Map<string, RepositoryPass>();
+    const repositoryUniqueDraws = new Set<string>();
+    const drawnReceivers = new WeakMap<THREE.Object3D, THREE.Material | THREE.Material[]>();
+    const drawnMaterials = new WeakSet<THREE.Material>();
+    const repositoryPartitions = new Set<THREE.Object3D>();
 
     const context = (typeof gl.getContext === "function" ? gl.getContext() : null) as TimerContext | null;
     const ext = context?.getExtension?.("EXT_disjoint_timer_query_webgl2") ?? null;
@@ -277,10 +298,55 @@ export function ArchivePerfCollector({
         }
       },
       afterDraw(event) {
-        const { key, isShadow, isCube } = classifyRenderTarget(gl, event.target as RenderTargetLike);
-        if (event.render?.depth === 0 && event.render.args[1] === camera && !isShadow && !isCube) {
+        const { key } = classifyRenderTarget(gl, event.target as RenderTargetLike);
+        const pass = archiveDrawPass(event, camera);
+        const mainView = event.render?.depth === 0 && event.render.args[1] === camera && event.args[0] === camera;
+        if (mainView) {
           frameSceneCalls += event.calls;
           frameSceneTriangles += event.triangles;
+        }
+        if (win.__archivePerfRecorderActive) {
+            const object = event.args[4] as THREE.Object3D | undefined;
+            let parent = object;
+            while (parent && parent.name !== 'archive-repository-zone-root') parent = parent.parent ?? undefined;
+            if (parent) {
+              const bucket = repositoryPasses.get(pass) ?? { name: pass, calls: 0, triangles: 0 };
+              bucket.calls += event.calls; bucket.triangles += event.triangles;
+              repositoryPasses.set(pass, bucket);
+              if (mainView) {
+                repositoryCalls += event.calls;
+                repositoryTriangles += event.triangles;
+                const geometry = event.args[2] as THREE.BufferGeometry | undefined;
+                const group = event.args[5] as { start?: number; count?: number } | null;
+                const drawKey = `${object?.uuid}:${geometry?.uuid}:${group?.start ?? 0}:${group?.count ?? 'all'}`;
+                if (event.calls > 0 && !repositoryUniqueDraws.has(drawKey)) {
+                  repositoryUniqueDraws.add(drawKey); repositoryUniqueTriangles += event.triangles;
+                }
+              }
+              if (mainView && object?.name.startsWith('repository-wall-partition-')) repositoryPartitions.add(object);
+              if (object && event.calls > 0) {
+                const submissions = (win.__archiveRepositorySubmissions ??= {});
+                let entry = submissions[object.uuid];
+                if (!entry) {
+                  const names: string[] = [];
+                  let node: THREE.Object3D | null = object;
+                  while (node && node.name !== 'archive-repository-zone-root') {
+                    names.push(node.name || node.type);
+                    node = node.parent;
+                  }
+                  entry = submissions[object.uuid] = {
+                    name: object.name || object.type, path: names.reverse().join('/'),
+                    calls: 0, triangles: 0, instances: 1, maxTrianglesPerDraw: 0, passes: {},
+                  };
+                }
+                if (mainView) { entry.calls += event.calls; entry.triangles += event.triangles; }
+                const perPass = (entry.passes[pass] ??= { calls: 0, triangles: 0 });
+                perPass.calls += event.calls; perPass.triangles += event.triangles;
+                entry.maxTrianglesPerDraw = Math.max(entry.maxTrianglesPerDraw, event.triangles);
+                entry.instances = (object as THREE.InstancedMesh).isInstancedMesh
+                  ? (object as THREE.InstancedMesh).count : 1;
+              }
+            }
         }
         if (wantDetailedPassStats()) {
           let bucket = byPass.get(key);
@@ -291,6 +357,11 @@ export function ArchivePerfCollector({
           bucket.calls += event.calls;
           bucket.triangles += event.triangles;
         }
+        const drawnObject = event.args[4] as THREE.Object3D | undefined;
+        const drawnMaterial = event.args[3] as THREE.Material | undefined;
+        const previousMaterial = drawnObject ? drawnReceivers.get(drawnObject) : undefined;
+        const receiverMaterial = (drawnObject as THREE.Mesh | undefined)?.material;
+        const materialFirstUse = drawnMaterial ? !drawnMaterials.has(drawnMaterial) : true;
         if (event.programsDelta > 0 && (win.__archiveReady || win.__archiveWarmupComplete)) {
           const trace = (win.__archiveProgramTrace ??= []);
           const programs = gl.info.programs ?? [];
@@ -315,9 +386,17 @@ export function ArchivePerfCollector({
             materialCustomKey: customKey,
             objectName: obj?.name,
             objectType: obj?.type,
-            pass: key,
+            receiverFirstUse: previousMaterial === undefined,
+            materialFirstUse,
+            receiverMaterialChanged: previousMaterial !== undefined && previousMaterial !== receiverMaterial,
+            materialVersion: mat?.version,
+            pass: `${pass}/${key}`,
             blockingMs: +event.durationMs.toFixed(2),
           });
+        }
+        if (mainView && (pass === 'main-color' || pass === 'main-transmission') && drawnObject && drawnMaterial) {
+          if (receiverMaterial) drawnReceivers.set(drawnObject, receiverMaterial);
+          drawnMaterials.add(drawnMaterial);
         }
       },
       afterRender(event) {
@@ -355,6 +434,8 @@ export function ArchivePerfCollector({
         triangles,
         sceneDrawCalls: frameSceneCalls,
         sceneTriangles: frameSceneTriangles,
+        repositoryCalls, repositoryTriangles, repositoryVisibleWallPartitions: repositoryPartitions.size,
+        repositoryUniqueTriangles, repositoryPasses: Array.from(repositoryPasses.values()),
         programs,
         passes,
       };
@@ -370,6 +451,8 @@ export function ArchivePerfCollector({
 
       frameSceneCalls = 0;
       frameSceneTriangles = 0;
+      repositoryCalls = 0; repositoryTriangles = 0; repositoryPartitions.clear();
+      repositoryUniqueTriangles = 0; repositoryPasses.clear(); repositoryUniqueDraws.clear();
       byPass.clear();
       gl.info.reset();
 

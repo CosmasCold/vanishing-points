@@ -1626,16 +1626,19 @@ roughnessFactor = clamp(
       0,
     );
 
-    const woodGeo = mergeGeometries(wallGeos, false);
-    wallGeos.forEach((g) => g.dispose());
-    woodGeo.computeBoundingBox();
-    woodGeo.computeBoundingSphere();
-    return { floorGeo, woodGeo };
+    // Each wall panel is already authored as a spatially coherent box. Keep
+    // those boxes separate so Three can cull the rear and side walls on their
+    // own instead of submitting the entire room-sized merged envelope.
+    for (const geometry of wallGeos) {
+      geometry.computeBoundingBox();
+      geometry.computeBoundingSphere();
+    }
+    return { floorGeo, wallGeos };
   }, []);
 
   useEffect(() => () => {
     mergedEnvelope.floorGeo.dispose();
-    mergedEnvelope.woodGeo.dispose();
+    mergedEnvelope.wallGeos.forEach(geometry => geometry.dispose());
     materials.floor.dispose();
     materials.wood.dispose();
     materials.ceiling.dispose();
@@ -1658,12 +1661,10 @@ roughnessFactor = clamp(
         opacityMultiplier={0.15}
       />
 
-      <mesh
-        geometry={mergedEnvelope.woodGeo}
-        material={materials.wood}
-        castShadow
-        receiveShadow
-      />
+      {mergedEnvelope.wallGeos.map((geometry, index) => (
+        <mesh key={index} name={`repository-wall-partition-${index}`}
+          geometry={geometry} material={materials.wood} castShadow receiveShadow />
+      ))}
 
       <mesh
         position={[0, ROOM_HEIGHT + 0.04, REPOSITORY_CENTER_Z]}

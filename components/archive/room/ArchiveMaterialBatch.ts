@@ -219,7 +219,7 @@ function canonicalizeStaticMaterial(material: THREE.Material | THREE.Material[])
 /** Consolidate a static subtree in its existing local coordinates. Animated
  * objects, transparency, hidden authored parts and their hierarchy stay intact.
  */
-export function batchStaticArchiveMeshes(root: THREE.Group, name: string, moving: THREE.Object3D[] = []) {
+export function batchStaticArchiveMeshes(root: THREE.Object3D, name: string, moving: THREE.Object3D[] = []) {
   if (root.userData?.__archiveBatched || root.getObjectByName(name)) {
     root.userData.__archiveBatched = true;
     return root;

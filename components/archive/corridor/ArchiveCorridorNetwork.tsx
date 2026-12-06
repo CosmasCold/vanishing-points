@@ -140,6 +140,8 @@ position?: [number, number, number];
 rotationY?: number;
 doorwayOpen?: boolean;
 wing?: "east" | "west";
+/** Isolated connected lighting prototype: retain corridor/portal shells only. */
+connectionsOnly?: boolean;
 }
 export const MAIN_CORRIDOR_WIDTH = 2.85; // Wall-to-wall width aligned to the double-door body, not its projecting header
 export const MAIN_CORRIDOR_FLOOR_WIDTH = MAIN_CORRIDOR_WIDTH; // Main hallway floor stays at the original width
@@ -1675,7 +1677,7 @@ function InstitutionalCeilingLamp({
     </group>
   );
 }
-export default function ArchiveCorridorNetwork({ position = [0, 0, 0], rotationY = 0, wing = "east" }: CorridorNetworkProps) {
+export default function ArchiveCorridorNetwork({ position = [0, 0, 0], rotationY = 0, wing = "east", connectionsOnly = false }: CorridorNetworkProps) {
   const isWest = wing === "west";
   const doorKeyFor = (label: string) => (isWest ? `west/${label}` : label);
   const departmentDoorLabel = (key: string) =>
@@ -1927,7 +1929,7 @@ supplied vintage double-door model to each opening. */}
 </group>
 
 {/* Ground-Level Stairwell Subscene connected at +TJUNCTION_WIDTH / 2 (+Z) */}
-{!isWest && (
+{!isWest && !connectionsOnly && (
   <Suspense fallback={null}>
     <group ref={stairwellGroupRef} name="stairwell-subscene-group">
       <ArchiveStairwellSubscene
@@ -1986,7 +1988,7 @@ supplied vintage double-door model to each opening. */}
 </mesh>
 </group>
 {/* The Records Room is situated beyond -TJUNCTION_WIDTH/2 along Z */}
-{!isWest && (
+{!isWest && !connectionsOnly && (
   <Suspense fallback={null}>
     <group ref={recordsGroupRef} name="records-room-subscene-group">
       <ArchiveRecordsRoom
@@ -1997,7 +1999,7 @@ supplied vintage double-door model to each opening. */}
   </Suspense>
 )}
 <Suspense fallback={null}>
-  <ArchiveDepartmentRooms wing={wing} />
+  {!connectionsOnly && <ArchiveDepartmentRooms wing={wing} />}
 </Suspense>
 </group>
 );

@@ -74,6 +74,12 @@ export function getCorridorWainscotMaterial(
   // Dry, old shellac on broad vertical fields: the sheen belongs to the moulded
   // edges, not to every square metre of panel.
   applyArchiveWoodFinish(material, "panel", "corridor-wainscot");
+  sharedCorridorWainscotMaterial = material;
+  return applyCorridorWainscotResponse(material, tileWidth, tileHeight);
+}
+
+/** Preserve the authored scan mapping/patina on derived material instances. */
+export function applyCorridorWainscotResponse(material: THREE.MeshStandardMaterial, tileWidth = 1.0, tileHeight = 1.2) {
   material.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader.replace(
       "#include <common>",
@@ -186,7 +192,6 @@ export function getCorridorWainscotMaterial(
     );
   };
   material.customProgramCacheKey = () => "archive-corridor-wainscot-smoked-oak-v6";
-  sharedCorridorWainscotMaterial = material;
   return material;
 }
 
@@ -367,6 +372,15 @@ export function createPlasteredWallMaterial({
     ...(doubleSide ? { side: THREE.DoubleSide } : {}),
   });
   material.userData = { isArchitecturalMaterial: true, preventSanitization: true };
+
+  return applyPlasteredWallResponse(material, { targetHex, keySuffix, tileSize });
+}
+
+/** Reapply the authored surface response to an exported native PBR material.
+ * Texture ownership remains with the caller; production uses the same hook. */
+export function applyPlasteredWallResponse(material: THREE.MeshStandardMaterial, {
+  targetHex, keySuffix, tileSize = 1.6,
+}: { targetHex: string; keySuffix: string; tileSize?: number }) {
 
   const tileLiteral = tileSize.toFixed(2);
   material.onBeforeCompile = (shader) => {

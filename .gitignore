@@ -17,6 +17,7 @@
 # next.js
 /.next/
 /.next-voron-perf/
+/.next-archive-hybrid/
 /out/
 
 # production
@@ -43,6 +44,7 @@ yarn-error.log*
 # migration export
 /migration-export/
 *.glb
+!/public/objects/repository/classic_wooden_double_door_optimized.glb
 *.gltf
 *.bin
 project-snapshot.txt

@@ -18,6 +18,7 @@ import ArchiveEnvironmentProbe from "./ArchiveEnvironmentProbe";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
 import { pruneEnvironmentAssets, retainEnvironmentAsset } from "@/lib/engine/engineLifecycle";
 import { ArchivePerfCollector } from "./diagnostics/ArchivePerfCollector";
+import { installRepositoryPortalCulling } from "./room/ArchiveRepositoryPortal";
 import ArchiveRenderDiagnostics from "./diagnostics/ArchiveRenderDiagnostics";
 import { TraversalSurfaceLayer } from "@/components/shared/traversal/TraversalAuthoring";
 import { ARCHIVE_TRAVERSAL_REGIONS } from "@/lib/archive/archiveTraversalSurfaces";
@@ -57,7 +58,7 @@ import ArchiveRepositoryZone from "./room/ArchiveRepositoryZone";
 import { ArchiveRadiator } from "./room/ArchiveRadiator";
 import { CarrelIndirectLighting, RepositoryIndirectLighting } from "./room/ArchiveIndirectLighting";
 import { ARCHIVE_COOL_AMBIENT_COLOR, ARCHIVE_COOL_AMBIENT_INTENSITY } from "./corridor/ArchiveCorridorMaterials";
-import { createArchiveZoneCullingState, updateArchiveZoneCulling } from "./room/ArchiveZoneCulling";
+import { createArchiveZoneCullingState, updateArchiveZoneCulling, disposeArchiveZoneCulling } from "./room/ArchiveZoneCulling";
 import ArchivePrecompileWarmup from "./room/ArchivePrecompileWarmup";
 import { archiveLifecycle } from "./room/ArchiveLifecycleStore";
 import { applyShadowOptimization, releaseShadowOptimization, stepArchiveStaticShadows, triggerShadowUpdate } from "@/hooks/useShadowOptimization";
@@ -583,6 +584,13 @@ function ArchiveCamera({
   }, [onInteract]);
 
   const { gl, scene } = useThree();
+
+  useEffect(() => {
+    const camera = cameraRef.current;
+    if (!camera) return;
+    const disposePortal = installRepositoryPortalCulling(scene, camera, () => zoneCullingRef.occupiedRoom, () => zoneCullingRef.relaxedFloor);
+    return () => { disposePortal(); disposeArchiveZoneCulling(zoneCullingRef); };
+  }, [scene, zoneCullingRef]);
 
   const refreshInteractables = useCallback(() => {
     interactableRootsRef.current = archiveInteractionRegistry.getRoots(scene, true);
@@ -3055,7 +3063,7 @@ export default function ArchiveRoomBlockout() {
 
       {/* Persistent Archive Live Performance HUD (Top-Left) */}
       <ArchivePerfOverlay />
-      {process.env.NODE_ENV !== "production" ? <ArchiveSteadyStateRecorderOverlay /> : null}
+      <ArchiveSteadyStateRecorderOverlay />
 
       <Canvas
         camera={{ fov: 55, near: 0.01, far: 30 }}
@@ -3082,7 +3090,7 @@ export default function ArchiveRoomBlockout() {
         <ArchiveInitialRenderGate />
         <ArchivePerfCollector />
         <ArchiveRenderDiagnostics />
-        {process.env.NODE_ENV !== "production" ? <ArchiveSteadyStateRecorder /> : null}
+        <ArchiveSteadyStateRecorder />
         {/* Physical surface metadata for the hub: parquet repository, carpeted
             reading rooms, stone stair treads and records chamber. Classification
             only — collision and movement stay exactly as authored. */}

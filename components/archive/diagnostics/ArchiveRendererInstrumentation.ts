@@ -3,6 +3,7 @@ import type * as THREE from "three";
 export interface RenderPassInfo {
   args: unknown[];
   depth: number;
+  target?: THREE.WebGLRenderTarget | null;
 }
 
 export interface BeforeRenderEvent {
@@ -181,7 +182,7 @@ export function archiveRendererInstrumentation(gl: THREE.WebGLRenderer): Archive
       target,
       mainColor: target === null,
       durationMs,
-      render: top ? { args: top.args, depth: top.depth } : null,
+      render: top ? { args: top.args, depth: top.depth, target: top.target } : null,
     };
 
     for (const observer of observers) {

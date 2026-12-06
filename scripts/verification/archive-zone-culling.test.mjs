@@ -8,7 +8,9 @@ register(new URL("./ts-resolve-hooks.mjs", import.meta.url));
 const {
   createArchiveZoneCullingState,
   updateArchiveZoneCulling,
+  disposeArchiveZoneCulling,
 } = await import("../../components/archive/room/ArchiveZoneCulling.ts");
+const { installRepositoryPortalCulling } = await import('../../components/archive/room/ArchiveRepositoryPortal.ts');
 const {
   ARCHIVE_FLOOR2_ORIGIN,
   ARCHIVE_FLOOR2_ROOMS,
@@ -213,6 +215,58 @@ function fixture() {
   return { scene, camera, culling, step, zone };
 }
 
+test('opening the Carrel activates only continuous portal paths, not both whole corridor wings', () => {
+  const { step, zone, culling } = fixture();
+  for (const name of ['archive-carrel-zone-root', 'archive-architecture-root', 'archive-carrel-doorway-assembly', 'archive-radiator-carrel', 'archive-repository-zone-root', 'archive-radiator-repository']) zone(name);
+  for (const side of ['', 'west-']) {
+    const network = zone(`archive-${side}corridor-network-root`);
+    zone(`${side}corridor-shell-subscene-group`, network.root);
+    for (const name of side ? ['west-stairwell-portal-group', 'west-records-portal-group', 'archive-radiator-west-corridor'] : ['stairwell-portal-group', 'records-portal-group', 'archive-radiator-corridor']) zone(name, network.root);
+  }
+  step([0, 0, 4.2], [0, 1.7, 12], { doorOpen: true, corridorDoorOpen: true, westCorridorDoorOpen: true });
+  assert.equal(culling.zones.get('repo-zone').visible, true);
+  assert.equal(culling.zones.get('corridor-shell').visible, false);
+  assert.equal(culling.zones.get('west-corridor-shell').visible, false);
+  assert.equal(culling.zones.get('corridor-network-root').visible, false);
+  assert.equal([...culling.zones.values()].filter(state => state.root && state.visible).length, 6, 'only Carrel and Repository owners/helpers activate, rather than all 16 wing roots');
+  for (const z of [5.3, 5.5, 5.8]) {
+    step([0, 0, z], [0, 1.7, 12], { doorOpen: false });
+    culling.carrelCloseHoldUntil = 0;
+    step([0, 0, z], [0, 1.7, 12], { doorOpen: false });
+    assert.equal(culling.occupiedRoom, 'carrel-zone');
+    assert.equal(culling.zones.get('repo-zone').visible, false);
+  }
+  disposeArchiveZoneCulling(culling);
+});
+
+test('culling fixture geometry keeps native light identities stable and restores all hooks', () => {
+  const { scene, camera, culling, step, zone } = fixture();
+  zone('archive-carrel-zone-root');
+  const repo = zone('archive-repository-zone-root');
+  const emitter = new THREE.PointLight(0xffffff, 2, 4);
+  repo.mesh.geometry = new THREE.BoxGeometry(.2, .2, .2);
+  repo.mesh.position.set(0, 1.5, 9); repo.mesh.add(emitter);
+  const original = repo.mesh.intersectsFrustum;
+  const disposePortal = installRepositoryPortalCulling(scene, camera, () => culling.occupiedRoom);
+  try {
+    let expected;
+    for (const open of [false, true, false]) {
+      step([0, 0, 4.2], [0, 1.7, 12], { doorOpen: open });
+      if (!open) { culling.carrelCloseHoldUntil = 0; step([0, 0, 4.2], [0, 1.7, 12]); }
+      scene.updateMatrixWorld(true);
+      const nativeLights = [];
+      scene.traverseVisible(object => { if (object.isLight) nativeLights.push(object.id); });
+      expected ??= nativeLights;
+      assert.deepEqual(nativeLights, expected, 'native Three light counts and identities are unchanged');
+      assert.equal(repo.mesh.visible, true, 'fixture ancestor remains traversable');
+      const main = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      assert.equal(repo.mesh.intersectsFrustum(main), open, 'only its main-camera geometry follows zone visibility');
+    }
+  } finally { disposePortal(); disposeArchiveZoneCulling(culling); }
+  assert.equal(repo.mesh.intersectsFrustum, original);
+  assert.equal(repo.mesh.userData.archiveNativeLightAncestorHidden, undefined);
+});
+
 test('nested corridor zones have one owner; occupancy beats a hidden shell', () => {
   const { step, zone } = fixture();
   const network = zone('archive-corridor-network-root');
@@ -292,12 +346,14 @@ test('historical glazed portal policy works in both directions with closed doors
   assert.equal(repo.mesh.visible, true);
 });
 
-test('historical carrel threshold survives a closed door and facing away', () => {
+test('closed opaque carrel door does not reveal the repository merely from proximity', () => {
   const { step, zone } = fixture();
   const carrel = zone('archive-carrel-zone-root');
   const repo = zone('archive-repository-zone-root');
   step([0, 0, 5], [0, 1.7, -10]);
-  assert.equal(repo.mesh.visible, true);
+  assert.equal(repo.mesh.visible, false);
+  step([0, 0, 5], [0, 1.7, 10], { doorOpen: true });
+  assert.equal(repo.mesh.visible, true, 'opening the door restores the repository');
   step([0, 0, 6], [0, 1.7, 10]);
   assert.equal(carrel.mesh.visible, true);
 });

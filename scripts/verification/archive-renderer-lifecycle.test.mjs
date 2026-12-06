@@ -102,3 +102,51 @@ test('collector GPU query survives nesting, waits for async result, closes on na
   assert.equal(active, null); assert.equal(ended, 2);
   cleanup(); assert.equal(deleted, 2); assert.equal(window.__archiveGpuTiming, undefined);
 });
+
+test('Repository accounting separates transmission, normal, shadow and reflection work from unique content', () => {
+  const window = { __archivePerfRecorderActive: true }, gl = fixture(), scene = {}, camera = {};
+  gl.getContext = () => null;
+  gl.info.memory = { geometries: 1, textures: 0 };
+  gl.info.reset = () => { gl.info.render.calls = gl.info.render.triangles = 0; };
+  gl.domElement = { width: 100, height: 100 };
+  let effect, flush;
+  const exports = {};
+  const collector = readFileSync(new URL('../../components/archive/diagnostics/ArchivePerfCollector.tsx', import.meta.url), 'utf8');
+  vm.runInNewContext(ts.transpileModule(collector, { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React } }).outputText, {
+    exports, window, performance, console,
+    require(name) {
+      if (name === 'react') return { useEffect(fn) { effect = fn; }, useRef: value => ({ current: value }) };
+      if (name === '@react-three/fiber') return { useThree: () => ({ gl, scene, camera }), addAfterEffect(fn) { flush = fn; return () => {}; } };
+      if (name === './ArchiveRendererInstrumentation') return load(window);
+      if (name === '@/lib/archive/spatialHierarchy') return spatialHierarchy;
+      throw Error(name);
+    },
+  });
+  exports.ArchivePerfCollector({}); const cleanup = effect();
+  try {
+    const root = { name: 'archive-repository-zone-root' };
+    const object = { uuid: 'door', name: 'door', type: 'Mesh', parent: root };
+    const geometry = { uuid: 'geometry' }, material = {}, shadowCamera = {}, probe = {};
+    const color = { width: 100, height: 100 }, transmission = { width: 100, height: 100 };
+    let normal = false;
+    const draw = (cam, mat) => gl.renderBufferDirect(cam, scene, geometry, mat, object, null);
+    gl.body = (_, cam) => {
+      if (cam === probe) { draw(cam, material); return; }
+      if (normal) { draw(cam, { isMeshNormalMaterial: true }); return; }
+      gl.target = {}; draw(shadowCamera, { isMeshDepthMaterial: true });
+      gl.target = transmission; draw(cam, material);
+      gl.target = color; draw(cam, material);
+    };
+    gl.target = color; gl.render(scene, camera);
+    normal = true; gl.render(scene, camera);
+    gl.render(scene, probe); flush();
+    const frame = window.__archivePerfFrame;
+    assert.equal(frame.repositoryCalls, 3);
+    assert.equal(frame.repositoryTriangles, 6);
+    assert.equal(frame.repositoryUniqueTriangles, 2);
+    const passes = Object.fromEntries(frame.repositoryPasses.map(pass => [pass.name, pass.triangles]));
+    assert.deepEqual(passes, { shadow: 2, 'main-transmission': 2, 'main-color': 2, 'main-normal': 2, reflection: 2 });
+    assert.equal(Object.values(passes).reduce((a, b) => a + b), 10);
+    assert.equal(window.__archiveRepositorySubmissions.door.triangles, 6);
+  } finally { cleanup(); }
+});

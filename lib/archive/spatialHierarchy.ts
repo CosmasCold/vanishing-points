@@ -60,19 +60,22 @@ export const ARCHIVE_MANAGED_ZONE_ROOT_NAMES: ReadonlySet<string> = new Set([
   "archive-basement-zone-root",
 ]);
 
+// Actual aperture in the Carrel/Repository divider, shared with the authored
+// door and wall dimensions. This is a plane, not a proximity/occupancy volume.
+export const CARREL_DOOR_APERTURE = { centerX: 0, width: 1.39, height: 2.72, z: 6 } as const;
 export const PORTAL_CARREL_TO_REPO = new THREE.Box3(
-  new THREE.Vector3(-1.25, -0.2, 4.95),
-  new THREE.Vector3(1.25, 2.85, 5.95),
+  new THREE.Vector3(CARREL_DOOR_APERTURE.centerX - CARREL_DOOR_APERTURE.width / 2, 0, CARREL_DOOR_APERTURE.z),
+  new THREE.Vector3(CARREL_DOOR_APERTURE.centerX + CARREL_DOOR_APERTURE.width / 2, CARREL_DOOR_APERTURE.height, CARREL_DOOR_APERTURE.z),
 );
 
 export const PORTAL_REPO_TO_CORRIDOR = new THREE.Box3(
-  new THREE.Vector3(3.95, -0.2, 8.45),
-  new THREE.Vector3(4.95, 3.05, 11.95),
+  new THREE.Vector3(4.46, 0, 10.2 - (2.5778 * CARREL_DOOR_APERTURE.height / 2.46) / 2),
+  new THREE.Vector3(4.46, CARREL_DOOR_APERTURE.height, 10.2 + (2.5778 * CARREL_DOOR_APERTURE.height / 2.46) / 2),
 );
 
 export const PORTAL_REPO_TO_WEST_CORRIDOR = new THREE.Box3(
-  new THREE.Vector3(-4.95, -0.2, 8.05),
-  new THREE.Vector3(-3.95, 3.05, 11.55),
+  new THREE.Vector3(-4.46, 0, 9.8 - (2.5778 * CARREL_DOOR_APERTURE.height / 2.46) / 2),
+  new THREE.Vector3(-4.46, CARREL_DOOR_APERTURE.height, 9.8 + (2.5778 * CARREL_DOOR_APERTURE.height / 2.46) / 2),
 );
 
 export const PORTAL_TJUNCTION_TO_RECORDS = new THREE.Box3(
@@ -274,8 +277,8 @@ export function getStoreyOccupancy(basePos: THREE.Vector3) {
 
   const inMainFloor = validPos && !inStairwell && basePos.y >= -1.8 && basePos.y < 2.2 && !inFloor1 && !inFloor2 && !inFloor4 && !inBasement;
 
-  const inCarrel = inMainFloor && basePos.x > -4.45 && basePos.x < 4.45 && basePos.z < 5.4;
-  const inRepository = inMainFloor && basePos.x > -4.45 && basePos.x < 4.45 && basePos.z >= 5.4;
+  const inCarrel = inMainFloor && basePos.x > -4.45 && basePos.x < 4.45 && basePos.z < CARREL_DOOR_APERTURE.z;
+  const inRepository = inMainFloor && basePos.x > -4.45 && basePos.x < 4.45 && basePos.z >= CARREL_DOOR_APERTURE.z;
   const inRecords = inMainFloor && basePos.x >= 15.5 && basePos.z < 1.25;
 
   const nearFloor4Threshold =

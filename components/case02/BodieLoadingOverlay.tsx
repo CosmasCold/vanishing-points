@@ -81,9 +81,10 @@ export default function BodieLoadingOverlay({
               borderRadius: "50%",
               top: Math.round(Math.random() * 100) + "%",
               left: Math.round(Math.random() * 100) + "%",
-              animation: reduceMotion
-                ? "none"
-                : `bodie-dust-drift-${i % 3} ${4 + Math.random() * 6}s linear infinite`,
+              animationName: reduceMotion ? "none" : `bodie-dust-drift-${i % 3}`,
+              animationDuration: `${4 + Math.random() * 6}s`,
+              animationTimingFunction: "linear",
+              animationIterationCount: "infinite",
               animationDelay: -(Math.random() * 6).toFixed(2) + "s",
               opacity: 0.1 + Math.random() * 0.2,
             }}

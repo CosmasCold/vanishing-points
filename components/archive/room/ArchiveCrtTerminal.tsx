@@ -366,7 +366,7 @@ function TerminalGlass({ object, terminal }: { object: THREE.Object3D; terminal:
  * The face of an unattended machine: institution mark, system name and the
  * prompt that invites the investigator to sit down. Drawn once, never per frame.
  */
-function drawStandbyPlate(
+export function drawStandbyPlate(
   canvas: HTMLCanvasElement,
   terminal: ArchiveTerminalDefinition,
   expeditions: number,

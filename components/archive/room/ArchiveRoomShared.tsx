@@ -9,6 +9,7 @@ import { applyArchiveWoodFinish } from "./ArchiveWoodFinish";
 import { isArchiveBoundsWithinDepth } from "./ArchiveVisibility";
 import { applyPhysicalMaterialFinish } from "@/components/shared/PhysicalMaterialFinish";
 import { markImmutableStaticTransform } from "@/lib/engine/engineLifecycle";
+import { CARREL_DOOR_APERTURE } from "@/lib/archive/spatialHierarchy";
 
 /* ============================================================
    ARCHIVE ROOM & REPOSITORY SPATIAL DIMENSIONS & METRICS
@@ -18,14 +19,14 @@ export const ROOM_FLOOR_Y = 0.0;
 export const ROOM_WIDTH = 7.0;
 export const ROOM_HEIGHT = 3.6;
 export const BACK_WALL_Z = -1.9;
-export const FRONT_WALL_Z = 6.0;
+export const FRONT_WALL_Z = CARREL_DOOR_APERTURE.z;
 export const ROOM_DEPTH = FRONT_WALL_Z - BACK_WALL_Z;
 
 export const SIDE_WALL_X = ROOM_WIDTH / 2;
 
-export const DOOR_OPENING_WIDTH = 1.39;
-export const DOOR_OPENING_HEIGHT = 2.72;
-export const DOOR_OPENING_CENTER_X = 0.0;
+export const DOOR_OPENING_WIDTH = CARREL_DOOR_APERTURE.width;
+export const DOOR_OPENING_HEIGHT = CARREL_DOOR_APERTURE.height;
+export const DOOR_OPENING_CENTER_X = CARREL_DOOR_APERTURE.centerX;
 export const PLAYER_EYE_HEIGHT = 1.9484; // Matches St. Elmo standing eye height
 export const PLAYER_CROUCH_EYE_HEIGHT = 1.2784; // Matches St. Elmo crouched eye height
 export const WALK_SPEED = 2.4;

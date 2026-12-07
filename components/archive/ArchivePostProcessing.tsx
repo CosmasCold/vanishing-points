@@ -116,7 +116,7 @@ export default function ArchivePostProcessing({
         archiveLifecycle.getSnapshot().readyComponents["environment-probe"] === true
       ),
   );
-  const [msaa, setMsaa] = useState(MSAA_SAMPLES);
+  const [msaa, setMsaa] = useState(() => Math.min(MSAA_SAMPLES, 2));
   const [ao, setAo] = useState(enableAO);
   const [bloom, setBloom] = useState(enableBloom);
   const [smaa, setSmaa] = useState(true);

@@ -40,12 +40,14 @@ function SanitizedBloom({
   luminanceThreshold,
   luminanceSmoothing,
   radius,
+  resolutionScale = 1,
 }: {
   bloomRef: React.RefObject<BloomEffect | null>;
   intensity: number;
   luminanceThreshold: number;
   luminanceSmoothing: number;
   radius: number;
+  resolutionScale?: number;
 }) {
   useLayoutEffect(() => {
     if (bloomRef.current) return installRobustBloom(bloomRef.current);
@@ -55,6 +57,7 @@ function SanitizedBloom({
     <Bloom
       ref={bloomRef}
       mipmapBlur
+      resolutionScale={resolutionScale}
       intensity={intensity}
       luminanceThreshold={luminanceThreshold}
       luminanceSmoothing={luminanceSmoothing}
@@ -668,6 +671,7 @@ export default function SharedPostProcessing({
               luminanceThreshold={profile.bloom.luminanceThreshold}
               luminanceSmoothing={profile.bloom.luminanceSmoothing}
               radius={profile.bloom.radius}
+              resolutionScale={effectivePreset === "archive" ? 0.5 : 1}
             />
           )}
 

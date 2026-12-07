@@ -5,6 +5,7 @@ import { useArchiveInteractionState } from "../subscenes/ArchiveInteractionState
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { SimplifyModifier } from "three/examples/jsm/modifiers/SimplifyModifier.js";
 import { useFrame, useThree } from "@react-three/fiber";
 import { triggerShadowUpdate, registerShadowLight, invalidateMovingShadowCaster } from "@/hooks/useShadowOptimization";
 import { useGLTF } from "@react-three/drei";
@@ -1795,6 +1796,60 @@ function simplifyRepositoryMeshMaterials(
 }
 
 const REPOSITORY_DOOR_TEMPLATE_CACHE = new Map<string, THREE.Group>();
+const doorFrameSimplifier = new SimplifyModifier();
+const DOOR_FRAME_LOD_CACHE = new WeakMap<THREE.BufferGeometry, Promise<THREE.BufferGeometry>>();
+
+function getSimplifiedDoorFrameGeometry(sourceGeometry: THREE.BufferGeometry, removeCount: number) {
+  let cached = DOOR_FRAME_LOD_CACHE.get(sourceGeometry);
+  if (!cached) {
+    cached = Promise.resolve(
+      doorFrameSimplifier.modify(sourceGeometry, removeCount) as unknown as
+        | Promise<THREE.BufferGeometry>
+        | THREE.BufferGeometry,
+    );
+    DOOR_FRAME_LOD_CACHE.set(sourceGeometry, cached);
+  }
+  return cached;
+}
+
+function attachRepositoryDoorFrameLod(frameMesh: THREE.Mesh, distanceThreshold = 7.0) {
+  const parent = frameMesh.parent;
+  if (!parent || parent instanceof THREE.LOD) return;
+  const posAttr = frameMesh.geometry?.getAttribute("position");
+  const idx = frameMesh.geometry?.getIndex();
+  const triCount = idx ? idx.count / 3 : (posAttr ? posAttr.count / 3 : 0);
+  if (!posAttr || triCount < 20_000) return;
+
+  const lod = new THREE.LOD();
+  lod.name = `${frameMesh.name || "EntranceDoorsFrame"}_LOD`;
+  lod.position.copy(frameMesh.position);
+  lod.rotation.copy(frameMesh.rotation);
+  lod.scale.copy(frameMesh.scale);
+  lod.matrixAutoUpdate = frameMesh.matrixAutoUpdate;
+
+  frameMesh.position.set(0, 0, 0);
+  frameMesh.rotation.set(0, 0, 0);
+  frameMesh.scale.set(1, 1, 1);
+  frameMesh.matrixAutoUpdate = true;
+
+  parent.add(lod);
+  lod.addLevel(frameMesh, 0);
+
+  const removeCount = Math.floor(posAttr.count * 0.85);
+  void getSimplifiedDoorFrameGeometry(frameMesh.geometry, removeCount)
+    .then((simplifiedTemplate) => {
+      if (!lod.parent) return;
+      const farMesh = new THREE.Mesh(simplifiedTemplate.clone(), frameMesh.material);
+      farMesh.name = `${frameMesh.name || "EntranceDoorsFrame"}_Far`;
+      farMesh.castShadow = frameMesh.castShadow;
+      farMesh.receiveShadow = frameMesh.receiveShadow;
+      farMesh.userData = { ...frameMesh.userData };
+      lod.addLevel(farMesh, distanceThreshold);
+    })
+    .catch(() => {
+      // Keep full-detail frame if WASM simplifier is unavailable.
+    });
+}
 
 function getRepositoryDoorTemplate(
   scene: THREE.Group,
@@ -1806,6 +1861,7 @@ function getRepositoryDoorTemplate(
   if (existing) return existing;
 
   const template = scene.clone(true);
+  const denseFrames: THREE.Mesh[] = [];
   template.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return;
     // The source asset ships a second, frame-mounted glazing sheet that spans the whole
@@ -1823,7 +1879,9 @@ function getRepositoryDoorTemplate(
     const hasGlass = (Array.isArray(child.material) ? child.material : [child.material]).some((m) => m.transparent);
     child.castShadow = !isFrame && !hasGlass;
     child.receiveShadow = true;
+    if (isFrame && !hasGlass) denseFrames.push(child);
   });
+  for (const frame of denseFrames) attachRepositoryDoorFrameLod(frame);
 
   const bounds = new THREE.Box3().setFromObject(template);
   const size = new THREE.Vector3();
@@ -1886,6 +1944,7 @@ export function RepositoryDoubleDoorAsset({
 
   const object = useMemo(() => {
     const cloned = scene.clone(true);
+    const denseFrames: THREE.Mesh[] = [];
     cloned.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         // Remove the redundant frame-mounted glazing sheet (see getRepositoryDoorTemplate).
@@ -1900,8 +1959,10 @@ export function RepositoryDoubleDoorAsset({
         const hasGlass = (Array.isArray(child.material) ? child.material : [child.material]).some((m) => m.transparent);
         child.castShadow = !isFrame && !hasGlass;
         child.receiveShadow = true;
+        if (isFrame && !hasGlass) denseFrames.push(child);
       }
     });
+    for (const frame of denseFrames) attachRepositoryDoorFrameLod(frame);
 
     const bounds = new THREE.Box3().setFromObject(cloned);
     const size = new THREE.Vector3();

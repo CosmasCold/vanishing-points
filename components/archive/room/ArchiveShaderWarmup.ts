@@ -77,6 +77,8 @@ export async function compileArchivePrograms(
   rootToCompile?: THREE.Object3D,
   sliceBudgetMs = 12,
   readinessRegistry?: Map<string, ShaderReadinessEntry>,
+  maxInFlight?: number,
+  batchSize?: number,
 ) {
   return compileScenePrograms(renderer, scene, camera, {
     target,
@@ -86,6 +88,8 @@ export async function compileArchivePrograms(
     root: rootToCompile,
     sliceBudgetMs,
     registry: readinessRegistry,
+    maxInFlight,
+    batchSize,
   });
 }
 

@@ -1,7 +1,7 @@
 import type { ArchiveSubsceneId } from "./archiveSubsceneLayout";
 
 export type SubsceneState = "Unloaded" | "Loading" | "Preparing" | "Ready" | "Active" | "Retained" | "Released";
-export type ManagedArchiveSubscene = Extract<ArchiveSubsceneId, "carrel-repository" | "east-corridor">;
+export type ManagedArchiveSubscene = ArchiveSubsceneId;
 export interface SubsceneRecord {
   state: SubsceneState;
   epoch: number;
@@ -17,7 +17,8 @@ export interface SubsceneRecord {
 /** Small deterministic state machine; rendering, loading and ownership are adapters. */
 export class ArchiveSubsceneLifecycle {
   readonly records: Record<ManagedArchiveSubscene, SubsceneRecord> = {
-    "carrel-repository": this.empty(), "east-corridor": this.empty(),
+    "carrel-repository": this.empty(), "east-corridor": this.empty(), "west-corridor": this.empty(),
+    stairwell: this.empty(), floor2: this.empty(), floor1: this.empty(), basement: this.empty(), floor4: this.empty(),
   };
   readonly events: { id: ManagedArchiveSubscene; state: SubsceneState; at: number; epoch: number }[] = [];
   private changed: () => void;

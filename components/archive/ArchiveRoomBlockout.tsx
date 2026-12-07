@@ -1802,16 +1802,27 @@ export function sanitizeScenePropMaterials(root: THREE.Object3D) {
           m.userData.archiveSanitized = true;
           return;
         }
+        const phys = m as THREE.MeshPhysicalMaterial;
+        if (phys.isMeshPhysicalMaterial && phys.transmission > 0) {
+          phys.transmission = 0;
+          phys.thickness = 0;
+          phys.transparent = true;
+          phys.opacity = phys.opacity < 0.99 ? phys.opacity : 0.22;
+          phys.clearcoat = Math.max(phys.clearcoat || 0, 0.9);
+          phys.clearcoatRoughness = Math.min(phys.clearcoatRoughness || 0.05, 0.08);
+          phys.ior = phys.ior || 1.5;
+          phys.reflectivity = Math.max(phys.reflectivity || 0, 0.85);
+          phys.depthWrite = false;
+          phys.needsUpdate = true;
+        }
         // Protect materials with custom program keys or custom onBeforeCompile shaders
-        if (typeof (m as THREE.Material & { customProgramCacheKey?: () => string }).customProgramCacheKey === "function" || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) {
+        if (m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) {
           if (!m.userData) m.userData = {};
           m.userData.archiveSanitized = true;
           return;
         }
         if (!m.userData) m.userData = {};
         m.userData.archiveSanitized = true;
-        
-        optimizeArchivalMaterial(m, { specularAntiAliasing: true });
       });
     }
   });
@@ -2688,7 +2699,7 @@ function ArchiveAudioSystem({
 }
 
 export default function ArchiveRoomBlockout() {
-  const subscenesEnabled = typeof window !== "undefined" && new URLSearchParams(window.location.search).get("archiveSubscenes") === "1";
+  const subscenesEnabled = typeof window === "undefined" ? true : new URLSearchParams(window.location.search).get("archiveSubscenes") !== "0";
   const [doorOpen, setDoorOpen] = useState(false);
   const deskLampOnRef = useRef(false);
   const uvLampOnRef = useRef(false);
@@ -3160,10 +3171,10 @@ export default function ArchiveRoomBlockout() {
             <group name="archive-radiator-records">
               <ArchiveRadiator position={[18.22, 0, -5.45]} rotationY={Math.PI / 2} />
             </group></>}
-            <group name="archive-radiator-stairwell">
+            {!subscenesEnabled && <group name="archive-radiator-stairwell">
               <ArchiveRadiator position={[22.52, 0, 22.9]} rotationY={Math.PI / 2} excludeCoolAmbient />
-            </group>
-            <group name="archive-radiator-west-corridor">
+            </group>}
+            {!subscenesEnabled && <><group name="archive-radiator-west-corridor">
               <ArchiveRadiator position={[-6.18, 0, 8.53]} rotationY={Math.PI} />
               <ArchiveRadiator position={[-11.24, 0, 8.53]} rotationY={Math.PI} />
               <ArchiveRadiator position={[-15.64, 0, 11.07]} />
@@ -3171,7 +3182,7 @@ export default function ArchiveRoomBlockout() {
             <group name="archive-radiator-west-tjunction">
               <ArchiveRadiator position={[-20.62, 0, 16.95]} rotationY={-Math.PI / 2} />
               <ArchiveRadiator position={[-20.62, 0, 2.88]} rotationY={-Math.PI / 2} />
-            </group>
+            </group></>}
           </group>
 
           {/* Local environment reflection probe for Carrel 7-B and Repository (static single bake) */}
@@ -3191,15 +3202,8 @@ export default function ArchiveRoomBlockout() {
             </group>
           </Suspense>}
 
-          {/* Remains on its legacy lifecycle; the east corridor no longer owns it. */}
-          {subscenesEnabled && <Suspense fallback={null}>
-            <group name="stairwell-subscene-group" position={[REPOSITORY_WIDTH / 2 - 0.06, 0, REPOSITORY_CENTER_Z + 0.2]}>
-              <ArchiveStairwellSubscene position={[TJUNCTION_CENTER_X, 0, TJUNCTION_WIDTH / 2]} />
-            </group>
-          </Suspense>}
-
           {/* Spatial Zone C: Opposing (West) Institutional Corridor Wing */}
-          <Suspense fallback={null}>
+          {!subscenesEnabled && <Suspense fallback={null}>
             <group
               name="archive-west-corridor-network-root"
               position={[-REPOSITORY_WIDTH / 2 + 0.06, 0, REPOSITORY_CENTER_Z - 0.2]}
@@ -3207,31 +3211,31 @@ export default function ArchiveRoomBlockout() {
             >
               <ArchiveCorridorNetwork wing="west" />
             </group>
-          </Suspense>
+          </Suspense>}
 
-          <Suspense fallback={null}>
+          {!subscenesEnabled && <Suspense fallback={null}>
             <group name="archive-floor2-zone-root">
               <ArchiveFloor2 openDoors={openDoorsRef.current} />
             </group>
-          </Suspense>
+          </Suspense>}
 
-          <Suspense fallback={null}>
+          {!subscenesEnabled && <Suspense fallback={null}>
             <group name="archive-floor1-zone-root">
               <ArchiveFloor1 openDoors={openDoorsRef.current} />
             </group>
-          </Suspense>
+          </Suspense>}
 
-          <Suspense fallback={null}>
+          {!subscenesEnabled && <Suspense fallback={null}>
             <group name="archive-basement-zone-root">
               <ArchiveBasement openDoors={openDoorsRef.current} />
             </group>
-          </Suspense>
+          </Suspense>}
 
-          <Suspense fallback={null}>
+          {!subscenesEnabled && <Suspense fallback={null}>
             <group name="archive-floor4-zone-root">
               <ArchiveFloor4 openDoors={openDoorsRef.current} />
             </group>
-          </Suspense>
+          </Suspense>}
 
           <FlashlightRig enabled={false} intensity={480} bounceIntensity={2.4} waterInteraction={false} archive />
           <ArchivePrecompileWarmup />

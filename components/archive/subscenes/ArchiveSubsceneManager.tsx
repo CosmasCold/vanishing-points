@@ -24,6 +24,12 @@ import { archiveMaterialSource } from "../room/ArchiveMaterialSource";
 const imports = {
   "carrel-repository": () => import("./ArchiveCarrelRepositoryScene"),
   "east-corridor": () => import("./ArchiveEastCorridorScene"),
+  "west-corridor": () => import("./ArchiveWestCorridorScene"),
+  stairwell: () => import("./ArchiveStairwellScene"),
+  floor2: () => import("./ArchiveFloor2Scene"),
+  floor1: () => import("./ArchiveFloor1Scene"),
+  basement: () => import("./ArchiveBasementScene"),
+  floor4: () => import("./ArchiveFloor4Scene"),
 };
 const moduleLoads = new Map<ManagedArchiveSubscene, Promise<unknown>>();
 function load(id: ManagedArchiveSubscene) {
@@ -34,8 +40,8 @@ function load(id: ManagedArchiveSubscene) {
   }
   return promise;
 }
-const Core = React.memo(lazy(imports["carrel-repository"])), East = React.memo(lazy(imports["east-corridor"]));
-const ids: ManagedArchiveSubscene[] = ["carrel-repository", "east-corridor"];
+const Core = React.memo(lazy(imports["carrel-repository"])), East = React.memo(lazy(imports["east-corridor"])), West = React.memo(lazy(imports["west-corridor"])), Stairwell = React.memo(lazy(imports.stairwell)), Floor2 = React.memo(lazy(imports.floor2)), Floor1 = React.memo(lazy(imports.floor1)), Basement = React.memo(lazy(imports.basement)), Floor4 = React.memo(lazy(imports.floor4));
+const ids: ManagedArchiveSubscene[] = ["carrel-repository", "east-corridor", "west-corridor", "stairwell", "floor2", "floor1", "basement", "floor4"];
 
 interface MountedRegion {
   root: THREE.Group;
@@ -110,7 +116,14 @@ export default function ArchiveSubsceneManager({ core, openDoors }: { core: Arch
     } });
     const required = (id: ManagedArchiveSubscene, root: THREE.Object3D) => {
       const names = id === "carrel-repository" ? ["archive-architecture", "archive-carrel-zone", "archive-repository-zone"] :
-        ["archive-records-room", ...ARCHIVE_DEPARTMENT_ROOMS.east.map(room => `archive-department-room-${room.id}`)];
+        id === "east-corridor" ? ["archive-records-room", ...ARCHIVE_DEPARTMENT_ROOMS.east.map(room => `archive-department-room-${room.id}`)] :
+        id === "west-corridor" ? ["archive-west-corridor-network-root", ...ARCHIVE_DEPARTMENT_ROOMS.west.map(room => `archive-department-room-${room.id}`)] :
+        id === "stairwell" ? ["stairwell-subscene-group", "archive-radiator-stairwell"] :
+        id === "floor2" ? ["archive-floor2-zone-root"] :
+        id === "floor1" ? ["archive-floor1-zone-root"] :
+        id === "basement" ? ["archive-basement-zone-root"] :
+        id === "floor4" ? ["archive-floor4-zone-root"] :
+        [];
       return names.every(name => Boolean(root.getObjectByName(name)));
     };
     const waitMounted = async (id: ManagedArchiveSubscene, epoch: number) => {
@@ -148,7 +161,10 @@ export default function ArchiveSubsceneManager({ core, openDoors }: { core: Arch
                 const room = ARCHIVE_DEPARTMENT_ROOMS.east.find(room => object.name === `archive-department-room-${room.id}`);
                 if (room && !currentProps.current.openDoors.has(room.doorKey)) return;
               }
-              if (object.name === "archive-floor-3-departments-west") return;
+              if (id === "west-corridor") {
+                const room = ARCHIVE_DEPARTMENT_ROOMS.west.find(room => object.name === `archive-department-room-${room.id}`);
+                if (room && !currentProps.current.openDoors.has(room.doorKey)) return;
+              }
               if ((object as THREE.Mesh).isMesh) {
                 const mat = (object as THREE.Mesh).material;
                 if (Array.isArray(mat)) mat.forEach(applyPhysicalMaterialFinish);
@@ -157,13 +173,6 @@ export default function ArchiveSubsceneManager({ core, openDoors }: { core: Arch
               callback(object); for (const child of object.children) walk(child);
             };
             walk(region.root);
-            if (id === "carrel-repository") {
-              // Native geometry visible through the opposing glazed portal is
-              // a connection dependency. Its lifecycle remains unconverted.
-              for (const name of ["archive-west-corridor-network-root", "archive-radiator-west-corridor", "archive-radiator-west-tjunction"]) {
-                const dependency = scene.getObjectByName(name); if (dependency) walk(dependency);
-              }
-            }
           };
           (scene.userData.archiveLocalShadowsPrepare as ((root: THREE.Object3D, camera: THREE.Camera) => void) | undefined)?.(compileRoot, camera);
           mark("mountAndLighting");
@@ -171,7 +180,21 @@ export default function ArchiveSubsceneManager({ core, openDoors }: { core: Arch
           await initializeArchiveTextures(gl, collectSceneTextures(compileRoot), cancelled);
           mark("textures");
           if (cancelled()) return;
-          await compileArchivePrograms(gl, scene, camera, getArchiveRenderTarget(), gl.shadowMap.enabled, scene.environment, cancelled, compileRoot, 8, registry);
+          const background = r.initial;
+          await compileArchivePrograms(
+            gl,
+            scene,
+            camera,
+            getArchiveRenderTarget(),
+            gl.shadowMap.enabled,
+            scene.environment,
+            cancelled,
+            compileRoot,
+            background ? 4 : 40,
+            registry,
+            background ? 4 : 16,
+            background ? 1 : 4,
+          );
           mark("programs");
           if (cancelled()) return;
           await compileArchiveShadowPrograms(gl, scene, cancelled, compileRoot, 8,
@@ -240,7 +263,7 @@ export default function ArchiveSubsceneManager({ core, openDoors }: { core: Arch
       model.release(id);
     };
     scene.userData.archiveSubscenesPrepareInitial = async () => {
-      await prepare("carrel-repository"); await prepare("east-corridor");
+      await prepare("carrel-repository"); await prepare("east-corridor"); await prepare("west-corridor");
       if (r.alive) { r.initial = true; r.programs.capture(); }
     };
     scene.userData.archiveSubsceneUpdate = () => {
@@ -269,7 +292,7 @@ export default function ArchiveSubsceneManager({ core, openDoors }: { core: Arch
       resources: () => ({ geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs?.length, retainedLightingFixtures: r.bank.retainedFixtures }),
     };
     (window as unknown as { __archiveSubscenes?: typeof diagnostics }).__archiveSubscenes = diagnostics;
-    request("carrel-repository", true); request("east-corridor", false);
+    request("carrel-repository", true); request("east-corridor", false); request("west-corridor", false);
     return () => {
       r.alive = false;
       stopDrawGate();
@@ -308,5 +331,11 @@ export default function ArchiveSubsceneManager({ core, openDoors }: { core: Arch
   return <>
     {(model.records["carrel-repository"].mounted || constructed.current.has("carrel-repository")) && <Suspense fallback={null}><Boundary id="carrel-repository" attach={attach}><Core {...core} /></Boundary></Suspense>}
     {(model.records["east-corridor"].mounted || constructed.current.has("east-corridor")) && <Suspense fallback={null}><Boundary id="east-corridor" attach={attach}><East /></Boundary></Suspense>}
+    {(model.records["west-corridor"].mounted || constructed.current.has("west-corridor")) && <Suspense fallback={null}><Boundary id="west-corridor" attach={attach}><West /></Boundary></Suspense>}
+    {(model.records.stairwell.mounted || constructed.current.has("stairwell")) && <Suspense fallback={null}><Boundary id="stairwell" attach={attach}><Stairwell /></Boundary></Suspense>}
+    {(model.records.floor2.mounted || constructed.current.has("floor2")) && <Suspense fallback={null}><Boundary id="floor2" attach={attach}><Floor2 openDoors={openDoors} /></Boundary></Suspense>}
+    {(model.records.floor1.mounted || constructed.current.has("floor1")) && <Suspense fallback={null}><Boundary id="floor1" attach={attach}><Floor1 openDoors={openDoors} /></Boundary></Suspense>}
+    {(model.records.basement.mounted || constructed.current.has("basement")) && <Suspense fallback={null}><Boundary id="basement" attach={attach}><Basement openDoors={openDoors} /></Boundary></Suspense>}
+    {(model.records.floor4.mounted || constructed.current.has("floor4")) && <Suspense fallback={null}><Boundary id="floor4" attach={attach}><Floor4 openDoors={openDoors} /></Boundary></Suspense>}
   </>;
 }

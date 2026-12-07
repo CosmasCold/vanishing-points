@@ -225,9 +225,11 @@ export default function ArchivePrecompileWarmup() {
         if (isArchiveScene) {
           await waitForSceneMount(
             () =>
-              REQUIRED_ZONE_ROOTS.every((name) =>
-                hasMeshes(scene.getObjectByName(name)),
-              ),
+              REQUIRED_ZONE_ROOTS.filter(
+                (name) =>
+                  !scene.userData.archiveSubscenesPrepareInitial ||
+                  name !== "archive-radiator-layout",
+              ).every((name) => hasMeshes(scene.getObjectByName(name))),
             MOUNT_DEADLINE_MS,
             isCancelled,
           );
@@ -337,7 +339,7 @@ export default function ArchivePrecompileWarmup() {
           scene.environment,
           isCancelled,
           tier1Root,
-          8,
+          40,
           readinessRegistry,
         );
         if (isCancelled()) return;

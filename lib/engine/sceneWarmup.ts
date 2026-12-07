@@ -408,6 +408,8 @@ export interface SceneProgramCompileOptions {
   root?: THREE.Object3D;
   registry?: Map<string, ShaderReadinessEntry>;
   sliceBudgetMs?: number;
+  maxInFlight?: number;
+  batchSize?: number;
 }
 
 export interface SceneProgramCompileMetrics {
@@ -418,7 +420,7 @@ export interface SceneProgramCompileMetrics {
   yieldMs: number;
 }
 
-const MAX_IN_FLIGHT_COMPILES = 6;
+const MAX_IN_FLIGHT_COMPILES = 16;
 
 /**
  * Compiles the shader variants for everything under `options.root` (default: the
@@ -517,7 +519,8 @@ export async function compileScenePrograms(
   const inFlight = new Set<Promise<unknown>>();
   const submissions: Promise<unknown>[] = [];
   const submittedKeys: string[] = [];
-  const batchSize = 1;
+  const batchSize = Math.max(1, options.batchSize ?? 4);
+  const maxInFlight = Math.max(1, options.maxInFlight ?? MAX_IN_FLIGHT_COMPILES);
   let sliceStarted = performance.now();
 
   let firstCompileFailure: unknown = null;
@@ -629,7 +632,7 @@ export async function compileScenePrograms(
         }) as Promise<unknown>;
       inFlight.add(tracked);
       submissions.push(tracked);
-      if (inFlight.size >= MAX_IN_FLIGHT_COMPILES) await Promise.race(inFlight);
+      if (inFlight.size >= maxInFlight) await Promise.race(inFlight);
 
       // Absorb renderables that mounted inside the batch while it linked.
       for (const object of batch) {

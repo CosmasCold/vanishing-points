@@ -471,7 +471,7 @@ export function installArchiveLocalShadowShader(material: THREE.Material, points
   // independent of portal visibility. The pinned WebGLPrograms integration reads
   // them BEFORE both cache-key generation and native define substitution.
   // Do not normalize any material/geometry/pass features or other light families.
-  if (mode === 'A') Object.defineProperty(material, Symbol.for('vp.archive.localLightLayout'), { configurable: true, value: Object.freeze({
+  if (mode === 'A' || mode === 'B') Object.defineProperty(material, Symbol.for('vp.archive.localLightLayout'), { configurable: true, value: Object.freeze({
     numPointLights: pointLightIndices.length,
     numSpotLights: spotLightIndices.length,
     numPointLightShadows: pointIndices.length,

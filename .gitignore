@@ -78,3 +78,11 @@ next-env.d.ts
 
 # Generated benchmark captures
 /artifacts/captures/
+/artifacts/tmp-*.log
+/artifacts/*.log
+/artifacts/*.png
+/vp-full-source-audit.txt
+/.freebuff/
+/.playwright-mcp/
+/.chrome-mcp/
+/puppeteer_*/

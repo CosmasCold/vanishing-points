@@ -1,5 +1,7 @@
 # Case 04 — Wittenoom
 
+> **Status (Phase 9.2): SUPERSEDED as a canonical identity.** The definitive campaign roster (`docs/game-bible.md` §0) assigns Case 04 to **Ani, Türkiye** (research: `ANI_RESEARCH.md` in this folder). Wittenoom is a retired identity; this document and the existing Wittenoom environment are retained as implementation history pending a separate technical disposition decision. The serialized technical identifiers (`case-04`, location `"wittenoom"`, scene `case-04-arrival`) remain unchanged for now because they are persisted save data — see the identifier-mismatch note in `docs/architecture/case-environments.md`.
+
 ## Implemented scope
 
 Archive → four-destination field atlas → Wittenoom dossier → confirmed departure → playable Case 04 → Archive. `REMOVED` and `NO ACTIVE MUNICIPAL RECORD` describe the dossier status; travel remains enabled. Identifier **WIT-001**, scene **case-04-arrival**, location **wittenoom**. No evidence recovery, municipal-seal solution or additional story events have been invented.

@@ -37,6 +37,8 @@ export class PhysicalTraversal {
     caseId: string; dt: number; x: number; z: number; feetY: number; yaw: number;
     velocity: THREE.Vector2; target: ResolvedLocomotionTarget;
     probe: LocomotionProbe; traversalRequested: boolean; sidleRequested: boolean;
+    /** Low-clearance crawl request (toggle); resolved against headroom by the shared controller. */
+    crawling?: boolean;
     tick?: boolean; surface?: "ground" | "water"; waterDepth?: number;
     /** Physical surface classification; defaults to the authored-region lookup. */
     surfacePhysics?: (x: number, z: number, feetY: number) => SurfaceSample;
@@ -55,7 +57,7 @@ export class PhysicalTraversal {
     const result = this.controller.update({
       dt, x, z, feetY, yaw, velocity, desiredVelocity: target.targetVelocity,
       localForward: target.localForward, localStrafe: target.localStrafe,
-      crouched: target.mode === "crouch", sprinting: target.mode === "run",
+      crouched: target.mode === "crouch", crawling: input.crawling ?? target.mode === "crawl", sprinting: target.mode === "run",
       sidleRequested: input.sidleRequested, traversalRequested: input.traversalRequested,
       probe: input.probe, motionStrength: locomotionState.cameraMotionStrength,
       surface: input.surfacePhysics ?? regionSurface, wetness: input.wetness,
@@ -78,7 +80,7 @@ export class PhysicalTraversal {
         safeZ: safe?.z ?? z,
       });
     }
-    if (result.events.stumble) emitLocomotionScrape(velocity.length(), target.mode === "crouch");
+    if (result.events.stumble) emitLocomotionScrape(velocity.length(), target.mode === "crouch" || target.mode === "crawl");
     locomotionState.state = result.state;
     locomotionState.grounded = result.grounded;
     locomotionState.verticalSpeed = result.verticalVelocity;
@@ -101,7 +103,7 @@ export class PhysicalTraversal {
     this.previous = pose;
     this.offsets = result.offsets;
     this.airborne = !result.grounded && result.state !== "ledge_hang";
-    this.speedLimit = ["walk", "run", "crouch", "idle"].includes(result.state)
+    this.speedLimit = ["walk", "run", "crouch", "crawl", "squeeze", "idle"].includes(result.state)
       ? Infinity : result.targetVelocity.length();
     return { ...result, pose, previousFeetY: feetY };
   }

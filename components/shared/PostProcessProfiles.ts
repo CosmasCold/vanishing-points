@@ -1,3 +1,12 @@
+/**
+ * @deprecated Historical profile data. No renderer imports this module.
+ *
+ * The effective post-processing registry is POST_PROFILES in
+ * components/shared/SharedPostProcessing.tsx. The values here disagree with it
+ * for several cases. See lib/rendering/postProfileAudit.ts for the audit.
+ * Keep this file only as a record; do not import it from a renderer.
+ */
+
 export type ScenePostPreset = "archive" | "stElmo" | "keeper" | "bodie" | "borovsko" | "wittenoom" | "sedlec" | "canfranc" | "vallencourt" | "roccavela" | "hashima" | "nara-dreamland" | "veyrsk" | "voron" | "kalyra" | "falkenruh";
 
 export interface ScenePostProfile {
@@ -554,10 +563,12 @@ export const BorovskoPostProfile: ScenePostProfile = {
 
 export const WittenoomPostProfile: ScenePostProfile = {
   name: "wittenoom",
-  exposure: 0.95,
-  contrast: 1.05,
-  saturation: 0.88,
-  shadowTint: [0.08, 0.10, 0.14],
+  // Phase 10.7 deep-twilight grade for Ani (was blue-night): slightly
+  // higher exposure, neutral-warm shadows, marginally lower saturation.
+  exposure: 1.06,
+  contrast: 1.04,
+  saturation: 0.85,
+  shadowTint: [0.10, 0.095, 0.105],
   midtoneTint: [0.95, 0.92, 0.88],
   highlightTint: [0.98, 0.96, 0.92],
   grainIntensity: 0.038,

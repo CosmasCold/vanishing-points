@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { FLASHLIGHT_GRIP_OFFSET, flashlightGripFraming, solveFlashlightOptics, flashlightCarryDrop, flashlightToggleKey, flashlightViewOrientation } from '@/lib/cinematics/flashlightOptics';
@@ -9,6 +9,7 @@ import { locomotionState } from '@/components/shared/UnifiedLocomotion';
 import { createArchivePocketFlashlightCookie } from '@/lib/cinematics/flashlightBeamProfile';
 import { getArchiveRenderTarget } from './ArchiveShaderWarmup';
 import { inputManager } from '@/lib/input/InputManager';
+import FlashlightModel from '@/components/shared/FlashlightModel';
 
 export const ARCHIVE_POCKET_SCALE = .5;
 
@@ -105,7 +106,9 @@ export default function ArchivePocketFlashlight() {
       }
       if (model.current && on) model.current.visible = true;
       if (was !== on) {
-        if (!filamentMaterials.current) {
+        // The model loads asynchronously; keep looking until its emitter is
+        // really in the tree instead of caching an empty scan.
+        if (!filamentMaterials.current?.length) {
           const found: THREE.MeshBasicMaterial[] = [];
           model.current?.traverse(object => {
             const mesh = object as THREE.Mesh;
@@ -115,9 +118,9 @@ export default function ArchivePocketFlashlight() {
               if ((material as THREE.MeshBasicMaterial).isMeshBasicMaterial) found.push(material as THREE.MeshBasicMaterial);
             }
           });
-          filamentMaterials.current = found;
+          if (found.length) filamentMaterials.current = found;
         }
-        for (const material of filamentMaterials.current) material.color.set(on ? '#fff0c0' : '#211d17');
+        for (const material of filamentMaterials.current ?? []) material.color.set(on ? '#fff0c0' : '#211d17');
       }
     };
     set(false);
@@ -257,7 +260,11 @@ export default function ArchivePocketFlashlight() {
   });
   return <group ref={rig} name="archive-pocket-flashlight">
     {/* Invisible anchor tracking physical grip position and inertia */}
-    <group ref={model} position={optics.grip} quaternion={optics.rotation} scale={ARCHIVE_POCKET_SCALE} />
+    <group ref={model} position={optics.grip} quaternion={optics.rotation} scale={ARCHIVE_POCKET_SCALE}>
+      <Suspense fallback={null}>
+        <FlashlightModel />
+      </Suspense>
+    </group>
     <primitive object={target} />
     <spotLight ref={light} name="archive-pocket-flashlight-beam" position={optics.lens}
       target={target} color="#ffe9cf" intensity={0.0001} distance={10} decay={2}

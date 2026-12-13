@@ -12,7 +12,7 @@ import { ARCHIVE_FLOOR4_DOORS, ARCHIVE_FLOOR4_ORIGIN, ARCHIVE_FLOOR4_WORLD_BOUND
 import { applyBrassPatina } from "./shaders/ArchiveAgingShaders";
 import { useRegisterInteractable } from "./room/ArchiveInteractionRegistry";
 import { batchStaticArchiveMeshes } from "./room/ArchiveMaterialBatch";
-import { InstancedGltfBatch, type InstancedGltfPlacement } from "./room/ArchiveInstancedGltf";
+type InstancedGltfPlacement = { position: readonly [number, number, number]; height: number; rotationY?: number };
 import { getCachedGltfBounds } from "./room/ArchiveRoomShared";
 import { ArchiveDoubleHungWindow } from "./room/ArchiveWindowAssembly";
 import { InstitutionalHallwayDoor } from "./corridor/ArchiveCorridorNetwork";
@@ -1000,10 +1000,10 @@ function ArchiveFloor4Content({
         </mesh>
       </group>
 
-      <InstancedGltfBatch path={FLOOR4_DESK_PATH} placements={FLOOR4_DESK_PLACEMENTS} name="archive-floor4-desks-instanced" />
-      <InstancedGltfBatch path={FLOOR4_CHAIR_PATH} placements={FLOOR4_CHAIR_PLACEMENTS} name="archive-floor4-chairs-instanced" />
-      <InstancedGltfBatch path={FLOOR4_CABINET_PATH} placements={FLOOR4_CABINET_PLACEMENTS} name="archive-floor4-cabinets-instanced" />
-      <InstancedGltfBatch path={FLOOR4_BOOKSHELF_PATH} placements={FLOOR4_BOOKSHELF_PLACEMENTS} name="archive-floor4-bookshelves-instanced" />
+      {FLOOR4_DESK_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={index} path={FLOOR4_DESK_PATH} {...placement} />)}
+      {FLOOR4_CHAIR_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={index} path={FLOOR4_CHAIR_PATH} {...placement} />)}
+      {FLOOR4_CABINET_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={index} path={FLOOR4_CABINET_PATH} {...placement} />)}
+      {FLOOR4_BOOKSHELF_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={index} path={FLOOR4_BOOKSHELF_PATH} {...placement} />)}
 
       <group name="floor4-research-office">
         <CelestialGlobe position={[7.1, 0.82, -5.05]} texture={materials.globe} brass={materials.brass} />

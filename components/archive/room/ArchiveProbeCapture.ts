@@ -7,7 +7,7 @@ export class ArchiveProbePacer {
   private readonly context: WebGL2RenderingContext;
   constructor(context: WebGL2RenderingContext | WebGLRenderingContext) {
     if (!('fenceSync' in context)) throw new Error('Archive reflections require the renderer WebGL2 context');
-    this.context = context;
+    this.context = context as WebGL2RenderingContext;
   }
 
   ready() {
@@ -33,10 +33,19 @@ export class ArchiveProbePacer {
 }
 
 /** A progressive capture must relinquish renderer ownership after EVERY face,
- * including failure. Composer frames can run between any two capture steps. */
+ * including failure. Composer frames can run between any two capture steps.
+ *
+ * Every face is cleared explicitly. `renderer.autoClear` is false for the whole
+ * Archive session because the post-processing composer's auto-clear guard owns
+ * it, so `CubeCamera.update()`-style implicit clearing never happens here. A
+ * face drawn onto an uncleared attachment keeps the driver's initial attachment
+ * contents: the shared colour attachment is never written where the depth test
+ * rejects a fragment, and a freshly allocated depth renderbuffer starts at 0.0
+ * (nearest), which rejects every fragment. That produced an empty or partly
+ * stale environment cubemap and therefore a wrong PMREM environment — visible
+ * as discoloured, morphing reflections across the whole room. */
 export function renderArchiveProbeFace(renderer: THREE.WebGLRenderer, scene: THREE.Scene,
-  camera: THREE.Camera, target: THREE.WebGLCubeRenderTarget, face: number, mip: number,
-  reversedDepth: boolean) {
+  camera: THREE.Camera, target: THREE.WebGLCubeRenderTarget, face: number, mip: number) {
   const previous = { target: renderer.getRenderTarget(), face: renderer.getActiveCubeFace(),
     mip: renderer.getActiveMipmapLevel(), xr: renderer.xr.enabled,
     autoShadow: renderer.shadowMap.autoUpdate, shadowUpdate: renderer.shadowMap.needsUpdate };
@@ -46,7 +55,8 @@ export function renderArchiveProbeFace(renderer: THREE.WebGLRenderer, scene: THR
     // Match CubeCamera.update: generate mipmaps only once all six faces exist.
     target.texture.generateMipmaps = face === 5 && mipmaps;
     renderer.setRenderTarget(target, face, mip);
-    if (reversedDepth && !renderer.autoClear) renderer.clearDepth();
+    // Colour + depth, independent of the renderer-wide autoClear flag.
+    renderer.clear(true, true, false);
     renderer.shadowMap.autoUpdate = false;
     renderer.shadowMap.needsUpdate = face === 0;
     renderer.render(scene, camera);

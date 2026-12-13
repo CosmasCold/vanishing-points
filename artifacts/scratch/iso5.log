@@ -1,0 +1,13 @@
+
+Update available: 1.15.0 -> 1.16.0
+Run `npm install chrome-devtools-mcp@latest` to update.
+
+chrome-devtools-mcp exposes content of the browser instance to the MCP clients allowing them to inspect,
+debug, and modify any data in the browser or DevTools.
+Avoid sharing sensitive or personal information that you do not want to share with MCP clients.
+Performance tools may send trace URLs to the Google CrUX API to fetch real-user experience data. To disable, run with --no-performance-crux.
+setup {"hidden":160,"sceneChildren":13}
+iso 0 {"s":0.35,"y":-0.1,"z":-0.18,"rx":1,"ry":3.141592653589793} {"w":1922,"h":1082,"mean":28,"bright":0}
+iso 1 {"s":0.35,"y":-0.12,"z":-0.15,"rx":1.1,"ry":3.141592653589793} {"w":1922,"h":1082,"mean":28.18,"bright":0}
+iso 2 {"s":0.3,"y":-0.08,"z":-0.2,"rx":0.95,"ry":3.141592653589793} {"w":1922,"h":1082,"mean":29.24,"bright":0}
+iso 3 {"s":0.4,"y":-0.12,"z":-0.18,"rx":1.05,"ry":3.141592653589793} {"w":1922,"h":1082,"mean":27.7,"bright":0}

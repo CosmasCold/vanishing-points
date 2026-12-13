@@ -20,7 +20,7 @@ import {
   ARCHIVE_FLOOR2_WORLD_BOUNDS,
 } from "@/lib/archive/archiveFloor2Layout";
 import { batchStaticArchiveMeshes } from "./room/ArchiveMaterialBatch";
-import { InstancedGltfBatch, type InstancedGltfPlacement } from "./room/ArchiveInstancedGltf";
+type InstancedGltfPlacement = { position: readonly [number, number, number]; height: number; rotationY?: number };
 import { getCachedGltfBounds } from "./room/ArchiveRoomShared";
 import { ArchiveDoubleHungWindow } from "./room/ArchiveWindowAssembly";
 import {
@@ -1028,11 +1028,11 @@ function ArchiveFloor2Content({
         <pointLight position={[0, POINT_LIGHT_Y, -9.6]} color="#ead7b2" intensity={12} distance={14} decay={2} castShadow shadow-mapSize={[512, 512]} />
       </group>
 
-      <InstancedGltfBatch path={FLOOR2_DESK} placements={FLOOR2_DESK_PLACEMENTS} castShadow name="archive-floor2-desks-instanced" />
-      <InstancedGltfBatch path={FLOOR2_CABINET} placements={FLOOR2_CABINET_PLACEMENTS} castShadow name="archive-floor2-cabinets-instanced" />
-      <InstancedGltfBatch path={FLOOR2_DOC_BOX} placements={FLOOR2_DOC_BOX_PLACEMENTS} name="archive-floor2-doc-boxes-instanced" />
-      <InstancedGltfBatch path={FLOOR2_DOC_FOLDER} placements={FLOOR2_DOC_FOLDER_PLACEMENTS} name="archive-floor2-doc-folders-instanced" />
-      <InstancedGltfBatch path={FLOOR2_OLD_BOOKS} placements={FLOOR2_OLD_BOOKS_PLACEMENTS} name="archive-floor2-old-books-instanced" />
+      {FLOOR2_DESK_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_DESK} {...placement} castShadow />)}
+      {FLOOR2_CABINET_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_CABINET} {...placement} castShadow />)}
+      {FLOOR2_DOC_BOX_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_DOC_BOX} {...placement} />)}
+      {FLOOR2_DOC_FOLDER_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_DOC_FOLDER} {...placement} />)}
+      {FLOOR2_OLD_BOOKS_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_OLD_BOOKS} {...placement} />)}
 
       <group name="archive-floor2-conservation-root" userData={{ archiveZoneIndependent: true }}>
         <ArchiveFloor2Asset path="/objects/repository/game_ready_pbr_microscope.glb" position={[-8.9, 0.96, -16.25]} height={0.48} />

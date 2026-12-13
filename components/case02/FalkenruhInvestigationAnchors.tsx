@@ -81,6 +81,10 @@ export default function FalkenruhInvestigationAnchors({
         <group
           key={anchor.id}
           position={anchor.position}
+          // Phase 6.1: same tagging St Elmo uses. The Falkenruh focus
+          // tracker walks ancestors for this id instead of raycasting the
+          // whole scene, so the visible meshes stay the hit geometry.
+          userData={{ interactable: anchor.id }}
           onClick={(e) => {
             e.stopPropagation();
             onSelectAnchor?.(anchor);

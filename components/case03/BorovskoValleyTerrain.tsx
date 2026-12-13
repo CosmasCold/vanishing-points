@@ -264,7 +264,161 @@ export function makeValleyTerrainGeometry(): THREE.BufferGeometry {
   return geometry;
 }
 
-function SubmergedAbutmentFoundations() {
+export function registerTreeCollidersExported(
+  matrices: THREE.InstancedBufferAttribute | null,
+  radiusScale: number,
+) {
+  registerTreeColliders(matrices, radiusScale);
+}
+
+/**
+ * The original terrain grid coordinates, reproduced with the original
+ * expressions so streamed tiles share edge vertices bit-for-bit with the
+ * one-piece mesh (including the inserted ramp/deck rows at z 44/47.8/50/52).
+ */
+export function valleyGridCoordinates(): { xs: number[]; zs: number[] } {
+  const xMin = -380;
+  const xMax = 340;
+  const zMin = -520;
+  const zMax = 300;
+  const xs = Array.from({ length: 361 }, (_, ix) => {
+    const u = ix / 360;
+    return xMin + (xMax - xMin) * u;
+  });
+  const zs = [
+    ...new Set([
+      ...Array.from({ length: 361 }, (_, i) => {
+        const u = i / 360;
+        return zMin + (zMax - zMin) * u;
+      }),
+      44, 47.8, 50, 52,
+    ]),
+  ].sort((a, b) => a - b);
+  return { xs, zs };
+}
+
+export interface ValleyTerrainTileRange {
+  ix0: number;
+  ix1: number;
+  iz0: number;
+  iz1: number;
+}
+
+/**
+ * Builds one spatial slice of the original valley terrain.
+ *
+ * Positions and UVs come from the original grid expressions and the original
+ * `getValleyElevation`, so tiles coincide exactly at shared edges. Normals
+ * are accumulated from the same triangles `computeVertexNormals` would see
+ * in the one-piece mesh — including quads just outside this tile — so a
+ * tile boundary is not visible in the terrain shader's slope terms.
+ */
+export function makeValleyTerrainTileGeometry(
+  range: ValleyTerrainTileRange,
+): THREE.BufferGeometry {
+  const { xs, zs } = valleyGridCoordinates();
+  const xMin = -380;
+  const zMin = -520;
+  const { ix0, ix1, iz0, iz1 } = range;
+  const cols = ix1 - ix0 + 1;
+  const rows = iz1 - iz0 + 1;
+  const uvScale = 6.0;
+
+  const positionAt = (ix: number, iz: number): [number, number, number] => {
+    const x = xs[ix];
+    const z = zs[iz];
+    return [x, getValleyElevation(x, z), z];
+  };
+  const localIndex = (ix: number, iz: number) =>
+    (ix - ix0) * rows + (iz - iz0);
+
+  const positions = new Float32Array(cols * rows * 3);
+  const uvs = new Float32Array(cols * rows * 2);
+  for (let ix = ix0; ix <= ix1; ix++) {
+    for (let iz = iz0; iz <= iz1; iz++) {
+      const [x, y, z] = positionAt(ix, iz);
+      const li = localIndex(ix, iz);
+      positions[li * 3] = x;
+      positions[li * 3 + 1] = y;
+      positions[li * 3 + 2] = z;
+      uvs[li * 2] = (x - xMin) / uvScale;
+      uvs[li * 2 + 1] = (z - zMin) / uvScale;
+    }
+  }
+
+  const normals = new Float32Array(cols * rows * 3);
+  const addTriangle = (
+    a: [number, number],
+    b: [number, number],
+    c: [number, number],
+  ) => {
+    const pa = positionAt(a[0], a[1]);
+    const pb = positionAt(b[0], b[1]);
+    const pc = positionAt(c[0], c[1]);
+    const cbx = pc[0] - pb[0];
+    const cby = pc[1] - pb[1];
+    const cbz = pc[2] - pb[2];
+    const abx = pa[0] - pb[0];
+    const aby = pa[1] - pb[1];
+    const abz = pa[2] - pb[2];
+    const nx = cby * abz - cbz * aby;
+    const ny = cbz * abx - cbx * abz;
+    const nz = cbx * aby - cby * abx;
+    for (const [ix, iz] of [a, b, c]) {
+      if (ix < ix0 || ix > ix1 || iz < iz0 || iz > iz1) continue;
+      const li = localIndex(ix, iz) * 3;
+      normals[li] += nx;
+      normals[li + 1] += ny;
+      normals[li + 2] += nz;
+    }
+  };
+
+  for (let ix = ix0 - 1; ix <= ix1; ix++) {
+    for (let iz = iz0 - 1; iz <= iz1; iz++) {
+      if (ix < 0 || iz < 0 || ix >= xs.length - 1 || iz >= zs.length - 1) {
+        continue;
+      }
+      const a: [number, number] = [ix, iz];
+      const b: [number, number] = [ix, iz + 1];
+      const c: [number, number] = [ix + 1, iz];
+      const d: [number, number] = [ix + 1, iz + 1];
+      addTriangle(a, b, c);
+      addTriangle(b, d, c);
+    }
+  }
+  for (let i = 0; i < cols * rows; i++) {
+    const o = i * 3;
+    const len = Math.hypot(normals[o], normals[o + 1], normals[o + 2]);
+    if (len > 0) {
+      normals[o] /= len;
+      normals[o + 1] /= len;
+      normals[o + 2] /= len;
+    } else {
+      normals[o + 1] = 1;
+    }
+  }
+
+  const indices: number[] = [];
+  for (let ix = ix0; ix < ix1; ix++) {
+    for (let iz = iz0; iz < iz1; iz++) {
+      const a = localIndex(ix, iz);
+      const b = localIndex(ix, iz + 1);
+      const c = localIndex(ix + 1, iz);
+      const d = localIndex(ix + 1, iz + 1);
+      indices.push(a, b, c, b, d, c);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uvs, 2));
+  geometry.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  geometry.setIndex(indices);
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+export function SubmergedAbutmentFoundations() {
   const [concreteColor, concreteNormal] = useTexture([
     "/textures/case03/Concrete012_2K-JPG_Color.jpg",
     "/textures/case03/Concrete012_2K-JPG_NormalGL.jpg",
@@ -381,7 +535,7 @@ function configureTerrainTexture(texture: THREE.Texture, repeat: number = 1) {
   return texture;
 }
 
-function useValleyTerrainMaterial() {
+export function useValleyTerrainMaterial() {
   const [
     forestLeavesAlbedo,
     forestLeavesNormal,

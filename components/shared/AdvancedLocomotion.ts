@@ -72,6 +72,7 @@ export const ADVANCED_LOCOMOTION = {
   STUMBLE_BRAKE: 0.2,
 
   GRAVITY: 9.81,
+  JUMP_VELOCITY: 4.2,
   AIR_CONTROL_SCALE: 0.15,
   MAX_SUBSTEP: 1 / 120,
   /** Below this the player has escaped the world and is restored to safe ground. */
@@ -97,15 +98,43 @@ export type AdvancedLocomotionState =
   | "walk"
   | "run"
   | "crouch"
+  | "crawl"
   | "sidle"
+  | "squeeze"
   | "balance"
   | "edge_unstable"
   | "stumble"
+  | "jump"
   | "falling"
   | "landing"
   | "ledge_hang";
 
 export type LandingSeverity = "none" | "step" | "ordinary" | "heavy" | "severe";
+
+/**
+ * Effective body posture — the single shared resolution every environment
+ * uses for eye height, speed mode and clearance. Limits come from
+ * `traversalStandard` (clearance + margin); never per-case numbers.
+ * - crawling requested and the space admits a crawling body → crawl
+ * - a ceiling below crouch clearance (but at/above crawl clearance)
+ *   forces a crawl even without the request
+ * - crouch requested, or headroom below standing clearance → crouch
+ * - otherwise standing. Headroom unknown (Infinity) → requested posture.
+ */
+export type BodyPosture = "stand" | "crouch" | "crawl";
+
+export function resolvePosture(
+  input: { crouched?: boolean; crawling?: boolean; headroom?: number },
+  standard: TraversalStandard = getTraversalStandard(),
+): BodyPosture {
+  const { clearance } = standard;
+  const margin = clearance.margin;
+  const headroom = input.headroom ?? Infinity;
+  if (input.crawling && headroom >= clearance.crawl + margin) return "crawl";
+  if (headroom < clearance.crouch + margin && headroom >= clearance.crawl + margin) return "crawl";
+  if (input.crouched || headroom < clearance.standing + margin) return "crouch";
+  return "stand";
+}
 
 /** Ground sample at one XZ point. `solid` means geometry exists and is standable. */
 export interface SupportSample {
@@ -281,10 +310,14 @@ export interface AdvancedUpdateInput {
   localStrafe: number;
   crouched: boolean;
   sprinting: boolean;
-  /** Explicit sidle request (key held). Sidling never auto-engages. */
+  /** Low-clearance crawl posture request; resolved against headroom per frame. */
+  crawling?: boolean;
+  /** Explicit sidle request (key held). Sidling also auto-engages laterally in a narrow two-wall passage. */
   sidleRequested: boolean;
   /** Contextual traversal request (ledge grab / mantle). */
   traversalRequested?: boolean;
+  /** Jump launch request. Honored only when grounded. */
+  jumpRequested?: boolean;
   probe: LocomotionProbe;
   /**
    * Physical surface at a point. Supplied by the environment from collider,
@@ -306,6 +339,8 @@ export interface AdvancedUpdateInput {
 
 export interface AdvancedUpdateResult {
   state: AdvancedLocomotionState;
+  /** Effective body posture this frame (shared `resolvePosture` verdict). */
+  posture: BodyPosture;
   grounded: boolean;
   feetY: number;
   verticalVelocity: number;
@@ -376,6 +411,8 @@ export class AdvancedLocomotionController {
   private stumbleSign = 1;
   private stumbleCorrectionLeft = 0;
   private stumbleCooldown = 0;
+  private jumpPressed = false;
+  private canJump = true;
   /** Accumulated instability from sustained hazard exposure (0..1.4). */
   private footingDebt = 0;
   private landingTime = 0;
@@ -387,11 +424,14 @@ export class AdvancedLocomotionController {
   private prevWidth = 0;
   private prevHeight = 0;
   private side: -1 | 0 | 1 = 0;
+  /** True when the current sidle engaged itself (narrow passage), not by key. */
+  private autoSidle = false;
   private wallNormal = new THREE.Vector2();
   private smooth = { y: 0, roll: 0, pitch: 0, lateral: 0, yaw: 0 };
   private targetVelocity = new THREE.Vector2();
   private result: AdvancedUpdateResult = {
     state: "idle",
+    posture: "stand",
     grounded: true,
     feetY: 0,
     verticalVelocity: 0,
@@ -829,6 +869,25 @@ export class AdvancedLocomotionController {
     // Shared physical surfaces and the bounded traversal assessment for this
     // frame (surface metadata, headroom, passage, ledge, climb eligibility).
     this.refreshTraversal(input, dt);
+    // Effective posture from the shared standard: requested crouch/crawl
+    // resolved against measured headroom. Computed before every early
+    // return so airborne/ledge frames still carry the true posture. Live
+    // headroom is probed only while a low posture is requested (the cases
+    // that already paid for that probe); otherwise the 10 Hz assessment's
+    // headroom decides forced postures under low ceilings.
+    const wantLowPosture = Boolean(input.crawling || input.crouched);
+    const headroom =
+      wantLowPosture && typeof input.probe.headroom === "function"
+        ? input.probe.headroom(input.x, input.z, this.feetY)
+        : wantLowPosture
+          ? Infinity
+          : this.assessment.clearance.headroom;
+    const posture = resolvePosture({
+      crouched: input.crouched,
+      crawling: input.crawling,
+      headroom,
+    });
+    r.posture = posture;
     r.traction = this.traction;
     r.slip = this.slip;
     r.trip = this.trip;
@@ -871,6 +930,32 @@ export class AdvancedLocomotionController {
     // ---- Ledge hang (contextual recovery) ----------------------------------
     if (this.ledge.active) return this.updateLedge(input, dt);
     const S = getTraversalStandard();
+
+    // ---- Jump launch (grounded only) -------------------------------------
+    const jumpHeld = !!input.jumpRequested;
+    if (!jumpHeld) this.canJump = true;
+    if (
+      jumpHeld &&
+      this.canJump &&
+      this.grounded &&
+      posture !== "crawl" &&
+      this.state !== "squeeze" &&
+      this.state !== "stumble" &&
+      this.state !== "landing" &&
+      this.state !== "ledge_hang"
+    ) {
+      const overheadBlocked =
+        typeof input.probe.blocked === "function" &&
+        input.probe.blocked(input.x, input.z, this.feetY + 0.2);
+      if (!overheadBlocked) {
+        this.verticalVelocity = A.JUMP_VELOCITY;
+        this.grounded = false;
+        this.fallStartY = this.feetY;
+        this.fallDistance = 0;
+        this.state = "jump";
+        this.canJump = false;
+      }
+    }
 
     // ---- Vertical state (FALLING has priority) -----------------------------
     if (!this.grounded) {
@@ -932,8 +1017,8 @@ export class AdvancedLocomotionController {
       }
       this.fallDuration += dt;
       if (!landed) {
-        this.state = "falling";
-        r.state = "falling";
+        this.state = this.verticalVelocity > 0.05 ? "jump" : "falling";
+        r.state = this.state;
         r.grounded = false;
         r.feetY = this.feetY;
         r.verticalVelocity = this.verticalVelocity;
@@ -997,7 +1082,21 @@ export class AdvancedLocomotionController {
     this.lastGrounded = { x: input.x, z: input.z, feetY: this.feetY };
 
     // ---- State selection ---------------------------------------------------
-    const crouched = input.crouched;
+    const crouched = posture !== "stand";
+    // Lateral passage width from direct wall probes (both sides). Finite
+    // only when genuinely walled in on both sides — the shared squeeze and
+    // auto-sidle decisions key off this, never a single wall.
+    const selRightX = Math.cos(input.yaw);
+    const selRightZ = -Math.sin(input.yaw);
+    const wallDistLeft = this.wallDistance(input.probe, input.x, input.z, selRightX, selRightZ, -1);
+    const wallDistRight = this.wallDistance(input.probe, input.x, input.z, selRightX, selRightZ, 1);
+    const passageWidth = wallDistLeft + wallDistRight;
+    const squeezingNow =
+      support.centerSupported &&
+      Number.isFinite(passageWidth) &&
+      passageWidth >= S.passage.squeezeWidth &&
+      passageWidth < S.passage.walkWidth &&
+      (speed > 0.05 || Math.hypot(input.localForward, input.localStrafe) > 0.05);
     const narrow =
       support.centerSupported && support.width <= A.NARROW_SUPPORT_WIDTH && support.width > 0.05;
     const hazardAhead = support.edgeDistance !== Infinity;
@@ -1010,9 +1109,11 @@ export class AdvancedLocomotionController {
     if (this.landingTime > 0) this.state = "landing";
     else if (this.stumbleTime > 0) this.state = "stumble";
     else if (this.side !== 0) this.state = "sidle";
+    else if (posture === "crawl" && support.centerSupported) this.state = "crawl";
+    else if (squeezingNow) this.state = "squeeze";
     else if (movingTowardEdge && hazardAhead) this.state = "edge_unstable";
     else if (narrow) this.state = "balance";
-    else if (crouched) this.state = "crouch";
+    else if (posture === "crouch") this.state = "crouch";
     else if (input.sprinting && input.localForward > 0.1) this.state = "run";
     else if (speed > 0.05) this.state = "walk";
     else this.state = "idle";
@@ -1022,6 +1123,28 @@ export class AdvancedLocomotionController {
       const side = this.findWall(input.probe, input.x, input.z, input.yaw, this.feetY);
       if (side !== 0 && support.width < A.SIDLE_EXIT_SPACE * 2) {
         this.side = side;
+        this.autoSidle = false;
+        this.state = "sidle";
+      }
+    } else if (
+      this.side === 0 &&
+      posture !== "crawl" &&
+      !squeezingNow &&
+      support.centerSupported &&
+      this.landingTime <= 0 &&
+      this.stumbleTime <= 0 &&
+      Number.isFinite(passageWidth) &&
+      passageWidth >= S.passage.walkWidth &&
+      passageWidth < 1.2 &&
+      (speed > 0.08 || hasIntent)
+    ) {
+      // Genuine narrow-passage sidling: walled on BOTH sides at sidle width
+      // and moving. A single nearby wall (open floor beside it) never
+      // engages this — passageWidth is only finite between two walls.
+      const side = this.findWall(input.probe, input.x, input.z, input.yaw, this.feetY);
+      if (side !== 0 && support.width < A.SIDLE_EXIT_SPACE * 2) {
+        this.side = side;
+        this.autoSidle = true;
         this.state = "sidle";
       }
     } else if (this.side !== 0) {
@@ -1029,8 +1152,17 @@ export class AdvancedLocomotionController {
       const spaceOpen = support.width > A.SIDLE_EXIT_SPACE * 2;
       // Pushing clearly away from the wall also leaves sidling naturally.
       const awayFromWall = -this.side * input.localStrafe > 0.6;
-      if (!input.sidleRequested || wallGone || spaceOpen || awayFromWall || this.landingTime > 0) {
+      const autoExit = this.autoSidle && !(passageWidth < 1.2);
+      if (
+        (!input.sidleRequested && !this.autoSidle) ||
+        wallGone ||
+        spaceOpen ||
+        awayFromWall ||
+        autoExit ||
+        this.landingTime > 0
+      ) {
         this.side = 0;
+        this.autoSidle = false;
         if (this.state === "sidle") this.state = "walk";
       }
     }
@@ -1058,6 +1190,22 @@ export class AdvancedLocomotionController {
       }
       r.stepLengthScale = 0.55;
       r.verticalBobScale = 0.35;
+    } else if (this.state === "crawl") {
+      speedCap = S.velocity.crawl;
+      r.stepLengthScale = 0.5;
+      r.verticalBobScale = 0.3;
+    } else if (this.state === "squeeze") {
+      speedCap = S.passage.sidleSpeed;
+      r.stepLengthScale = 0.45;
+      r.verticalBobScale = 0.4;
+      // Gentle centring between the two walls, routed through collision;
+      // capped far below walking pace so it only steadies the passage.
+      if (Number.isFinite(wallDistLeft) && Number.isFinite(wallDistRight)) {
+        const offCentre = THREE.MathUtils.clamp((wallDistRight - wallDistLeft) * 0.5, -0.2, 0.2);
+        const push = THREE.MathUtils.clamp(offCentre * 1.5 * dt, -0.004, 0.004);
+        r.correction.x += selRightX * push;
+        r.correction.y += selRightZ * push;
+      }
     } else if (this.state === "balance") {
       speedCap = crouched ? A.BALANCE_CROUCH_SPEED : A.BALANCE_SPEED;
       r.stepLengthScale = A.BALANCE_STEP_SCALE;
@@ -1089,7 +1237,7 @@ export class AdvancedLocomotionController {
       r.verticalBobScale = 0;
       this.landingTime = Math.max(0, this.landingTime - dt);
       if (this.landingTime === 0) {
-        this.state = crouched ? "crouch" : "idle";
+        this.state = posture === "crawl" ? "crawl" : posture === "crouch" ? "crouch" : "idle";
         r.events.landing = this.lastSeverity;
       }
     }
@@ -1223,6 +1371,12 @@ export class AdvancedLocomotionController {
       offsetRoll = this.edgeSign * THREE.MathUtils.degToRad(0.45);
       offsetY = -0.012;
       offsetLateral = this.edgeSign * 0.01;
+    } else if (this.state === "crawl") {
+      offsetPitch = THREE.MathUtils.degToRad(0.3);
+      offsetY = -0.008;
+    } else if (this.state === "squeeze") {
+      offsetRoll = THREE.MathUtils.degToRad(0.3);
+      offsetY = -0.006;
     } else if (this.state === "sidle") {
       offsetRoll = -this.side * THREE.MathUtils.degToRad(0.7);
       offsetLateral = -this.side * 0.015;
@@ -1307,6 +1461,12 @@ export class AdvancedLocomotionController {
   }
 
   public static modeForState(state: AdvancedLocomotionState): LocomotionMode {
-    return state === "crouch" || state === "balance" ? "walk" : state === "run" ? "run" : "walk";
+    return state === "crawl"
+      ? "crawl"
+      : state === "crouch" || state === "balance"
+        ? "walk"
+        : state === "run"
+          ? "run"
+          : "walk";
   }
 }

@@ -148,7 +148,7 @@ export const CASE_DISPLAY_NAMES: Record<string, string> = {
   "case-01": "St. Elmo Lighthouse",
   "case-02": "Falkenruh Sanatorium",
   "case-03": "Borovsko Reservoir",
-  "case-04": "Wittenoom Gorge",
+  "case-04": "Ani",
   "case-05": "Sedlec Ossuary",
   "case-06": "Canfranc Station",
   "case-08": "Vallencourt Estate",
@@ -156,7 +156,7 @@ export const CASE_DISPLAY_NAMES: Record<string, string> = {
   "case-12": "Kamen-12",
   "case-13": "Veyrsk",
   "case-14": "Voron-2",
-  "case-15": "Kalyra",
+  "case-15": "St Kilda",
 };
 
 export function caseDisplayName(caseId: string | null | undefined): string {

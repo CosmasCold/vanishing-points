@@ -82,7 +82,7 @@ function buildBasement(r:Resources) {
     const key=`${Math.floor(p[0]/5)}:${Math.floor(p[2]/5)}`;
     let entries=buckets.get(key);if(!entries)buckets.set(key,entries=[]);
     q.setFromEuler(new THREE.Euler(...rotation));matrix.compose(pos.set(...p),q,scale.set(...s));
-    entries.push({geometry,material:mat,matrix:matrix.clone(),castShadow:true,receiveShadow:true});
+    entries.push({geometry,material:mat,matrix:matrix.clone()});
   };
   const box=(p:V,s:V,mat:THREE.Material=m.steel)=>add(r.box,mat,p,s);
   const pipe=(a:V,b:V,radius=.055,mat:THREE.Material=m.steel)=>{

@@ -106,17 +106,7 @@ export default function VoronShell({ onReady }: VoronShellProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.repeat && inputManager.settings.bindings.survey.includes(e.code)) {
-        const ctx = inputManager.getContext();
-        const allowed = mapOpen
-          ? ctx === "SURVEY"
-          : ctx === "EXPLORATION" || ctx === "AWAITING_POINTER_LOCK" || ctx === "LOADING";
-        if (allowed) {
-          e.preventDefault();
-                  setLookMode("idle");
-          setMapOpen((v) => !v);
-        }
-      } else if (e.code === "Escape") {
+      if (e.code === "Escape") {
         if (activeAnchor) setActiveAnchor(null);
         else if (mapOpen) setMapOpen(false);
       }
@@ -162,9 +152,9 @@ export default function VoronShell({ onReady }: VoronShellProps) {
               setLookMode("idle");
               setMapOpen(true);
             }}
-            title="Open the Voron-2 military facility survey (M)"
+            title="Open the Voron-2 military facility survey"
           >
-            🗺 M · Facility Survey
+            🗺 Facility Survey
           </button>
           <button className={styles.returnSmallBtn} onClick={returnToArchive}>
             Return to Archive

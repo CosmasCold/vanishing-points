@@ -17,6 +17,8 @@ import {
 
 const _vallVel2 = new THREE.Vector2();
 import { updateCameraWithKeystone } from "../shared/ArchitecturalKeystoneProjection";
+import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
+import { applyFirstPersonCamera } from "../shared/FirstPersonCameraRig";
 import FlashlightRig from "../shared/FlashlightRig";
 import {
   SECRET_INTERACTABLES,
@@ -29,6 +31,13 @@ import {
 } from "./vallencourtLayout";
 import { VALLENCOURT_ANCHORS, type VallencourtInvestigationAnchor } from "./VallencourtPropsAndAnchors";
 import { inputManager } from "@/lib/input/InputManager";
+import { resolvePosture } from "../shared/AdvancedLocomotion";
+import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
+import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+
+/** One reusable frame for the authoritative player record. */
+const _playerFrame = createPlayerFrame();
 
 export interface VallencourtInteractionHint {
   kind: "return" | "secret" | "anchor" | "locked";
@@ -61,8 +70,10 @@ export default function VallencourtCamera({
   const { camera, gl, scene } = useThree();
   usePhysicalPresentation();
   const physical = useRef(new PhysicalTraversal());
+  const crawlToggledRef = useRef(false);
   const keys = useRef<Record<string, boolean>>({});
   const solver = useRef(new BiomechanicalLocomotionSolver());
+  const fpCamera = useRef(new FirstPersonCameraModel());
 
   const initX = VALLENCOURT_SPAWN.position[0];
   const initZ = VALLENCOURT_SPAWN.position[2];
@@ -72,6 +83,17 @@ export default function VallencourtCamera({
   const yaw = useRef<number>(VALLENCOURT_SPAWN.yaw);
   const pitch = useRef<number>(VALLENCOURT_SPAWN.pitch);
   const velocity = useRef(new THREE.Vector3());
+
+  // Shared authoritative player record placement (Phase 8.1).
+  useEffect(() => {
+    getTraversalManager().player.enterWorld("case-08", {
+      x: initX,
+      z: initZ,
+      y: initFeet,
+      yaw: VALLENCOURT_SPAWN.yaw,
+      pitch: VALLENCOURT_SPAWN.pitch,
+    });
+  }, []);
   const openSecretsRef = useRef(openSecrets);
   openSecretsRef.current = openSecrets;
 
@@ -173,6 +195,9 @@ export default function VallencourtCamera({
     const onKeyDown = (e: KeyboardEvent) => {
       if (inputBlocked || inputManager.getContext() !== "EXPLORATION") return;
       keys.current[e.code] = true;
+      if (!e.repeat && inputManager.settings.bindings.crawl.includes(e.code)) {
+        crawlToggledRef.current = !crawlToggledRef.current;
+      }
 
       if (
         !e.repeat &&
@@ -290,11 +315,16 @@ export default function VallencourtCamera({
     const forward = inputBlocked ? 0 : (keys.current["KeyW"] ? 1 : 0) - (keys.current["KeyS"] ? 1 : 0);
     const strafe = inputBlocked ? 0 : (keys.current["KeyD"] ? 1 : 0) - (keys.current["KeyA"] ? 1 : 0);
     const sprint = !inputBlocked && (!!keys.current["ShiftLeft"] || !!keys.current["ShiftRight"]);
-    const crouch = !inputBlocked && (!!keys.current["KeyC"] || !!keys.current["ControlLeft"]);
+    const crouchRequested = !inputBlocked && (!!keys.current["KeyC"] || !!keys.current["ControlLeft"]);
+    // Shared posture resolution (Phase 8.1): crouch keys + crawl toggle
+    // through the one standard; no headroom probe here, so requested posture.
+    const posture = resolvePosture({ crouched: crouchRequested, crawling: crawlToggledRef.current });
+    const isCrawling = posture === "crawl";
+    const crouch = posture !== "stand";
 
     // Shared directional target: yaw-relative, spec speed caps, no sprint backward/lateral
     const vallTarget = resolveLocomotionTarget(
-      { forward, strafe, sprint, crouch },
+      { forward, strafe, sprint, crouch, crawl: isCrawling },
       yaw.current,
     );
     const vallVel = _vallVel2.set(velocity.current.x, velocity.current.z);
@@ -323,6 +353,7 @@ export default function VallencourtCamera({
       velocity: vallVel, target: vallTarget,
       traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keys.current[code]),
       sidleRequested: inputManager.settings.bindings.sidle.some(code => keys.current[code]),
+      crawling: isCrawling,
       probe: {
         sample: (x, z) => ({ height: vallencourtFloorHeight(x, z, feetY.current, openSecretsRef.current), solid: true }),
         blocked: (x, z) => { const [rx, rz] = resolveVallencourtCollision(x, z, VALLENCOURT_LOCOMOTION.radius, feetY.current, openSecretsRef.current); return Math.hypot(rx-x, rz-z) > 0.02; },
@@ -333,12 +364,50 @@ export default function VallencourtCamera({
     pos.current.x = physicalStep.pose.x; pos.current.z = physicalStep.pose.z;
     pos.current.y += feetY.current - physicalStep.previousFeetY;
 
+    // Shared authoritative player record (Phase 8.1).
+    {
+      const frame = _playerFrame;
+      frame.worldId = "case-08";
+      frame.pose.x = physicalStep.pose.x;
+      frame.pose.y = physicalStep.pose.y;
+      frame.pose.z = physicalStep.pose.z;
+      frame.velocity.x = vallVel.x;
+      frame.velocity.y = physicalStep.verticalVelocity;
+      frame.velocity.z = vallVel.y;
+      frame.yaw = yaw.current;
+      frame.pitch = pitch.current;
+      frame.grounded = physicalStep.grounded;
+      frame.crouched = crouch;
+      frame.state = resolveTraversalState({
+        grounded: physicalStep.grounded,
+          water: "dry",
+        crouched: crouch,
+        crawling: physicalStep.state === "crawl",
+        sidling: physicalStep.state === "sidle",
+        squeezing: physicalStep.state === "squeeze",
+        speed: vallVel.length(),
+        verticalVelocity: physicalStep.verticalVelocity,
+        landing: physicalStep.state === "landing",
+        jumping: physicalStep.state === "jump",
+        ledgeHang: physicalStep.state === "ledge_hang",
+        stumbling: physicalStep.state === "stumble",
+        wantsRun: vallTarget.mode === "run",
+      });
+      frame.support = "ground";
+      frame.water.phase = "dry";
+      frame.water.depth = 0;
+      frame.water.surfaceY = 0;
+      frame.water.submerged = false;
+      getTraversalManager().applyFrame(frame);
+    }
+
     const standEye = feetY.current + UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
     const crouchEye = feetY.current + UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING;
-    const eyeTarget = crouch ? crouchEye : standEye;
+    const crawlEye = feetY.current + UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING;
+    const eyeTarget = isCrawling ? crawlEye : crouch ? crouchEye : standEye;
     const eyeDiff = eyeTarget - pos.current.y;
     if (Math.abs(eyeDiff) > 0.0001) {
-      const eyeRange = Math.abs(standEye - crouchEye);
+      const eyeRange = Math.abs(standEye - eyeTarget);
       const eyeSpeed = eyeRange / (eyeDiff < 0 ? 0.32 : 0.38);
       pos.current.y += Math.sign(eyeDiff) * Math.min(Math.abs(eyeDiff), eyeSpeed * dt);
     } else {
@@ -359,7 +428,7 @@ export default function VallencourtCamera({
       }
     }
     const hSpeed = Math.hypot(velocity.current.x, velocity.current.z);
-    const bio = solver.current.update(
+    solver.current.update(
       physicalStep.gaitActive ? actualDisp : 0,
       physicalStep.gaitActive ? hSpeed : 0,
       yaw.current,
@@ -377,21 +446,29 @@ export default function VallencourtCamera({
       locomotionState.cameraMotionStrength,
     );
 
-    physical.current.present(bio, yaw.current);
-    camera.position.set(
-      pos.current.x + bio.worldOffsetX,
-      pos.current.y + bio.worldOffsetY,
-      pos.current.z + bio.worldOffsetZ,
-    );
-
-    updateCameraWithKeystone(
-      camera as THREE.PerspectiveCamera,
-      yaw.current + bio.swayYaw,
-      pitch.current + bio.swayPitch,
-      bio.swayRoll + bio.headBankRoll,
-      undefined,
+    // Phase 8: solver above still advances gait/audio state; FP model owns camera.
+    const fp = fpCamera.current.update({
       dt,
-    );
+      speed: physicalStep.gaitActive ? hSpeed : 0,
+      verticalVelocity: physicalStep.verticalVelocity,
+      grounded: physicalStep.grounded,
+      lateralVelocity:
+        velocity.current.x * Math.cos(yaw.current) - velocity.current.z * Math.sin(yaw.current),
+      crouched: crouch,
+      state:
+        physicalStep.state === "ledge_hang"
+          ? "ledge-hang"
+          : physicalStep.state === "landing"
+            ? "land"
+            : physicalStep.state === "falling"
+              ? "fall"
+              : physicalStep.state,
+      yaw: yaw.current,
+      localStrafe: vallTarget.localStrafe,
+      forwardSpeed: vallTarget.localForward * hSpeed,
+      impactVelocity: physicalStep.events.impactSpeed,
+    });
+    applyFirstPersonCamera(camera, pos.current.x, pos.current.y, pos.current.z, yaw.current, pitch.current, fp, dt);
 
     playerPoseRef.current = {
       x: pos.current.x,

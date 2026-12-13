@@ -107,19 +107,11 @@ export default function KalyraShell({ onReady }: KalyraShellProps) {
     [],
   );
 
-  // Keyboard shortcut listener: M for map, Escape to close
+  // Escape closes the sheet / active anchor. The survey key for the
+  // shared tablet is owned by TabletOverlayHost.
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (!e.repeat && inputManager.settings.bindings.survey.includes(e.code)) {
-        const ctx = inputManager.getContext();
-        const allowed = isMapOpen
-          ? ctx === "SURVEY"
-          : ctx === "EXPLORATION" || ctx === "AWAITING_POINTER_LOCK" || ctx === "LOADING";
-        if (allowed) {
-          e.preventDefault();
-                    setIsMapOpen((v) => !v);
-        }
-      } else if (e.code === "Escape") {
+      if (e.code === "Escape") {
         if (activeAnchor) {
           setActiveAnchor(null);
         } else if (isMapOpen) {
@@ -173,9 +165,9 @@ export default function KalyraShell({ onReady }: KalyraShellProps) {
             document.exitPointerLock?.();
             setIsMapOpen(true);
           }}
-          title="Open Municipal Reconnaissance Survey (Key M)"
+          title="Open Municipal Reconnaissance Survey"
         >
-          🗺 M · Municipal Survey
+          🗺 Municipal Survey
         </button>
         <button className={styles.returnSmallBtn} onClick={handleReturnToArchive}>
           Return to Archive

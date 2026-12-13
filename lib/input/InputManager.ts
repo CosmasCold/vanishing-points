@@ -26,6 +26,7 @@ export type ActionId =
   | "run"
   | "crouch"
   | "crouchToggle"
+  | "crawl"
   | "jumpOrAscend"
   | "sidle"
   | "interact"
@@ -46,6 +47,7 @@ export const DEFAULT_BINDINGS: BindingMap = {
   run: ["ShiftLeft", "ShiftRight"],
   crouch: ["ControlLeft", "ControlRight"],
   crouchToggle: ["KeyC"],
+  crawl: ["KeyX"],
   jumpOrAscend: ["Space"],
   sidle: ["KeyQ"],
   interact: ["KeyE"],

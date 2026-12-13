@@ -1,0 +1,9 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="Script" path="res://addons/rugged_tablet/src/tablet_device.gd" id="1_device"]
+[ext_resource type="PackedScene" path="res://assets/models/rugged_field_tablet_lod0.glb" id="2_model"]
+
+[node name="RuggedFieldTablet" type="Node3D"]
+script = ExtResource("1_device")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

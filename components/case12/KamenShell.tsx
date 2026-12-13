@@ -69,16 +69,7 @@ export default function KamenShell({ onReady }: KamenShellProps) {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (!e.repeat && inputManager.settings.bindings.survey.includes(e.code)) {
-        const ctx = inputManager.getContext();
-        const allowed = mapOpen
-          ? ctx === "SURVEY"
-          : ctx === "EXPLORATION" || ctx === "AWAITING_POINTER_LOCK" || ctx === "LOADING";
-        if (allowed) {
-          e.preventDefault();
-                    setMapOpen((v) => !v);
-        }
-      } else if (e.code === "Escape") {
+      if (e.code === "Escape") {
         if (activeAnchor) setActiveAnchor(null);
         else if (mapOpen) setMapOpen(false);
       }
@@ -124,9 +115,9 @@ export default function KamenShell({ onReady }: KamenShellProps) {
             document.exitPointerLock?.();
             setMapOpen(true);
           }}
-          title="Open Military Infrastructure Survey (Key M)"
+          title="Open Military Infrastructure Survey"
         >
-          ⛰ M · Infrastructure Survey
+          ⛰ Infrastructure Survey
         </button>
         <button className={styles.returnSmallBtn} onClick={returnToArchive}>
           Return to Archive

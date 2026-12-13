@@ -7,6 +7,7 @@ import BootSequence from "@/components/boot/BootSequence";
 import SceneTransition from "@/components/shell/SceneTransition";
 import InputSystemOverlay from "@/components/shared/InputSystemOverlay";
 import ExpeditionOverlay from "@/components/shared/ExpeditionOverlay";
+import TabletOverlayHost from "@/components/shared/survey/tablet/TabletOverlayHost";
 import {
   beginExpedition,
   installExpeditionRuntime,
@@ -104,6 +105,7 @@ export default function GameShell() {
     </SceneTransition>
     <InputSystemOverlay />
     <ExpeditionOverlay />
+    <TabletOverlayHost />
     </>
   );
 }

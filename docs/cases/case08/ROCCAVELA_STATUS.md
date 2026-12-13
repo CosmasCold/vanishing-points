@@ -1,5 +1,7 @@
 # Case 08: Roccavela implementation status
 
+> **Canonical-identity note (Phase 9.2):** The definitive roster (`docs/game-bible.md` §0) assigns Case 08 to **Vallencourt**. "Roccavela" was an earlier internal implementation name for the Case 08 environment (Craco-inspired ridge settlement); the route's serialized location identifier is `"vallencourt-estate"`. This status document is retained as implementation history; claims below that the route/dossier "use Roccavela" describe that earlier internal naming, not the current canonical identity.
+
 ## Research basis
 
 - [Italian tourism authority](https://www.italia.it/en/basilicata/matera/craco): Craco Vecchia is a medieval settlement on a cliff in the *calanchi* landscape. The page identifies the 1963 landslide abandonment, the mother church, and surviving noble palaces.

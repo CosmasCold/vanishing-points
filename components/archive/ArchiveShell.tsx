@@ -9,7 +9,7 @@ import ErrorBoundary from "@/components/shell/ErrorBoundary";
 import ArchiveLoadingOverlay from "./ArchiveLoadingOverlay";
 import { archiveLifecycle } from "./room/ArchiveLifecycleStore";
 import ExpeditionRegister from "./ExpeditionRegister";
-import { ArchiveSurveyController } from "./survey";
+import { ArchiveTabletBridge } from "./survey/ArchiveTabletBridge";
 
 interface ArchiveShellProps {
   onReady?: () => void;
@@ -45,7 +45,7 @@ export default function ArchiveShell({ onReady }: ArchiveShellProps) {
         {/* DOM Loading Screen Overlay */}
         <ArchiveLoadingOverlay onTransitionComplete={handleLoadingComplete} />
         <ExpeditionRegister />
-        <ArchiveSurveyController />
+        <ArchiveTabletBridge />
 
         {/* InvestigationObjects contains ArchiveRoomBlockout which owns its own R3F Canvas */}
         <Suspense fallback={null}>

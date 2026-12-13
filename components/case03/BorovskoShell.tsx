@@ -8,6 +8,9 @@ import { useGameStore } from "@/stores/gameStore";import { SMAA } from "@react-t
 import { SMAAPreset, EdgeDetectionMode } from "postprocessing";
 import ErrorBoundary from "@/components/shell/ErrorBoundary";
 import SharedPostProcessing from "@/components/shared/SharedPostProcessing";
+import RenderingFrameworkBinding from "@/components/shared/RenderingFrameworkBinding";
+import WorldAssetBinding from "@/components/shared/WorldAssetBinding";
+import { createBorovskoWorld } from "./borovskoWorld";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
 import { pruneEnvironmentAssets, retainEnvironmentAsset } from "@/lib/engine/engineLifecycle";
 import { applyShadowOptimization } from "@/hooks/useShadowOptimization";
@@ -16,6 +19,13 @@ import BorovskoPrecompileWarmup from "./lifecycle/BorovskoPrecompileWarmup";
 import { borovskoLifecycle } from "./lifecycle/BorovskoLifecycleStore";
 
 import BorovskoEnvironment from "./BorovskoEnvironment";
+import BorovskoStreamedTerrainVegetation from "./BorovskoStreamedTerrainVegetation";
+import { useBorovskoStreaming } from "./BorovskoStreamingRuntime";
+import WorldStreamingDriver from "@/components/shared/WorldStreamingDriver";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+import StreamingDiagnostics, {
+  streamingDiagnosticsEnabled,
+} from "@/components/shared/StreamingDiagnostics";
 import BorovskoCamera from "./BorovskoCamera";
 import BorovskoPerfOverlay from "./BorovskoPerfOverlay";
 import { BorovskoPerfCollector } from "./BorovskoPerfCollector";
@@ -213,6 +223,7 @@ function BorovskoSceneDisposer() {
 }
 
 export default function BorovskoShell({ onReady }: BorovskoShellProps) {
+  const streaming = useBorovskoStreaming();
   // Loading lifecycle state (for loading overlay)
   const [lifecycleStage, setLifecycleStage] = React.useState<"loading" | "ready" | "error">("loading");
   const [lifecycleProgress, setLifecycleProgress] = React.useState(0);
@@ -311,6 +322,9 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
         }}
       >
         <BorovskoPerfOverlay />
+        {streaming && streamingDiagnosticsEnabled() && (
+          <StreamingDiagnostics snapshot={streaming.snapshot} />
+        )}
         
         <Canvas
           camera={{ fov: 55, near: 0.1, far: 500 }}
@@ -329,13 +343,30 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
             applyShadowOptimization(gl);
           }}
         >
+          <RenderingFrameworkBinding caseId="case-03" />
+          <WorldAssetBinding worldId="case-03" createWorld={createBorovskoWorld} />
           <BorovskoInitialRenderGate />
           <BorovskoSceneDisposer />
           <Suspense fallback={null}>
             <BorovskoPrecompileWarmup />
             <BorovskoPerfCollector />
             <BorovskoCamera />
-            <BorovskoEnvironment />
+            {streaming ? (
+              <>
+                <WorldStreamingDriver
+                  world={streaming.runtime.world}
+                  traversal={getTraversalManager()}
+                  onSnapshot={
+                    streamingDiagnosticsEnabled() ? streaming.setSnapshot : undefined
+                  }
+                />
+                <BorovskoEnvironment
+                  terrain={<BorovskoStreamedTerrainVegetation streaming={streaming} />}
+                />
+              </>
+            ) : (
+              <BorovskoEnvironment />
+            )}
             <InvestigatorSurfaceAudio scene="borovsko" />
             <BorovskoUnderwaterAudio />
             <BorovskoDrowningBubbles />

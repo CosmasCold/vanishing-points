@@ -5,6 +5,9 @@ import * as THREE from "three";
 import { useThree, useFrame } from "@react-three/fiber";
 import { playerWaterState } from "@/components/shared/PlayerWaterState";
 
+import { getRenderingFramework } from "@/lib/rendering/RenderingFramework";
+import { useRenderingFrameworkPasses } from "@/components/shared/useRenderingFrameworkPasses";
+
 export const WATER_LEVEL = -6.5;
 export const MAX_RIPPLES = 16;
 const waterRippleEventsA = new Float32Array(MAX_RIPPLES * 4); // (x, z, time, strength)
@@ -799,16 +802,39 @@ export default function BorovskoReservoirWater() {
   const refrWidth = Math.max(384, Math.min(1600, Math.floor(size.width * captureDpr)));
   const refrHeight = Math.max(216, Math.min(1200, Math.floor(size.height * captureDpr)));
 
+  // Framework-owned reflection allocation: identical options, but acquire,
+  // reuse, resize replacement and disposal have one owner. Reference counting
+  // means a duplicate acquisition in the same frame reuses this allocation.
   const reflectionRenderTarget = useMemo(() => {
-    return new THREE.WebGLRenderTarget(reflWidth, reflHeight, {
-      minFilter: THREE.LinearFilter,
-      magFilter: THREE.LinearFilter,
-      format: THREE.RGBAFormat,
-      type: THREE.HalfFloatType,
-      stencilBuffer: false,
-      generateMipmaps: false,
-    });
+    return getRenderingFramework().acquireTarget(
+      "water:borovsko:reflection",
+      { width: reflWidth, height: reflHeight, bytesPerChannel: 2, depth: false },
+      () =>
+        new THREE.WebGLRenderTarget(reflWidth, reflHeight, {
+          minFilter: THREE.LinearFilter,
+          magFilter: THREE.LinearFilter,
+          format: THREE.RGBAFormat,
+          type: THREE.HalfFloatType,
+          stencilBuffer: false,
+          generateMipmaps: false,
+        }),
+      { caseId: "case-03", kind: "reflection", replaceOnResize: true },
+    ).target;
   }, [reflWidth, reflHeight]);
+  useEffect(
+    () => () => {
+      const framework = getRenderingFramework();
+      // On a resize the new allocation already replaced the registry entry; the
+      // old target was disposed there. Only release the entry we still own.
+      // Duplicate acquisition is possible (StrictMode, a repeated memo run).
+      // Release every reference this owner holds, then dispose the last one.
+      for (let attempt = 0; attempt < 4; attempt += 1) {
+        if (framework.getTarget("water:borovsko:reflection") !== reflectionRenderTarget) break;
+        framework.releaseTarget("water:borovsko:reflection", { dispose: true });
+      }
+    },
+    [reflectionRenderTarget],
+  );
   // The draining film needs a complete dry scene, including the water itself.
   // Never use the underwater/world capture for it, or droplets expose the
   // empty background where the water surface was intentionally hidden.
@@ -946,8 +972,87 @@ export default function BorovskoReservoirWater() {
     };
   }, [camera]);
 
-  useEffect(() => () => reflectionRenderTarget.dispose(), [reflectionRenderTarget]);
   useEffect(() => () => refractionRenderTarget.dispose(), [refractionRenderTarget]);
+
+  // Register the remaining case-owned captures with the framework. The
+  // reflection target is framework-owned above; these two stay case-owned.
+  useEffect(() => {
+    const framework = getRenderingFramework();
+    const register = (
+      id: string,
+      target: THREE.WebGLRenderTarget,
+      kind: string,
+      depth: boolean,
+    ) =>
+      framework.registerTarget(id, target, {
+        caseId: "case-03",
+        kind,
+        spec: {
+          width: target.width,
+          height: target.height,
+          bytesPerChannel: 2,
+          depth,
+        },
+      });
+    register("water:borovsko:refraction", refractionRenderTarget, "refraction", true);
+    register("water:borovsko:runoff", runoffRenderTarget, "runoff", true);
+    return () => {
+      framework.releaseTarget("water:borovsko:refraction", { dispose: false });
+      framework.releaseTarget("water:borovsko:runoff", { dispose: false });
+    };
+  }, [refractionRenderTarget, runoffRenderTarget]);
+
+  // One framework-scheduled capture step owns reflection, refraction and the
+  // runoff capture. The sub-passes are local because they are sequential work
+  // inside that step; their telemetry is separated by beginPass/endPass.
+  useRenderingFrameworkPasses(
+    "water:borovsko",
+    [
+      {
+        id: "captures",
+        stage: "environment",
+        execution: "framework",
+        maySkip: true,
+        purpose: "reflection, refraction and runoff world captures, in that order",
+      },
+      {
+        id: "reflection",
+        stage: "reflection",
+        dependsOn: ["captures"],
+        maySkip: true,
+        purpose: "mirror world capture (nested in captures)",
+      },
+      {
+        id: "refraction",
+        stage: "refraction",
+        dependsOn: ["captures"],
+        maySkip: true,
+        purpose: "world image below the surface (nested in captures)",
+      },
+      {
+        id: "runoff",
+        stage: "overlay",
+        dependsOn: ["refraction"],
+        maySkip: true,
+        purpose: "dry-scene capture for the runoff lens",
+      },
+      {
+        id: "surface",
+        stage: "scene",
+        dependsOn: ["refraction"],
+        maySkip: true,
+        purpose: "water surface shading",
+      },
+      {
+        id: "underwater-lens",
+        stage: "overlay",
+        dependsOn: ["surface"],
+        maySkip: true,
+        purpose: "underwater and runoff lens",
+      },
+    ],
+    "case-03",
+  );
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => material.dispose(), [material]);
   useEffect(() => () => underwaterLensMaterial.dispose(), [underwaterLensMaterial]);
@@ -1046,6 +1151,7 @@ export default function BorovskoReservoirWater() {
       (waterInFrustum || lensNeedsRender || lensWasVisible || !hasPopulatedTargetsRef.current);
 
     if (waterPassesRequired) {
+      getRenderingFramework().runPass("water:borovsko:captures", () => {
       gl.getDrawingBufferSize(drawingBufferSize.current);
       const {
         reflectorWorldPosition,
@@ -1179,7 +1285,10 @@ export default function BorovskoReservoirWater() {
             gl.state.buffers.depth.setMask(true);
             gl.clear();
             if (volMist) volMist.visible = volMistWasVisible;
+            const passes = getRenderingFramework();
+            passes.beginPass("water:borovsko:reflection");
             gl.render(scene, reflCam);
+            passes.endPass("water:borovsko:reflection");
             if (volMist) volMist.visible = false;
           }
 
@@ -1191,7 +1300,9 @@ export default function BorovskoReservoirWater() {
         gl.state.buffers.depth.setMask(true);
         gl.clear();
         camera.layers.disable(1);
+        getRenderingFramework().beginPass("water:borovsko:refraction");
         gl.render(scene, camera);
+        getRenderingFramework().endPass("water:borovsko:refraction");
         hasPopulatedTargetsRef.current = true;
       } finally {
         camera.layers.mask = originalCameraMask;
@@ -1209,6 +1320,12 @@ export default function BorovskoReservoirWater() {
         if (gl.xr) gl.xr.enabled = currentXrEnabled;
         mesh.visible = true;
       }
+      });
+    } else {
+      getRenderingFramework().skipPass(
+        "water:borovsko:captures",
+        "water captures not required this frame",
+      );
     }
 
     gl.getDrawingBufferSize(drawingBufferSize.current);
@@ -1310,7 +1427,9 @@ export default function BorovskoReservoirWater() {
         gl.setRenderTarget(runoffRenderTarget);
         gl.state.buffers.depth.setMask(true);
         gl.clear();
+        getRenderingFramework().beginPass("water:borovsko:runoff");
         gl.render(scene, camera);
+        getRenderingFramework().endPass("water:borovsko:runoff");
       } finally {
         excluded.forEach((object, index) => { object.visible = visibility[index]; });
         gl.setRenderTarget(previousTarget);

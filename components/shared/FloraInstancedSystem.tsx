@@ -7,34 +7,9 @@ import { useGLTF } from "@react-three/drei";
 import { COHERENT_WIND_GLSL } from "@/lib/cinematics/windField";
 import { globalWindUniform } from "@/hooks/useGlobalWind";
 import { floraInstancesOccupyOneCell, partitionFloraInstances } from "./floraSpatialPartition";
+import { FLORA_ASSET_MODELS } from "@/lib/assets/floraAssets";
 
-export const FLORA_MODELS = {
-  spruceNorway: {
-    high: "/objects/case03/realistic_hd_norway_spruce_343.glb",
-    mid: "/objects/case03/lod/spruce_norway_medium.glb",
-    far: "/objects/case03/lod/spruce_norway_far.glb",
-  },
-  spruceBlack: {
-    high: "/objects/case03/realistic_hd_black_spruce_238.glb",
-    mid: "/objects/case03/lod/spruce_black_medium.glb",
-    far: "/objects/case03/lod/spruce_black_far.glb",
-  },
-  bush: {
-    high: "/objects/case03/bush-01.glb",
-    mid: "/objects/case03/lod/bush_medium.glb",
-    far: "/objects/case03/lod/bush_far.glb",
-  },
-  furGrass: {
-    high: "/objects/case03/fur_grass.glb",
-    mid: "/objects/case03/lod/fur_grass_medium.glb",
-    far: "/objects/case03/lod/fur_grass_far.glb",
-  },
-  elm: {
-    high: "/objects/case03/lod/tree_small_02_clean.glb",
-    mid: "/objects/case03/lod/tree_small_02_medium.glb",
-    far: "/objects/case03/lod/tree_small_02_far.glb",
-  },
-} as const;
+export const FLORA_MODELS = FLORA_ASSET_MODELS;
 
 export interface FloraTransformEntry {
   position: THREE.Vector3;
@@ -387,25 +362,28 @@ function FloraInstancedMeshChunk({
   );
 }
 
-export function FloraInstancedMesh({
-  gltfPath,
-  matrices,
-  foliageTints,
-  castShadow = false,
-  receiveShadow = false,
-  chunkSize = 60.0,
-  windCellSize = chunkSize,
-}: {
+export interface FloraInstancedMeshProps {
   gltfPath: string;
   matrices: THREE.InstancedBufferAttribute | null;
   foliageTints?: THREE.InstancedBufferAttribute | null;
   castShadow?: boolean;
   receiveShadow?: boolean;
   layer?: number;
+  activeChunkKeys?: ReadonlySet<string> | null;
   chunkSize?: number;
-  /** Preserve wind phase indices when a render cell width changes. */
   windCellSize?: number;
-}) {
+}
+
+export function FloraInstancedMesh({
+  gltfPath,
+  matrices,
+  foliageTints,
+  castShadow = false,
+  receiveShadow = false,
+  activeChunkKeys = null,
+  chunkSize = 60.0,
+  windCellSize = chunkSize,
+}: FloraInstancedMeshProps) {
   const gltf = useGLTF(gltfPath);
 
   const meshData = useMemo(() => {
@@ -628,7 +606,7 @@ export function FloraInstancedMesh({
 
     // A small pool may still be spread across the entire world. Keep the
     // single-draw fast path only when every instance belongs to one cell.
-    if (count <= 48 && (grouping === "v1" ||
+    if (!activeChunkKeys && count <= 48 && (grouping === "v1" ||
       (floraInstancesOccupyOneCell(array, count, CHUNK_SIZE)
         && floraInstancesOccupyOneCell(array, count, windCellSize)))) {
       return [{
@@ -684,8 +662,23 @@ export function FloraInstancedMesh({
       });
     }
 
+    if (activeChunkKeys) {
+      return result.filter((chunk) => {
+        if (activeChunkKeys.has(chunk.key)) return true;
+        // Sparse-merged diagnostic grouping keys cover a 2x2 parent cell.
+        if (chunk.key.startsWith("sparse_")) {
+          const [px, pz] = chunk.key.slice("sparse_".length).split("_").map(Number);
+          for (const dx of [0, 1]) {
+            for (const dz of [0, 1]) {
+              if (activeChunkKeys.has(`${px * 2 + dx}_${pz * 2 + dz}`)) return true;
+            }
+          }
+        }
+        return false;
+      });
+    }
     return result;
-  }, [matrices, foliageTints, chunkSize, windCellSize, meshData]);
+  }, [matrices, foliageTints, chunkSize, windCellSize, meshData, activeChunkKeys]);
 
   if (!matrices || matrices.count === 0 || chunks.length === 0) return null;
 

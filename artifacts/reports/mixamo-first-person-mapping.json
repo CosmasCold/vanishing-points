@@ -1,0 +1,1782 @@
+{
+  "source": "public/models/male_character_animated.glb",
+  "clipCount": 74,
+  "clips": [
+    {
+      "clip": "BracedHangShimmy",
+      "tier": "primary",
+      "fpVocabulary": "ledge-hang",
+      "note": "hanging shimmy cycle",
+      "durationS": 1.167,
+      "pelvisYRangeM": 0.1747,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.5322,
+      "pelvisXZRangeM": 0.6732,
+      "headYRangeM": 0.1632,
+      "pelvisYFreq": {
+        "hz": 0.857,
+        "energyShare": 0.972
+      },
+      "headYFreq": {
+        "hz": 0.857,
+        "energyShare": 0.968
+      },
+      "spine1ExcursionDeg": 2.58,
+      "spine2ExcursionDeg": 2.58,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 24.61
+    },
+    {
+      "clip": "BracedHangShimmyV2",
+      "tier": "secondary",
+      "fpVocabulary": "ledge-hang",
+      "note": "alternate take",
+      "durationS": 1.167,
+      "pelvisYRangeM": 0.1734,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 0.5322,
+      "pelvisXZRangeM": 0.6771,
+      "headYRangeM": 0.1638,
+      "pelvisYFreq": {
+        "hz": 0.857,
+        "energyShare": 0.967
+      },
+      "headYFreq": {
+        "hz": 0.857,
+        "energyShare": 0.964
+      },
+      "spine1ExcursionDeg": 2.54,
+      "spine2ExcursionDeg": 2.54,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 24.61
+    },
+    {
+      "clip": "BracedHangToCrouch",
+      "tier": "secondary",
+      "fpVocabulary": "ledge-recovery",
+      "note": "hang\u2192crouch recovery",
+      "durationS": 1.133,
+      "pelvisYRangeM": 1.4698,
+      "pelvisYFirstLastM": 1.38,
+      "pelvisXZTravelM": 0.5341,
+      "pelvisXZRangeM": 0.7085,
+      "headYRangeM": 1.8216,
+      "pelvisYFreq": {
+        "hz": 0.882,
+        "energyShare": 0.673
+      },
+      "headYFreq": {
+        "hz": 0.882,
+        "energyShare": 0.667
+      },
+      "spine1ExcursionDeg": 6.06,
+      "spine2ExcursionDeg": 6.06,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 21.86
+    },
+    {
+      "clip": "BreathingIdle",
+      "tier": "primary",
+      "fpVocabulary": "stationary-breathing",
+      "note": "clean breathing frequency reference",
+      "durationS": 9.933,
+      "pelvisYRangeM": 0.0286,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.2266,
+      "headYRangeM": 0.0283,
+      "pelvisYFreq": {
+        "hz": 0.403,
+        "energyShare": 0.354
+      },
+      "headYFreq": {
+        "hz": 0.403,
+        "energyShare": 0.339
+      },
+      "spine1ExcursionDeg": 2.33,
+      "spine2ExcursionDeg": 2.32,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 5.9
+    },
+    {
+      "clip": "ButtonPushing",
+      "tier": "primary",
+      "fpVocabulary": "interact-reach",
+      "note": "reach; lean/exertion cue only",
+      "durationS": 3.233,
+      "pelvisYRangeM": 0.0007,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.0152,
+      "headYRangeM": 0.001,
+      "pelvisYFreq": {
+        "hz": 0.309,
+        "energyShare": 0.778
+      },
+      "headYFreq": {
+        "hz": 0.619,
+        "energyShare": 0.749
+      },
+      "spine1ExcursionDeg": 1.08,
+      "spine2ExcursionDeg": 1.08,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 19.34
+    },
+    {
+      "clip": "ChangeDirection",
+      "tier": "primary",
+      "fpVocabulary": "turn",
+      "note": "in-place turn; yaw-rate/roll reference",
+      "durationS": 2.167,
+      "pelvisYRangeM": 0.4092,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0862,
+      "pelvisXZRangeM": 3.8866,
+      "headYRangeM": 0.583,
+      "pelvisYFreq": {
+        "hz": 0.462,
+        "energyShare": 0.82
+      },
+      "headYFreq": {
+        "hz": 0.462,
+        "energyShare": 0.852
+      },
+      "spine1ExcursionDeg": 5.56,
+      "spine2ExcursionDeg": 5.72,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 50.58
+    },
+    {
+      "clip": "Climbing",
+      "tier": "primary",
+      "fpVocabulary": "climb",
+      "note": "wall climb cycle cadence",
+      "durationS": 3.833,
+      "pelvisYRangeM": 2.0036,
+      "pelvisYFirstLastM": 1.8994,
+      "pelvisXZTravelM": 3.7201,
+      "pelvisXZRangeM": 4.1856,
+      "headYRangeM": 2.2608,
+      "pelvisYFreq": {
+        "hz": 0.261,
+        "energyShare": 0.769
+      },
+      "headYFreq": {
+        "hz": 0.261,
+        "energyShare": 0.777
+      },
+      "spine1ExcursionDeg": 29.78,
+      "spine2ExcursionDeg": 29.78,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 75.08
+    },
+    {
+      "clip": "ClimbingDown",
+      "tier": "primary",
+      "fpVocabulary": "climb-down",
+      "note": "descent cycle",
+      "durationS": 3.433,
+      "pelvisYRangeM": 0.1529,
+      "pelvisYFirstLastM": -0.0414,
+      "pelvisXZTravelM": 0.9593,
+      "pelvisXZRangeM": 1.4084,
+      "headYRangeM": 0.1232,
+      "pelvisYFreq": {
+        "hz": 0.291,
+        "energyShare": 0.459
+      },
+      "headYFreq": {
+        "hz": 0.874,
+        "energyShare": 0.259
+      },
+      "spine1ExcursionDeg": 19.26,
+      "spine2ExcursionDeg": 19.26,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 31.92
+    },
+    {
+      "clip": "ClimbingDownV2",
+      "tier": "secondary",
+      "fpVocabulary": "climb-down",
+      "note": "alternate take",
+      "durationS": 3.133,
+      "pelvisYRangeM": 1.1186,
+      "pelvisYFirstLastM": -0.9589,
+      "pelvisXZTravelM": 0.599,
+      "pelvisXZRangeM": 0.8262,
+      "headYRangeM": 0.6493,
+      "pelvisYFreq": {
+        "hz": 0.319,
+        "energyShare": 0.825
+      },
+      "headYFreq": {
+        "hz": 0.319,
+        "energyShare": 0.687
+      },
+      "spine1ExcursionDeg": 16.52,
+      "spine2ExcursionDeg": 16.52,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 29.81
+    },
+    {
+      "clip": "ClimbingDownWall",
+      "tier": "secondary",
+      "fpVocabulary": "climb-down",
+      "note": "alternate take",
+      "durationS": 2.0,
+      "pelvisYRangeM": 1.291,
+      "pelvisYFirstLastM": -1.2535,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.6075,
+      "headYRangeM": 1.2817,
+      "pelvisYFreq": {
+        "hz": 0.5,
+        "energyShare": 0.514
+      },
+      "headYFreq": {
+        "hz": 0.5,
+        "energyShare": 0.551
+      },
+      "spine1ExcursionDeg": 16.74,
+      "spine2ExcursionDeg": 16.74,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 55.41
+    },
+    {
+      "clip": "ClimbingLadder",
+      "tier": "primary",
+      "fpVocabulary": "ladder",
+      "note": "ladder cycle cadence",
+      "durationS": 0.767,
+      "pelvisYRangeM": 0.4485,
+      "pelvisYFirstLastM": 0.4485,
+      "pelvisXZTravelM": 0.0243,
+      "pelvisXZRangeM": 0.1349,
+      "headYRangeM": 0.4485,
+      "pelvisYFreq": {
+        "hz": 1.304,
+        "energyShare": 0.555
+      },
+      "headYFreq": {
+        "hz": 1.304,
+        "energyShare": 0.52
+      },
+      "spine1ExcursionDeg": 11.0,
+      "spine2ExcursionDeg": 11.0,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 18.08
+    },
+    {
+      "clip": "ClimbingToTop",
+      "tier": "primary",
+      "fpVocabulary": "ladder-detach",
+      "note": "ladder top-out",
+      "durationS": 4.0,
+      "pelvisYRangeM": 1.5411,
+      "pelvisYFirstLastM": 1.4724,
+      "pelvisXZTravelM": 1.2304,
+      "pelvisXZRangeM": 1.4929,
+      "headYRangeM": 1.5724,
+      "pelvisYFreq": {
+        "hz": 0.25,
+        "energyShare": 0.728
+      },
+      "headYFreq": {
+        "hz": 0.25,
+        "energyShare": 0.703
+      },
+      "spine1ExcursionDeg": 14.48,
+      "spine2ExcursionDeg": 14.48,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 35.32
+    },
+    {
+      "clip": "ClimbingToTopV2",
+      "tier": "secondary",
+      "fpVocabulary": "ladder-detach",
+      "note": "alternate take",
+      "durationS": 4.0,
+      "pelvisYRangeM": 1.5411,
+      "pelvisYFirstLastM": 1.4724,
+      "pelvisXZTravelM": 1.2304,
+      "pelvisXZRangeM": 1.4928,
+      "headYRangeM": 1.6161,
+      "pelvisYFreq": {
+        "hz": 0.25,
+        "energyShare": 0.728
+      },
+      "headYFreq": {
+        "hz": 0.25,
+        "energyShare": 0.693
+      },
+      "spine1ExcursionDeg": 14.48,
+      "spine2ExcursionDeg": 14.48,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 35.32
+    },
+    {
+      "clip": "ClimbingUpWall",
+      "tier": "secondary",
+      "fpVocabulary": "climb",
+      "note": "alternate take",
+      "durationS": 2.0,
+      "pelvisYRangeM": 1.1742,
+      "pelvisYFirstLastM": 1.1375,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.5447,
+      "headYRangeM": 1.1651,
+      "pelvisYFreq": {
+        "hz": 0.5,
+        "energyShare": 0.502
+      },
+      "headYFreq": {
+        "hz": 0.5,
+        "energyShare": 0.545
+      },
+      "spine1ExcursionDeg": 13.85,
+      "spine2ExcursionDeg": 13.85,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 55.41
+    },
+    {
+      "clip": "ClimbingV2",
+      "tier": "secondary",
+      "fpVocabulary": "climb",
+      "note": "alternate take",
+      "durationS": 1.567,
+      "pelvisYRangeM": 0.5315,
+      "pelvisYFirstLastM": 0.5315,
+      "pelvisXZTravelM": 0.2002,
+      "pelvisXZRangeM": 0.2769,
+      "headYRangeM": 0.5315,
+      "pelvisYFreq": {
+        "hz": 0.638,
+        "energyShare": 0.648
+      },
+      "headYFreq": {
+        "hz": 0.638,
+        "energyShare": 0.642
+      },
+      "spine1ExcursionDeg": 2.5,
+      "spine2ExcursionDeg": 2.42,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 16.28
+    },
+    {
+      "clip": "ClimbingV3",
+      "tier": "secondary",
+      "fpVocabulary": "climb",
+      "note": "alternate take",
+      "durationS": 2.967,
+      "pelvisYRangeM": 1.0486,
+      "pelvisYFirstLastM": 1.0486,
+      "pelvisXZTravelM": 0.3866,
+      "pelvisXZRangeM": 0.4665,
+      "headYRangeM": 1.0486,
+      "pelvisYFreq": {
+        "hz": 0.337,
+        "energyShare": 0.681
+      },
+      "headYFreq": {
+        "hz": 0.337,
+        "energyShare": 0.676
+      },
+      "spine1ExcursionDeg": 6.06,
+      "spine2ExcursionDeg": 5.89,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 14.94
+    },
+    {
+      "clip": "ClimbingV4",
+      "tier": "secondary",
+      "fpVocabulary": "climb",
+      "note": "alternate take",
+      "durationS": 3.833,
+      "pelvisYRangeM": 1.6045,
+      "pelvisYFirstLastM": 1.4486,
+      "pelvisXZTravelM": 0.3436,
+      "pelvisXZRangeM": 1.13,
+      "headYRangeM": 2.5234,
+      "pelvisYFreq": {
+        "hz": 0.261,
+        "energyShare": 0.805
+      },
+      "headYFreq": {
+        "hz": 0.261,
+        "energyShare": 0.805
+      },
+      "spine1ExcursionDeg": 8.9,
+      "spine2ExcursionDeg": 8.62,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 38.48
+    },
+    {
+      "clip": "ClimbingV5",
+      "tier": "secondary",
+      "fpVocabulary": "climb",
+      "note": "alternate take",
+      "durationS": 2.267,
+      "pelvisYRangeM": 0.0919,
+      "pelvisYFirstLastM": -0.0169,
+      "pelvisXZTravelM": 1.0057,
+      "pelvisXZRangeM": 1.3203,
+      "headYRangeM": 0.3692,
+      "pelvisYFreq": {
+        "hz": 0.882,
+        "energyShare": 0.614
+      },
+      "headYFreq": {
+        "hz": 0.441,
+        "energyShare": 0.711
+      },
+      "spine1ExcursionDeg": 13.21,
+      "spine2ExcursionDeg": 13.21,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 30.42
+    },
+    {
+      "clip": "CrouchedToStanding",
+      "tier": "primary",
+      "fpVocabulary": "crouch-up",
+      "note": "crouch\u2192stand transition",
+      "durationS": 0.633,
+      "pelvisYRangeM": 0.5043,
+      "pelvisYFirstLastM": 0.4883,
+      "pelvisXZTravelM": 0.304,
+      "pelvisXZRangeM": 0.3873,
+      "headYRangeM": 0.7247,
+      "pelvisYFreq": {
+        "hz": 1.579,
+        "energyShare": 0.807
+      },
+      "headYFreq": {
+        "hz": 1.579,
+        "energyShare": 0.808
+      },
+      "spine1ExcursionDeg": 9.35,
+      "spine2ExcursionDeg": 9.35,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 44.6
+    },
+    {
+      "clip": "CrouchedWalking",
+      "tier": "primary",
+      "fpVocabulary": "crouch-walk",
+      "note": "crouch gait cadence + restricted bob",
+      "durationS": 1.033,
+      "pelvisYRangeM": 0.1228,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 1.6054,
+      "pelvisXZRangeM": 1.6445,
+      "headYRangeM": 0.1232,
+      "pelvisYFreq": {
+        "hz": 1.935,
+        "energyShare": 0.957
+      },
+      "headYFreq": {
+        "hz": 1.935,
+        "energyShare": 0.95
+      },
+      "spine1ExcursionDeg": 3.68,
+      "spine2ExcursionDeg": 3.65,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 5.35
+    },
+    {
+      "clip": "CrouchingIdle",
+      "tier": "primary",
+      "fpVocabulary": "crouch-idle",
+      "note": "crouch posture breathing",
+      "durationS": 2.5,
+      "pelvisYRangeM": 0.0026,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.0083,
+      "headYRangeM": 0.0027,
+      "pelvisYFreq": {
+        "hz": 0.4,
+        "energyShare": 0.948
+      },
+      "headYFreq": {
+        "hz": 0.4,
+        "energyShare": 0.936
+      },
+      "spine1ExcursionDeg": 0.21,
+      "spine2ExcursionDeg": 0.2,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 1.35
+    },
+    {
+      "clip": "FallOver",
+      "tier": "secondary",
+      "fpVocabulary": "stumble",
+      "note": "exaggerated balance loss; decay shape only",
+      "durationS": 2.0,
+      "pelvisYRangeM": 0.9807,
+      "pelvisYFirstLastM": -0.9807,
+      "pelvisXZTravelM": 0.8788,
+      "pelvisXZRangeM": 1.1683,
+      "headYRangeM": 0.9422,
+      "pelvisYFreq": {
+        "hz": 0.5,
+        "energyShare": 0.754
+      },
+      "headYFreq": {
+        "hz": 0.5,
+        "energyShare": 0.578
+      },
+      "spine1ExcursionDeg": 16.24,
+      "spine2ExcursionDeg": 16.24,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 53.71
+    },
+    {
+      "clip": "Falling",
+      "tier": "primary",
+      "fpVocabulary": "fall",
+      "note": "airborne posture (sway only, no gait)",
+      "durationS": 4.5,
+      "pelvisYRangeM": 0.0277,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.0922,
+      "headYRangeM": 0.0393,
+      "pelvisYFreq": {
+        "hz": 0.889,
+        "energyShare": 0.32
+      },
+      "headYFreq": {
+        "hz": 0.222,
+        "energyShare": 0.293
+      },
+      "spine1ExcursionDeg": 3.12,
+      "spine2ExcursionDeg": 3.11,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 5.26
+    },
+    {
+      "clip": "FallingFlatImpact",
+      "tier": "secondary",
+      "fpVocabulary": "landing-hard",
+      "note": "exaggerated full-body impact",
+      "durationS": 1.567,
+      "pelvisYRangeM": 1.9442,
+      "pelvisYFirstLastM": -1.9241,
+      "pelvisXZTravelM": 0.1306,
+      "pelvisXZRangeM": 0.2045,
+      "headYRangeM": 1.9114,
+      "pelvisYFreq": {
+        "hz": 0.638,
+        "energyShare": 0.382
+      },
+      "headYFreq": {
+        "hz": 0.638,
+        "energyShare": 0.376
+      },
+      "spine1ExcursionDeg": 3.39,
+      "spine2ExcursionDeg": 3.35,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 58.19
+    },
+    {
+      "clip": "FallingFromLosingBalance",
+      "tier": "secondary",
+      "fpVocabulary": "stumble",
+      "note": "balance-loss onset",
+      "durationS": 6.667,
+      "pelvisYRangeM": 1.8867,
+      "pelvisYFirstLastM": -1.8806,
+      "pelvisXZTravelM": 3.1139,
+      "pelvisXZRangeM": 3.3017,
+      "headYRangeM": 2.605,
+      "pelvisYFreq": {
+        "hz": 0.15,
+        "energyShare": 0.553
+      },
+      "headYFreq": {
+        "hz": 0.15,
+        "energyShare": 0.532
+      },
+      "spine1ExcursionDeg": 7.82,
+      "spine2ExcursionDeg": 7.82,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 54.36
+    },
+    {
+      "clip": "FallingToLanding",
+      "tier": "primary",
+      "fpVocabulary": "landing",
+      "note": "landing compression + recovery duration",
+      "durationS": 1.067,
+      "pelvisYRangeM": 0.9678,
+      "pelvisYFirstLastM": -0.6007,
+      "pelvisXZTravelM": 0.0971,
+      "pelvisXZRangeM": 0.2112,
+      "headYRangeM": 1.1306,
+      "pelvisYFreq": {
+        "hz": 0.937,
+        "energyShare": 0.705
+      },
+      "headYFreq": {
+        "hz": 0.937,
+        "energyShare": 0.798
+      },
+      "spine1ExcursionDeg": 20.78,
+      "spine2ExcursionDeg": 20.78,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 33.41
+    },
+    {
+      "clip": "FreehangClimb",
+      "tier": "secondary",
+      "fpVocabulary": "ledge-climb",
+      "note": "hanging traverse",
+      "durationS": 3.867,
+      "pelvisYRangeM": 1.9251,
+      "pelvisYFirstLastM": 1.9251,
+      "pelvisXZTravelM": 0.5894,
+      "pelvisXZRangeM": 1.0805,
+      "headYRangeM": 2.1172,
+      "pelvisYFreq": {
+        "hz": 0.259,
+        "energyShare": 0.504
+      },
+      "headYFreq": {
+        "hz": 0.259,
+        "energyShare": 0.38
+      },
+      "spine1ExcursionDeg": 32.68,
+      "spine2ExcursionDeg": 32.68,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 44.31
+    },
+    {
+      "clip": "GettingHit",
+      "tier": "secondary",
+      "fpVocabulary": "stumble",
+      "note": "impact flinch impulse",
+      "durationS": 4.6,
+      "pelvisYRangeM": 0.0711,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.1833,
+      "headYRangeM": 0.3625,
+      "pelvisYFreq": {
+        "hz": 0.217,
+        "energyShare": 0.839
+      },
+      "headYFreq": {
+        "hz": 0.217,
+        "energyShare": 0.687
+      },
+      "spine1ExcursionDeg": 2.67,
+      "spine2ExcursionDeg": 2.66,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 21.8
+    },
+    {
+      "clip": "HardLanding",
+      "tier": "primary",
+      "fpVocabulary": "landing-hard",
+      "note": "deep landing reference",
+      "durationS": 2.0,
+      "pelvisYRangeM": 0.5142,
+      "pelvisYFirstLastM": 0.0289,
+      "pelvisXZTravelM": 0.1761,
+      "pelvisXZRangeM": 0.5912,
+      "headYRangeM": 0.8728,
+      "pelvisYFreq": {
+        "hz": 0.5,
+        "energyShare": 0.855
+      },
+      "headYFreq": {
+        "hz": 0.5,
+        "energyShare": 0.932
+      },
+      "spine1ExcursionDeg": 26.66,
+      "spine2ExcursionDeg": 26.66,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 46.99
+    },
+    {
+      "clip": "Idle",
+      "tier": "primary",
+      "fpVocabulary": "stationary-idle",
+      "note": "standing idle; balance reference (head turns baked in)",
+      "durationS": 4.0,
+      "pelvisYRangeM": 0.0337,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.0589,
+      "headYRangeM": 0.0348,
+      "pelvisYFreq": {
+        "hz": 0.25,
+        "energyShare": 0.725
+      },
+      "headYFreq": {
+        "hz": 0.25,
+        "energyShare": 0.7
+      },
+      "spine1ExcursionDeg": 14.71,
+      "spine2ExcursionDeg": 14.71,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 70.72
+    },
+    {
+      "clip": "Jogging",
+      "tier": "primary",
+      "fpVocabulary": "jog",
+      "note": "gait cadence + bob source",
+      "durationS": 2.567,
+      "pelvisYRangeM": 0.1349,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 5.2594,
+      "pelvisXZRangeM": 5.3301,
+      "headYRangeM": 0.1326,
+      "pelvisYFreq": {
+        "hz": 2.338,
+        "energyShare": 0.915
+      },
+      "headYFreq": {
+        "hz": 2.338,
+        "energyShare": 0.911
+      },
+      "spine1ExcursionDeg": 6.05,
+      "spine2ExcursionDeg": 6.05,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 8.96
+    },
+    {
+      "clip": "Jump",
+      "tier": "primary",
+      "fpVocabulary": "jump",
+      "note": "anticipation dip + launch",
+      "durationS": 2.167,
+      "pelvisYRangeM": 0.5248,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.2299,
+      "headYRangeM": 0.5715,
+      "pelvisYFreq": {
+        "hz": 0.923,
+        "energyShare": 0.634
+      },
+      "headYFreq": {
+        "hz": 0.923,
+        "energyShare": 0.629
+      },
+      "spine1ExcursionDeg": 4.48,
+      "spine2ExcursionDeg": 4.52,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 43.1
+    },
+    {
+      "clip": "KneelingDown",
+      "tier": "secondary",
+      "fpVocabulary": "posture",
+      "note": "kneel (no kneel state)",
+      "durationS": 2.767,
+      "pelvisYRangeM": 0.7174,
+      "pelvisYFirstLastM": -0.6956,
+      "pelvisXZTravelM": 0.0162,
+      "pelvisXZRangeM": 0.187,
+      "headYRangeM": 0.6128,
+      "pelvisYFreq": {
+        "hz": 0.361,
+        "energyShare": 0.858
+      },
+      "headYFreq": {
+        "hz": 0.361,
+        "energyShare": 0.891
+      },
+      "spine1ExcursionDeg": 28.52,
+      "spine2ExcursionDeg": 28.52,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 46.24
+    },
+    {
+      "clip": "LeftShimmy",
+      "tier": "primary",
+      "fpVocabulary": "sidle",
+      "note": "leftward shimmy",
+      "durationS": 1.367,
+      "pelvisYRangeM": 0.1147,
+      "pelvisYFirstLastM": 0.0036,
+      "pelvisXZTravelM": 0.3484,
+      "pelvisXZRangeM": 0.3881,
+      "headYRangeM": 0.1059,
+      "pelvisYFreq": {
+        "hz": 0.732,
+        "energyShare": 0.543
+      },
+      "headYFreq": {
+        "hz": 0.732,
+        "energyShare": 0.59
+      },
+      "spine1ExcursionDeg": 6.05,
+      "spine2ExcursionDeg": 6.05,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 4.08
+    },
+    {
+      "clip": "LookAround",
+      "tier": "primary",
+      "fpVocabulary": "stationary-look",
+      "note": "head yaw/pitch while standing (look inertia)",
+      "durationS": 6.333,
+      "pelvisYRangeM": 0.0295,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.1862,
+      "headYRangeM": 0.0972,
+      "pelvisYFreq": {
+        "hz": 0.158,
+        "energyShare": 0.667
+      },
+      "headYFreq": {
+        "hz": 0.158,
+        "energyShare": 0.674
+      },
+      "spine1ExcursionDeg": 17.08,
+      "spine2ExcursionDeg": 16.93,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 36.99
+    },
+    {
+      "clip": "LookOverShoulder",
+      "tier": "primary",
+      "fpVocabulary": "stationary-look",
+      "note": "large head turn; turn-inertia reference",
+      "durationS": 3.767,
+      "pelvisYRangeM": 0.1164,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.1624,
+      "headYRangeM": 0.1169,
+      "pelvisYFreq": {
+        "hz": 0.265,
+        "energyShare": 0.354
+      },
+      "headYFreq": {
+        "hz": 0.265,
+        "energyShare": 0.605
+      },
+      "spine1ExcursionDeg": 14.02,
+      "spine2ExcursionDeg": 14.02,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 24.98
+    },
+    {
+      "clip": "LookingThroughFilesLow",
+      "tier": "primary",
+      "fpVocabulary": "inspect-low",
+      "note": "low inspection posture",
+      "durationS": 14.4,
+      "pelvisYRangeM": 0.6916,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.758,
+      "headYRangeM": 0.659,
+      "pelvisYFreq": {
+        "hz": 0.069,
+        "energyShare": 0.792
+      },
+      "headYFreq": {
+        "hz": 0.069,
+        "energyShare": 0.726
+      },
+      "spine1ExcursionDeg": 6.09,
+      "spine2ExcursionDeg": 6.13,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 49.9
+    },
+    {
+      "clip": "Opening",
+      "tier": "secondary",
+      "fpVocabulary": "interact-operate",
+      "note": "generic open",
+      "durationS": 10.967,
+      "pelvisYRangeM": 0.0133,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.083,
+      "headYRangeM": 0.0119,
+      "pelvisYFreq": {
+        "hz": 0.182,
+        "energyShare": 0.39
+      },
+      "headYFreq": {
+        "hz": 0.182,
+        "energyShare": 0.44
+      },
+      "spine1ExcursionDeg": 3.18,
+      "spine2ExcursionDeg": 3.15,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 8.78
+    },
+    {
+      "clip": "OpeningDoorInwards",
+      "tier": "primary",
+      "fpVocabulary": "interact-door",
+      "note": "door opening",
+      "durationS": 6.367,
+      "pelvisYRangeM": 0.0879,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 1.7183,
+      "pelvisXZRangeM": 2.1022,
+      "headYRangeM": 0.1192,
+      "pelvisYFreq": {
+        "hz": 0.157,
+        "energyShare": 0.798
+      },
+      "headYFreq": {
+        "hz": 0.157,
+        "energyShare": 0.868
+      },
+      "spine1ExcursionDeg": 7.83,
+      "spine2ExcursionDeg": 7.89,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 49.52
+    },
+    {
+      "clip": "PickingUp",
+      "tier": "primary",
+      "fpVocabulary": "interact-pickup",
+      "note": "bend/reach down",
+      "durationS": 9.567,
+      "pelvisYRangeM": 0.1434,
+      "pelvisYFirstLastM": 0.0004,
+      "pelvisXZTravelM": 0.041,
+      "pelvisXZRangeM": 0.2133,
+      "headYRangeM": 0.8438,
+      "pelvisYFreq": {
+        "hz": 0.105,
+        "energyShare": 0.795
+      },
+      "headYFreq": {
+        "hz": 0.105,
+        "energyShare": 0.706
+      },
+      "spine1ExcursionDeg": 9.9,
+      "spine2ExcursionDeg": 9.82,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 39.99
+    },
+    {
+      "clip": "PullHeavyObject",
+      "tier": "secondary",
+      "fpVocabulary": "interact-pull",
+      "note": "heavy pull exertion",
+      "durationS": 1.1,
+      "pelvisYRangeM": 0.0736,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 0.3083,
+      "pelvisXZRangeM": 0.4034,
+      "headYRangeM": 0.0701,
+      "pelvisYFreq": {
+        "hz": 0.909,
+        "energyShare": 0.931
+      },
+      "headYFreq": {
+        "hz": 0.909,
+        "energyShare": 0.951
+      },
+      "spine1ExcursionDeg": 4.01,
+      "spine2ExcursionDeg": 4.01,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 32.32
+    },
+    {
+      "clip": "PullHeavyObjectStart",
+      "tier": "secondary",
+      "fpVocabulary": "interact-pull",
+      "note": "pull onset",
+      "durationS": 1.367,
+      "pelvisYRangeM": 0.2106,
+      "pelvisYFirstLastM": -0.1495,
+      "pelvisXZTravelM": 0.4727,
+      "pelvisXZRangeM": 0.625,
+      "headYRangeM": 0.1843,
+      "pelvisYFreq": {
+        "hz": 0.732,
+        "energyShare": 0.781
+      },
+      "headYFreq": {
+        "hz": 0.732,
+        "energyShare": 0.813
+      },
+      "spine1ExcursionDeg": 22.36,
+      "spine2ExcursionDeg": 22.36,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 32.8
+    },
+    {
+      "clip": "PullHeavyObjectStop",
+      "tier": "secondary",
+      "fpVocabulary": "interact-pull",
+      "note": "pull release",
+      "durationS": 1.333,
+      "pelvisYRangeM": 0.1833,
+      "pelvisYFirstLastM": 0.1406,
+      "pelvisXZTravelM": 0.4998,
+      "pelvisXZRangeM": 0.6075,
+      "headYRangeM": 0.2015,
+      "pelvisYFreq": {
+        "hz": 0.75,
+        "energyShare": 0.767
+      },
+      "headYFreq": {
+        "hz": 0.75,
+        "energyShare": 0.751
+      },
+      "spine1ExcursionDeg": 22.85,
+      "spine2ExcursionDeg": 22.85,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 32.17
+    },
+    {
+      "clip": "PullingLever",
+      "tier": "primary",
+      "fpVocabulary": "interact-operate",
+      "note": "operate lever",
+      "durationS": 6.267,
+      "pelvisYRangeM": 0.0054,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.1015,
+      "headYRangeM": 0.0112,
+      "pelvisYFreq": {
+        "hz": 0.16,
+        "energyShare": 0.885
+      },
+      "headYFreq": {
+        "hz": 0.16,
+        "energyShare": 0.856
+      },
+      "spine1ExcursionDeg": 3.74,
+      "spine2ExcursionDeg": 3.74,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 48.23
+    },
+    {
+      "clip": "PushStart",
+      "tier": "secondary",
+      "fpVocabulary": "interact-push",
+      "note": "push onset",
+      "durationS": 4.733,
+      "pelvisYRangeM": 0.3468,
+      "pelvisYFirstLastM": -0.2353,
+      "pelvisXZTravelM": 1.5205,
+      "pelvisXZRangeM": 1.6159,
+      "headYRangeM": 0.3455,
+      "pelvisYFreq": {
+        "hz": 0.211,
+        "energyShare": 0.825
+      },
+      "headYFreq": {
+        "hz": 0.211,
+        "energyShare": 0.794
+      },
+      "spine1ExcursionDeg": 22.05,
+      "spine2ExcursionDeg": 22.05,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 30.29
+    },
+    {
+      "clip": "PushStop",
+      "tier": "secondary",
+      "fpVocabulary": "interact-push",
+      "note": "push release",
+      "durationS": 2.6,
+      "pelvisYRangeM": 0.2917,
+      "pelvisYFirstLastM": 0.2214,
+      "pelvisXZTravelM": 0.8253,
+      "pelvisXZRangeM": 1.0812,
+      "headYRangeM": 0.3783,
+      "pelvisYFreq": {
+        "hz": 0.385,
+        "energyShare": 0.864
+      },
+      "headYFreq": {
+        "hz": 0.385,
+        "energyShare": 0.852
+      },
+      "spine1ExcursionDeg": 19.7,
+      "spine2ExcursionDeg": 19.7,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 33.24
+    },
+    {
+      "clip": "Pushing",
+      "tier": "secondary",
+      "fpVocabulary": "interact-push",
+      "note": "sustained push",
+      "durationS": 2.667,
+      "pelvisYRangeM": 0.1107,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 1.1581,
+      "pelvisXZRangeM": 1.2954,
+      "headYRangeM": 0.109,
+      "pelvisYFreq": {
+        "hz": 0.75,
+        "energyShare": 0.827
+      },
+      "headYFreq": {
+        "hz": 0.75,
+        "energyShare": 0.817
+      },
+      "spine1ExcursionDeg": 2.26,
+      "spine2ExcursionDeg": 2.26,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 4.19
+    },
+    {
+      "clip": "ReachingDown",
+      "tier": "primary",
+      "fpVocabulary": "inspect-lean",
+      "note": "lean-down inspection",
+      "durationS": 3.0,
+      "pelvisYRangeM": 0.0108,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.0464,
+      "headYRangeM": 0.0656,
+      "pelvisYFreq": {
+        "hz": 0.333,
+        "energyShare": 0.408
+      },
+      "headYFreq": {
+        "hz": 0.333,
+        "energyShare": 0.84
+      },
+      "spine1ExcursionDeg": 14.27,
+      "spine2ExcursionDeg": 14.27,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 37.26
+    },
+    {
+      "clip": "ReachingOut",
+      "tier": "secondary",
+      "fpVocabulary": "interact-reach",
+      "note": "reach forward",
+      "durationS": 4.0,
+      "pelvisYRangeM": 0.0056,
+      "pelvisYFirstLastM": -0.0054,
+      "pelvisXZTravelM": 0.0248,
+      "pelvisXZRangeM": 0.0512,
+      "headYRangeM": 0.0027,
+      "pelvisYFreq": {
+        "hz": 0.25,
+        "energyShare": 0.552
+      },
+      "headYFreq": {
+        "hz": 0.25,
+        "energyShare": 0.686
+      },
+      "spine1ExcursionDeg": 1.78,
+      "spine2ExcursionDeg": 1.76,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 26.43
+    },
+    {
+      "clip": "RightShimmy",
+      "tier": "primary",
+      "fpVocabulary": "sidle",
+      "note": "rightward shimmy",
+      "durationS": 1.4,
+      "pelvisYRangeM": 0.0668,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.3702,
+      "pelvisXZRangeM": 0.4811,
+      "headYRangeM": 0.061,
+      "pelvisYFreq": {
+        "hz": 1.429,
+        "energyShare": 0.914
+      },
+      "headYFreq": {
+        "hz": 1.429,
+        "energyShare": 0.85
+      },
+      "spine1ExcursionDeg": 2.57,
+      "spine2ExcursionDeg": 2.57,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 13.35
+    },
+    {
+      "clip": "RopeClimb",
+      "tier": "secondary",
+      "fpVocabulary": "climb",
+      "note": "rope cycle (no rope state)",
+      "durationS": 2.6,
+      "pelvisYRangeM": 0.5999,
+      "pelvisYFirstLastM": 0.5206,
+      "pelvisXZTravelM": 0.1855,
+      "pelvisXZRangeM": 0.4875,
+      "headYRangeM": 0.6404,
+      "pelvisYFreq": {
+        "hz": 0.385,
+        "energyShare": 0.452
+      },
+      "headYFreq": {
+        "hz": 0.385,
+        "energyShare": 0.599
+      },
+      "spine1ExcursionDeg": 13.99,
+      "spine2ExcursionDeg": 13.95,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 22.87
+    },
+    {
+      "clip": "Rummaging",
+      "tier": "secondary",
+      "fpVocabulary": "interact",
+      "note": "two-handed search",
+      "durationS": 4.833,
+      "pelvisYRangeM": 0.0154,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.0454,
+      "headYRangeM": 0.0188,
+      "pelvisYFreq": {
+        "hz": 0.207,
+        "energyShare": 0.812
+      },
+      "headYFreq": {
+        "hz": 0.207,
+        "energyShare": 0.681
+      },
+      "spine1ExcursionDeg": 1.47,
+      "spine2ExcursionDeg": 1.47,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 9.79
+    },
+    {
+      "clip": "Running",
+      "tier": "primary",
+      "fpVocabulary": "run",
+      "note": "gait cadence + bob/exertion source",
+      "durationS": 0.7,
+      "pelvisYRangeM": 0.1108,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 3.4462,
+      "pelvisXZRangeM": 3.4658,
+      "headYRangeM": 0.0947,
+      "pelvisYFreq": {
+        "hz": 2.857,
+        "energyShare": 0.912
+      },
+      "headYFreq": {
+        "hz": 2.857,
+        "energyShare": 0.949
+      },
+      "spine1ExcursionDeg": 12.35,
+      "spine2ExcursionDeg": 12.35,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 20.41
+    },
+    {
+      "clip": "RunningToTurn",
+      "tier": "primary",
+      "fpVocabulary": "turn",
+      "note": "running turn lean",
+      "durationS": 2.267,
+      "pelvisYRangeM": 0.2597,
+      "pelvisYFirstLastM": 0.0998,
+      "pelvisXZTravelM": 4.1332,
+      "pelvisXZRangeM": 4.5367,
+      "headYRangeM": 0.3051,
+      "pelvisYFreq": {
+        "hz": 0.441,
+        "energyShare": 0.79
+      },
+      "headYFreq": {
+        "hz": 0.441,
+        "energyShare": 0.761
+      },
+      "spine1ExcursionDeg": 10.14,
+      "spine2ExcursionDeg": 10.14,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 47.58
+    },
+    {
+      "clip": "RunningUpStairs",
+      "tier": "secondary",
+      "fpVocabulary": "stairs",
+      "note": "step-up gait",
+      "durationS": 0.6,
+      "pelvisYRangeM": 0.4313,
+      "pelvisYFirstLastM": 0.4313,
+      "pelvisXZTravelM": 0.4736,
+      "pelvisXZRangeM": 0.5042,
+      "headYRangeM": 0.4313,
+      "pelvisYFreq": {
+        "hz": 1.667,
+        "energyShare": 0.565
+      },
+      "headYFreq": {
+        "hz": 1.667,
+        "energyShare": 0.559
+      },
+      "spine1ExcursionDeg": 4.67,
+      "spine2ExcursionDeg": 4.67,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 10.45
+    },
+    {
+      "clip": "SearchingFilesHigh",
+      "tier": "primary",
+      "fpVocabulary": "inspect-high",
+      "note": "high reach inspection",
+      "durationS": 9.733,
+      "pelvisYRangeM": 0.0183,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.4999,
+      "headYRangeM": 0.0348,
+      "pelvisYFreq": {
+        "hz": 0.205,
+        "energyShare": 0.371
+      },
+      "headYFreq": {
+        "hz": 0.205,
+        "energyShare": 0.737
+      },
+      "spine1ExcursionDeg": 4.26,
+      "spine2ExcursionDeg": 4.27,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 22.81
+    },
+    {
+      "clip": "SearchingPockets",
+      "tier": "secondary",
+      "fpVocabulary": "interact",
+      "note": "brief fumble",
+      "durationS": 5.0,
+      "pelvisYRangeM": 0.0374,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.1791,
+      "headYRangeM": 0.0905,
+      "pelvisYFreq": {
+        "hz": 0.2,
+        "energyShare": 0.907
+      },
+      "headYFreq": {
+        "hz": 0.2,
+        "energyShare": 0.538
+      },
+      "spine1ExcursionDeg": 8.49,
+      "spine2ExcursionDeg": 8.49,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 63.74
+    },
+    {
+      "clip": "SitToStand",
+      "tier": "not-relevant",
+      "fpVocabulary": "none",
+      "note": "seated transition",
+      "durationS": 2.267,
+      "pelvisYRangeM": 0.4663,
+      "pelvisYFirstLastM": 0.4452,
+      "pelvisXZTravelM": 0.4652,
+      "pelvisXZRangeM": 0.5172,
+      "headYRangeM": 0.741,
+      "pelvisYFreq": {
+        "hz": 0.441,
+        "energyShare": 0.876
+      },
+      "headYFreq": {
+        "hz": 0.441,
+        "energyShare": 0.9
+      },
+      "spine1ExcursionDeg": 4.84,
+      "spine2ExcursionDeg": 5.75,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 30.19
+    },
+    {
+      "clip": "SitToType",
+      "tier": "not-relevant",
+      "fpVocabulary": "none",
+      "note": "seated typing",
+      "durationS": 1.2,
+      "pelvisYRangeM": 0.0063,
+      "pelvisYFirstLastM": 0.0046,
+      "pelvisXZTravelM": 0.001,
+      "pelvisXZRangeM": 0.0121,
+      "headYRangeM": 0.0045,
+      "pelvisYFreq": {
+        "hz": 0.833,
+        "energyShare": 0.824
+      },
+      "headYFreq": {
+        "hz": 0.833,
+        "energyShare": 0.644
+      },
+      "spine1ExcursionDeg": 3.73,
+      "spine2ExcursionDeg": 3.73,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 12.92
+    },
+    {
+      "clip": "SittingIdle",
+      "tier": "not-relevant",
+      "fpVocabulary": "none",
+      "note": "seated (no sit state)",
+      "durationS": 4.3,
+      "pelvisYRangeM": 0.0005,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.0042,
+      "headYRangeM": 0.0036,
+      "pelvisYFreq": {
+        "hz": 0.233,
+        "energyShare": 0.737
+      },
+      "headYFreq": {
+        "hz": 0.465,
+        "energyShare": 0.482
+      },
+      "spine1ExcursionDeg": 3.43,
+      "spine2ExcursionDeg": 0.53,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 7.04
+    },
+    {
+      "clip": "SprintToWallClimb",
+      "tier": "secondary",
+      "fpVocabulary": "climb",
+      "note": "sprint mantle onset",
+      "durationS": 1.8,
+      "pelvisYRangeM": 2.0915,
+      "pelvisYFirstLastM": 1.8468,
+      "pelvisXZTravelM": 2.9843,
+      "pelvisXZRangeM": 3.0739,
+      "headYRangeM": 2.4133,
+      "pelvisYFreq": {
+        "hz": 0.556,
+        "energyShare": 0.777
+      },
+      "headYFreq": {
+        "hz": 0.556,
+        "energyShare": 0.834
+      },
+      "spine1ExcursionDeg": 17.27,
+      "spine2ExcursionDeg": 17.27,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 35.95
+    },
+    {
+      "clip": "StandToSit",
+      "tier": "not-relevant",
+      "fpVocabulary": "none",
+      "note": "seated transition",
+      "durationS": 2.233,
+      "pelvisYRangeM": 0.5119,
+      "pelvisYFirstLastM": -0.5045,
+      "pelvisXZTravelM": 0.5336,
+      "pelvisXZRangeM": 0.5659,
+      "headYRangeM": 0.5208,
+      "pelvisYFreq": {
+        "hz": 0.448,
+        "energyShare": 0.859
+      },
+      "headYFreq": {
+        "hz": 0.448,
+        "energyShare": 0.886
+      },
+      "spine1ExcursionDeg": 27.45,
+      "spine2ExcursionDeg": 14.25,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 56.35
+    },
+    {
+      "clip": "StandingToCrouched",
+      "tier": "primary",
+      "fpVocabulary": "crouch-down",
+      "note": "stand\u2192crouch transition duration/depth",
+      "durationS": 0.633,
+      "pelvisYRangeM": 0.5318,
+      "pelvisYFirstLastM": -0.519,
+      "pelvisXZTravelM": 0.2169,
+      "pelvisXZRangeM": 0.2644,
+      "headYRangeM": 0.3527,
+      "pelvisYFreq": {
+        "hz": 1.579,
+        "energyShare": 0.765
+      },
+      "headYFreq": {
+        "hz": 1.579,
+        "energyShare": 0.86
+      },
+      "spine1ExcursionDeg": 15.39,
+      "spine2ExcursionDeg": 15.39,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 44.46
+    },
+    {
+      "clip": "StandingUp",
+      "tier": "primary",
+      "fpVocabulary": "crouch-up",
+      "note": "alternate crouch\u2192stand take",
+      "durationS": 11.4,
+      "pelvisYRangeM": 1.0261,
+      "pelvisYFirstLastM": 1.0244,
+      "pelvisXZTravelM": 0.0558,
+      "pelvisXZRangeM": 0.3974,
+      "headYRangeM": 0.9931,
+      "pelvisYFreq": {
+        "hz": 0.088,
+        "energyShare": 0.862
+      },
+      "headYFreq": {
+        "hz": 0.088,
+        "energyShare": 0.774
+      },
+      "spine1ExcursionDeg": 14.18,
+      "spine2ExcursionDeg": 14.19,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 79.32
+    },
+    {
+      "clip": "StandingUpV2",
+      "tier": "secondary",
+      "fpVocabulary": "crouch-up",
+      "note": "alternate take",
+      "durationS": 6.067,
+      "pelvisYRangeM": 0.9855,
+      "pelvisYFirstLastM": 0.9843,
+      "pelvisXZTravelM": 0.1437,
+      "pelvisXZRangeM": 0.6731,
+      "headYRangeM": 0.997,
+      "pelvisYFreq": {
+        "hz": 0.165,
+        "energyShare": 0.832
+      },
+      "headYFreq": {
+        "hz": 0.165,
+        "energyShare": 0.872
+      },
+      "spine1ExcursionDeg": 23.32,
+      "spine2ExcursionDeg": 23.32,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 23.93
+    },
+    {
+      "clip": "StartClimbingLadder",
+      "tier": "primary",
+      "fpVocabulary": "ladder-attach",
+      "note": "ladder attach transient",
+      "durationS": 2.033,
+      "pelvisYRangeM": 0.8884,
+      "pelvisYFirstLastM": 0.7458,
+      "pelvisXZTravelM": 0.9962,
+      "pelvisXZRangeM": 1.5192,
+      "headYRangeM": 0.9957,
+      "pelvisYFreq": {
+        "hz": 0.492,
+        "energyShare": 0.792
+      },
+      "headYFreq": {
+        "hz": 0.492,
+        "energyShare": 0.795
+      },
+      "spine1ExcursionDeg": 10.29,
+      "spine2ExcursionDeg": 10.29,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 60.92
+    },
+    {
+      "clip": "StartWalking",
+      "tier": "primary",
+      "fpVocabulary": "walk-start",
+      "note": "acceleration transient",
+      "durationS": 2.933,
+      "pelvisYRangeM": 0.067,
+      "pelvisYFirstLastM": -0.0369,
+      "pelvisXZTravelM": 2.0151,
+      "pelvisXZRangeM": 2.1184,
+      "headYRangeM": 0.0605,
+      "pelvisYFreq": {
+        "hz": 0.341,
+        "energyShare": 0.33
+      },
+      "headYFreq": {
+        "hz": 1.364,
+        "energyShare": 0.335
+      },
+      "spine1ExcursionDeg": 5.68,
+      "spine2ExcursionDeg": 5.68,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 12.85
+    },
+    {
+      "clip": "StopWalking",
+      "tier": "primary",
+      "fpVocabulary": "walk-stop",
+      "note": "deceleration/settle transient",
+      "durationS": 3.0,
+      "pelvisYRangeM": 0.0553,
+      "pelvisYFirstLastM": 0.035,
+      "pelvisXZTravelM": 1.1604,
+      "pelvisXZRangeM": 1.2642,
+      "headYRangeM": 0.0568,
+      "pelvisYFreq": {
+        "hz": 0.333,
+        "energyShare": 0.867
+      },
+      "headYFreq": {
+        "hz": 0.333,
+        "energyShare": 0.872
+      },
+      "spine1ExcursionDeg": 6.28,
+      "spine2ExcursionDeg": 6.28,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 12.86
+    },
+    {
+      "clip": "TextingWhileStanding",
+      "tier": "secondary",
+      "fpVocabulary": "inspect-device",
+      "note": "device-hold posture analogue (tablet)",
+      "durationS": 23.567,
+      "pelvisYRangeM": 0.0052,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 0.0855,
+      "headYRangeM": 0.008,
+      "pelvisYFreq": {
+        "hz": 0.042,
+        "energyShare": 0.693
+      },
+      "headYFreq": {
+        "hz": 0.042,
+        "energyShare": 0.65
+      },
+      "spine1ExcursionDeg": 3.05,
+      "spine2ExcursionDeg": 3.01,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 40.5
+    },
+    {
+      "clip": "ThrowObject",
+      "tier": "secondary",
+      "fpVocabulary": "interact-throw",
+      "note": "no throw action in game",
+      "durationS": 4.867,
+      "pelvisYRangeM": 0.21,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.0,
+      "pelvisXZRangeM": 1.066,
+      "headYRangeM": 1.0441,
+      "pelvisYFreq": {
+        "hz": 0.205,
+        "energyShare": 0.477
+      },
+      "headYFreq": {
+        "hz": 0.411,
+        "energyShare": 0.443
+      },
+      "spine1ExcursionDeg": 8.53,
+      "spine2ExcursionDeg": 8.58,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 51.38
+    },
+    {
+      "clip": "TypeToSit",
+      "tier": "not-relevant",
+      "fpVocabulary": "none",
+      "note": "seated typing",
+      "durationS": 0.933,
+      "pelvisYRangeM": 0.0,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 0.001,
+      "pelvisXZRangeM": 0.0011,
+      "headYRangeM": 0.0095,
+      "pelvisYFreq": {
+        "hz": 1.071,
+        "energyShare": 0.523
+      },
+      "headYFreq": {
+        "hz": 1.071,
+        "energyShare": 0.583
+      },
+      "spine1ExcursionDeg": 4.59,
+      "spine2ExcursionDeg": 0.59,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 7.26
+    },
+    {
+      "clip": "Walking",
+      "tier": "primary",
+      "fpVocabulary": "walk",
+      "note": "gait cadence + head/pelvis bob source",
+      "durationS": 1.033,
+      "pelvisYRangeM": 0.0781,
+      "pelvisYFirstLastM": -0.0,
+      "pelvisXZTravelM": 1.8214,
+      "pelvisXZRangeM": 1.8636,
+      "headYRangeM": 0.0773,
+      "pelvisYFreq": {
+        "hz": 1.935,
+        "energyShare": 0.969
+      },
+      "headYFreq": {
+        "hz": 1.935,
+        "energyShare": 0.969
+      },
+      "spine1ExcursionDeg": 4.48,
+      "spine2ExcursionDeg": 4.48,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 5.61
+    },
+    {
+      "clip": "WalkingTurn180",
+      "tier": "primary",
+      "fpVocabulary": "turn",
+      "note": "walking 180 turn",
+      "durationS": 1.0,
+      "pelvisYRangeM": 0.0742,
+      "pelvisYFirstLastM": 0.0,
+      "pelvisXZTravelM": 0.1295,
+      "pelvisXZRangeM": 0.4359,
+      "headYRangeM": 0.0804,
+      "pelvisYFreq": {
+        "hz": 2.0,
+        "energyShare": 0.678
+      },
+      "headYFreq": {
+        "hz": 2.0,
+        "energyShare": 0.646
+      },
+      "spine1ExcursionDeg": 9.4,
+      "spine2ExcursionDeg": 9.4,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 41.07
+    },
+    {
+      "clip": "WalkingUpTheStairs",
+      "tier": "secondary",
+      "fpVocabulary": "stairs",
+      "note": "step-up gait (no stair traversal state)",
+      "durationS": 1.2,
+      "pelvisYRangeM": 0.4489,
+      "pelvisYFirstLastM": 0.4489,
+      "pelvisXZTravelM": 0.4594,
+      "pelvisXZRangeM": 0.4948,
+      "headYRangeM": 0.4489,
+      "pelvisYFreq": {
+        "hz": 0.833,
+        "energyShare": 0.609
+      },
+      "headYFreq": {
+        "hz": 0.833,
+        "energyShare": 0.621
+      },
+      "spine1ExcursionDeg": 6.67,
+      "spine2ExcursionDeg": 6.64,
+      "neckExcursionDeg": 0.04,
+      "headExcursionDeg": 11.03
+    }
+  ]
+}

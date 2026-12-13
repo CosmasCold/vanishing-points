@@ -14,7 +14,7 @@ import type {
 } from "@/types/investigation";
 import { case01Evidence, case01Hypotheses } from "@/data/case01Evidence";
 import { case02Evidence, case02Hypotheses } from "@/data/case02Evidence";
-import { caseRoute } from "@/lib/caseRoutes";
+import { caseRoute, resolveLocationId } from "@/lib/caseRoutes";
 
 export interface GameStore {
   session: GameSession;
@@ -54,6 +54,14 @@ export function canConcludeInvestigation(_caseId: string, _state: Pick<GameStore
   return false;
 }
 
+/** Legacy saves may hold a list field as a record keyed by id; coerce it back
+ * to a list so consumers can rely on the declared array shape. */
+function asList<T>(value: unknown, fallback: T[]): T[] {
+  if (Array.isArray(value)) return value as T[];
+  if (value && typeof value === "object") return Object.values(value as Record<string, T>);
+  return fallback;
+}
+
 export function reconcileInvestigationSave(persisted: unknown, current: GameStore): GameStore {
   const saved = (persisted ?? {}) as Partial<GameStore>;
   const evidence = { ...current.evidence, ...saved.evidence };
@@ -64,7 +72,17 @@ export function reconcileInvestigationSave(persisted: unknown, current: GameStor
   for (const [id, definition] of Object.entries(current.hypotheses)) {
     if (saved.hypotheses?.[id]) hypotheses[id] = { ...definition, status: saved.hypotheses[id].status };
   }
-  return { ...current, ...saved, evidence, hypotheses };
+  return {
+    ...current,
+    ...saved,
+    evidence,
+    hypotheses,
+    observations: asList(saved.observations, current.observations),
+    relationships: asList(saved.relationships, current.relationships),
+    events: asList(saved.events, current.events),
+    archiveSurveyRevealed: asList(saved.archiveSurveyRevealed, current.archiveSurveyRevealed),
+    archiveRefsRevealed: asList(saved.archiveRefsRevealed, current.archiveRefsRevealed),
+  };
 }
 
 export const useGameStore = create<GameStore>()(
@@ -115,7 +133,8 @@ export const useGameStore = create<GameStore>()(
         };
         const event: InvestigationEvent = {
           id: crypto.randomUUID(), type: "LOCATION_SELECTED", caseId,
-          targetId: locationId, createdAt: new Date().toISOString(),
+          // New writes always store the canonical location id.
+          targetId: resolveLocationId(locationId) ?? locationId, createdAt: new Date().toISOString(),
         };
         return {
           caseProgress: { ...state.caseProgress, [caseId]: { ...current, lifecycle: "CONNECT", locationSelected: true } },
@@ -124,13 +143,15 @@ export const useGameStore = create<GameStore>()(
       }),
       initiateTravel: (caseId, locationId) => set((state) => {
         const route = caseRoute(caseId);
-        if (!route || route.location !== locationId) return state;
+        // Legacy location ids (e.g. "wittenoom", "kalyra") resolve to their
+        // canonical case; new events below are written with route.location.
+        if (!route || route.location !== resolveLocationId(locationId)) return state;
         const current = state.caseProgress[caseId] ?? {
           caseId, lifecycle: "CONNECT", opened: true, locationSelected: true, travelInitiated: false,
         };
         const event: InvestigationEvent = {
           id: crypto.randomUUID(), type: "TRAVEL_INITIATED", caseId,
-          targetId: locationId, createdAt: new Date().toISOString(),
+          targetId: route.location, createdAt: new Date().toISOString(),
         };
         return {
           session: {

@@ -12,10 +12,26 @@ import { InvestigatorSurfaceAudio } from "../shared/InvestigatorSurfaceAudio";
 import FlashlightRig, { DEFAULT_FLASHLIGHT_CONFIG } from "../shared/FlashlightRig";
 import type { TerrainWalkerHandle } from "../shared/TerrainLocomotion";
 import WittenoomEnvironment from "./WittenoomEnvironment";
+import WittenoomRiver from "./WittenoomRiver";
+import WittenoomStreamedEnvironment from "./WittenoomStreamedEnvironment";
+import WorldStreamingDriver from "../shared/WorldStreamingDriver";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+import StreamingDiagnostics, {
+  streamingDiagnosticsEnabled,
+} from "../shared/StreamingDiagnostics";
+import { useWittenoomStreaming } from "./WittenoomStreamingRuntime";
 import WittenoomCamera from "./WittenoomCamera";
 import WittenoomLoadingOverlay from "./WittenoomLoadingOverlay";
 import { LANDMARKS, ROADS, STRUCTURES, groundHeight } from "./wittenoomLayout";
+import {
+  OPEN_TABLET_EVENT,
+  registerTabletDataProvider,
+} from "../shared/survey/tablet/tabletData";
+import { buildWittenoomTabletData } from "./wittenoomTabletData";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
+import RenderingFrameworkBinding from "../shared/RenderingFrameworkBinding";
+import WorldAssetBinding from "../shared/WorldAssetBinding";
+import { createWittenoomWorld } from "./wittenoomWorld";
 import styles from "./WittenoomShell.module.css";
 
 function FieldResourceLifecycle() {
@@ -73,6 +89,8 @@ function Diagnostics({
         gl.render(scene, camera);
         return gl.domElement.toDataURL("image/png");
       },
+      renderer: gl,
+      scene,
       stats: () => ({
         calls: gl.info.render.calls,
         triangles: gl.info.render.triangles,
@@ -100,9 +118,9 @@ export function WittenoomRouteMap() {
   return (
     <svg
       className={styles.map}
-      viewBox="-280 -300 570 820"
+      viewBox="-480 -260 960 860"
       role="img"
-      aria-label="Wittenoom field route in metres; street grid rotated 22 degrees from east"
+      aria-label="Ani field route in metres; Lion Gate at origin, north up"
     >
       <text x={-265} y={-275}>
         N ↖ · 100 m ━━━━━
@@ -122,7 +140,7 @@ export function WittenoomRouteMap() {
           height={s.depth}
         />
       ))}
-      <path d="M 225,-220 L 190,-210 L 0,-220 L 0,0 L 42,-16 L 0,0 L -47,19 L -42,20 L 0,160 L 65,280 L 92,455" />
+      <path d="M -180,-420 L -180,-70 L -180,0 L -150,80 L -60,180 L 10,270 L 40,300 L 36,318 L 12,346 L -16,374 L -25,394 L -27,408 L -23,426 L -19,442 L -17,446" />
       {LANDMARKS.map((l) => (
         <g key={l.id}>
           <circle cx={l.position[0]} cy={l.position[1]} r={10} />
@@ -146,7 +164,23 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
     [ready, setReady] = useState(false),
     [target, setTarget] = useState<string | null>(null),
     [panel, setPanel] = useState<string | null>(null);
+  const panelRef = useRef<string | null>(null);
+  panelRef.current = panel;
+  // The shared tablet is owned by TabletOverlayHost (GameShell); this
+  // shell only supplies Ani's data provider (registered below).
+  const openTablet = useCallback(() => {
+    window.dispatchEvent(new CustomEvent(OPEN_TABLET_EVENT));
+  }, []);
+  const streaming = useWittenoomStreaming();
   const walker = useRef<TerrainWalkerHandle | null>(null);
+  useEffect(
+    () =>
+      registerTabletDataProvider("case-04", () => {
+        const p = walker.current?.getPose();
+        return buildWittenoomTabletData(p ? { x: p.x, z: p.z, yaw: p.yaw } : null);
+      }),
+    [],
+  );
   const dialog = useRef<HTMLDivElement>(null),
     previousFocus = useRef<HTMLElement | null>(null);
   const returnToArchive = withdrawExpedition;
@@ -156,7 +190,7 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
   }, [onReady]);
   const interact = useCallback(
     (id: string) => {
-      if (id === "wit-return") {
+      if (id === "ani-return") {
         returnToArchive();
         return;
       }
@@ -167,17 +201,7 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
   );
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!e.repeat && inputManager.settings.bindings.survey.includes(e.code)) {
-        const ctx = inputManager.getContext();
-        const allowed = panel
-          ? ctx === "SURVEY"
-          : ctx === "EXPLORATION" || ctx === "AWAITING_POINTER_LOCK" || ctx === "LOADING";
-        if (allowed) {
-          e.preventDefault();
-          setPanel((p) => (p ? null : "map"));
-        }
-      }
-      if (e.code === "Escape") setPanel(null);
+      if (e.code === "Escape" && panelRef.current) setPanel(null);
       if (e.code === "Tab" && dialog.current) {
         const buttons =
           dialog.current.querySelectorAll<HTMLButtonElement>("button");
@@ -210,27 +234,40 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
   const landmark = LANDMARKS.find((l) => l.id === panel),
     active = LANDMARKS.find((l) => l.id === target);
   return (
-    <main className={styles.shell} aria-label="Wittenoom field investigation">
+    <main className={styles.shell} aria-label="Ani field investigation">
       <Canvas
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 1.5]}
-        camera={{ position: [225, 2, -220], fov: 55, near: 0.1, far: 18000 }}
+        camera={{ position: [-180, 2, -70], fov: 55, near: 0.1, far: 18000 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
           gl.toneMappingExposure = 0.9;
         }}
       >
-        <WittenoomEnvironment />
+        <RenderingFrameworkBinding caseId="case-04" />
+        <WorldAssetBinding worldId="case-04" createWorld={createWittenoomWorld} />
+        {streaming ? (
+          <WittenoomStreamedEnvironment world={streaming.runtime.world} />
+        ) : (
+          <WittenoomEnvironment />
+        )}
+        <WittenoomRiver />
         <WittenoomCamera
           blocked={!ready || !!panel}
           onTarget={setTarget}
           onInteract={interact}
           diagnosticRef={walker}
         />
+        {/* Phase 10.6: waterInteraction stays false by design. It gates
+            consumption of the shared playerWaterState immersion singleton,
+            which only BorovskoCamera publishes; TerrainLocomotion tracks
+            Akhuryan swimming internally and publishes PlayerSimulation
+            frames instead. Enabling it here would import another case's
+            immersion state without representing this river. */}
         <FlashlightRig
           {...DEFAULT_FLASHLIGHT_CONFIG}
-          gripOffset={[.14,-.105,-.16]}
+          gripOffset={[.19,-.165,-.46]}
           waterInteraction={false}
           obstacleRootName="wittenoom-static-structures"
         />
@@ -241,22 +278,29 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
           disposeOnUnmount={true}
           onWarmupComplete={() => setCompiled(true)}
         />
+        {streaming && (
+          <WorldStreamingDriver
+            world={streaming.runtime.world}
+            traversal={getTraversalManager()}
+            onSnapshot={streamingDiagnosticsEnabled() ? streaming.setSnapshot : undefined}
+          />
+        )}
         {compiled && <FirstRenderedFrame onReady={finish} />}
         <Diagnostics walker={walker} />
         <FieldResourceLifecycle />
         <SharedPostProcessing preset="wittenoom" enabled={true} />
       </Canvas>
       <header className={styles.header}>
-        <small>CASE 04 · WIT-001 · MUNICIPAL ERASURE DOSSIER</small>
-        <h1>Wittenoom</h1>
-        <span>PILBARA, WESTERN AUSTRALIA · REMOVED</span>
+        <small>CASE 04 · ANI · BORDER PLATEAU SURVEY</small>
+        <h1>Ani</h1>
+        <span>AKHURYAN FRONTIER · MEDIEVAL CAPITAL · UNEXCAVATED</span>
       </header>
       <aside className={styles.notice}>
-        Banjima Country
+        Ani Archaeological Site
         <br />
-        Historical reconstruction · circa 2010
+        Macro-terrain blockout · walls phase
         <br />
-        Real closure: asbestos contamination
+        Border gorge — keep to the rim lanes
       </aside>
       <div className={styles.crosshair} />
       {active && ready && !panel && (
@@ -265,12 +309,7 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
         </button>
       )}
       <nav className={styles.controls} aria-label="Field controls">
-        <button
-          onClick={() => {
-            document.exitPointerLock?.();
-            setPanel("map");
-          }}
-        >
+        <button onClick={openTablet}>
           M · Field route
         </button>
         <button
@@ -292,22 +331,15 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
             aria-modal="true"
             aria-labelledby="wit-panel-title"
           >
-            <small>
-              {panel === "map"
-                ? "FIELD ROUTE · EXAMINE → RECOVER → RECONSTRUCT → INTERPRET"
-                : landmark?.classification}
-            </small>
-            <h2 id="wit-panel-title">
-              {panel === "map" ? "Townsite field sheet" : landmark?.name}
-            </h2>
-            {panel === "map" ? (
-              <WittenoomRouteMap />
-            ) : (
-              <p>{landmark?.description}</p>
-            )}
+            <small>{landmark?.classification}</small>
+            <h2 id="wit-panel-title">{landmark?.name}</h2>
+            <p>{landmark?.description}</p>
             <button onClick={() => setPanel(null)}>Close · Escape</button>
           </div>
         </div>
+      )}
+      {streaming && streamingDiagnosticsEnabled() && (
+        <StreamingDiagnostics snapshot={streaming.snapshot} />
       )}
       {!ready && <WittenoomLoadingOverlay />}
     </main>

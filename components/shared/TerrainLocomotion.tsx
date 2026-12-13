@@ -15,6 +15,8 @@ import {
 import {
   ADVANCED_LOCOMOTION,
   AdvancedLocomotionController,
+  resolvePosture,
+  type BodyPosture,
   type LocomotionProbe,
 } from "./AdvancedLocomotion";
 import {
@@ -36,15 +38,52 @@ import { inputManager } from "@/lib/input/InputManager";
 
 const _terrainVel = new THREE.Vector2();
 const _terrainVelB = new THREE.Vector2();
+import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
+import { applyFirstPersonCamera } from "./FirstPersonCameraRig";
+
+/** Map advanced-controller/water states onto the FP model vocabulary. */
+function fpCameraState(advState: string, crouched: boolean, depth: number): string {
+  switch (advState) {
+    case "ledge_hang":
+      return "ledge-hang";
+    case "landing":
+      return "land";
+    case "falling":
+      return "fall";
+    case "balance":
+    case "edge_unstable":
+      return "balance";
+    default:
+      break;
+  }
+  if (depth > 0.02 && advState !== "sidle" && advState !== "ledge-hang") return "wade";
+  if (advState === "crouch" || crouched) return "crouch";
+  return advState;
+}
+
 import { updateCameraWithKeystone } from "./ArchitecturalKeystoneProjection";
 import {
   createTerrainSurfaceSampler,
+  resolveTerrainMovement,
   terrainPositionBlocked,
   type TerrainClimbConfig,
   type TerrainWalkerConfig,
 } from "./terrainCollision";
-import { ladderDecision } from "@/lib/physics/traversalStandard";
+import { INVESTIGATOR_BODY, ladderDecision } from "@/lib/physics/traversalStandard";
+import { getPlayerBodyProfile, getPlayerBodyProfileForCrouch } from "@/lib/physics/playerBodyProfile";
+import type { PlayerPosture } from "@/lib/physics/playerBodyProfile";
 import { traversalSurfaces } from "@/lib/physics/surfaceClassification";
+import {
+  createPlayerFrame,
+  type PlayerSupport,
+} from "@/lib/framework/traversal/PlayerSimulation";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+import {
+  resolveTraversalState,
+  waterPhaseOf,
+  type TraversalStateId,
+  type TraversalWaterPhase,
+} from "@/lib/framework/traversal/TraversalStateModel";
 import { TraversalDebugOverlay } from "./traversal/TraversalDebugOverlay";
 
 /** Shared terrain adapter for the existing unified gait / camera architecture.
@@ -77,6 +116,52 @@ export interface TerrainWalkerHandle {
 
 /** Reusable water sample: no per-frame allocation. */
 const _waterSample: WaterSample = { inWater: false, surfaceY: 0, depth: 0 };
+
+/** One reusable frame for the authoritative player record. */
+const _playerFrame = createPlayerFrame();
+
+/**
+ * Publish this frame's physical outcome to the shared player record.
+ * The record is framework-owned and outlives visual sections; this call only
+ * copies numbers into it. It never changes the controller's own behaviour.
+ */
+function publishPlayerFrame(input: {
+  config: TerrainWalkerConfig;
+  body: {
+    x: number; y: number; z: number; yaw: number; pitch: number;
+    crouched: boolean; vx: number; vz: number;
+  };
+  state: TraversalStateId;
+  grounded: boolean;
+  verticalVelocity: number;
+  waterPhase: TraversalWaterPhase;
+  waterDepth: number;
+  waterSurfaceY: number;
+  submerged: boolean;
+  support: PlayerSupport;
+  bodyProfile?: PlayerPosture;
+}): void {
+  const frame = _playerFrame;
+  frame.worldId = input.config.caseId ?? "terrain";
+  frame.pose.x = input.body.x;
+  frame.pose.y = input.body.y;
+  frame.pose.z = input.body.z;
+  frame.velocity.x = input.body.vx;
+  frame.velocity.y = input.verticalVelocity;
+  frame.velocity.z = input.body.vz;
+  frame.yaw = input.body.yaw;
+  frame.pitch = input.body.pitch;
+  frame.grounded = input.grounded;
+  frame.crouched = input.body.crouched;
+  frame.bodyProfile = input.bodyProfile ?? (input.body.crouched ? "crouched" : "standing");
+  frame.state = input.state;
+  frame.support = input.support;
+  frame.water.phase = input.waterPhase;
+  frame.water.depth = input.waterDepth;
+  frame.water.surfaceY = input.waterSurfaceY;
+  frame.water.submerged = input.submerged;
+  getTraversalManager().applyFrame(frame);
+}
 
 export function TerrainLocomotion({
   config,
@@ -111,6 +196,7 @@ export function TerrainLocomotion({
     targetYaw: config.spawn.yaw,
     targetPitch: config.spawn.pitch ?? 0,
     crouched: false,
+    crawling: false,
     vx: 0,
     vz: 0,
     eye: config.standingEyeHeight ?? U.EYE_HEIGHT_STANDING,
@@ -120,10 +206,28 @@ export function TerrainLocomotion({
     y: config.height(config.spawn.x, config.spawn.z),
   });
   const solver = useRef(new BiomechanicalLocomotionSolver(config.spawn.yaw));
+  // Phase 8 shared first-person camera model (all branches below).
+  const fpCamera = useRef(new FirstPersonCameraModel());
+  const lastAirVy = useRef(0);
+  const lastClimbY = useRef(0);
   const advanced = useRef(new AdvancedLocomotionController());
   // Shared physical surface sampler for this environment (collider metadata,
   // authored regions and mesh-level lookup). Pooled: no per-frame allocation.
   const surfaceSampler = useMemo(() => createTerrainSurfaceSampler(config), [config]);
+
+  // The authoritative player record belongs to the framework, not to this
+  // component: a remount (world travel, StrictMode) or a streamed-section
+  // reload must not move the player. Same case keeps the record; a different
+  // case is placed at its spawn by enterWorld.
+  useEffect(() => {
+    getTraversalManager().player.enterWorld(config.caseId ?? "terrain", {
+      x: config.spawn.x,
+      z: config.spawn.z,
+      y: body.current.y,
+      yaw: config.spawn.yaw,
+      pitch: config.spawn.pitch ?? 0,
+    });
+  }, [config.caseId, config.spawn.x, config.spawn.z, config.spawn.yaw, config.spawn.pitch]);
 
   // Terrain-region surface metadata is shared with the probe, the debug overlay
   // and the survey hazard layer through the one traversal surface registry.
@@ -139,6 +243,9 @@ export function TerrainLocomotion({
   blockedRef.current = blocked;
   const useRefLatest = useRef(onUse);
   useRefLatest.current = onUse;
+  // One-frame marker so a dispatched interaction appears in the authoritative
+  // record. It never changes movement; it only reports what just happened.
+  const interactionPulse = useRef(false);
   const configRef = useRef(config);
   configRef.current = config;
   const onPoseRef = useRef(onPose);
@@ -159,6 +266,8 @@ export function TerrainLocomotion({
     z: config.spawn.z,
     feetY: body.current.y,
     floor: body.current.floor,
+    crouched: false,
+    bodyProfile: getPlayerBodyProfile("standing"),
   });
   const probe = useRef<LocomotionProbe>({
     sample: (x, z) => {
@@ -175,7 +284,8 @@ export function TerrainLocomotion({
       const d = probeData.current;
       // Waist-height body test by default; the shared probe may ask at another
       // feet height (verifying a standable top or a blocked landing).
-      return terrainPositionBlocked(x, z, d.config, 0.34, feetY ?? d.feetY + 0.6);
+      const profile = d.crouched ? getPlayerBodyProfile("crouched") : getPlayerBodyProfile("standing");
+      return terrainPositionBlocked(x, z, d.config, profile.radius, feetY ?? d.feetY + 0.6, profile.height);
     },
     surface: (x, z, feetY) => surfaceSampler(x, z, feetY),
   });
@@ -215,6 +325,9 @@ export function TerrainLocomotion({
         !e.repeat
       )
         body.current.crouched = !body.current.crouched;
+      // Crawl is its own toggle on the shared crawl action (KeyX default).
+      if (inputManager.settings.bindings.crawl.includes(e.code) && !e.repeat)
+        body.current.crawling = !body.current.crawling;
       if (inputManager.settings.bindings.interact.includes(e.code) && !e.repeat) {
         if (!inputManager.canDispatchGameplayInteraction()) return;
         const c = climb.current;
@@ -258,6 +371,7 @@ export function TerrainLocomotion({
           pitch: p.pitch,
         });
         useRefLatest.current?.();
+        interactionPulse.current = true;
       }
     };
     const up = (e: KeyboardEvent) => keys.current.delete(e.code);
@@ -365,6 +479,8 @@ export function TerrainLocomotion({
       bindings[action].some((code) => k.has(code));
     if (blocked) { k.clear(); p.vx = 0; p.vz = 0; return; }
     if (inputManager.getContext() !== "EXPLORATION") return;
+    const interacting = interactionPulse.current;
+    interactionPulse.current = false;
 
     // Shared physical condition: injuries reduce pace, forbid running and add a
     // restrained gait asymmetry. There is no separate injured controller.
@@ -431,7 +547,7 @@ export function TerrainLocomotion({
       p.z = c.z;
       p.yaw = THREE.MathUtils.damp(p.yaw, c.faceYaw, 18, d);
       p.targetYaw = c.faceYaw;
-      p.pitch = THREE.MathUtils.damp(p.pitch, p.targetPitch, 24, d);
+      p.pitch = THREE.MathUtils.damp(p.pitch, p.targetPitch, 32, d);
       p.floor = st.y;
       p.y = st.y;
       if (st.y >= c.topY) {
@@ -451,20 +567,80 @@ export function TerrainLocomotion({
         solver.current.reset(p.yaw);
         advanced.current.reset(p.x, p.z, p.y, p.yaw);
       }
-      camera.position.set(p.x, p.y + 1.35, p.z);
-      updateCameraWithKeystone(camera as THREE.PerspectiveCamera, p.yaw, p.pitch, 0, undefined, d);
+      const climbRate = d > 0 ? (st.y - lastClimbY.current) / d : 0;
+      lastClimbY.current = st.y;
+      const fp = fpCamera.current.update({
+        dt: d,
+        speed: Math.abs(climbRate),
+        verticalVelocity: climbRate,
+        grounded: true,
+        crouched: false,
+        state: "ladder",
+        yaw: p.yaw,
+      });
+      applyFirstPersonCamera(camera, p.x, p.y + 1.35, p.z, p.yaw, p.pitch, fp, d);
       onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
       updateCondition(d, { speed: rate });
+      publishPlayerFrame({
+        config: cfg,
+        body: p,
+        state: "ladder",
+        grounded: true,
+        verticalVelocity: 0,
+        waterPhase: "dry",
+        waterDepth: 0,
+        waterSurfaceY: cfg.water?.surfaceY ?? 0,
+        submerged: false,
+        support: "ladder",
+      });
       return;
     }
 
-    p.yaw = THREE.MathUtils.damp(p.yaw, p.targetYaw, 22, d);
+    // Phase 10.8.2: look response tightened (yaw 22 -> 32, pitch 24 -> 32).
+    // The damp still removes pointer jitter; settling is 70 ms to 90% instead
+    // of 100 ms, so the view no longer trails a horizontal turn.
+    p.yaw = THREE.MathUtils.damp(p.yaw, p.targetYaw, 32, d);
     p.pitch = THREE.MathUtils.damp(p.pitch, p.targetPitch, 24, d);
     const wantCrouch = p.crouched || anyDown("crouch");
+    const standingProfile = getPlayerBodyProfile("standing");
+    const canStand =
+      cfg.canStand ??
+      ((x: number, z: number, feetY: number) =>
+        !cfg.colliders.some(
+          (c) =>
+            x > c.minX &&
+            x < c.maxX &&
+            z > c.minZ &&
+            z < c.maxZ &&
+            typeof c.maxY === "number" &&
+            c.maxY > feetY + 0.1 &&
+            c.maxY < feetY + standingProfile.standingClearance,
+        ));
     let crouch = wantCrouch;
-    if (!wantCrouch && cfg.canStand) {
-      crouch = !cfg.canStand(p.x, p.z, p.floor);
+    if (!wantCrouch && canStand) {
+      crouch = !canStand(p.x, p.z, p.floor);
     }
+    // Shared posture resolution: measured headroom from the same colliders
+    // canStand scans, resolved by the one standard (never per-case). A crawl
+    // request the space cannot admit falls back to crouch; a ceiling below
+    // crouch clearance forces the crawl posture even unrequested.
+    let measuredHeadroom = Infinity;
+    for (const c of cfg.colliders) {
+      if (
+        typeof c.maxY === "number" &&
+        p.x > c.minX && p.x < c.maxX && p.z > c.minZ && p.z < c.maxZ &&
+        c.maxY > p.floor + 0.1
+      ) {
+        measuredHeadroom = Math.min(measuredHeadroom, c.maxY - p.floor);
+      }
+    }
+    const posture: BodyPosture = resolvePosture({
+      crouched: crouch,
+      crawling: p.crawling,
+      headroom: measuredHeadroom,
+    });
+    const crawlingNow = posture === "crawl";
+    crouch = posture !== "stand";
     camera.userData.investigatorCrouched = crouch;
 
     let f = Number(anyDown("moveForward")) - Number(anyDown("moveBackward"));
@@ -477,7 +653,7 @@ export function TerrainLocomotion({
 
     const sprintKey = anyDown("run") && condition.canRun;
     const target: ResolvedLocomotionTarget = resolveLocomotionTarget(
-      { forward: f, strafe: s, sprint: sprintKey, crouch },
+      { forward: f, strafe: s, sprint: sprintKey, crouch, crawl: crawlingNow },
       p.yaw,
       undefined,
       cfg.speedOverrides,
@@ -516,13 +692,20 @@ export function TerrainLocomotion({
       );
       p.y = THREE.MathUtils.lerp(p.y, targetY, 1 - Math.exp(-4.8 * d));
       const swimX = p.x, swimZ = p.z;
-      const substeps = Math.max(1, Math.ceil(Math.hypot(p.vx, p.vz) * d / 0.2));
-      for (let i = 0; i < substeps; i++) {
-        const x = p.x + p.vx * d / substeps;
-        const z = p.z + p.vz * d / substeps;
-        if (!terrainPositionBlocked(x, p.z, cfg, 0.32, p.y)) p.x = x;
-        if (!terrainPositionBlocked(p.x, z, cfg, 0.32, p.y)) p.z = z;
-      }
+      const bodyProfile = crouch ? getPlayerBodyProfile("crouched") : getPlayerBodyProfile("standing");
+      const resolved = resolveTerrainMovement(
+        p.x,
+        p.z,
+        p.vx * d,
+        p.vz * d,
+        cfg,
+        bodyProfile.radius,
+        p.y,
+        bodyProfile.height,
+        0.2,
+      );
+      p.x = resolved.x;
+      p.z = resolved.z;
       bedY = cfg.height(p.x, p.z, p.floor);
       depth = Math.max(0, cfg.water?.depthAt(p.x, p.z) ?? 0);
       p.floor = bedY;
@@ -543,38 +726,47 @@ export function TerrainLocomotion({
       locomotionState.grounded = false;
       locomotionState.verticalSpeed = swim.current.vertical;
       locomotionState.stability = 1;
-      const o = solver.current.update(
-        0,
-        0,
-        p.yaw,
-        p.pitch,
-        crouch,
-        d,
-        0.18,
-        0,
-        0,
-        swim.current.vertical,
-        false,
-        s,
-        f,
-        false,
-        locomotionState.cameraMotionStrength,
-        0.8,
+      // The solver still advances gait/audio state; the FP model owns the camera.
+      solver.current.update(
+        0, 0, p.yaw, p.pitch, crouch, d, 0.18, 0, 0,
+        swim.current.vertical, false, s, f, false,
+        locomotionState.cameraMotionStrength, 0.8,
       );
-      camera.position.set(
-        p.x + o.worldOffsetX + o.neckWorldX,
-        p.y + p.eye + o.worldOffsetY + o.neckWorldY + p.elevation,
-        p.z + o.worldOffsetZ + o.neckWorldZ,
+      const swimPhase: TraversalWaterPhase = waterPhaseOf(
+        swim.current.mode === "underwater" ? "underwater" : "surface-swim",
       );
-      updateCameraWithKeystone(
-        camera as THREE.PerspectiveCamera,
-        p.yaw + o.swayYaw,
-        p.pitch + o.swayPitch,
-        o.swayRoll + o.headBankRoll,
-        undefined,
-        d,
-      );
+      const fp = fpCamera.current.update({
+        dt: d,
+        speed: Math.hypot(p.vx, p.vz),
+        verticalVelocity: swim.current.vertical,
+        grounded: false,
+        crouched: crouch,
+        state: swimPhase === "dive" ? "dive" : "swim-surface",
+        yaw: p.yaw,
+        localStrafe: s,
+        forwardSpeed: f * Math.hypot(p.vx, p.vz),
+      });
+      applyFirstPersonCamera(camera, p.x, p.y + p.eye + p.elevation, p.z, p.yaw, p.pitch, fp, d);
       onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
+      // Swim/dive is a first-class traversal state, not "walk" (phase above).
+      publishPlayerFrame({
+        config: cfg,
+        body: p,
+        state: resolveTraversalState({
+          grounded: false,
+          water: swimPhase,
+          crouched: crouch,
+          speed: Math.hypot(p.vx, p.vz),
+          verticalVelocity: swim.current.vertical,
+        }),
+        grounded: false,
+        verticalVelocity: swim.current.vertical,
+        waterPhase: swimPhase,
+        waterDepth: depth,
+        waterSurfaceY: cfg.water?.surfaceY ?? 0,
+        submerged: swimPhase === "dive",
+        support: "water",
+      });
       return;
     }
 
@@ -584,6 +776,8 @@ export function TerrainLocomotion({
     probeData.current.z = p.z;
     probeData.current.feetY = p.y;
     probeData.current.floor = p.floor;
+    probeData.current.crouched = crouch;
+    probeData.current.bodyProfile = crouch ? getPlayerBodyProfile("crouched") : getPlayerBodyProfile("standing");
     const wadeScale = depth > 0.02 ? wadingSpeedScale(depth) : 1;
     if (wadeScale !== 1) target.targetVelocity.multiplyScalar(wadeScale);
     const adv = advanced.current.update({
@@ -597,9 +791,11 @@ export function TerrainLocomotion({
       localForward: target.localForward,
       localStrafe: target.localStrafe,
       crouched: crouch,
+      crawling: crawlingNow,
       sprinting: sprintKey,
       sidleRequested: anyDown("sidle"),
       traversalRequested: anyDown("jumpOrAscend"),
+      jumpRequested: anyDown("jumpOrAscend"),
       probe: probe.current,
       surface: surfaceSampler,
       wetness: cfg.wetness?.(),
@@ -741,13 +937,17 @@ export function TerrainLocomotion({
         xRise = xHeight - p.y;
       // Up-steps are capped; walking off a ledge is always allowed (falling is
       // handled by the advanced controller, not by an invisible barrier).
-      if (xRise <= maxStep && !terrainPositionBlocked(x, p.z, cfg, 0.32, xHeight)) {
+      const bodyProfile = crouch ? getPlayerBodyProfile("crouched") : getPlayerBodyProfile("standing");
+      // A crawling body collides at crawl height, so genuinely crawl-sized
+      // gaps are passable exactly when the shared posture is crawl.
+      const bodyHeight = crawlingNow ? INVESTIGATOR_BODY.crawlHeight : bodyProfile.height;
+      if (xRise <= maxStep && !terrainPositionBlocked(x, p.z, cfg, bodyProfile.radius, xHeight, bodyHeight)) {
         p.x = x;
         p.floor = xHeight;
       }
       const zHeight = cfg.height(p.x, z, p.floor),
         zRise = zHeight - p.y;
-      if (zRise <= maxStep && !terrainPositionBlocked(p.x, z, cfg, 0.32, zHeight)) {
+      if (zRise <= maxStep && !terrainPositionBlocked(p.x, z, cfg, bodyProfile.radius, zHeight, bodyHeight)) {
         p.z = z;
         p.floor = zHeight;
       }
@@ -794,9 +994,34 @@ export function TerrainLocomotion({
         p.targetYaw = c.faceYaw;
         solver.current.reset(c.faceYaw);
         advanced.current.reset(p.x, p.z, climbState.current.y, c.faceYaw);
-        camera.position.set(c.x, climbState.current.y + 1.35, c.z);
-        updateCameraWithKeystone(camera as THREE.PerspectiveCamera, c.faceYaw, p.pitch, 0, undefined, d);
+        p.y = climbState.current.y;
+        p.floor = climbState.current.y;
+        lastClimbY.current = climbState.current.y;
+        const fp = fpCamera.current.update({
+          dt: d,
+          speed: 0,
+          verticalVelocity: 0,
+          grounded: true,
+          crouched: false,
+          state: "ladder",
+          yaw: c.faceYaw,
+        });
+        applyFirstPersonCamera(camera, c.x, climbState.current.y + 1.35, c.z, c.faceYaw, p.pitch, fp, d);
         onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
+        // Attaching to the ladder is a traversal state change this frame, not
+        // only on the next one: otherwise the record lags one frame behind.
+        publishPlayerFrame({
+          config: cfg,
+          body: p,
+          state: "ladder",
+          grounded: true,
+          verticalVelocity: 0,
+          waterPhase: "dry",
+          waterDepth: 0,
+          waterSurfaceY: cfg.water?.surfaceY ?? 0,
+          submerged: false,
+          support: "ladder",
+        });
         return;
       }
     }
@@ -814,8 +1039,9 @@ export function TerrainLocomotion({
     }
     const ground = p.y;
     const verticalVelocity = (ground - startY) / Math.max(d, 0.001);
-    const targetEye =
-      crouch
+    const targetEye = crawlingNow
+      ? U.EYE_HEIGHT_CRAWLING
+      : crouch
         ? (cfg.crouchingEyeHeight ?? U.EYE_HEIGHT_CROUCHING)
         : (cfg.standingEyeHeight ?? U.EYE_HEIGHT_STANDING);
     const eyeDiff = targetEye - p.eye;
@@ -831,7 +1057,7 @@ export function TerrainLocomotion({
       p.eye = targetEye;
     }
     const _localSpeed = gaitActive ? Math.hypot(p.vx, p.vz) : 0;
-    const o = solver.current.update(
+    solver.current.update(
       displacement,
       _localSpeed,
       p.yaw,
@@ -853,22 +1079,58 @@ export function TerrainLocomotion({
     locomotionState.stability = adv.stability;
     locomotionState.grounded = adv.grounded;
     locomotionState.verticalSpeed = adv.verticalVelocity;
-    const lateralX = Math.cos(p.yaw) * adv.offsets.lateral;
-    const lateralZ = -Math.sin(p.yaw) * adv.offsets.lateral;
-    camera.position.set(
-      p.x + o.worldOffsetX + o.neckWorldX + lateralX,
-      p.y + p.eye + o.worldOffsetY + o.neckWorldY + p.elevation + adv.offsets.y,
-      p.z + o.worldOffsetZ + o.neckWorldZ + lateralZ,
-    );
-    updateCameraWithKeystone(
-      camera as THREE.PerspectiveCamera,
-      p.yaw + o.swayYaw + adv.offsets.yaw,
-      p.pitch + o.swayPitch + adv.offsets.pitch,
-      o.swayRoll + o.headBankRoll + adv.offsets.roll,
-      undefined,
-      d,
-    );
+    // Phase 8: the shared first-person model owns every camera offset now.
+    // The biomechanical solver above still runs (gait phase / footstep
+    // audio / locomotionState) but its sway/bob terms are no longer applied.
+    if (!adv.grounded) lastAirVy.current = adv.verticalVelocity;
+    const fp = fpCamera.current.update({
+      dt: d,
+      speed: Math.hypot(p.vx, p.vz),
+      verticalVelocity: adv.verticalVelocity,
+      grounded: adv.grounded,
+      lateralVelocity: p.vx * Math.cos(p.yaw) - p.vz * Math.sin(p.yaw),
+      crouched: crouch,
+      state: fpCameraState(adv.state, crouch, depth),
+      yaw: p.yaw,
+      localStrafe: target.localStrafe,
+      forwardSpeed: p.vx * Math.sin(p.yaw) - p.vz * Math.cos(p.yaw),
+      impactVelocity: adv.events.impactSpeed > 0 ? adv.events.impactSpeed : lastAirVy.current,
+      focusing: interacting,
+    });
+    applyFirstPersonCamera(camera, p.x, p.y + p.eye + p.elevation, p.z, p.yaw, p.pitch, fp, d);
     onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
+
+    // One authoritative state for the whole game: the advanced controller's
+    // reaction states (stumble/land/ledge) and the shared water phase are
+    // merged here, never named independently by two systems.
+    const landPhase: TraversalWaterPhase = waterPhaseOf(mode);
+    publishPlayerFrame({
+      config: cfg,
+      body: p,
+      state: resolveTraversalState({
+        grounded: adv.grounded,
+        water: landPhase,
+        crouched: crouch,
+        crawling: adv.state === "crawl",
+        sidling: adv.state === "sidle",
+        squeezing: adv.state === "squeeze",
+        speed: Math.hypot(p.vx, p.vz),
+        verticalVelocity: adv.verticalVelocity,
+        landing: adv.state === "landing",
+        jumping: adv.state === "jump",
+        ledgeHang: adv.state === "ledge_hang",
+        stumbling: adv.state === "stumble",
+        interacting,
+        wantsRun: target.mode === "run",
+      }),
+      grounded: adv.grounded,
+      verticalVelocity: adv.verticalVelocity,
+      waterPhase: landPhase,
+      waterDepth: depth,
+      waterSurfaceY: cfg.water?.surfaceY ?? 0,
+      submerged: landPhase === "wading" && p.y + p.eye <= (cfg.water?.surfaceY ?? -Infinity),
+      support: landPhase === "wading" ? "water" : "ground",
+    });
   });
 
   // Development-only traversal visualisation (F7, off by default). Compiles out

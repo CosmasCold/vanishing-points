@@ -10,11 +10,8 @@ const RADIATOR_GLB_PATH = "/objects/archive/radiator_-_11mb.glb";
 const RADIATOR_HEIGHT = 1.0;
 
 let sharedRadiatorTemplate: THREE.Group | null = null;
-let sharedRadiatorTemplateExcludeCool: THREE.Group | null = null;
 let sharedRadiatorPipeGeo: THREE.BufferGeometry | null = null;
 let sharedRadiatorPipeMat: THREE.MeshStandardMaterial | null = null;
-let sharedRadiatorPipeMatExcludeCool: THREE.MeshStandardMaterial | null = null;
-const sharedRadiatorMaterials = new Map<string, THREE.Material>();
 
 function createAgedBronzeRadiatorMaterial(source: THREE.Material): THREE.Material {
   const material = source.clone();
@@ -182,47 +179,30 @@ function getRadiatorPipeGeometry(): THREE.BufferGeometry {
   return merged;
 }
 
-function getRadiatorPipeMaterial(excludeCoolAmbient = false): THREE.MeshStandardMaterial {
-  if (excludeCoolAmbient && sharedRadiatorPipeMatExcludeCool) return sharedRadiatorPipeMatExcludeCool;
-  if (!excludeCoolAmbient && sharedRadiatorPipeMat) return sharedRadiatorPipeMat;
-  const mat = new THREE.MeshStandardMaterial({
-    name: excludeCoolAmbient ? "archive-radiator-pipe-hardware-nocool" : "archive-radiator-pipe-hardware",
+function getRadiatorPipeMaterial(): THREE.MeshStandardMaterial {
+  if (sharedRadiatorPipeMat) return sharedRadiatorPipeMat;
+  sharedRadiatorPipeMat = new THREE.MeshStandardMaterial({
+    name: "archive-radiator-pipe-hardware",
     color: "#4B4235",
     roughness: 0.56,
     metalness: 0.48,
     envMapIntensity: 0.5,
   });
-  if (excludeCoolAmbient) {
-    excludeArchiveCoolAmbient(mat);
-    sharedRadiatorPipeMatExcludeCool = mat;
-    return mat;
-  }
-  sharedRadiatorPipeMat = mat;
-  return mat;
+  return sharedRadiatorPipeMat;
 }
 
-function getRadiatorTemplate(scene: THREE.Group, excludeCoolAmbient = false): THREE.Group {
-  if (excludeCoolAmbient && sharedRadiatorTemplateExcludeCool) return sharedRadiatorTemplateExcludeCool;
-  if (!excludeCoolAmbient && sharedRadiatorTemplate) return sharedRadiatorTemplate;
+function getRadiatorTemplate(scene: THREE.Group): THREE.Group {
+  if (sharedRadiatorTemplate) return sharedRadiatorTemplate;
 
   scene.updateMatrixWorld(true);
   const template = scene.clone(true);
   template.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return;
-    // Keep high-poly radiator fins out of shadow maps; pipe + compact core box provide grounded shadow.
-    child.castShadow = false;
+    child.castShadow = true;
     child.receiveShadow = true;
 
     const sourceMaterials = Array.isArray(child.material) ? child.material : [child.material];
-    const materials = sourceMaterials.map((source) => {
-      const key = `${source.uuid}:${source.name}:${source.type}:${excludeCoolAmbient ? "nocool" : "std"}`;
-      const cached = sharedRadiatorMaterials.get(key);
-      if (cached) return cached;
-      const material = createAgedBronzeRadiatorMaterial(source);
-      if (excludeCoolAmbient) excludeArchiveCoolAmbient(material);
-      sharedRadiatorMaterials.set(key, material);
-      return material;
-    });
+    const materials = sourceMaterials.map(createAgedBronzeRadiatorMaterial);
     child.material = Array.isArray(child.material) ? materials : materials[0];
   });
 
@@ -236,14 +216,7 @@ function getRadiatorTemplate(scene: THREE.Group, excludeCoolAmbient = false): TH
   const fittedCenter = fittedBounds.getCenter(new THREE.Vector3());
   template.position.set(-fittedCenter.x, -fittedBounds.min.y, -fittedCenter.z);
   template.updateMatrixWorld(true);
-
-  // Preserve the fitted root transform and source-local shader coordinates.
-  // Clones already share geometry and material resources across all radiators.
-  if (excludeCoolAmbient) {
-    sharedRadiatorTemplateExcludeCool = template;
-  } else {
-    sharedRadiatorTemplate = template;
-  }
+  sharedRadiatorTemplate = template;
   return template;
 }
 
@@ -255,12 +228,33 @@ export interface ArchiveRadiatorProps {
 
 export function ArchiveRadiator({ position, rotationY = 0, excludeCoolAmbient = false }: ArchiveRadiatorProps) {
   const { scene } = useGLTF(RADIATOR_GLB_PATH);
-  const object = useMemo(
-    () => getRadiatorTemplate(scene, excludeCoolAmbient).clone(true),
-    [scene, excludeCoolAmbient],
-  );
+  const object = useMemo(() => {
+    const cloned = getRadiatorTemplate(scene).clone(true);
+    if (excludeCoolAmbient) {
+      cloned.traverse((child) => {
+        if (!(child instanceof THREE.Mesh)) return;
+        const mats = (Array.isArray(child.material) ? child.material : [child.material]).map((m) => {
+          const c = m.clone();
+          c.onBeforeCompile = m.onBeforeCompile;
+          if (typeof m.customProgramCacheKey === "function") {
+            c.customProgramCacheKey = m.customProgramCacheKey.bind(m);
+          }
+          excludeArchiveCoolAmbient(c);
+          return c;
+        });
+        child.material = Array.isArray(child.material) ? mats : mats[0];
+      });
+    }
+    return cloned;
+  }, [scene, excludeCoolAmbient]);
   const pipeGeo = useMemo(() => getRadiatorPipeGeometry(), []);
-  const pipeMat = useMemo(() => getRadiatorPipeMaterial(excludeCoolAmbient), [excludeCoolAmbient]);
+  const pipeMat = useMemo(() => {
+    const base = getRadiatorPipeMaterial();
+    if (!excludeCoolAmbient) return base;
+    const c = base.clone();
+    excludeArchiveCoolAmbient(c);
+    return c;
+  }, [excludeCoolAmbient]);
 
   return (
     <group position={position} rotation={[0, rotationY, 0]} name="archive-painted-cast-iron-radiator">

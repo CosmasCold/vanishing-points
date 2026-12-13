@@ -21,11 +21,14 @@ export interface InvestigatorBody {
   height: number;
   /** Horizontal collision radius used by every probe. */
   radius: number;
-  /** Eye height standing / crouching, matching the shared camera model. */
+  /** Eye height standing / crouching / crawling, matching the camera model. */
   standingEye: number;
   crouchEye: number;
+  crawlEye: number;
   /** Highest point of the crouched body. */
   crouchHeight: number;
+  /** Highest point of the crawling body (low crawl, hands and knees). */
+  crawlHeight: number;
   /** Sternum height: where hands meet a ledge for a low mantle. */
   chestHeight: number;
   /** Highest reliably reachable point with both hands overhead. */
@@ -41,7 +44,9 @@ export const INVESTIGATOR_BODY: InvestigatorBody = {
   radius: 0.32,
   standingEye: 1.68,
   crouchEye: 1.12,
+  crawlEye: 0.6,
   crouchHeight: 1.18,
+  crawlHeight: 0.85,
   chestHeight: 1.25,
   handReach: 2.05,
   halfStride: 0.42,
@@ -65,6 +70,8 @@ export interface TraversalStandard {
     standing: number;
     /** Headroom needed by a crouched body. */
     crouch: number;
+    /** Headroom needed by a crawling body. */
+    crawl: number;
     /** Safety margin added to every clearance test. */
     margin: number;
   };
@@ -133,6 +140,8 @@ export interface TraversalStandard {
     walk: number;
     run: number;
     crouch: number;
+    /** Deliberate crawl pace (hands-and-knees) in m/s. */
+    crawl: number;
     /** A cautious walk: the pace that safely negotiates hazards. */
     cautious: number;
   };
@@ -186,6 +195,7 @@ export function deriveTraversalStandard(body: InvestigatorBody = INVESTIGATOR_BO
     clearance: {
       standing: round(body.height * s),
       crouch: round(body.crouchHeight * s),
+      crawl: round(body.crawlHeight * s),
       margin: 0.1,
     },
     passage: {
@@ -227,7 +237,7 @@ export function deriveTraversalStandard(body: InvestigatorBody = INVESTIGATOR_BO
       maxStandingRad: round((50 * Math.PI) / 180),
     },
     drop: { hazard: 0.6, fall: 0.45 },
-    velocity: { walk: 1.65, run: 3.6, crouch: 0.85, cautious: 1.1 },
+    velocity: { walk: 1.65, run: 3.6, crouch: 0.85, crawl: 0.45, cautious: 1.1 },
     impact: { step: 1.2, ordinary: 1.2, heavy: 4.0, severe: 7.5 },
     condition: { reachScale: 0.88, wetnessSlip: 0.55, exhaustedSpeedScale: 0.7 },
     probe: {

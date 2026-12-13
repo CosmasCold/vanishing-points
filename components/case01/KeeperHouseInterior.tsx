@@ -146,6 +146,25 @@ function KeeperHouseInterior() {
       {/* Spatial Zone A: Parlor & Living Room Furnishings */}
       <KeeperHouseParlorZone />
 
+      {/* E-04: investigator's field notebook on the keeper's work table
+          (ParlorTableAndChair at [-4.00, 0.60, -0.49]). Invisible hitbox
+          only, matching the InvestigationTargets convention. Mounted
+          here because the E-04 copy places the notebook on this table;
+          the overview hitbox in InvestigationTargets.tsx is not mounted
+          anywhere (Fresnel panel + trailhead exit are live elsewhere).
+          Phase 6.1: E-04 needs a real physical target for the shipped
+          examination lifecycle. */}
+      <group
+        name="target-case-01-field-observation"
+        position={[-4.0, 0.6, -0.49]}
+        userData={{ interactable: "case-01-field-observation" }}
+      >
+        <mesh position={[0, 0.75, 0]}>
+          <boxGeometry args={[1.8, 1.5, 1.8]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
+      </group>
+
       {/* Spatial Zone B: Atmospheric moisture, dust, debris and micro-geometry */}
       <KeeperHouseAtmosphere />
 

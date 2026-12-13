@@ -1,15 +1,16 @@
 "use client";
 
-import { useRef, useMemo, useEffect } from "react";
+import { Suspense, useRef, useMemo, useEffect } from "react";
 import * as THREE from "three";
 import { useFrame, useThree } from "@react-three/fiber";
 import { BatteryFlickerEngine } from "@/lib/case01/flashlightFlickerEngine";
 import FlashlightModel from "./FlashlightModel";
 import { playerWaterState } from "./PlayerWaterState";
-import { FLASHLIGHT_GRIP_OFFSET, flashlightGripFraming, solveFlashlightOptics, flashlightCarryDrop, flashlightViewOrientation } from "@/lib/cinematics/flashlightOptics";
+import { flashlightGripFraming, solveFlashlightOptics, flashlightCarryDrop, flashlightViewOrientation } from "@/lib/cinematics/flashlightOptics";
 import { FlashlightMotionSolver, FlashlightTurnInertia, EXTERIOR_MOTION_PROFILE } from "@/lib/cinematics/flashlightMotion";
 import { locomotionState } from "@/components/shared/UnifiedLocomotion";
 import { useFlashlightToggle } from '@/components/shared/useFlashlightToggle';
+import { inputManager } from '@/lib/input/InputManager';
 
 const underwaterBeamColor = new THREE.Color("#d6a94f");
 const THERMAL_SAG_COLOR = new THREE.Color("#ffbe78");
@@ -70,7 +71,7 @@ export interface FlashlightRigProps {
 
 export const DEFAULT_FLASHLIGHT_CONFIG = {
   enabled: true,
-  showModel: false,
+  showModel: true,
   // Restrained warm-white / pale amber tone (3200K tungsten-halogen torch)
   color: 0xffe8cd,
   intensity: 650,
@@ -86,10 +87,28 @@ export const DEFAULT_FLASHLIGHT_CONFIG = {
   bounceDistance: 2.5,
 };
 
-const FLASHLIGHT_BASE_OFFSET = FLASHLIGHT_GRIP_OFFSET;
+// Physical viewmodel carry: the grip sits close to the eye, lower-right at
+// the shared 55-degree FOV, so the torch emerges naturally from just below
+// the viewpoint — rear grip and tail run toward/past the camera and exit the
+// bottom-right of the frustum (partially behind the near plane), leaving no
+// floating gap at the implied hand position. Head, bezel and enough barrel
+// stay visible to establish orientation. The same offset drives the optics
+// solver, so the spotlight origin stays locked to the modeled lens.
+// (The legacy -0.08 depth hid the torch below frame; -0.58 read as detached
+// at arm's length.) Cases with their own gripOffset carry the same framing.
+const FLASHLIGHT_BASE_OFFSET = new THREE.Vector3(0.19, -0.165, -0.46);
 const FLASHLIGHT_BASE_TARGET_OFFSET = new THREE.Vector3(0, 0, -12);
 const BOUNCE_LIGHT_OFFSET = new THREE.Vector3(0.1, -0.65, -0.85);
 
+// The held torch is canted a few degrees inward/up from the beam axis, the
+// natural wrist angle: viewed from behind along a perfectly parallel axis
+// the barrel hides behind the bezel. The cant pivots at the grip, so the
+// visual lens stays within ~1 cm of the true emitter origin and the beam
+// (kept on the camera axis by solveFlashlightOptics) still originates from
+// inside the modeled head.
+const FLASHLIGHT_MODEL_CANT = new THREE.Quaternion().setFromEuler(
+  new THREE.Euler(THREE.MathUtils.degToRad(12), THREE.MathUtils.degToRad(20), 0, "YXZ"),
+);
 const desiredLightPosScratch = new THREE.Vector3();
 const desiredTargetPosScratch = new THREE.Vector3();
 const flashlightObstacleRay = new THREE.Raycaster();
@@ -112,7 +131,7 @@ export function FlashlightRig({
   underwaterIntensityFactor = 0.62,
   enableFlicker = true,
   showVolumetricBeam = true,
-  showModel = false,
+  showModel = true,
   useLensCookie = true,
   castShadow = true,
   thermalDrift = false,
@@ -130,6 +149,10 @@ export function FlashlightRig({
   const targetRef = useRef<THREE.Object3D>(null);
   const coneRef = useRef<THREE.Mesh>(null);
   const torchModelRef = useRef<THREE.Group>(null);
+  const emitterMaterialRef = useRef<THREE.MeshBasicMaterial | null>(null);
+  const resolvedModelUuidRef = useRef<string | null>(null);
+  const emitterMeshRef = useRef<THREE.Mesh | null>(null);
+  const lensGlassMaterialRef = useRef<THREE.MeshPhysicalMaterial | null>(null);
 
   // Velocity tracking
   const lastCamPosRef = useRef(new THREE.Vector3());
@@ -161,12 +184,31 @@ export function FlashlightRig({
   const lensPosition = useMemo(() => new THREE.Vector3(), []);
   const lastShadowDirection = useRef(new THREE.Vector3());
   const lastShadowPosition = useRef(new THREE.Vector3(Infinity, Infinity, Infinity));
+  // Resolve the physical model's emitter/lens materials once so the frame
+  // loop can drive them from the real beam output without per-frame searches.
+  useEffect(() => {
+    emitterMaterialRef.current = null;
+    emitterMeshRef.current = null;
+    lensGlassMaterialRef.current = null;
+    if (!showModel) return;
+    torchModelRef.current?.traverse(object => {
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      if (object.name === "flashlight-emitter" || object.name === "flashlight-emitter-dome") {
+        emitterMaterialRef.current = mesh.material as THREE.MeshBasicMaterial;
+        emitterMeshRef.current = mesh;
+      } else if (object.name === "flashlight-lens-glass") {
+        lensGlassMaterialRef.current = mesh.material as THREE.MeshPhysicalMaterial;
+      }
+    });
+  }, [showModel]);
   useEffect(() => {
     if (beamProfile !== "flood") return;
     torchModelRef.current?.traverse(object => {
-      if (!(object instanceof THREE.Mesh)) return;
-      object.renderOrder = 120;
-      const materials = Array.isArray(object.material) ? object.material : [object.material];
+      const mesh = object as THREE.Mesh;
+      if (!mesh.isMesh) return;
+      mesh.renderOrder = 120;
+      const materials = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       for (const material of materials) {
         // Draw the held equipment once, after the screen-space water lens.
         material.transparent = true;
@@ -372,10 +414,16 @@ export function FlashlightRig({
     const pullZ = 0.12 * pullbackRef.current;
 
     const gripFraming = flashlightGripFraming(cam instanceof THREE.PerspectiveCamera ? cam.fov : 60);
+    // Keep the held torch inside narrow/portrait frames: pull the lateral
+    // carry toward the centre as the aspect narrows (vertical frame and the
+    // beam origin depth are unchanged).
+    const gripFramingX = cam instanceof THREE.PerspectiveCamera
+      ? gripFraming * THREE.MathUtils.clamp(cam.aspect / 1.35, 0.55, 1)
+      : gripFraming;
     gripQuaternion.copy(cameraWorldQuaternion).multiply(turnLagQuat).multiply(motionSolver.rotationOffsetQuat);
     tempVec
       .set(
-        (gripOffset?.[0] ?? FLASHLIGHT_BASE_OFFSET.x) * gripFraming + swayX,
+        (gripOffset?.[0] ?? FLASHLIGHT_BASE_OFFSET.x) * gripFramingX + swayX,
         (gripOffset?.[1] ?? FLASHLIGHT_BASE_OFFSET.y) * gripFraming + swayY - carryDrop.current * .42,
         (gripOffset?.[2] ?? FLASHLIGHT_BASE_OFFSET.z) + pullZ + swayZ + carryDrop.current * .12
       )
@@ -440,9 +488,11 @@ export function FlashlightRig({
 
     solveFlashlightOptics(currentLightPosRef.current, currentTargetPosRef.current, modelRotation, lensPosition);
     if (torchModelRef.current) {
-      torchModelRef.current.visible = carryDrop.current < .995;
+      // Hidden while the survey tablet is open so the torch never intrudes
+      // on its framing; the beam itself keeps its existing tablet behavior.
+      torchModelRef.current.visible = carryDrop.current < .995 && inputManager.getContext() !== "SURVEY";
       torchModelRef.current.position.copy(currentLightPosRef.current);
-      torchModelRef.current.quaternion.copy(modelRotation);
+      torchModelRef.current.quaternion.copy(modelRotation).multiply(FLASHLIGHT_MODEL_CANT);
       torchModelRef.current.updateMatrixWorld();
     }
     lightRef.current.position.copy(lensPosition);
@@ -481,6 +531,39 @@ export function FlashlightRig({
       lightRef.current.color.copy(baseColorRef).lerp(THERMAL_SAG_COLOR, Math.min(0.08, sag * 0.09));
     } else {
       lightRef.current.color.copy(baseColorRef);
+    }
+
+    // Physical emitter/lens response follows the same flicker-modulated
+    // output as the beam (no independent glow): dark when off, warm-white
+    // through the glass when lit.
+    // Self-heal the cached materials if the model subtree remounted under
+    // us (its effect-time refs would otherwise point at disposed instances).
+    const liveModelRoot = torchModelRef.current?.children[0] as THREE.Object3D | undefined;
+    if (showModel && liveModelRoot && liveModelRoot.uuid !== resolvedModelUuidRef.current) {
+      resolvedModelUuidRef.current = liveModelRoot.uuid;
+      liveModelRoot.traverse(object => {
+        const mesh = object as THREE.Mesh;
+        if (!mesh.isMesh) return;
+        if (object.name === "flashlight-emitter" || object.name === "flashlight-emitter-dome") {
+          emitterMaterialRef.current = mesh.material as THREE.MeshBasicMaterial;
+          emitterMeshRef.current = mesh;
+        } else if (object.name === "flashlight-lens-glass") {
+          lensGlassMaterialRef.current = mesh.material as THREE.MeshPhysicalMaterial;
+        }
+      });
+    }
+    const emitterLevel = enabled
+      ? THREE.MathUtils.clamp(effectiveIntensity / Math.max(1, intensity), 0, 1.2)
+      : 0;
+    if (emitterMaterialRef.current) {
+      emitterMaterialRef.current.color.setRGB(
+        0.1 + 2.6 * emitterLevel,
+        0.085 + 2.2 * emitterLevel,
+        0.06 + 1.55 * emitterLevel,
+      );
+    }
+    if (lensGlassMaterialRef.current) {
+      lensGlassMaterialRef.current.emissiveIntensity = 0.18 * emitterLevel;
     }
 
     // 5. Projected surface bounce fill light with obstacle-aware placement
@@ -540,7 +623,9 @@ export function FlashlightRig({
     <>
       {showModel && (
         <group ref={torchModelRef} name="investigator-flashlight-holder">
-          <FlashlightModel />
+          <Suspense fallback={null}>
+            <FlashlightModel />
+          </Suspense>
         </group>
       )}
 

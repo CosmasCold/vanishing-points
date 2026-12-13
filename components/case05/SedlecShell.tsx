@@ -508,7 +508,7 @@ export default function SedlecShell({ onReady }: { onReady?: () => void }) {
               enabled={compiled}
               waterInteraction={false}
               obstacleRootName="sedlec-flashlight-colliders"
-              gripOffset={[0.14, -0.105, -0.16]}
+              gripOffset={[0.19, -0.165, -0.46]}
             />
             <InvestigatorSurfaceAudio
               scene="sedlec"

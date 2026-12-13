@@ -8,13 +8,14 @@ import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { useGameStore } from "@/stores/gameStore";
+import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
+import { getSharedInteractionManager } from "@/lib/framework/InteractionManager";
 import { applyShadowOptimization } from "@/hooks/useShadowOptimization";
 import ScenePrecompileWarmup from "@/components/shared/ScenePrecompileWarmup";
 import BodieNightPostFX from "./BodieNightPostFX";
 import { inputManager } from "@/lib/input/InputManager";
 import SharedPostProcessing from "@/components/shared/SharedPostProcessing";
-import { BodiePostProfile } from "@/components/shared/PostProcessProfiles";
 import BodieCamera from "./BodieCamera";
 import BodiePerfOverlay from "./BodiePerfOverlay";
 import { BodiePerfCollector } from "./BodiePerfCollector";
@@ -302,6 +303,10 @@ export default function BodieShell({ onReady }: BodieShellProps) {
 
   const handleInteract = useCallback(
     (id: string) => {
+      // Phase 6: a physical interaction is recorded when the object is
+      // physically used, before its examination interface opens. Evidence
+      // discovery stays in the modal's examination action.
+      recordPhysicalInteraction(id, "case-02");
       if (id === "bodie-return-vehicle") {
         setPhase("archive");
       } else {
@@ -310,6 +315,40 @@ export default function BodieShell({ onReady }: BodieShellProps) {
     },
     [setPhase]
   );
+
+  const handleInteractableChange = useCallback((id: string | null) => {
+    getSharedInteractionManager().setFocusedTarget(id);
+    setInteractableId(id);
+  }, []);
+
+  useEffect(() => {
+    // Phase 6: register this world's examination targets on the shared
+    // manager (BodieShell is currently unrouted; Falkenruh is the live
+    // case-02 shell). Dispatch/cleanup follow the St Elmo pattern.
+    const interactions = getSharedInteractionManager();
+    interactions.setActiveWorld("case-02");
+    const unregisters: Array<() => void> = [];
+    const registerTarget = (id: string, evidenceId: string | null) => {
+      unregisters.push(interactions.register({
+        id,
+        worldId: "case-02",
+        label: id,
+        examination: evidenceId
+          ? { kind: "examine", evidenceId, caseId: "case-02" }
+          : { kind: "exit", caseId: "case-02" },
+        onInteract: () => handleInteract(id),
+      }));
+    };
+    registerTarget("bodie-surveyor-recording", "E-202");
+    registerTarget("bodie-schoolhouse-slate", "E-204");
+    registerTarget("bodie-closure-survey-1943", "E-201");
+    registerTarget("bodie-internal-weathering-sample", "E-203");
+    registerTarget("bodie-return-vehicle", null);
+    return () => {
+      for (const unregister of unregisters) unregister();
+      interactions.setActiveWorld(null);
+    };
+  }, [handleInteract]);
 
   const handleReturnToArchive = useCallback(() => {
     setActiveModalTarget(null);
@@ -384,7 +423,7 @@ export default function BodieShell({ onReady }: BodieShellProps) {
             <BodiePerfCollector activeZone={activeZone} />
 
             <BodieScene
-              onInteractableChange={setInteractableId}
+              onInteractableChange={handleInteractableChange}
               onInteract={handleInteract}
               inputBlocked={!!activeModalTarget}
               onZoneChange={setActiveZone}

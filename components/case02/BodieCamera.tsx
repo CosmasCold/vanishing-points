@@ -14,7 +14,16 @@ import {
   resolveLocomotionTarget,
 } from "../shared/UnifiedLocomotion";
 import { updateCameraWithKeystone } from "../shared/ArchitecturalKeystoneProjection";
+import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
+import { applyFirstPersonCamera } from "../shared/FirstPersonCameraRig";
 import { inputManager } from "@/lib/input/InputManager";
+import { resolvePosture } from "../shared/AdvancedLocomotion";
+import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
+import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+
+/** One reusable frame for the authoritative player record. */
+const _playerFrame = createPlayerFrame();
 import {
   getBodieGroundHeight,
   BODIE_BACKGROUND_BUILDING_BOUNDS,
@@ -225,9 +234,24 @@ export default function BodieCamera({
   );
   const currentEyeHeightRef = useRef<number>(PLAYER_EYE_HEIGHT);
   const isCrouchedRef = useRef(false);
+  const crouchRequestedRef = useRef(false);
+  const isCrawlingRef = useRef(false);
+  const crawlToggledRef = useRef(false);
   const biomechanicalSolverRef = useRef(new BiomechanicalLocomotionSolver(yawRef.current));
+  const fpCameraRef = useRef(new FirstPersonCameraModel());
   const currentInteractableRef = useRef<string | null>(null);
   const raycasterRef = useRef(new THREE.Raycaster());
+
+  // Shared authoritative player record placement (Phase 8.1).
+  useEffect(() => {
+    getTraversalManager().player.enterWorld("case-02", {
+      x: basePositionRef.current.x,
+      z: basePositionRef.current.z,
+      y: basePositionRef.current.y - PLAYER_EYE_HEIGHT,
+      yaw: yawRef.current,
+      pitch: pitchRef.current,
+    });
+  }, []);
 
   // Ensure strict 55° vertical FOV on mount
   useEffect(() => {
@@ -280,7 +304,10 @@ export default function BodieCamera({
       keysRef.current[e.code] = true;
 
       if (inputManager.settings.bindings.crouch.includes(e.code) && !e.repeat) {
-        isCrouchedRef.current = !isCrouchedRef.current;
+        crouchRequestedRef.current = !crouchRequestedRef.current;
+      }
+      if (inputManager.settings.bindings.crawl.includes(e.code) && !e.repeat) {
+        crawlToggledRef.current = !crawlToggledRef.current;
       }
       if (
         !e.repeat &&
@@ -369,6 +396,15 @@ export default function BodieCamera({
       (keysRef.current["KeyS"] || keysRef.current["ArrowDown"] ? 1 : 0) -
       (keysRef.current["KeyW"] || keysRef.current["ArrowUp"] ? 1 : 0);
 
+    // Shared posture resolution (Phase 8.1): requested crouch/crawl through
+    // the one standard. Bodie's probe has no headroom, so the posture is the
+    // requested one; effective state is published below.
+    const posture = resolvePosture({
+      crouched: crouchRequestedRef.current,
+      crawling: crawlToggledRef.current,
+    });
+    isCrawlingRef.current = posture === "crawl";
+    isCrouchedRef.current = posture !== "stand";
     const isRunning = (keysRef.current["ShiftLeft"] || keysRef.current["ShiftRight"]) && !isCrouchedRef.current;
     // Smooth camera inertia for a heavier, cinematic feel
     yawRef.current = THREE.MathUtils.damp(yawRef.current, targetYawRef.current, 22.0, dt);
@@ -377,7 +413,7 @@ export default function BodieCamera({
     // Shared directional target: yaw-relative, spec speed caps, no sprint backward/lateral.
     // moveZ is +1 for S (backward), so negate to match forward-positive intent.
     const locomotionTarget = resolveLocomotionTarget(
-      { forward: -moveZ, strafe: moveX, sprint: isRunning, crouch: isCrouchedRef.current },
+      { forward: -moveZ, strafe: moveX, sprint: isRunning, crouch: isCrouchedRef.current, crawl: isCrawlingRef.current },
       yawRef.current,
     );
     const isMovingBackward = locomotionTarget.isMovingBackward;
@@ -423,16 +459,56 @@ export default function BodieCamera({
       velocity: worldVelocity, target: locomotionTarget,
       traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keysRef.current[code]),
       sidleRequested: inputManager.settings.bindings.sidle.some(code => keysRef.current[code]),
+      crawling: isCrawlingRef.current,
       probe: { sample: (x,z) => ({ height: getBodieGroundHeight(x,z), solid: true }),
         blocked: (x,z) => !canOccupyPosition(x,z,basePositionRef.current.x,basePositionRef.current.z) },
     });
     const groundY = physicalStep.pose.y;
     basePositionRef.current.x = physicalStep.pose.x; basePositionRef.current.z = physicalStep.pose.z;
 
+    // Shared authoritative player record (Phase 8.1).
+    {
+      const frame = _playerFrame;
+      frame.worldId = "case-02";
+      frame.pose.x = physicalStep.pose.x;
+      frame.pose.y = physicalStep.pose.y;
+      frame.pose.z = physicalStep.pose.z;
+      frame.velocity.x = worldVelocity.x;
+      frame.velocity.y = physicalStep.verticalVelocity;
+      frame.velocity.z = worldVelocity.y;
+      frame.yaw = yawRef.current;
+      frame.pitch = pitchRef.current;
+      frame.grounded = physicalStep.grounded;
+      frame.crouched = isCrouchedRef.current;
+      frame.state = resolveTraversalState({
+        grounded: physicalStep.grounded,
+          water: "dry",
+        crouched: isCrouchedRef.current,
+        crawling: physicalStep.state === "crawl",
+        sidling: physicalStep.state === "sidle",
+        squeezing: physicalStep.state === "squeeze",
+        speed: worldVelocity.length(),
+        verticalVelocity: physicalStep.verticalVelocity,
+        landing: physicalStep.state === "landing",
+        jumping: physicalStep.state === "jump",
+        ledgeHang: physicalStep.state === "ledge_hang",
+        stumbling: physicalStep.state === "stumble",
+        wantsRun: locomotionTarget.mode === "run",
+      });
+      frame.support = "ground";
+      frame.water.phase = "dry";
+      frame.water.depth = 0;
+      frame.water.surfaceY = 0;
+      frame.water.submerged = false;
+      getTraversalManager().applyFrame(frame);
+    }
+
     // Eye height transition (spec: stand->crouch 0.32s, crouch->stand 0.38s)
-    const targetEyeHeight = isCrouchedRef.current
-      ? PLAYER_CROUCH_EYE_HEIGHT
-      : PLAYER_EYE_HEIGHT;
+    const targetEyeHeight = isCrawlingRef.current
+      ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
+      : isCrouchedRef.current
+        ? PLAYER_CROUCH_EYE_HEIGHT
+        : PLAYER_EYE_HEIGHT;
     const bodieEyeDiff = targetEyeHeight - currentEyeHeightRef.current;
     if (Math.abs(bodieEyeDiff) > 0.0001) {
       const eyeRange = Math.abs(PLAYER_EYE_HEIGHT - PLAYER_CROUCH_EYE_HEIGHT);
@@ -458,7 +534,7 @@ export default function BodieCamera({
       (velocityRef.current.x * Math.cos(yawRef.current) -
         velocityRef.current.y * Math.sin(yawRef.current)) * 0.008;
 
-    const offsets = biomechanicalSolverRef.current.update(
+    biomechanicalSolverRef.current.update(
       physicalStep.gaitActive ? actualDisplacement : 0,
       physicalStep.gaitActive ? horizontalSpeed : 0,
       yawRef.current,
@@ -476,20 +552,38 @@ export default function BodieCamera({
       locomotionState.cameraMotionStrength,
     );
 
-    physical.current.present(offsets, yawRef.current);
-    // Apply combined transform to camera
-    camera.position.set(
-      basePositionRef.current.x + offsets.worldOffsetX + offsets.neckWorldX,
-      basePositionRef.current.y + offsets.worldOffsetY + offsets.neckWorldY,
-      basePositionRef.current.z + offsets.worldOffsetZ + offsets.neckWorldZ
-    );
-
-    updateCameraWithKeystone(
-      camera as THREE.PerspectiveCamera,
-      yawRef.current + offsets.swayYaw,
-      pitchRef.current + offsets.swayPitch,
-      offsets.swayRoll + offsets.headBankRoll,
-      undefined,
+    // Phase 8: the solver above still advances gait/audio state; the shared
+    // FP model owns the camera (advanced state arrives via its state input).
+    const fp = fpCameraRef.current.update({
+      dt,
+      speed: physicalStep.gaitActive ? horizontalSpeed : 0,
+      verticalVelocity: physicalStep.verticalVelocity,
+      grounded: physicalStep.grounded,
+      lateralVelocity:
+        velocityRef.current.x * Math.cos(yawRef.current) -
+        velocityRef.current.y * Math.sin(yawRef.current),
+      crouched: isCrouchedRef.current,
+      state:
+        physicalStep.state === "ledge_hang"
+          ? "ledge-hang"
+          : physicalStep.state === "landing"
+            ? "land"
+            : physicalStep.state === "falling"
+              ? "fall"
+              : physicalStep.state,
+      yaw: yawRef.current,
+      localStrafe: locomotionTarget.localStrafe,
+      forwardSpeed: locomotionTarget.localForward * horizontalSpeed,
+      impactVelocity: physicalStep.events.impactSpeed,
+    });
+    applyFirstPersonCamera(
+      camera,
+      basePositionRef.current.x,
+      basePositionRef.current.y,
+      basePositionRef.current.z,
+      yawRef.current,
+      pitchRef.current,
+      fp,
       dt,
     );
 

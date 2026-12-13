@@ -1,0 +1,2 @@
+5fda1974c7afca0d293928765bf4303380788fd0a71c04cabd7dc6b3447e604d  FIELD-01-Rugged-Field-Tablet-Model-1.0.0.zip
+ec9b2a01b7e18b59d027b7a549b1e1bbe0b40bc8a0ee91a1add22c695ade1e36  FIELD-01-Rugged-Field-Tablet-Godot-1.0.0.zip

@@ -33,6 +33,8 @@ import ScenePhotographicFinish from "./ScenePhotographicFinish";
 import { installPerceptualSmaa } from "./PerceptualSmaa";
 import { installRobustBloom } from "./RobustBloom";
 import ArchiveTemporalResolve from "./ArchiveTemporalResolve";
+import { getRenderingFramework } from "@/lib/rendering/RenderingFramework";
+import { useRenderingFrameworkPasses } from "./useRenderingFrameworkPasses";
 
 function SanitizedBloom({
   bloomRef,
@@ -40,14 +42,12 @@ function SanitizedBloom({
   luminanceThreshold,
   luminanceSmoothing,
   radius,
-  resolutionScale = 1,
 }: {
   bloomRef: React.RefObject<BloomEffect | null>;
   intensity: number;
   luminanceThreshold: number;
   luminanceSmoothing: number;
   radius: number;
-  resolutionScale?: number;
 }) {
   useLayoutEffect(() => {
     if (bloomRef.current) return installRobustBloom(bloomRef.current);
@@ -57,7 +57,6 @@ function SanitizedBloom({
     <Bloom
       ref={bloomRef}
       mipmapBlur
-      resolutionScale={resolutionScale}
       intensity={intensity}
       luminanceThreshold={luminanceThreshold}
       luminanceSmoothing={luminanceSmoothing}
@@ -501,21 +500,19 @@ class PostFXErrorBoundary extends Component<
 function RendererToneMappingAuthority() {
   const { gl } = useThree();
 
+  // The framework owns the effective configuration. Values are unchanged from
+  // the former inline constants, so this is a single source, not new grading.
   useEffect(() => {
-    gl.toneMapping = THREE.NoToneMapping;
-    gl.toneMappingExposure = 1.08;
-    gl.outputColorSpace = THREE.SRGBColorSpace;
-    if (typeof window !== "undefined") {
-      gl.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-    }
+    getRenderingFramework().applyRendererConfiguration(gl);
   }, [gl]);
 
   useFrame(() => {
-    if (gl.toneMapping !== THREE.NoToneMapping) {
-      gl.toneMapping = THREE.NoToneMapping;
+    const configuration = getRenderingFramework().getConfiguration();
+    if (gl.toneMapping !== configuration.toneMapping) {
+      gl.toneMapping = configuration.toneMapping;
     }
     if (gl.toneMappingExposure < 1.0) {
-      gl.toneMappingExposure = 1.08;
+      gl.toneMappingExposure = configuration.toneMappingExposure;
     }
   });
 
@@ -526,8 +523,6 @@ export interface SharedPostProcessingProps {
   preset?: ScenePostPreset;
   profile?: ScenePostProfile;
   enabled?: boolean;
-  /** Keep the composer and inputBuffer mounted while skipping per-frame fullscreen passes. */
-  pauseRendering?: boolean;
   enableAO?: boolean;
   enableBloom?: boolean;
   enableVignette?: boolean;
@@ -557,7 +552,6 @@ export default function SharedPostProcessing({
   preset,
   profile: propProfile,
   enabled = true,
-  pauseRendering = false,
   enableAO,
   enableBloom,
   enableVignette = true,
@@ -617,6 +611,51 @@ export default function SharedPostProcessing({
   const vignetteActive = enableVignette !== undefined ? enableVignette : profile.vignette.enabled;
   const smaaActive = enableSMAA !== undefined ? enableSMAA : true;
 
+  // Local composite contract. This callback is registered before the composer's
+  // own priority-1 frame callback, so the framework knows the pre-render window
+  // is closed before scene and post work starts. It runs no rendering.
+  useEffect(() => {
+    const framework = getRenderingFramework();
+    framework.setCompositeExpected(enabled);
+    return () => framework.setCompositeExpected(true);
+  }, [enabled]);
+  useFrame(() => {
+    if (!enabled) return;
+    getRenderingFramework().claimComposite();
+  }, 0.5);
+
+  // Declare the active effect order to the framework. Declaration only: the
+  // composer below keeps its own objects and call order.
+  useRenderingFrameworkPasses(`post:${effectivePreset}`, [
+    ...(aoActive ? [{ id: "ao", stage: "post" as const }] : []),
+    ...(depthOfField?.enabled
+      ? [{ id: "dof", stage: "post" as const, dependsOn: aoActive ? ["ao"] : [] }]
+      : []),
+    ...(bloomActive
+      ? [
+          {
+            id: "bloom",
+            stage: "post" as const,
+            dependsOn: [
+              ...(aoActive ? ["ao"] : []),
+              ...(depthOfField?.enabled ? ["dof"] : []),
+            ],
+          },
+        ]
+      : []),
+    {
+      id: "grade",
+      stage: "post" as const,
+      dependsOn: bloomActive ? ["bloom"] : aoActive ? ["ao"] : [],
+    },
+    ...(profile.chromaticAberration.enabled
+      ? [{ id: "chromatic-aberration", stage: "post" as const, dependsOn: ["grade"] }]
+      : []),
+    ...(smaaActive
+      ? [{ id: "smaa", stage: "post" as const, dependsOn: ["grade"] }]
+      : []),
+  ]);
+
   const caOffset = useMemo(
     () => new THREE.Vector2(profile.chromaticAberration.offset[0], profile.chromaticAberration.offset[1]),
     [profile.chromaticAberration.offset],
@@ -630,7 +669,6 @@ export default function SharedPostProcessing({
       <ScenePhotographicFinish samples={samples} />
       <EffectComposer
         ref={activeComposer}
-        enabled={!pauseRendering}
         multisampling={samples}
         enableNormalPass={false}
       >
@@ -671,7 +709,6 @@ export default function SharedPostProcessing({
               luminanceThreshold={profile.bloom.luminanceThreshold}
               luminanceSmoothing={profile.bloom.luminanceSmoothing}
               radius={profile.bloom.radius}
-              resolutionScale={effectivePreset === "archive" ? 0.5 : 1}
             />
           )}
 

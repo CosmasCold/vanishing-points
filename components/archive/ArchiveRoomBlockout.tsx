@@ -9,11 +9,7 @@ import styles from "./ArchiveShell.module.css";
 import { archiveInteractionRegistry } from "./room/ArchiveInteractionRegistry";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { useGameStore } from "@/stores/gameStore";
-import ArchiveCorridorNetwork, { TJUNCTION_CENTER_X, TJUNCTION_WIDTH } from "./corridor/ArchiveCorridorNetwork";
-import ArchiveStairwellSubscene from "./corridor/ArchiveStairwellSubscene";
-import ArchiveSubsceneManager from "./subscenes/ArchiveSubsceneManager";
-import ArchiveSharedLighting from "./subscenes/ArchiveSharedLighting";
-import { ArchiveInteractionStateContext } from "./subscenes/ArchiveInteractionState";
+import ArchiveCorridorNetwork from "./corridor/ArchiveCorridorNetwork";
 import ArchiveFloor4 from "./ArchiveFloor4";
 import { FlashlightRig } from '../shared/FlashlightRig';
 import { ArchiveTerminalCamera, archiveChairMotion, type ArchiveTerminalFocus } from './room/ArchiveInteractionMotion';
@@ -22,7 +18,6 @@ import ArchiveEnvironmentProbe from "./ArchiveEnvironmentProbe";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
 import { pruneEnvironmentAssets, retainEnvironmentAsset } from "@/lib/engine/engineLifecycle";
 import { ArchivePerfCollector } from "./diagnostics/ArchivePerfCollector";
-import { installRepositoryPortalCulling } from "./room/ArchiveRepositoryPortal";
 import ArchiveRenderDiagnostics from "./diagnostics/ArchiveRenderDiagnostics";
 import { TraversalSurfaceLayer } from "@/components/shared/traversal/TraversalAuthoring";
 import { ARCHIVE_TRAVERSAL_REGIONS } from "@/lib/archive/archiveTraversalSurfaces";
@@ -30,6 +25,8 @@ import ArchivePerfOverlay from "./diagnostics/ArchivePerfOverlay";
 import { ArchiveSteadyStateRecorder, ArchiveSteadyStateRecorderOverlay } from "./diagnostics/ArchiveSteadyStateRecorder";
 import { InvestigatorSurfaceAudio } from "@/components/shared/InvestigatorSurfaceAudio";
 import { updateCameraWithKeystone, getCameraViewDirection } from "@/components/shared/ArchitecturalKeystoneProjection";
+import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
+import { applyFirstPersonCamera } from "@/components/shared/FirstPersonCameraRig";
 import {
   BiomechanicalLocomotionSolver,
   advanceLocomotionVelocity,
@@ -37,8 +34,15 @@ import {
   installLocomotionAbortHandlers,
   locomotionState,
   resolveLocomotionTarget,
+  UNIFIED_LOCOMOTION,
 } from "@/components/shared/UnifiedLocomotion";
-import { AdvancedLocomotionController } from "@/components/shared/AdvancedLocomotion";
+import { AdvancedLocomotionController, resolvePosture } from "@/components/shared/AdvancedLocomotion";
+import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
+import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+
+/** One reusable frame for the authoritative player record. */
+const _playerFrame = createPlayerFrame();
 import { createArchiveLocomotionProbe } from "@/lib/archive/archiveLocomotionProbe";
 import { TraversalDebugOverlay } from "@/components/shared/traversal/TraversalDebugOverlay";
 import { sampleTraversalSurface } from "@/lib/physics/surfaceClassification";
@@ -56,13 +60,16 @@ import {
   ARCHIVE_GLB_PATHS,
   optimizeArchivalMaterial,
 } from "./room/ArchiveRoomShared";
-import ArchiveCarrelRepositoryScene from "./subscenes/ArchiveCarrelRepositoryScene";
+import ArchiveArchitecture from "./room/ArchiveArchitecture";
+import ArchiveCarrelZone from "./room/ArchiveCarrelZone";
+import ArchiveRepositoryZone from "./room/ArchiveRepositoryZone";
 import { ArchiveRadiator } from "./room/ArchiveRadiator";
+import { CarrelIndirectLighting, RepositoryIndirectLighting } from "./room/ArchiveIndirectLighting";
 import { ARCHIVE_COOL_AMBIENT_COLOR, ARCHIVE_COOL_AMBIENT_INTENSITY } from "./corridor/ArchiveCorridorMaterials";
-import { createArchiveZoneCullingState, updateArchiveZoneCulling, disposeArchiveZoneCulling } from "./room/ArchiveZoneCulling";
+import { createArchiveZoneCullingState, updateArchiveZoneCulling } from "./room/ArchiveZoneCulling";
 import ArchivePrecompileWarmup from "./room/ArchivePrecompileWarmup";
 import { archiveLifecycle } from "./room/ArchiveLifecycleStore";
-import { applyShadowOptimization, releaseShadowOptimization, stepArchiveStaticShadows, triggerShadowUpdate } from "@/hooks/useShadowOptimization";
+import { applyShadowOptimization, releaseShadowOptimization, triggerShadowUpdate } from "@/hooks/useShadowOptimization";
 import { ArchiveInteractionRaycast } from "./ArchiveInteractionRaycast";
 import ArchiveInitialRenderGate from "./room/ArchiveInitialRenderGate";
 import { installArchiveLocalShadows } from "./room/ArchiveLocalShadows";
@@ -473,7 +480,10 @@ function ArchiveCamera({
   const currentEyeHeightRef = useRef<number>(PLAYER_EYE_HEIGHT);
   const stairFloorElevationRef = useRef(0.0);
   const isCrouchedRef = useRef(false);
+  const isCrawlingRef = useRef(false);
+  const crawlToggledRef = useRef(false);
   const biomechanicalSolverRef = useRef(new BiomechanicalLocomotionSolver(0.211));
+  const fpCameraRef = useRef(new FirstPersonCameraModel());
   // Shared physical traversal: the Archive supplies support/wall answers from
   // its own surveyed floor and the controller decides about footing. Vertical
   // integration stays with the Archive's floor resolver (see the probe module).
@@ -486,6 +496,16 @@ function ArchiveCamera({
   const archiveSurfaceRef = useRef((x: number, z: number, feetY: number) =>
     sampleTraversalSurface(x, z, feetY),
   );
+  // Shared authoritative player record placement (Phase 8.1).
+  useEffect(() => {
+    getTraversalManager().player.enterWorld("archive", {
+      x: 0.9,
+      z: 4.2,
+      y: 0,
+      yaw: 0.211,
+      pitch: -0.055,
+    });
+  }, []);
   const breathTimeRef = useRef(0);
 
   // Last known finite pose. A single non-finite value anywhere in the rig
@@ -585,13 +605,6 @@ function ArchiveCamera({
   }, [onInteract]);
 
   const { gl, scene } = useThree();
-
-  useEffect(() => {
-    const camera = cameraRef.current;
-    if (!camera) return;
-    const disposePortal = installRepositoryPortalCulling(scene, camera, () => zoneCullingRef.occupiedRoom, () => zoneCullingRef.relaxedFloor);
-    return () => { disposePortal(); disposeArchiveZoneCulling(zoneCullingRef); };
-  }, [scene, zoneCullingRef]);
 
   const refreshInteractables = useCallback(() => {
     interactableRootsRef.current = archiveInteractionRegistry.getRoots(scene, true);
@@ -810,6 +823,9 @@ function ArchiveCamera({
           return;
         }
       }
+      if (!event.repeat && inputManager.settings.bindings.crawl.includes(event.code)) {
+        crawlToggledRef.current = !crawlToggledRef.current;
+      }
       if (transitionPhaseRef.current === "none") {
         keys[event.code] = true;
       }
@@ -906,8 +922,11 @@ function ArchiveCamera({
       frameDelta
     );
 
-    // 2. Velocity-Driven Micro-FOV & Focus Breathing
-    const targetFov = 55.0;
+    // 2. Velocity-Driven Micro-FOV & Focus Breathing. Phase 8: the
+    // standing/walking branch owns FOV via the shared FP model (target =
+    // current there); seated/transition branches keep the 55-degree base.
+    const targetFov =
+      transitionPhaseRef.current === "none" && !isSeatedRef.current ? camera.fov : 55.0;
 
     if (Math.abs(camera.fov - targetFov) > 0.01) {
       camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 6.0, frameDelta);
@@ -1075,8 +1094,19 @@ function ArchiveCamera({
       if (!wantCrouch) {
         isHoldingCrouch = !archiveCanStandAt(basePos.x, basePos.z);
       }
+      // Shared posture resolution (Phase 8.1): the Archive probe has no
+      // headroom answer (canStand is the surveyed boolean above), so the
+      // resolved posture is the requested one.
+      const posture = resolvePosture({ crouched: isHoldingCrouch, crawling: crawlToggledRef.current });
+      const isCrawling = posture === "crawl";
+      isHoldingCrouch = posture !== "stand";
       isCrouchedRef.current = isHoldingCrouch;
-      const targetEyeHeight = isHoldingCrouch ? PLAYER_CROUCH_EYE_HEIGHT : PLAYER_EYE_HEIGHT;
+      isCrawlingRef.current = isCrawling;
+      const targetEyeHeight = isCrawling
+        ? PLAYER_EYE_HEIGHT - (UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING - UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING)
+        : isHoldingCrouch
+          ? PLAYER_CROUCH_EYE_HEIGHT
+          : PLAYER_EYE_HEIGHT;
       // Spec: stand->crouch 0.32s, crouch->stand 0.38s, smooth time-based ramp
       const eyeDiff = targetEyeHeight - currentEyeHeightRef.current;
       if (Math.abs(eyeDiff) > 0.0001) {
@@ -1097,7 +1127,7 @@ function ArchiveCamera({
 
       // Shared directional target: yaw-relative, spec speed caps, no sprint backward/lateral
       const locomotionTarget = resolveLocomotionTarget(
-        { forward: normForward, strafe: normStrafe, sprint: isShift, crouch: isHoldingCrouch },
+        { forward: normForward, strafe: normStrafe, sprint: isShift, crouch: isHoldingCrouch, crawl: isCrawling },
         yawRef.current,
       );
       const isMovingBackward = locomotionTarget.isMovingBackward;
@@ -1119,6 +1149,7 @@ function ArchiveCamera({
         localForward: locomotionTarget.localForward,
         localStrafe: locomotionTarget.localStrafe,
         crouched: isHoldingCrouch,
+        crawling: isCrawling,
         sprinting: locomotionTarget.mode === "run",
         sidleRequested: inputManager.isDown("sidle"),
         traversalRequested: false,
@@ -1614,7 +1645,7 @@ function ArchiveCamera({
       const strafeMomentumRoll =
         (velocity.x * Math.cos(yawRef.current) - velocity.y * Math.sin(yawRef.current)) * 0.008;
 
-      const offsets = biomechanicalSolverRef.current.update(
+      biomechanicalSolverRef.current.update(
         actualDisplacement,
         horizontalSpeed,
         yawRef.current,
@@ -1632,30 +1663,81 @@ function ArchiveCamera({
         locomotionState.cameraMotionStrength,
       );
 
-      // Rest breathing oscillations are suppressed at the source (UnifiedLocomotion),
-      // so when the player is stationary, offsets evaluate naturally to exactly zero.
-      // All intentional movement (walking bob, sway, strafe roll, inertia, stairs) remains fully active.
-      // Shared traversal offsets (stumble, balance lean, sidle, landing dip).
-      // They are exactly zero on clean footing, already scaled by
-      // cameraMotionStrength and bounded by the standard.
-      const traversalOffsets = advanced.offsets;
-      const lateralX = Math.cos(yawRef.current) * traversalOffsets.lateral;
-      const lateralZ = -Math.sin(yawRef.current) * traversalOffsets.lateral;
-      camera.position.set(
-        basePos.x + offsets.worldOffsetX + offsets.neckWorldX + lateralX,
-        basePos.y + offsets.worldOffsetY + offsets.neckWorldY + traversalOffsets.y,
-        basePos.z + offsets.worldOffsetZ + offsets.neckWorldZ + lateralZ,
+      // Phase 8: the shared FP model owns walking sway/bob, breathing,
+      // sidle/balance/stumble/landing presentation in this branch. The
+      // solver call above still advances gait phase + footstep audio;
+      // stair pitch bias remains Archive presentation layered on top.
+      const fp = fpCameraRef.current.update({
+        dt: frameDelta,
+        speed: horizontalSpeed,
+        verticalVelocity: advanced.verticalVelocity,
+        grounded: advanced.grounded,
+        lateralVelocity:
+          velocity.x * Math.cos(yawRef.current) - velocity.y * Math.sin(yawRef.current),
+        crouched: isHoldingCrouch,
+        state:
+          advanced.state === "ledge_hang"
+            ? "ledge-hang"
+            : advanced.state === "landing"
+              ? "land"
+              : advanced.state === "falling"
+                ? "fall"
+                : advanced.state,
+        yaw: yawRef.current,
+        localStrafe: locomotionTarget.localStrafe,
+        forwardSpeed: locomotionTarget.localForward * horizontalSpeed,
+        impactVelocity: advanced.events.impactSpeed,
+      });
+      applyFirstPersonCamera(
+        camera,
+        basePos.x,
+        basePos.y,
+        basePos.z,
+        yawRef.current,
+        pitchRef.current,
+        fp,
+        frameDelta,
+        { pitch: stairPitchBiasRef.current },
       );
 
-      updateCameraWithKeystone(
-        camera,
-        yawRef.current + offsets.swayYaw + traversalOffsets.yaw,
-        pitchRef.current + offsets.swayPitch + stairPitchBiasRef.current + traversalOffsets.pitch,
-        offsets.swayRoll + offsets.headBankRoll + traversalOffsets.roll,
-        undefined,
-        frameDelta,
-        0,
-      );
+      // Shared authoritative player record (Phase 8.1): same frame every
+      // environment publishes. Seated/transition branches above do not
+      // publish locomotion frames.
+      {
+        const frame = _playerFrame;
+        frame.worldId = "archive";
+        frame.pose.x = basePos.x;
+        frame.pose.y = stairFloorElevationRef.current;
+        frame.pose.z = basePos.z;
+        frame.velocity.x = velocityRef.current.x;
+        frame.velocity.y = advanced.verticalVelocity;
+        frame.velocity.z = velocityRef.current.y;
+        frame.yaw = yawRef.current;
+        frame.pitch = pitchRef.current;
+        frame.grounded = advanced.grounded;
+        frame.crouched = isHoldingCrouch;
+        frame.state = resolveTraversalState({
+          grounded: advanced.grounded,
+          water: "dry",
+          crouched: isHoldingCrouch,
+          crawling: advanced.state === "crawl",
+          sidling: advanced.state === "sidle",
+          squeezing: advanced.state === "squeeze",
+          speed: velocityRef.current.length(),
+          verticalVelocity: advanced.verticalVelocity,
+          landing: advanced.state === "landing",
+          jumping: advanced.state === "jump",
+          ledgeHang: advanced.state === "ledge_hang",
+          stumbling: advanced.state === "stumble",
+          wantsRun: locomotionTarget.mode === "run",
+        });
+        frame.support = "ground";
+        frame.water.phase = "dry";
+        frame.water.depth = 0;
+        frame.water.surfaceY = 0;
+        frame.water.submerged = false;
+        getTraversalManager().applyFrame(frame);
+      }
     }
 
     // A non-finite pose silently culls every object in the scene while the
@@ -1722,7 +1804,7 @@ function ArchiveCamera({
     // camera position/orientation is updated, using current-frame matrices.
     // Keep authored visibility controlled strictly by hierarchical portals during
     // warmup & probe capture so off-floor storeys don't inflate cube-map/initial draws.
-    const cullingWarmingUp = false;
+    const cullingWarmingUp = !archiveLifecycle.isWarmupComplete();
     const cullingPos =
       transitionPhaseRef.current !== "none" || isSeatedRef.current
         ? camera.position
@@ -1738,7 +1820,6 @@ function ArchiveCamera({
       openDoors: openDoorsRef?.current,
       culling: zoneCullingRef,
     });
-    stepArchiveStaticShadows(gl, camera, !archiveLifecycle.isWarmupComplete() ? 2 : 1);
 
     interactionClockRef.current += delta;
     if (interactionClockRef.current >= 0.1) {
@@ -1790,44 +1871,6 @@ function ArchiveCamera({
 }
 
 
-export function sanitizeScenePropMaterials(root: THREE.Object3D) {
-  root.traverse((node) => {
-    if (node instanceof THREE.Mesh && node.material) {
-      if (node.userData?.isArchitectural) return;
-      const mats = Array.isArray(node.material) ? node.material : [node.material];
-      mats.forEach((m) => {
-        if (!m || m.userData?.archiveSanitized) return;
-        if (m.userData?.isArchitecturalMaterial || m.userData?.preventSanitization) {
-          if (!m.userData) m.userData = {};
-          m.userData.archiveSanitized = true;
-          return;
-        }
-        const phys = m as THREE.MeshPhysicalMaterial;
-        if (phys.isMeshPhysicalMaterial && phys.transmission > 0) {
-          phys.transmission = 0;
-          phys.thickness = 0;
-          phys.transparent = true;
-          phys.opacity = phys.opacity < 0.99 ? phys.opacity : 0.22;
-          phys.clearcoat = Math.max(phys.clearcoat || 0, 0.9);
-          phys.clearcoatRoughness = Math.min(phys.clearcoatRoughness || 0.05, 0.08);
-          phys.ior = phys.ior || 1.5;
-          phys.reflectivity = Math.max(phys.reflectivity || 0, 0.85);
-          phys.depthWrite = false;
-          phys.needsUpdate = true;
-        }
-        // Protect materials with custom program keys or custom onBeforeCompile shaders
-        if (m.customProgramCacheKey !== THREE.Material.prototype.customProgramCacheKey || m.onBeforeCompile !== THREE.Material.prototype.onBeforeCompile) {
-          if (!m.userData) m.userData = {};
-          m.userData.archiveSanitized = true;
-          return;
-        }
-        if (!m.userData) m.userData = {};
-        m.userData.archiveSanitized = true;
-      });
-    }
-  });
-}
-
 /**
  * F7 traversal visualisation for the hub.
  *
@@ -1878,7 +1921,6 @@ function ArchiveCanvasDisposer() {
     (window as unknown as { __archiveCamera?: THREE.Camera }).__archiveCamera = camera;
     (window as unknown as { __archiveThree?: typeof THREE }).__archiveThree = THREE;
 
-    sanitizeScenePropMaterials(scene);
 
     return () => {
       releaseShadowOptimization(gl);
@@ -2699,24 +2741,8 @@ function ArchiveAudioSystem({
 }
 
 export default function ArchiveRoomBlockout() {
-  const subscenesEnabled = typeof window === "undefined" ? true : new URLSearchParams(window.location.search).get("archiveSubscenes") !== "0";
   const [doorOpen, setDoorOpen] = useState(false);
   const deskLampOnRef = useRef(false);
-  const uvLampOnRef = useRef(false);
-  const repositoryLampOnRef = useRef(true);
-  useEffect(() => {
-    const toggle = () => { uvLampOnRef.current = !uvLampOnRef.current; };
-    const toggleRepositoryLamp = (event: Event) => {
-      const on = (event as CustomEvent<{ on?: boolean }>).detail?.on;
-      repositoryLampOnRef.current = typeof on === "boolean" ? on : !repositoryLampOnRef.current;
-    };
-    window.addEventListener("repository:toggle-uv", toggle);
-    window.addEventListener("repository:toggle-desk-lamp", toggleRepositoryLamp);
-    return () => {
-      window.removeEventListener("repository:toggle-uv", toggle);
-      window.removeEventListener("repository:toggle-desk-lamp", toggleRepositoryLamp);
-    };
-  }, []);
   const [storageDrawerOpen, setStorageDrawerOpen] = useState(false);
   const [archiveNotice, setArchiveNotice] = useState<string | null>(null);
 
@@ -3114,7 +3140,6 @@ export default function ArchiveRoomBlockout() {
         dpr={[1, 1.5]}
         frameloop="always"
       >
-        <ArchiveInteractionStateContext.Provider value={{ openDoors: openDoorsRef, uvLampOn: uvLampOnRef, repositoryLampOn: repositoryLampOnRef, independentLifecycle: subscenesEnabled }}>
         <ArchiveCanvasDisposer />
         <ArchiveInitialRenderGate />
         <ArchivePerfCollector />
@@ -3141,25 +3166,63 @@ export default function ArchiveRoomBlockout() {
           westCorridorDoorOpen={westCorridorDoorOpen}
           openDoorsRef={openDoorsRef}
         />
-        <ArchiveSharedLighting />
+        <fog
+          attach="fog"
+          args={["#090b0e", 7.0, 22.0]}
+        />
+
+        {/* Warm underside bounce gently lifts ceilings; the sky/floor-facing fill
+            and direct practical lighting retain their approved balance. */}
+        <hemisphereLight
+          name="archive-ambient-sky-fill"
+          args={["#e3d3ae", "#4b3e2d", 0.18]}
+        />
+        <ambientLight
+          name="archive-low-level-ambient-fill"
+          color="#e1cd9f"
+          intensity={0.062}
+        />
+        <ambientLight
+          name="archive-cool-readability-ambient"
+          color={ARCHIVE_COOL_AMBIENT_COLOR}
+          intensity={ARCHIVE_COOL_AMBIENT_INTENSITY}
+        />
 
         <Suspense fallback={null}>
-          {subscenesEnabled ? <ArchiveSubsceneManager openDoors={openDoorsRef.current} core={{
-            doorOpen, corridorDoorOpen, westCorridorDoorOpen, deskLampOn: deskLampOnRef.current,
-            drawerOpen: storageDrawerOpen, caseRetrieved: dossierRetrieved, isSeated, seatedChairId,
-          }} /> : <ArchiveCarrelRepositoryScene
-            doorOpen={doorOpen}
-            corridorDoorOpen={corridorDoorOpen}
-            westCorridorDoorOpen={westCorridorDoorOpen}
-            deskLampOn={deskLampOnRef.current}
-            drawerOpen={storageDrawerOpen}
-            caseRetrieved={dossierRetrieved}
-            isSeated={isSeated}
-            seatedChairId={seatedChairId}
-          />}
+          {/* Spatial Zone A: Architecture, Carrel 7-B, and Repository */}
+          <group name="archive-architecture-root">
+            <ArchiveArchitecture
+              doorOpen={doorOpen}
+              corridorDoorOpen={corridorDoorOpen}
+            />
+          </group>
+
+          <group name="archive-carrel-zone-root">
+            <ArchiveCarrelZone
+              deskLampOn={deskLampOnRef.current}
+              drawerOpen={storageDrawerOpen}
+              caseRetrieved={dossierRetrieved}
+            />
+          </group>
+
+          {/* Historic heating layout: placed beneath the carrel window, on clear
+              corridor wall spans, and at the repository/stair transitions. */}
+          <group name="archive-indirect-lighting">
+            <CarrelIndirectLighting deskLampOn={deskLampOnRef.current} />
+          </group>
 
           <group name="archive-radiator-layout">
-            {!subscenesEnabled && <><group name="archive-radiator-corridor">
+            <group name="archive-radiator-carrel">
+              {/* East wall. The back of the sections clears the 51 mm chair-rail
+                  projection (face 3.32 - 0.051) by 28 mm, so the cast iron stands
+                  proud of the dado on its floor-connected risers instead of being
+                  buried in the plaster. */}
+              <ArchiveRadiator position={[3.13, 0, 4.50]} rotationY={Math.PI / 2} />
+            </group>
+            <group name="archive-radiator-repository">
+              <ArchiveRadiator position={[2.92, 0, 13.76]} />
+            </group>
+            <group name="archive-radiator-corridor">
               <ArchiveRadiator position={[6.18, 0, 11.47]} />
               <ArchiveRadiator position={[11.24, 0, 11.47]} />
               <ArchiveRadiator position={[15.64, 0, 8.93]} rotationY={Math.PI} />
@@ -3170,11 +3233,11 @@ export default function ArchiveRoomBlockout() {
             </group>
             <group name="archive-radiator-records">
               <ArchiveRadiator position={[18.22, 0, -5.45]} rotationY={Math.PI / 2} />
-            </group></>}
-            {!subscenesEnabled && <group name="archive-radiator-stairwell">
+            </group>
+            <group name="archive-radiator-stairwell">
               <ArchiveRadiator position={[22.52, 0, 22.9]} rotationY={Math.PI / 2} excludeCoolAmbient />
-            </group>}
-            {!subscenesEnabled && <><group name="archive-radiator-west-corridor">
+            </group>
+            <group name="archive-radiator-west-corridor">
               <ArchiveRadiator position={[-6.18, 0, 8.53]} rotationY={Math.PI} />
               <ArchiveRadiator position={[-11.24, 0, 8.53]} rotationY={Math.PI} />
               <ArchiveRadiator position={[-15.64, 0, 11.07]} />
@@ -3182,8 +3245,21 @@ export default function ArchiveRoomBlockout() {
             <group name="archive-radiator-west-tjunction">
               <ArchiveRadiator position={[-20.62, 0, 16.95]} rotationY={-Math.PI / 2} />
               <ArchiveRadiator position={[-20.62, 0, 2.88]} rotationY={-Math.PI / 2} />
-            </group></>}
+            </group>
           </group>
+
+          <RepositoryIndirectLighting />
+
+          <Suspense fallback={null}>
+            <group name="archive-repository-zone-root">
+              <ArchiveRepositoryZone
+                isSeated={isSeated}
+                seatedChairId={seatedChairId}
+                corridorDoorOpen={corridorDoorOpen}
+                westCorridorDoorOpen={westCorridorDoorOpen}
+              />
+            </group>
+          </Suspense>
 
           {/* Local environment reflection probe for Carrel 7-B and Repository (static single bake) */}
           <ArchiveEnvironmentProbe triggerKey={undefined} />
@@ -3193,17 +3269,17 @@ export default function ArchiveRoomBlockout() {
 
           {/* Initial Precompile Warmup: Progressive, frame-budgeted shader compilation */}
           {/* Spatial Zone B: Connected Institutional Corridor Network */}
-          {!subscenesEnabled && <Suspense fallback={null}>
+          <Suspense fallback={null}>
             <group
               name="archive-corridor-network-root"
               position={[REPOSITORY_WIDTH / 2 - 0.06, 0, REPOSITORY_CENTER_Z + 0.2]}
             >
               <ArchiveCorridorNetwork />
             </group>
-          </Suspense>}
+          </Suspense>
 
           {/* Spatial Zone C: Opposing (West) Institutional Corridor Wing */}
-          {!subscenesEnabled && <Suspense fallback={null}>
+          <Suspense fallback={null}>
             <group
               name="archive-west-corridor-network-root"
               position={[-REPOSITORY_WIDTH / 2 + 0.06, 0, REPOSITORY_CENTER_Z - 0.2]}
@@ -3211,36 +3287,35 @@ export default function ArchiveRoomBlockout() {
             >
               <ArchiveCorridorNetwork wing="west" />
             </group>
-          </Suspense>}
+          </Suspense>
 
-          {!subscenesEnabled && <Suspense fallback={null}>
+          <Suspense fallback={null}>
             <group name="archive-floor2-zone-root">
               <ArchiveFloor2 openDoors={openDoorsRef.current} />
             </group>
-          </Suspense>}
+          </Suspense>
 
-          {!subscenesEnabled && <Suspense fallback={null}>
+          <Suspense fallback={null}>
             <group name="archive-floor1-zone-root">
               <ArchiveFloor1 openDoors={openDoorsRef.current} />
             </group>
-          </Suspense>}
+          </Suspense>
 
-          {!subscenesEnabled && <Suspense fallback={null}>
+          <Suspense fallback={null}>
             <group name="archive-basement-zone-root">
               <ArchiveBasement openDoors={openDoorsRef.current} />
             </group>
-          </Suspense>}
+          </Suspense>
 
-          {!subscenesEnabled && <Suspense fallback={null}>
+          <Suspense fallback={null}>
             <group name="archive-floor4-zone-root">
               <ArchiveFloor4 openDoors={openDoorsRef.current} />
             </group>
-          </Suspense>}
+          </Suspense>
 
           <FlashlightRig enabled={false} intensity={480} bounceIntensity={2.4} waterInteraction={false} archive />
           <ArchivePrecompileWarmup />
         </Suspense>
-        </ArchiveInteractionStateContext.Provider>
       </Canvas>
     </div>
   );

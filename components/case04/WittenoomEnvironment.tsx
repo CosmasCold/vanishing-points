@@ -5,7 +5,10 @@ import * as THREE from "three";
 import WittenoomTerrain from "./WittenoomTerrain";
 import WittenoomBlockout from "./WittenoomBlockout";
 import WittenoomVegetation from "./WittenoomVegetation";
-function Moonlight() {
+// Phase 10.7 deep-twilight rig (shared values with the streamed twin
+// below in WittenoomStreamedEnvironment): low warm residual light from
+// the west-northwest, cool sky bounce, long architectural shadows.
+function TwilightLight() {
   const light = useRef<THREE.DirectionalLight>(null);
   const { scene } = useThree();
   useFrame(({ camera }) => {
@@ -14,7 +17,7 @@ function Moonlight() {
     const x = Math.round(camera.position.x / 30) * 30,
       z = Math.round(camera.position.z / 30) * 30;
     if (l.target.position.x !== x || l.target.position.z !== z) {
-      l.position.set(x - 110, 160, z - 95);
+      l.position.set(x - 150, 55, z - 60);
       l.target.position.set(x, 0, z);
       l.target.updateMatrixWorld();
       l.shadow.needsUpdate = true;
@@ -23,9 +26,10 @@ function Moonlight() {
   return (
     <>
       <directionalLight
+        name="ani-twilight-light"
         ref={light}
-        args={["#b8c5d0", 0.18]}
-        position={[-110, 160, -95]}
+        args={["#d3ba9c", 1.25]}
+        position={[-150, 55, -60]}
         castShadow
         shadow-mapSize={[2048, 2048]}
         shadow-camera-left={-110}
@@ -41,11 +45,11 @@ function Moonlight() {
           l.shadow.autoUpdate = false;
         }}
       />
-      <hemisphereLight args={["#657180", "#30281e", 0.12]} />
+      <hemisphereLight args={["#55637a", "#3e3a32", 1.35]} />
     </>
   );
 }
-function NightSky() {
+function TwilightSky() {
   return (
     <mesh renderOrder={-100} frustumCulled={false}>
       <sphereGeometry args={[11000, 32, 16]} />
@@ -53,11 +57,12 @@ function NightSky() {
         side={THREE.BackSide}
         depthWrite={false}
         uniforms={{
-          zenith: { value: new THREE.Color("#070b13") },
-          horizon: { value: new THREE.Color("#171b20") },
+          zenith: { value: new THREE.Color("#26303f") },
+          horizon: { value: new THREE.Color("#6a6255") },
+          glowColor: { value: new THREE.Color("#8a7057") },
         }}
-        vertexShader={`varying float altitude;void main(){altitude=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
-        fragmentShader={`uniform vec3 zenith;uniform vec3 horizon;varying float altitude;void main(){gl_FragColor=vec4(mix(horizon,zenith,pow(max(altitude,0.),.42)),1.);
+        vertexShader={`varying float altitude;varying vec3 skyDir;void main(){altitude=normalize(position).y;skyDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
+        fragmentShader={`uniform vec3 zenith;uniform vec3 horizon;uniform vec3 glowColor;varying float altitude;varying vec3 skyDir;void main(){vec3 d=normalize(skyDir);float alt=max(d.y,0.);vec3 col=mix(horizon,zenith,pow(alt,.42));float west=pow(max(dot(d,normalize(vec3(-.85,0.,-.35))),0.),3.);col+=glowColor*west*pow(1.-alt,3.);gl_FragColor=vec4(col,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
  }`}
@@ -68,10 +73,10 @@ function NightSky() {
 export default function WittenoomEnvironment() {
   return (
     <>
-      <color attach="background" args={["#070b13"]} />
-      <fogExp2 attach="fog" args={["#11161b", 0.000065]} />
-      <NightSky />
-      <Moonlight />
+      <color attach="background" args={["#222a36"]} />
+      <fogExp2 attach="fog" args={["#4e4c47", 0.00032]} />
+      <TwilightSky />
+      <TwilightLight />
       <WittenoomTerrain />
       <WittenoomBlockout />
       <WittenoomVegetation />

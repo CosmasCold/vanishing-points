@@ -18,7 +18,16 @@ import {
 
 const _voronVel2 = new THREE.Vector2();
 import { updateCameraWithKeystone } from "../shared/ArchitecturalKeystoneProjection";
+import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
+import { applyFirstPersonCamera } from "../shared/FirstPersonCameraRig";
 import { inputManager } from "@/lib/input/InputManager";
+import { resolvePosture } from "../shared/AdvancedLocomotion";
+import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
+import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+
+/** One reusable frame for the authoritative player record. */
+const _playerFrame = createPlayerFrame();
 import FlashlightRig from "../shared/FlashlightRig";
 import {
   VORON_LAMP_POSITION,
@@ -61,8 +70,10 @@ export default function VoronCamera({
   const { camera, gl, scene } = useThree();
   usePhysicalPresentation();
   const physical = useRef(new PhysicalTraversal());
+  const crawlToggledRef = useRef(false);
   const keys = useRef<Record<string, boolean>>({});
   const solver = useRef(new BiomechanicalLocomotionSolver());
+  const fpCamera = useRef(new FirstPersonCameraModel());
 
   const initPos = spawnPoint?.position ?? [0, 1.7, 238];
   const pos = useRef(new THREE.Vector3(initPos[0], initPos[1], initPos[2]));
@@ -70,6 +81,17 @@ export default function VoronCamera({
   const yaw = useRef(spawnPoint?.yaw ?? 0);
   const pitch = useRef(spawnPoint?.pitch ?? 0.02);
   const velocity = useRef(new THREE.Vector3());
+
+  // Shared authoritative player record placement (Phase 8.1).
+  useEffect(() => {
+    getTraversalManager().player.enterWorld("case-14", {
+      x: initPos[0],
+      z: initPos[2],
+      y: feetY.current,
+      yaw: yaw.current,
+      pitch: pitch.current,
+    });
+  }, []);
 
   // Focus / pointer-lock loss must not leave stored movement input running.
   useEffect(() =>
@@ -191,6 +213,9 @@ export default function VoronCamera({
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (inputManager.getContext() === "EXPLORATION") keys.current[e.code] = true;
+      if (!e.repeat && inputManager.getContext() === "EXPLORATION" && inputManager.settings.bindings.crawl.includes(e.code)) {
+        crawlToggledRef.current = !crawlToggledRef.current;
+      }
       if (e.code === "Escape") {
         fallbackLook = false;
         onLookModeChange?.("idle");
@@ -260,7 +285,12 @@ export default function VoronCamera({
     // A suspended session (menu, survey, dossier) must not keep gliding.
     if (inputBlocked) velocity.current.set(0, 0, 0);
     const isRunning = Boolean(keys.current.ShiftLeft || keys.current.ShiftRight);
-    const isCrouching = Boolean(keys.current.ControlLeft || keys.current.KeyC);
+    const crouchRequested = Boolean(keys.current.ControlLeft || keys.current.KeyC);
+    // Shared posture resolution (Phase 8.1): crouch keys + crawl toggle
+    // through the one standard; no headroom probe here, so requested posture.
+    const posture = resolvePosture({ crouched: crouchRequested, crawling: crawlToggledRef.current });
+    const isCrawling = posture === "crawl";
+    const isCrouching = posture !== "stand";
 
     let mx = 0;
     let mz = 0;
@@ -273,7 +303,7 @@ export default function VoronCamera({
 
     // Shared directional target: yaw-relative, spec speed caps, no sprint backward/lateral
     const voronTarget = resolveLocomotionTarget(
-      { forward: -mz, strafe: mx, sprint: isRunning, crouch: isCrouching },
+      { forward: -mz, strafe: mx, sprint: isRunning, crouch: isCrouching, crawl: isCrawling },
       yaw.current,
     );
     const voronVel = _voronVel2.set(velocity.current.x, velocity.current.z);
@@ -292,6 +322,7 @@ export default function VoronCamera({
       velocity: voronVel, target: voronTarget,
       traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keys.current[code]),
       sidleRequested: inputManager.settings.bindings.sidle.some(code => keys.current[code]),
+      crawling: isCrawling,
       probe: {
         sample: (x, z) => ({ height: voronFloorHeight(x, z, feetY.current), solid: true }),
         blocked: (x, z) => { const p = new THREE.Vector3(x, 0, z); resolveVoronCollision(p, 0.34, feetY.current, wicketOpen, serviceGateOpen); return Math.hypot(p.x-x, p.z-z) > 0.02; },
@@ -302,13 +333,52 @@ export default function VoronCamera({
     pos.current.x = physicalStep.pose.x; pos.current.z = physicalStep.pose.z;
     pos.current.y += feetY.current - physicalStep.previousFeetY;
 
-    const eye = isCrouching ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING : UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
+    // Shared authoritative player record (Phase 8.1).
+    {
+      const frame = _playerFrame;
+      frame.worldId = "case-14";
+      frame.pose.x = physicalStep.pose.x;
+      frame.pose.y = physicalStep.pose.y;
+      frame.pose.z = physicalStep.pose.z;
+      frame.velocity.x = voronVel.x;
+      frame.velocity.y = physicalStep.verticalVelocity;
+      frame.velocity.z = voronVel.y;
+      frame.yaw = yaw.current;
+      frame.pitch = pitch.current;
+      frame.grounded = physicalStep.grounded;
+      frame.crouched = isCrouching;
+      frame.state = resolveTraversalState({
+        grounded: physicalStep.grounded,
+          water: "dry",
+        crouched: isCrouching,
+        crawling: physicalStep.state === "crawl",
+        sidling: physicalStep.state === "sidle",
+        squeezing: physicalStep.state === "squeeze",
+        speed: voronVel.length(),
+        verticalVelocity: physicalStep.verticalVelocity,
+        landing: physicalStep.state === "landing",
+        jumping: physicalStep.state === "jump",
+        ledgeHang: physicalStep.state === "ledge_hang",
+        stumbling: physicalStep.state === "stumble",
+        wantsRun: voronTarget.mode === "run",
+      });
+      frame.support = "ground";
+      frame.water.phase = "dry";
+      frame.water.depth = 0;
+      frame.water.surfaceY = 0;
+      frame.water.submerged = false;
+      getTraversalManager().applyFrame(frame);
+    }
+
+    const eye = isCrawling
+      ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
+      : isCrouching
+        ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING
+        : UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
     const targetEye = feetY.current + eye;
     const voronEyeDiff = targetEye - pos.current.y;
     if (Math.abs(voronEyeDiff) > 0.0001) {
-      const eyeRange = Math.abs(
-        UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING - UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING,
-      );
+      const eyeRange = Math.abs(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING - eye);
       const eyeSpeed = eyeRange / (voronEyeDiff < 0 ? 0.32 : 0.38);
       pos.current.y += Math.sign(voronEyeDiff) * Math.min(Math.abs(voronEyeDiff), eyeSpeed * dt);
     } else {
@@ -334,7 +404,7 @@ export default function VoronCamera({
         );
       }
     }
-    const biomech = solver.current.update(
+    solver.current.update(
       physicalStep.gaitActive ? displacement : 0,
       physicalStep.gaitActive ? horizontalSpeed : 0,
       yaw.current,
@@ -352,12 +422,29 @@ export default function VoronCamera({
       locomotionState.cameraMotionStrength,
     );
 
-    physical.current.present(biomech, yaw.current);
-    camera.position.set(
-      pos.current.x + biomech.worldOffsetX + biomech.neckWorldX,
-      pos.current.y + biomech.worldOffsetY + biomech.neckWorldY,
-      pos.current.z + biomech.worldOffsetZ + biomech.neckWorldZ,
-    );
+    // Phase 8: solver above still advances gait/audio state; FP model owns camera.
+    const fp = fpCamera.current.update({
+      dt,
+      speed: physicalStep.gaitActive ? horizontalSpeed : 0,
+      verticalVelocity: physicalStep.verticalVelocity,
+      grounded: physicalStep.grounded,
+      lateralVelocity:
+        velocity.current.x * Math.cos(yaw.current) - velocity.current.z * Math.sin(yaw.current),
+      crouched: isCrouching,
+      state:
+        physicalStep.state === "ledge_hang"
+          ? "ledge-hang"
+          : physicalStep.state === "landing"
+            ? "land"
+            : physicalStep.state === "falling"
+              ? "fall"
+              : physicalStep.state,
+      yaw: yaw.current,
+      localStrafe: voronTarget.localStrafe,
+      forwardSpeed: voronTarget.localForward * horizontalSpeed,
+      impactVelocity: physicalStep.events.impactSpeed,
+    });
+    applyFirstPersonCamera(camera, pos.current.x, pos.current.y, pos.current.z, yaw.current, pitch.current, fp, dt);
 
     // Survey state is UI data; reconciling the shell on every render frame is wasteful.
     if (onPose && performance.now() - lastPosePublish.current >= 100) {
@@ -372,14 +459,7 @@ export default function VoronCamera({
       });
     }
 
-    updateCameraWithKeystone(
-      camera as THREE.PerspectiveCamera,
-      yaw.current + biomech.swayYaw,
-      pitch.current + biomech.swayPitch,
-      biomech.swayRoll + biomech.headBankRoll,
-      undefined,
-      dt,
-    );
+
   });
 
   return (

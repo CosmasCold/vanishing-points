@@ -138,15 +138,6 @@ export default function VallencourtShell({ onReady }: VallencourtShellProps) {
         else if (mapOpen) setMapOpen(false);
         return;
       }
-      if (activeAnchor || e.repeat) return;
-      if (!inputManager.settings.bindings.survey.includes(e.code)) return;
-      const context = inputManager.getContext();
-      const allowed = mapOpen
-        ? context === "SURVEY"
-        : context === "EXPLORATION" || context === "AWAITING_POINTER_LOCK" || context === "LOADING";
-      if (!allowed) return;
-      e.preventDefault();
-      setMapOpen(!mapOpen);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
@@ -182,7 +173,7 @@ export default function VallencourtShell({ onReady }: VallencourtShellProps) {
       )}
 
       <nav className={styles.controls}>
-        <button onClick={() => setMapOpen((v) => !v)}>Estate Dossier [M]</button>
+        <button onClick={() => setMapOpen((v) => !v)}>Estate Dossier</button>
         <button onClick={returnToArchive}>Return to Archive</button>
         <span className={styles.controlsHint}>
           {lookMode === "fallback"

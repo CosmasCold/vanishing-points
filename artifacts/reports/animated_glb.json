@@ -1,0 +1,1106 @@
+{
+  "file": "male_character_animated.glb",
+  "bytes": 25619112,
+  "generator": "Khronos glTF Blender I/O v5.3.43",
+  "version": "2.0",
+  "extensionsUsed": [
+    "KHR_materials_specular"
+  ],
+  "extensionsRequired": [],
+  "counts": {
+    "nodes": 134,
+    "meshes": 20,
+    "materials": 20,
+    "textures": 49,
+    "images": 49,
+    "skins": 1,
+    "animations": 4,
+    "accessors": 1274
+  },
+  "sceneNodes": [
+    "Sketchfab_model"
+  ],
+  "rootNodes": [
+    {
+      "name": "Sketchfab_model"
+    }
+  ],
+  "skins": [
+    {
+      "index": 0,
+      "name": "Object_3",
+      "joints": 102,
+      "skeleton": null,
+      "ibm": 102,
+      "jointNames": [
+        "_rootJoint",
+        "CC_Base_BoneRoot_01",
+        "CC_Base_Hip_02",
+        "CC_Base_Pelvis_03",
+        "CC_Base_L_Thigh_04",
+        "CC_Base_L_Calf_05",
+        "CC_Base_L_CalfTwist01_014",
+        "CC_Base_L_CalfTwist02_015",
+        "CC_Base_L_Foot_06",
+        "CC_Base_L_ToeBase_08",
+        "CC_Base_L_BigToe1_013",
+        "CC_Base_L_IndexToe1_012",
+        "CC_Base_L_MidToe1_011",
+        "CC_Base_L_PinkyToe1_09",
+        "CC_Base_L_RingToe1_010",
+        "CC_Base_L_ToeBaseShareBone_07",
+        "CC_Base_L_KneeShareBone_016",
+        "CC_Base_L_ThighTwist01_00",
+        "CC_Base_L_ThighTwist02_017",
+        "CC_Base_R_Thigh_018",
+        "CC_Base_R_Calf_019",
+        "CC_Base_R_CalfTwist01_029",
+        "CC_Base_R_CalfTwist02_030",
+        "CC_Base_R_Foot_021",
+        "CC_Base_R_ToeBase_022",
+        "CC_Base_R_BigToe1_023",
+        "CC_Base_R_IndexToe1_026",
+        "CC_Base_R_MidToe1_027",
+        "CC_Base_R_PinkyToe1_024",
+        "CC_Base_R_RingToe1_025",
+        "CC_Base_R_ToeBaseShareBone_028",
+        "CC_Base_R_KneeShareBone_020",
+        "CC_Base_R_ThighTwist01_031",
+        "CC_Base_R_ThighTwist02_032",
+        "CC_Base_Waist_033",
+        "CC_Base_Spine01_034",
+        "CC_Base_Spine02_035",
+        "CC_Base_L_Clavicle_049",
+        "CC_Base_L_Upperarm_050",
+        "CC_Base_L_Forearm_051",
+        "CC_Base_L_ElbowShareBone_054",
+        "CC_Base_L_ForearmTwist01_052",
+        "CC_Base_L_ForearmTwist02_053",
+        "CC_Base_L_Hand_055",
+        "CC_Base_L_Index1_065",
+        "CC_Base_L_Index2_066",
+        "CC_Base_L_Index3_067",
+        "CC_Base_L_Mid1_062",
+        "CC_Base_L_Mid2_063",
+        "CC_Base_L_Mid3_064",
+        "CC_Base_L_Pinky1_056",
+        "CC_Base_L_Pinky2_057",
+        "CC_Base_L_Pinky3_058",
+        "CC_Base_L_Ring1_059",
+        "CC_Base_L_Ring2_060",
+        "CC_Base_L_Ring3_061",
+        "CC_Base_L_Thumb1_068",
+        "CC_Base_L_Thumb2_069",
+        "CC_Base_L_Thumb3_070",
+        "CC_Base_L_UpperarmTwist01_071",
+        "CC_Base_L_UpperarmTwist02_072",
+        "CC_Base_L_RibsTwist_073",
+        "CC_Base_L_Breast_074",
+        "CC_Base_NeckTwist01_036",
+        "CC_Base_NeckTwist02_037",
+        "CC_Base_Head_038",
+        "CC_Base_FacialBone_039",
+        "CC_Base_JawRoot_040",
+        "CC_Base_Teeth02_044",
+        "CC_Base_Tongue01_041",
+        "CC_Base_Tongue02_042",
+        "CC_Base_Tongue03_043",
+        "CC_Base_L_Eye_046",
+        "CC_Base_R_Eye_045",
+        "CC_Base_UpperJaw_047",
+        "CC_Base_Teeth01_048",
+        "CC_Base_R_Clavicle_077",
+        "CC_Base_R_Upperarm_078",
+        "CC_Base_R_Forearm_079",
+        "CC_Base_R_ElbowShareBone_080",
+        "CC_Base_R_ForearmTwist01_081",
+        "CC_Base_R_ForearmTwist02_082",
+        "CC_Base_R_Hand_083",
+        "CC_Base_R_Index1_093",
+        "CC_Base_R_Index2_094",
+        "CC_Base_R_Index3_095",
+        "CC_Base_R_Mid1_087",
+        "CC_Base_R_Mid2_088",
+        "CC_Base_R_Mid3_089",
+        "CC_Base_R_Pinky1_096",
+        "CC_Base_R_Pinky2_097",
+        "CC_Base_R_Pinky3_098",
+        "CC_Base_R_Ring1_084",
+        "CC_Base_R_Ring2_085",
+        "CC_Base_R_Ring3_086",
+        "CC_Base_R_Thumb1_090",
+        "CC_Base_R_Thumb2_091",
+        "CC_Base_R_Thumb3_092",
+        "CC_Base_R_UpperarmTwist01_099",
+        "CC_Base_R_UpperarmTwist02_0100",
+        "CC_Base_R_RibsTwist_075",
+        "CC_Base_R_Breast_076"
+      ]
+    }
+  ],
+  "animations": [
+    {
+      "index": 0,
+      "name": "Idle",
+      "channels": 306,
+      "samplers": 306,
+      "targets": 102,
+      "zeroLengthTracks": [],
+      "targetSample": [
+        "_rootJoint",
+        "CC_Base_BoneRoot_01",
+        "CC_Base_Hip_02",
+        "CC_Base_Pelvis_03",
+        "CC_Base_L_Thigh_04",
+        "CC_Base_L_Calf_05"
+      ]
+    },
+    {
+      "index": 1,
+      "name": "Jogging",
+      "channels": 306,
+      "samplers": 306,
+      "targets": 102,
+      "zeroLengthTracks": [],
+      "targetSample": [
+        "_rootJoint",
+        "CC_Base_BoneRoot_01",
+        "CC_Base_Hip_02",
+        "CC_Base_Pelvis_03",
+        "CC_Base_L_Thigh_04",
+        "CC_Base_L_Calf_05"
+      ]
+    },
+    {
+      "index": 2,
+      "name": "Running",
+      "channels": 306,
+      "samplers": 306,
+      "targets": 102,
+      "zeroLengthTracks": [],
+      "targetSample": [
+        "_rootJoint",
+        "CC_Base_BoneRoot_01",
+        "CC_Base_Hip_02",
+        "CC_Base_Pelvis_03",
+        "CC_Base_L_Thigh_04",
+        "CC_Base_L_Calf_05"
+      ]
+    },
+    {
+      "index": 3,
+      "name": "Walking",
+      "channels": 306,
+      "samplers": 306,
+      "targets": 102,
+      "zeroLengthTracks": [],
+      "targetSample": [
+        "_rootJoint",
+        "CC_Base_BoneRoot_01",
+        "CC_Base_Hip_02",
+        "CC_Base_Pelvis_03",
+        "CC_Base_L_Thigh_04",
+        "CC_Base_L_Calf_05"
+      ]
+    }
+  ],
+  "images": [
+    {
+      "index": 0,
+      "name": "Image_2",
+      "mimeType": "image/png",
+      "bufferView": 7
+    },
+    {
+      "index": 1,
+      "name": "Image_1",
+      "mimeType": "image/png",
+      "bufferView": 8
+    },
+    {
+      "index": 2,
+      "name": "Image_0",
+      "mimeType": "image/png",
+      "bufferView": 9
+    },
+    {
+      "index": 3,
+      "name": "Image_5",
+      "mimeType": "image/png",
+      "bufferView": 18
+    },
+    {
+      "index": 4,
+      "name": "Image_3",
+      "mimeType": "image/jpeg",
+      "bufferView": 19
+    },
+    {
+      "index": 5,
+      "name": "Image_4",
+      "mimeType": "image/png",
+      "bufferView": 20
+    },
+    {
+      "index": 6,
+      "name": "Image_8",
+      "mimeType": "image/png",
+      "bufferView": 28
+    },
+    {
+      "index": 7,
+      "name": "Image_7",
+      "mimeType": "image/png",
+      "bufferView": 29
+    },
+    {
+      "index": 8,
+      "name": "Image_6",
+      "mimeType": "image/jpeg",
+      "bufferView": 30
+    },
+    {
+      "index": 9,
+      "name": "Image_10",
+      "mimeType": "image/png",
+      "bufferView": 38
+    },
+    {
+      "index": 10,
+      "name": "Image_9",
+      "mimeType": "image/jpeg",
+      "bufferView": 39
+    },
+    {
+      "index": 11,
+      "name": "Image_13",
+      "mimeType": "image/png",
+      "bufferView": 47
+    },
+    {
+      "index": 12,
+      "name": "Image_12",
+      "mimeType": "image/png",
+      "bufferView": 48
+    },
+    {
+      "index": 13,
+      "name": "Image_11",
+      "mimeType": "image/jpeg",
+      "bufferView": 49
+    },
+    {
+      "index": 14,
+      "name": "Image_15",
+      "mimeType": "image/png",
+      "bufferView": 57
+    },
+    {
+      "index": 15,
+      "name": "Image_14",
+      "mimeType": "image/jpeg",
+      "bufferView": 58
+    },
+    {
+      "index": 16,
+      "name": "Image_17",
+      "mimeType": "image/png",
+      "bufferView": 67
+    },
+    {
+      "index": 17,
+      "name": "Image_16",
+      "mimeType": "image/png",
+      "bufferView": 68
+    },
+    {
+      "index": 18,
+      "name": "Image_20",
+      "mimeType": "image/png",
+      "bufferView": 76
+    },
+    {
+      "index": 19,
+      "name": "Image_18",
+      "mimeType": "image/jpeg",
+      "bufferView": 77
+    },
+    {
+      "index": 20,
+      "name": "Image_19",
+      "mimeType": "image/png",
+      "bufferView": 78
+    },
+    {
+      "index": 21,
+      "name": "Image_22",
+      "mimeType": "image/png",
+      "bufferView": 85
+    },
+    {
+      "index": 22,
+      "name": "Image_21",
+      "mimeType": "image/png",
+      "bufferView": 86
+    },
+    {
+      "index": 23,
+      "name": "Image_25",
+      "mimeType": "image/png",
+      "bufferView": 93
+    },
+    {
+      "index": 24,
+      "name": "Image_23",
+      "mimeType": "image/jpeg",
+      "bufferView": 94
+    },
+    {
+      "index": 25,
+      "name": "Image_24",
+      "mimeType": "image/png",
+      "bufferView": 95
+    },
+    {
+      "index": 26,
+      "name": "Image_27",
+      "mimeType": "image/png",
+      "bufferView": 102
+    },
+    {
+      "index": 27,
+      "name": "Image_26",
+      "mimeType": "image/png",
+      "bufferView": 103
+    },
+    {
+      "index": 28,
+      "name": "Image_30",
+      "mimeType": "image/png",
+      "bufferView": 111
+    },
+    {
+      "index": 29,
+      "name": "Image_29",
+      "mimeType": "image/png",
+      "bufferView": 112
+    },
+    {
+      "index": 30,
+      "name": "Image_28",
+      "mimeType": "image/jpeg",
+      "bufferView": 113
+    },
+    {
+      "index": 31,
+      "name": "Image_33",
+      "mimeType": "image/png",
+      "bufferView": 121
+    },
+    {
+      "index": 32,
+      "name": "Image_32",
+      "mimeType": "image/png",
+      "bufferView": 122
+    },
+    {
+      "index": 33,
+      "name": "Image_31",
+      "mimeType": "image/jpeg",
+      "bufferView": 123
+    },
+    {
+      "index": 34,
+      "name": "Image_34",
+      "mimeType": "image/png",
+      "bufferView": 131
+    },
+    {
+      "index": 35,
+      "name": "Image_35",
+      "mimeType": "image/png",
+      "bufferView": 132
+    },
+    {
+      "index": 36,
+      "name": "Image_36",
+      "mimeType": "image/png",
+      "bufferView": 140
+    },
+    {
+      "index": 37,
+      "name": "Image_37",
+      "mimeType": "image/png",
+      "bufferView": 141
+    },
+    {
+      "index": 38,
+      "name": "Image_38",
+      "mimeType": "image/png",
+      "bufferView": 150
+    },
+    {
+      "index": 39,
+      "name": "Image_39",
+      "mimeType": "image/png",
+      "bufferView": 151
+    },
+    {
+      "index": 40,
+      "name": "Image_40",
+      "mimeType": "image/png",
+      "bufferView": 160
+    },
+    {
+      "index": 41,
+      "name": "Image_41",
+      "mimeType": "image/png",
+      "bufferView": 161
+    },
+    {
+      "index": 42,
+      "name": "Image_44",
+      "mimeType": "image/png",
+      "bufferView": 171
+    },
+    {
+      "index": 43,
+      "name": "Image_43",
+      "mimeType": "image/png",
+      "bufferView": 172
+    },
+    {
+      "index": 44,
+      "name": "Image_42",
+      "mimeType": "image/png",
+      "bufferView": 173
+    },
+    {
+      "index": 45,
+      "name": "Image_46",
+      "mimeType": "image/png",
+      "bufferView": 183
+    },
+    {
+      "index": 46,
+      "name": "Image_45",
+      "mimeType": "image/png",
+      "bufferView": 184
+    },
+    {
+      "index": 47,
+      "name": "Image_47",
+      "mimeType": "image/png",
+      "bufferView": 193
+    },
+    {
+      "index": 48,
+      "name": "Image_48",
+      "mimeType": "image/png",
+      "bufferView": 194
+    }
+  ],
+  "materials": [
+    {
+      "index": 0,
+      "name": "Std_Tongue",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 2,
+      "normalTexture": 0,
+      "metallicRoughnessTexture": 1,
+      "extensions": []
+    },
+    {
+      "index": 1,
+      "name": "Std_Skin_Head",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 4,
+      "normalTexture": 3,
+      "metallicRoughnessTexture": 5,
+      "extensions": []
+    },
+    {
+      "index": 2,
+      "name": "Std_Skin_Body",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 8,
+      "normalTexture": 6,
+      "metallicRoughnessTexture": 7,
+      "extensions": []
+    },
+    {
+      "index": 3,
+      "name": "Std_Skin_Arm",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 10,
+      "normalTexture": 9,
+      "extensions": []
+    },
+    {
+      "index": 4,
+      "name": "Std_Skin_Leg",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 13,
+      "normalTexture": 11,
+      "metallicRoughnessTexture": 12,
+      "extensions": []
+    },
+    {
+      "index": 5,
+      "name": "Std_Nails",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 15,
+      "normalTexture": 14,
+      "extensions": []
+    },
+    {
+      "index": 6,
+      "name": "Std_Eyelash",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 17,
+      "normalTexture": 16,
+      "extensions": []
+    },
+    {
+      "index": 7,
+      "name": "Std_Eye_R",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 19,
+      "normalTexture": 18,
+      "metallicRoughnessTexture": 20,
+      "extensions": []
+    },
+    {
+      "index": 8,
+      "name": "Std_Cornea_R",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 22,
+      "metallicRoughnessTexture": 21,
+      "extensions": []
+    },
+    {
+      "index": 9,
+      "name": "Std_Eye_L",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 24,
+      "normalTexture": 23,
+      "metallicRoughnessTexture": 25,
+      "extensions": []
+    },
+    {
+      "index": 10,
+      "name": "Std_Cornea_L",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 27,
+      "metallicRoughnessTexture": 26,
+      "extensions": []
+    },
+    {
+      "index": 11,
+      "name": "Std_Upper_Teeth",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 30,
+      "normalTexture": 28,
+      "metallicRoughnessTexture": 29,
+      "extensions": []
+    },
+    {
+      "index": 12,
+      "name": "Std_Lower_Teeth",
+      "alphaMode": "OPAQUE",
+      "doubleSided": true,
+      "baseColorTexture": 33,
+      "normalTexture": 31,
+      "metallicRoughnessTexture": 32,
+      "extensions": []
+    },
+    {
+      "index": 13,
+      "name": "Std_Tearline_R",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 34,
+      "metallicRoughnessTexture": 35,
+      "extensions": []
+    },
+    {
+      "index": 14,
+      "name": "Std_Tearline_L",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 36,
+      "metallicRoughnessTexture": 37,
+      "extensions": []
+    },
+    {
+      "index": 15,
+      "name": "Std_Eye_Occlusion_R",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 38,
+      "metallicRoughnessTexture": 39,
+      "extensions": []
+    },
+    {
+      "index": 16,
+      "name": "Std_Eye_Occlusion_L",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 40,
+      "metallicRoughnessTexture": 41,
+      "extensions": []
+    },
+    {
+      "index": 17,
+      "name": "Boxers",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 44,
+      "normalTexture": 42,
+      "metallicRoughnessTexture": 43,
+      "extensions": []
+    },
+    {
+      "index": 18,
+      "name": "Hair_Transparency",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 46,
+      "metallicRoughnessTexture": 45,
+      "extensions": [
+        "KHR_materials_specular"
+      ]
+    },
+    {
+      "index": 19,
+      "name": "Scalp_Transparency",
+      "alphaMode": "BLEND",
+      "doubleSided": true,
+      "baseColorTexture": 47,
+      "metallicRoughnessTexture": 48,
+      "extensions": []
+    }
+  ],
+  "meshes": [
+    {
+      "index": 0,
+      "name": "0",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 1776,
+          "material": 0,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 1,
+      "name": "1",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 24948,
+          "material": 1,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 2,
+      "name": "2",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 9156,
+          "material": 2,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 3,
+      "name": "3",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 25104,
+          "material": 3,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 4,
+      "name": "4",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 13584,
+          "material": 4,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 5,
+      "name": "5",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 5364,
+          "material": 5,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 6,
+      "name": "6",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "TEXCOORD_2",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 3600,
+          "material": 6,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 7,
+      "name": "7",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 960,
+          "material": 7,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 8,
+      "name": "8",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 960,
+          "material": 8,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 9,
+      "name": "9",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 960,
+          "material": 9,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 10,
+      "name": "10",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 960,
+          "material": 10,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 11,
+      "name": "11",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 7086,
+          "material": 11,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 12,
+      "name": "12",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 7440,
+          "material": 12,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 13,
+      "name": "13",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 408,
+          "material": 13,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 14,
+      "name": "14",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 408,
+          "material": 14,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 15,
+      "name": "15",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "TEXCOORD_2",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 432,
+          "material": 15,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 16,
+      "name": "16",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "TEXCOORD_2",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 432,
+          "material": 16,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 17,
+      "name": "Boxers_Boxers_0",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "TEXCOORD_2",
+            "TEXCOORD_3",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 3636,
+          "material": 17,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 18,
+      "name": "17",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "TEXCOORD_2",
+            "COLOR_0",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 94473,
+          "material": 18,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    },
+    {
+      "index": 19,
+      "name": "18",
+      "primitives": [
+        {
+          "attributes": [
+            "POSITION",
+            "NORMAL",
+            "TEXCOORD_0",
+            "TEXCOORD_1",
+            "COLOR_0",
+            "JOINTS_0",
+            "WEIGHTS_0"
+          ],
+          "indices": 4104,
+          "material": 19,
+          "mode": 4,
+          "targets": 0
+        }
+      ]
+    }
+  ]
+}

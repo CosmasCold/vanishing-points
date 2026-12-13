@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { Canvas, useThree, useFrame } from "@react-three/fiber";
 import { useGameStore } from "@/stores/gameStore";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
+import { getSharedInteractionManager } from "@/lib/framework/InteractionManager";
 import ErrorBoundary from "@/components/shell/ErrorBoundary";
 import StElmoCamera from "./StElmoCamera";
 import StElmoInspectionModal, { StElmoTargetId } from "./StElmoInspectionModal";
@@ -661,6 +662,10 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
   }, [isTransitioning]);
 
   const handleInteractableChange = useCallback((id: string | null) => {
+    // Phase 6: focus is framework state. The camera raycast stays in
+    // StElmoCamera; the shell reports the focused target, and physical
+    // dispatch goes through the shared InteractionManager.
+    getSharedInteractionManager().setFocusedTarget(id);
     const hud = interactionHudRef.current;
     if (!hud) return;
     const tooltip = (() => {
@@ -702,6 +707,45 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
     hud.textContent = tooltip ?? "";
     hud.style.opacity = tooltip ? "1" : "0";
   }, []);
+
+  useEffect(() => {
+    // Phase 6: register this world's physical targets once per mount.
+    // `onInteract` delegates to the existing handleInteract, so behaviour
+    // (doors, travel, inspection, exit) is unchanged; the registry adds
+    // world scoping, focus, and input-lock gating. Cleanup drops the
+    // targets and clears focus so nothing stale dispatches after unmount.
+    const interactions = getSharedInteractionManager();
+    interactions.setActiveWorld("case-01");
+    const unregisters: Array<() => void> = [];
+    const registerTarget = (id: string, examination: Parameters<typeof interactions.register>[0]["examination"]) => {
+      unregisters.push(interactions.register({
+        id,
+        worldId: "case-01",
+        label: id,
+        examination,
+        onInteract: () => handleInteract(id),
+      }));
+    };
+    const travel = { kind: "travel" as const, caseId: "case-01" };
+    for (const id of [
+      "keeper-house-front-door", "keeper-house-rear-door", "keeper-house-exit-door",
+      "keeper-house-rear-exit-door", "keeper-house-cellar-door", "cellar-exit-door",
+      "lighthouse-exterior-door", "lighthouse-exit-door", "lighthouse-balcony-door",
+      "lighthouse-balcony-exit-door", "st-elmo-shed-door", "shed-exit-door",
+      "attic-ladder-ascend", "attic-ladder-descend",
+    ]) registerTarget(id, travel);
+    for (const id of ["keeper-house-kitchen-door", "keeper-house-refrigerator"]) {
+      registerTarget(id, { kind: "operate", caseId: "case-01" });
+    }
+    registerTarget("vance-recording", { kind: "examine", evidenceId: "E-02", sourceRef: "vance-recording", caseId: "case-01" });
+    registerTarget("st-elmo-lamp-mechanism", { kind: "examine", evidenceId: "E-03", sourceRef: "st-elmo-lamp-mechanism", caseId: "case-01" });
+    registerTarget("case-01-field-observation", { kind: "inspectable", evidenceId: "E-04", sourceRef: "case-01-field-observation", caseId: "case-01" });
+    registerTarget("st-elmo-exit", { kind: "exit", caseId: "case-01" });
+    return () => {
+      for (const unregister of unregisters) unregister();
+      interactions.setActiveWorld(null);
+    };
+  }, [handleInteract]);
 
   useEffect(() => {
     (window as unknown as { __stElmoSetSubScene?: unknown }).__stElmoSetSubScene = setSubScene;

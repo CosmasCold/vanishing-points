@@ -4,7 +4,6 @@ import { triggerShadowUpdate, invalidateMovingShadowCaster } from "@/hooks/useSh
 
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { useArchiveInteractionState } from "../subscenes/ArchiveInteractionState";
 import { useFrame } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import { createMaterialBatches, batchStaticArchiveMeshes, type MaterialBatchEntry } from "./ArchiveMaterialBatch";
@@ -14,7 +13,6 @@ import { getSharedTexture } from "@/lib/sharedTextureCache";
 import ArchiveDeskLampLight, { CARREL_DESK_EMITTER, CARREL_DESK_TARGET } from './ArchiveDeskLampLight';
 import ArchiveCrtTerminal from './ArchiveCrtTerminal';
 import { ARCHIVE_PENDANT_COLOR, archiveLampIntensity } from './ArchivePendantResponse';
-import { neutralWoodSample } from "../corridor/ArchiveCorridorMaterials";
 import { applyBrassPatina } from "../shaders/ArchiveAgingShaders";
 import { applyArchivalPaperShader } from "../shaders/archiveMaterialEnhancer";
 import {
@@ -575,7 +573,7 @@ export function DeskLampAsset({ deskLampOn = false }: { deskLampOn?: boolean }) 
         emitter={CARREL_DESK_EMITTER} targetPosition={CARREL_DESK_TARGET}
         intensity={archiveLampIntensity(2.8, '#fae49d', ARCHIVE_PENDANT_COLOR)} phase={.7}
         angle={Math.PI / 2.7} penumbra={.92} shadowRadius={3}
-        spillIntensity={0} />
+        spillIntensity={.065} />
       <mesh position={[0, 0.26, 0]}>
         <cylinderGeometry args={[0.22, 0.22, 0.52, 10]} />
         <meshBasicMaterial
@@ -881,10 +879,6 @@ export function getDeskDressingTemplate(
         });
         if (mat instanceof THREE.MeshStandardMaterial) {
           applyArchivalPaperShader(mat);
-          if (!mat.userData?.paperTinted) {
-            mat.color.multiply(new THREE.Color("#b4a488"));
-            mat.userData = { ...mat.userData, paperTinted: true };
-          }
         }
       } else if (path.includes("box_for_documents")) {
         optimizeArchivalMaterial(mat, {
@@ -1107,8 +1101,6 @@ export function RightStorageAsset({
   const drawerRef = useRef<THREE.Group>(null);
   const drawerZRef = useRef(0);
   const isMovingRef = useRef(false);
-  const restoreMount = useArchiveInteractionState()?.independentLifecycle;
-  const initialDrawerOpen = useRef(drawerOpen);
 
   const { bodyBatched, drawerObject, fitScale, offset } = useMemo(() => {
     scene.updateMatrixWorld(true);
@@ -1120,41 +1112,7 @@ export function RightStorageAsset({
       if (!(child instanceof THREE.Mesh)) return;
       child.updateMatrixWorld(true);
 
-      const material = (Array.isArray(child.material) ? child.material : [child.material]).map(m =>
-        deduplicateGLTFMaterial(m, "right-storage", std => {
-          optimizeArchivalMaterial(std, { roughness: 0.50, metalness: 0.0, normalScale: 0.85, anisotropy: 8 });
-          if (std instanceof THREE.MeshStandardMaterial && !std.userData?.walnutCabinetTinted) {
-            std.userData = { ...std.userData, walnutCabinetTinted: true, preventSanitization: true };
-            const prevCompile = std.onBeforeCompile;
-            std.onBeforeCompile = (shader, renderer) => {
-              prevCompile?.call(std, shader, renderer);
-              shader.fragmentShader = shader.fragmentShader.replace(
-                "#include <metalnessmap_fragment>",
-                `#include <metalnessmap_fragment>
-                #ifdef USE_MAP
-                float woodMask = 1.0;
-                #ifdef USE_METALNESSMAP
-                woodMask = 1.0 - smoothstep(0.05, 0.18, texture2D(metalnessMap, vMetalnessMapUv).b);
-                #endif
-                vec4 walnutSample = sampledDiffuseColor;
-                ${neutralWoodSample("walnutSample", "#423026", 0.10)}
-                diffuseColor.rgb = mix(diffuseColor.rgb, walnutSample.rgb, woodMask);
-                #endif`
-              );
-              shader.fragmentShader = shader.fragmentShader.replace(
-                "#include <roughnessmap_fragment>",
-                `#include <roughnessmap_fragment>
-                #ifdef USE_METALNESSMAP
-                float woodRoughMask = 1.0 - smoothstep(0.05, 0.18, texture2D(metalnessMap, vMetalnessMapUv).b);
-                roughnessFactor = mix(roughnessFactor, max(roughnessFactor, 0.40), woodRoughMask);
-                #endif`
-              );
-            };
-            std.customProgramCacheKey = () => "carrel-right-storage-walnut-v1";
-            std.needsUpdate = true;
-          }
-        })
-      );
+      const material = (Array.isArray(child.material) ? child.material : [child.material]).map(m => deduplicateGLTFMaterial(m, "right-storage", std => optimizeArchivalMaterial(std, { roughness: 0.50, metalness: 0.0, normalScale: 0.85, anisotropy: 8 })));
       const materials = Array.isArray(child.material) ? material : material[0];
       const isDrawer02 =
         child.name.includes("drawer02") ||
@@ -1209,7 +1167,6 @@ export function RightStorageAsset({
     const oy = -fittedBounds.min.y;
     const oz = -fittedCenter.z;
 
-    if (restoreMount) drawerGroup.position.z = initialDrawerOpen.current ? 0.32 : 0;
     return {
       bodyBatched: bodyBatchedMesh,
       drawerObject: drawerGroup,
@@ -1412,7 +1369,7 @@ export default function ArchiveCarrelZone({
       >
         <ArchiveDeskDressingAsset
           path="/objects/archive/old_books_props.glb"
-          position={[2.78, 1.08, -1.33]}
+          position={[2.78, 1.08, -1.45]}
           targetHeight={0.18}
           rotation={[0, -0.06, 0]}
         />

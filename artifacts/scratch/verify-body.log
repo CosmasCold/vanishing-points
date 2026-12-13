@@ -1,0 +1,27 @@
+
+Update available: 1.15.0 -> 1.16.0
+Run `npm install chrome-devtools-mcp@latest` to update.
+
+chrome-devtools-mcp exposes content of the browser instance to the MCP clients allowing them to inspect,
+debug, and modify any data in the browser or DevTools.
+Avoid sharing sensitive or personal information that you do not want to share with MCP clients.
+Performance tools may send trace URLs to the Google CrUX API to fetch real-user experience data. To disable, run with --no-performance-crux.
+wait 0 {"frames":0,"body":true}
+load {"ready":true,"loadMs":6909}
+idle {"w":1922,"h":1082,"meanLuma":26.55,"fps":89.6,"draw":{"calls":92,"triangles":409553,"programs":49},"pose":{"calls":1,"triangles":1,"geometries":54,"textures":75,"programs":49,"position":[225,0.9212762738968081,-219.9997878383567],"objects":13},"player":{"state":"idle","crouched":false,"speed":0,"yaw":1.57,"pitch":0,"frames":799}}
+walk {"w":1922,"h":1082,"meanLuma":23.66,"fps":89.4,"draw":{"calls":91,"triangles":408717,"programs":49},"pose":{"calls":1,"triangles":1,"geometries":54,"textures":75,"programs":49,"position":[220.3429773054695,0.9487975299423655,-219.99546816948103],"objects":13},"player":{"state":"walk","crouched":false,"speed":1.65,"yaw":1.57,"pitch":0,"frames":1140}}
+run {"w":1922,"h":1082,"meanLuma":17.33,"fps":89.1,"draw":{"calls":92,"triangles":406447,"programs":49},"pose":{"calls":1,"triangles":1,"geometries":56,"textures":75,"programs":49,"position":[214.95864943397416,0.9761016952555523,-216.19405818505834],"objects":13},"player":{"state":"run","crouched":false,"speed":3.6,"yaw":3.11,"pitch":0.12,"frames":1459}}
+crouch-idle {"w":1922,"h":1082,"meanLuma":17.29,"fps":89.3,"draw":{"calls":92,"triangles":406447,"programs":49},"pose":{"calls":1,"triangles":1,"geometries":56,"textures":75,"programs":49,"position":[214.95864943397416,0.9761016952555523,-216.19405818505834],"objects":13},"player":{"state":"run","crouched":false,"speed":3.6,"yaw":3.11,"pitch":0.12,"frames":1459}}
+crouch-walk {"w":1922,"h":1082,"meanLuma":18.04,"fps":11.3,"draw":{"calls":92,"triangles":406447,"programs":49},"pose":{"calls":1,"triangles":1,"geometries":56,"textures":75,"programs":49,"position":[214.95864943397416,0.9761016952555523,-216.19405818505834],"objects":13},"player":{"state":"run","crouched":false,"speed":3.6,"yaw":3.11,"pitch":0.12,"frames":1459}}
+turn {"w":1922,"h":1082,"meanLuma":16.05,"fps":8.2,"draw":{"calls":92,"triangles":406447,"programs":49},"pose":{"calls":1,"triangles":1,"geometries":56,"textures":75,"programs":49,"position":[216.46438615399617,0.9905565584820959,-214.70379344004073],"objects":13},"player":{"state":"run","crouched":false,"speed":3.6,"yaw":3.11,"pitch":0.12,"frames":1459}}
+file:///C:/Users/gfrei/OneDrive/Desktop/vanishing-points/artifacts/scratch/phase7111-verify.mjs:11
+  if (result.isError) throw new Error(text);
+                            ^
+
+Error: Note: the browser was restarted or reconnected since the last call. Page ids have changed. Call list_pages to see open pages.
+Error: No page found
+    at parse (file:///C:/Users/gfrei/OneDrive/Desktop/vanishing-points/artifacts/scratch/phase7111-verify.mjs:11:29)
+    at file:///C:/Users/gfrei/OneDrive/Desktop/vanishing-points/artifacts/scratch/phase7111-verify.mjs:126:17
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+
+Node.js v24.18.0

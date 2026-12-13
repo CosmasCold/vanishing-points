@@ -24,9 +24,17 @@ import {
   resolveLocomotionTarget,
 } from "../shared/UnifiedLocomotion";
 import { updateCameraWithKeystone } from "../shared/ArchitecturalKeystoneProjection";
+import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
 import FootstepDecalTrail from "../shared/FootstepDecalTrail";
 import { publishOpticalFocus } from "@/lib/cinematics/opticalFocus";
 import { inputManager } from "@/lib/input/InputManager";
+import { resolvePosture } from "../shared/AdvancedLocomotion";
+import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
+import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+
+/** One reusable frame for the authoritative player record. */
+const _playerFrame = createPlayerFrame();
 
 /**
  * Exact critically damped spring step. Unlike exponential damp(), this keeps
@@ -671,6 +679,7 @@ export default function StElmoCamera({
   const pitchRef = useRef(INITIAL_PITCH);
   const basePositionRef = useRef(new THREE.Vector3(0, PLAYER_EYE_HEIGHT, -29.5));
   const biomechanicalSolverRef = useRef(new BiomechanicalLocomotionSolver(INITIAL_YAW));
+  const fpCameraRef = useRef(new FirstPersonCameraModel());
   const mouseDeltaRef = useRef({ x: 0, y: 0 });
   const velocityRef = useRef(new THREE.Vector2());
   const { gl, scene } = useThree();
@@ -679,6 +688,8 @@ export default function StElmoCamera({
   const coastalApronRef = useRef<StElmoCoastalApronSampler | null>(null);
   const isCrouchedRef = useRef(false);
   const crouchToggledRef = useRef(false);
+  const isCrawlingRef = useRef(false);
+  const crawlToggledRef = useRef(false);
   const currentEyeHeightRef = useRef<number>(PLAYER_EYE_HEIGHT);
 
   // Kinetic lens rig state
@@ -692,6 +703,16 @@ export default function StElmoCamera({
   const autofocusTargetsRef = useRef<THREE.Object3D[]>([]);
 
   useEffect(() => {
+    getTraversalManager().player.enterWorld("case-01", {
+      x: basePositionRef.current.x,
+      z: basePositionRef.current.z,
+      y: basePositionRef.current.y - PLAYER_EYE_HEIGHT,
+      yaw: INITIAL_YAW,
+      pitch: INITIAL_PITCH,
+    });
+  }, []);
+
+  useEffect(() => {
     if (!spawnPoint) return;
     basePositionRef.current.set(spawnPoint.position[0], spawnPoint.position[1], spawnPoint.position[2]);
     yawRef.current = spawnPoint.yaw;
@@ -702,6 +723,15 @@ export default function StElmoCamera({
     currentEyeHeightRef.current = PLAYER_EYE_HEIGHT;
     crouchToggledRef.current = false;
     isCrouchedRef.current = false;
+    crawlToggledRef.current = false;
+    isCrawlingRef.current = false;
+    getTraversalManager().player.enterWorld("case-01", {
+      x: spawnPoint.position[0],
+      z: spawnPoint.position[2],
+      y: spawnPoint.position[1] - PLAYER_EYE_HEIGHT,
+      yaw: spawnPoint.yaw,
+      pitch: spawnPoint.pitch ?? 0,
+    });
     if (cameraRef.current) {
       cameraRef.current.position.set(spawnPoint.position[0], spawnPoint.position[1], spawnPoint.position[2]);
       cameraRef.current.rotation.y = spawnPoint.yaw;
@@ -1001,6 +1031,10 @@ export default function StElmoCamera({
     };
     const unsubscribeCrouch = inputManager.subscribeAction("crouch", toggleCrouch);
     const unsubscribeCrouchToggle = inputManager.subscribeAction("crouchToggle", toggleCrouch);
+    const toggleCrawl = () => {
+      if (!inputBlocked) crawlToggledRef.current = !crawlToggledRef.current;
+    };
+    const unsubscribeCrawl = inputManager.subscribeAction("crawl", toggleCrawl);
     const resetLocomotionState = () => {
       Object.keys(keys).forEach((key) => { keys[key] = false; });
       velocityRef.current.set(0, 0);
@@ -1031,6 +1065,7 @@ export default function StElmoCamera({
       unsubscribeInteract();
       unsubscribeCrouch();
       unsubscribeCrouchToggle();
+      unsubscribeCrawl();
       window.removeEventListener("blur", clearKeys);
       document.removeEventListener("pointerlockchange", onPointerLockChange);
       document.removeEventListener("visibilitychange", onVisibilityChange);
@@ -1068,23 +1103,33 @@ export default function StElmoCamera({
       const isHoldingCrouch = inputManager.settings.crouchMode === "hold" && (inputManager.isDown("crouch") || inputManager.isDown("crouchToggle"));
       const wantCrouch = (inputManager.settings.crouchMode === "toggle" && crouchToggledRef.current) || isHoldingCrouch;
 
-      // Overhead clearance check only before allowing player to stand up from crouch
+      // Shared posture resolution (Phase 8.1): requested crouch/crawl against
+      // measured overhead clearance from the one standard. A crawl the space
+      // cannot admit falls back to crouch; a ceiling below crouch clearance
+      // forces the crawl posture even unrequested.
       const currentFloor = basePos.y - currentEyeHeightRef.current;
-      const canStand = !isCrouchedRef.current && !wantCrouch
-        ? true
-        : checkOverheadClearance(
-            basePos.x,
-            currentFloor,
-            basePos.z,
-            collidersRef.current
-          );
-
-      // If player wants to stand but overhead is obstructed, stay crouched
-      const isCrouched = wantCrouch || !canStand;
+      const headroomNow = overheadClearanceAt(
+        basePos.x,
+        currentFloor,
+        basePos.z,
+        collidersRef.current
+      );
+      const posture = resolvePosture({
+        crouched: wantCrouch,
+        crawling: crawlToggledRef.current,
+        headroom: headroomNow,
+      });
+      const isCrawling = posture === "crawl";
+      const isCrouched = posture !== "stand";
       isCrouchedRef.current = isCrouched;
+      isCrawlingRef.current = isCrawling;
 
       // Smoothly interpolate eye height (spec: stand->crouch 0.32s, crouch->stand 0.38s)
-      const targetEyeHeight = isCrouched ? PLAYER_CROUCH_EYE_HEIGHT : PLAYER_EYE_HEIGHT;
+      const targetEyeHeight = isCrawling
+        ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
+        : isCrouched
+          ? PLAYER_CROUCH_EYE_HEIGHT
+          : PLAYER_EYE_HEIGHT;
       const eyeDiff = targetEyeHeight - currentEyeHeightRef.current;
       if (Math.abs(eyeDiff) > 0.0001) {
         const crouchDuration = eyeDiff < 0 ? 0.32 : 0.38;
@@ -1104,7 +1149,7 @@ export default function StElmoCamera({
       const normForward = moveInputLen > 1 ? forward / moveInputLen : forward;
       const normStrafe = moveInputLen > 1 ? strafe / moveInputLen : strafe;
       const locomotionTarget = resolveLocomotionTarget(
-        { forward: normForward, strafe: normStrafe, sprint: isShift, crouch: isCrouched },
+        { forward: normForward, strafe: normStrafe, sprint: isShift, crouch: isCrouched, crawl: isCrawling },
         yawRef.current,
       );
       const isMovingBackward = locomotionTarget.isMovingBackward;
@@ -1147,7 +1192,7 @@ export default function StElmoCamera({
           basePos.x,
           basePos.z,
           prospectiveFeetY,
-          prospectiveFeetY + (isCrouched ? (PLAYER_CROUCH_EYE_HEIGHT + PLAYER_HEAD_OFFSET) : (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET)),
+          prospectiveFeetY + (isCrawling ? (UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING + PLAYER_HEAD_OFFSET) : isCrouched ? (PLAYER_CROUCH_EYE_HEIGHT + PLAYER_HEAD_OFFSET) : (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET)),
           isInterior,
         );
         basePos.x = resolved.x;
@@ -1176,6 +1221,7 @@ export default function StElmoCamera({
         velocity, target: locomotionTarget,
         traversalRequested: inputManager.isDown("jumpOrAscend") || inputManager.settings.bindings.jumpOrAscend.some(code => keys[code]),
         sidleRequested: inputManager.isDown("sidle") || inputManager.settings.bindings.sidle.some(code => keys[code]),
+        crawling: isCrawling,
         probe: {
           sample: (x, z) => supportForPosition(x, z, floorsRef.current, resolvedFloor, isInterior, coastalApronRef.current),
           blocked: (x,z,feetY = resolvedFloor) => { const r = resolveGameplayColliders(x,z,collidersRef.current,feetY,feetY+currentEyeH+PLAYER_HEAD_OFFSET); return Math.hypot(r.x-x,r.z-z) > 0.02; },
@@ -1186,6 +1232,44 @@ export default function StElmoCamera({
         escapeFloor: ST_ELMO_WATER_SURFACE_Y - 0.2,
       });
       basePos.set(physicalStep.pose.x, physicalStep.pose.y + currentEyeH, physicalStep.pose.z);
+
+      // Shared authoritative player record (Phase 8.1): same frame every
+      // environment publishes, resolved by the one traversal state model.
+      {
+        const frame = _playerFrame;
+        frame.worldId = "case-01";
+        frame.pose.x = physicalStep.pose.x;
+        frame.pose.y = physicalStep.pose.y;
+        frame.pose.z = physicalStep.pose.z;
+        frame.velocity.x = velocity.x;
+        frame.velocity.y = physicalStep.verticalVelocity;
+        frame.velocity.z = velocity.y;
+        frame.yaw = yawRef.current;
+        frame.pitch = pitchRef.current;
+        frame.grounded = physicalStep.grounded;
+        frame.crouched = isCrouchedRef.current;
+        frame.state = resolveTraversalState({
+          grounded: physicalStep.grounded,
+          water: "dry",
+          crouched: isCrouchedRef.current,
+          crawling: physicalStep.state === "crawl",
+          sidling: physicalStep.state === "sidle",
+          squeezing: physicalStep.state === "squeeze",
+          speed: velocity.length(),
+          verticalVelocity: physicalStep.verticalVelocity,
+          landing: physicalStep.state === "landing",
+          jumping: physicalStep.state === "jump",
+          ledgeHang: physicalStep.state === "ledge_hang",
+          stumbling: physicalStep.state === "stumble",
+          wantsRun: locomotionTarget.mode === "run",
+        });
+        frame.support = "ground";
+        frame.water.phase = "dry";
+        frame.water.depth = 0;
+        frame.water.surfaceY = ST_ELMO_WATER_SURFACE_Y;
+        frame.water.submerged = false;
+        getTraversalManager().applyFrame(frame);
+      }
 
       // 3. Gait-driven camera movement (driven by actual collision-resolved displacement)
       const horizontalSpeed = velocity.length();
@@ -1203,7 +1287,7 @@ export default function StElmoCamera({
       const verticalVelocity = (basePos.y - prevGroundY) / Math.max(frameDelta, 0.001);
 
       const motionStrength = locomotionState.cameraMotionStrength;
-      const offsets = biomechanicalSolverRef.current.update(
+      biomechanicalSolverRef.current.update(
         physicalStep.gaitActive ? actualDisplacement : 0,
         physicalStep.gaitActive ? horizontalSpeed : 0,
         yawRef.current,
@@ -1221,24 +1305,36 @@ export default function StElmoCamera({
         motionStrength,
       );
 
-      physical.current.present(offsets, yawRef.current);
-      // Idle camera breathing intentionally disabled (spec: no idle camera breathing).
-      const breathPitch = 0;
-      const breathRoll = 0;
-
-      // 4. Optional subtle figure-8 gait translation, faded by speed and motion strength.
-      const gaitWeight = THREE.MathUtils.clamp(horizontalSpeed / WALK_SPEED, 0, 1.35) * motionStrength;
-      figure8PhaseRef.current = biomechanicalSolverRef.current.getWalkPhase();
-      const figPhase = figure8PhaseRef.current;
-      const figSide = Math.sin(figPhase) * 0.017 * gaitWeight * crouchDamping;
-      const figLift = Math.sin(figPhase * 2.0) * 0.0085 * gaitWeight * crouchDamping;
-      const yawForGait = yawRef.current;
-      const figureX = Math.cos(yawForGait) * figSide;
-      const figureZ = -Math.sin(yawForGait) * figSide;
-
-      const desiredX = basePos.x + offsets.worldOffsetX + offsets.neckWorldX + figureX;
-      const desiredY = basePos.y + offsets.worldOffsetY + offsets.neckWorldY + figLift;
-      const desiredZ = basePos.z + offsets.worldOffsetZ + offsets.neckWorldZ + figureZ;
+      // Phase 8: the shared FP model owns gait/breathing/landing offsets;
+      // the lens spring below only smooths the resulting position. The
+      // solver call above still advances gait phase + footstep audio state.
+      const fp = fpCameraRef.current.update({
+        dt: frameDelta,
+        speed: physicalStep.gaitActive ? horizontalSpeed : 0,
+        verticalVelocity: physicalStep.verticalVelocity,
+        grounded: physicalStep.grounded,
+        lateralVelocity: localLateralVel,
+        crouched: isCrouchedRef.current,
+        state:
+          physicalStep.state === "ledge_hang"
+            ? "ledge-hang"
+            : physicalStep.state === "landing"
+              ? "land"
+              : physicalStep.state === "falling"
+                ? "fall"
+                : physicalStep.state,
+        yaw: yawRef.current,
+        localStrafe: locomotionTarget.localStrafe,
+        forwardSpeed: locomotionTarget.localForward * horizontalSpeed,
+        impactVelocity: physicalStep.events.impactSpeed,
+      });
+      const rightX = Math.cos(yawRef.current);
+      const rightZ = -Math.sin(yawRef.current);
+      const fwdX = -Math.sin(yawRef.current);
+      const fwdZ = -Math.cos(yawRef.current);
+      const desiredX = basePos.x + rightX * fp.offsetX + fwdX * fp.offsetZ;
+      const desiredY = basePos.y + fp.offsetY;
+      const desiredZ = basePos.z + rightZ * fp.offsetX + fwdZ * fp.offsetZ;
 
       // 5. Critically damped lens spring: heavy enough to feel like a body,
       // stiff enough that control never lags behind the reticle.
@@ -1292,12 +1388,18 @@ export default function StElmoCamera({
 
       updateCameraWithKeystone(
         cam,
-        yawRef.current + offsets.swayYaw + jitterYaw,
-        pitchRef.current + offsets.swayPitch + breathPitch + jitterPitch,
-        offsets.swayRoll + breathRoll + offsets.headBankRoll + jitterRoll,
+        yawRef.current + fp.yaw + jitterYaw,
+        pitchRef.current + fp.pitch + jitterPitch,
+        fp.roll + jitterRoll,
         undefined,
         frameDelta,
       );
+      const persp = cam as THREE.PerspectiveCamera;
+      const fov = 55 + fp.fovDelta;
+      if (Math.abs(persp.fov - fov) > 0.01) {
+        persp.fov = fov;
+        persp.updateProjectionMatrix();
+      }
     }
 
     interactionClockRef.current += delta;

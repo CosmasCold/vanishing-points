@@ -1854,3 +1854,150 @@
   .boot { display: none; }
   .bootLine { display: none; }
 }
+
+/* ── Physical model chassis (rugged_field_tablet.blend → GLB) ──────────
+ * When the real model renders, the CSS chassis chrome is retired and the
+ * DOM screen/buttons sit exactly over the model's display aperture and
+ * physical keys (proportions measured from the GLB: 330 × 226.5 mm). */
+
+.modelCanvas {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.modelCanvas canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.modelMounted {
+  aspect-ratio: 330 / 226.5;
+  height: auto;
+  width: min(1180px, calc((100vh - 56px) * 1.457), 94vw);
+}
+
+.modelMounted .chassis {
+  background: transparent;
+  box-shadow: none;
+  z-index: 2;
+}
+
+.modelMounted .chassis::before,
+.modelMounted .housingSheen,
+.modelMounted .handlingWear,
+.modelMounted .chamfer,
+.modelMounted .corners,
+.modelMounted .powerLed,
+.modelMounted .speaker,
+.modelMounted .leds,
+.modelMounted .engravingSerial {
+  display: none;
+}
+
+/* Display well over the model's well liner (286.5 × 181.5 mm aperture). */
+.modelMounted .screenWell {
+  left: 6.59%;
+  right: auto;
+  top: 8.94%;
+  bottom: auto;
+  width: 86.82%;
+  height: 80.13%;
+  padding: 0.82%;
+}
+
+/* Physical keys become transparent hit areas over the model's buttons. */
+.modelMounted .powerButton,
+.modelMounted .rocker,
+.modelMounted .actionButton {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  color: transparent;
+}
+
+.modelMounted .powerButton svg,
+.modelMounted .rocker svg,
+.modelMounted .actionButton svg {
+  opacity: 0;
+}
+
+.modelMounted .powerButton:hover,
+.modelMounted .rocker:hover:not(:disabled),
+.modelMounted .actionButton:hover:not(:disabled) {
+  color: var(--st-accent);
+  border-color: rgba(116, 228, 233, 0.55);
+  background: rgba(116, 228, 233, 0.08);
+}
+
+.modelMounted .powerButton {
+  left: 94.55%;
+  right: auto;
+  top: 19.4%;
+  width: 3.7%;
+  height: 8.7%;
+}
+
+.modelMounted .rockers {
+  left: 0;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  display: block;
+  pointer-events: none;
+}
+
+.modelMounted .rocker {
+  position: absolute;
+  width: 3.7%;
+  height: 8.7%;
+  pointer-events: auto;
+}
+
+.modelMounted .rockerUp {
+  left: 1.8%;
+  top: 38.3%;
+}
+
+.modelMounted .rockerDown {
+  left: 1.8%;
+  top: 50.3%;
+}
+
+.modelMounted .actionButton {
+  left: 94.4%;
+  right: auto;
+  top: 69.7%;
+  width: 3.9%;
+  height: 6%;
+  border-radius: 24%;
+}
+
+/* Engraving stays legible over the model's blank identification plate. */
+.modelMounted .bottomPlate {
+  left: 29%;
+  right: 29%;
+  bottom: 5.1%;
+  height: 3.4%;
+}
+
+.modelMounted .engraving {
+  color: rgba(34, 38, 36, 0.78);
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.4);
+}
+
+@media (max-width: 620px) {
+  .modelCanvas { display: none; }
+  .modelMounted { aspect-ratio: auto; width: 100vw; }
+  .modelMounted .screenWell {
+    left: 8px;
+    right: 8px;
+    top: 8px;
+    bottom: 30px;
+    width: auto;
+    height: auto;
+    padding: 4px;
+  }
+}

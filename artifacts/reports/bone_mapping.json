@@ -1,0 +1,266 @@
+{
+  "mapped": [
+    {
+      "source": "Hips",
+      "destination": "CC_Base_Hip_02"
+    },
+    {
+      "source": "Spine",
+      "destination": "CC_Base_Waist_033"
+    },
+    {
+      "source": "Spine1",
+      "destination": "CC_Base_Spine01_034"
+    },
+    {
+      "source": "Spine2",
+      "destination": "CC_Base_Spine02_035"
+    },
+    {
+      "source": "Neck",
+      "destination": "CC_Base_NeckTwist01_036"
+    },
+    {
+      "source": "Head",
+      "destination": "CC_Base_Head_038"
+    },
+    {
+      "source": "LeftShoulder",
+      "destination": "CC_Base_L_Clavicle_049"
+    },
+    {
+      "source": "LeftArm",
+      "destination": "CC_Base_L_Upperarm_050"
+    },
+    {
+      "source": "LeftForeArm",
+      "destination": "CC_Base_L_Forearm_051"
+    },
+    {
+      "source": "LeftHand",
+      "destination": "CC_Base_L_Hand_055"
+    },
+    {
+      "source": "LeftUpLeg",
+      "destination": "CC_Base_L_Thigh_04"
+    },
+    {
+      "source": "LeftLeg",
+      "destination": "CC_Base_L_Calf_05"
+    },
+    {
+      "source": "LeftFoot",
+      "destination": "CC_Base_L_Foot_06"
+    },
+    {
+      "source": "LeftToeBase",
+      "destination": "CC_Base_L_ToeBase_08"
+    },
+    {
+      "source": "LeftHandThumb1",
+      "destination": "CC_Base_L_Thumb1_068"
+    },
+    {
+      "source": "LeftHandThumb2",
+      "destination": "CC_Base_L_Thumb2_069"
+    },
+    {
+      "source": "LeftHandThumb3",
+      "destination": "CC_Base_L_Thumb3_070"
+    },
+    {
+      "source": "LeftHandIndex1",
+      "destination": "CC_Base_L_Index1_065"
+    },
+    {
+      "source": "LeftHandIndex2",
+      "destination": "CC_Base_L_Index2_066"
+    },
+    {
+      "source": "LeftHandIndex3",
+      "destination": "CC_Base_L_Index3_067"
+    },
+    {
+      "source": "LeftHandMiddle1",
+      "destination": "CC_Base_L_Mid1_062"
+    },
+    {
+      "source": "LeftHandMiddle2",
+      "destination": "CC_Base_L_Mid2_063"
+    },
+    {
+      "source": "LeftHandMiddle3",
+      "destination": "CC_Base_L_Mid3_064"
+    },
+    {
+      "source": "LeftHandRing1",
+      "destination": "CC_Base_L_Ring1_059"
+    },
+    {
+      "source": "LeftHandRing2",
+      "destination": "CC_Base_L_Ring2_060"
+    },
+    {
+      "source": "LeftHandRing3",
+      "destination": "CC_Base_L_Ring3_061"
+    },
+    {
+      "source": "LeftHandPinky1",
+      "destination": "CC_Base_L_Pinky1_056"
+    },
+    {
+      "source": "LeftHandPinky2",
+      "destination": "CC_Base_L_Pinky2_057"
+    },
+    {
+      "source": "LeftHandPinky3",
+      "destination": "CC_Base_L_Pinky3_058"
+    },
+    {
+      "source": "RightShoulder",
+      "destination": "CC_Base_R_Clavicle_077"
+    },
+    {
+      "source": "RightArm",
+      "destination": "CC_Base_R_Upperarm_078"
+    },
+    {
+      "source": "RightForeArm",
+      "destination": "CC_Base_R_Forearm_079"
+    },
+    {
+      "source": "RightHand",
+      "destination": "CC_Base_R_Hand_083"
+    },
+    {
+      "source": "RightUpLeg",
+      "destination": "CC_Base_R_Thigh_018"
+    },
+    {
+      "source": "RightLeg",
+      "destination": "CC_Base_R_Calf_019"
+    },
+    {
+      "source": "RightFoot",
+      "destination": "CC_Base_R_Foot_021"
+    },
+    {
+      "source": "RightToeBase",
+      "destination": "CC_Base_R_ToeBase_022"
+    },
+    {
+      "source": "RightHandThumb1",
+      "destination": "CC_Base_R_Thumb1_090"
+    },
+    {
+      "source": "RightHandThumb2",
+      "destination": "CC_Base_R_Thumb2_091"
+    },
+    {
+      "source": "RightHandThumb3",
+      "destination": "CC_Base_R_Thumb3_092"
+    },
+    {
+      "source": "RightHandIndex1",
+      "destination": "CC_Base_R_Index1_093"
+    },
+    {
+      "source": "RightHandIndex2",
+      "destination": "CC_Base_R_Index2_094"
+    },
+    {
+      "source": "RightHandIndex3",
+      "destination": "CC_Base_R_Index3_095"
+    },
+    {
+      "source": "RightHandMiddle1",
+      "destination": "CC_Base_R_Mid1_087"
+    },
+    {
+      "source": "RightHandMiddle2",
+      "destination": "CC_Base_R_Mid2_088"
+    },
+    {
+      "source": "RightHandMiddle3",
+      "destination": "CC_Base_R_Mid3_089"
+    },
+    {
+      "source": "RightHandRing1",
+      "destination": "CC_Base_R_Ring1_084"
+    },
+    {
+      "source": "RightHandRing2",
+      "destination": "CC_Base_R_Ring2_085"
+    },
+    {
+      "source": "RightHandRing3",
+      "destination": "CC_Base_R_Ring3_086"
+    },
+    {
+      "source": "RightHandPinky1",
+      "destination": "CC_Base_R_Pinky1_096"
+    },
+    {
+      "source": "RightHandPinky2",
+      "destination": "CC_Base_R_Pinky2_097"
+    },
+    {
+      "source": "RightHandPinky3",
+      "destination": "CC_Base_R_Pinky3_098"
+    }
+  ],
+  "intentionally_unmapped_destination": [
+    "CC_Base_L_ToeBaseShareBone_07",
+    "CC_Base_L_CalfTwist01_014",
+    "CC_Base_L_CalfTwist02_015",
+    "CC_Base_L_KneeShareBone_016",
+    "CC_Base_L_ThighTwist01_00",
+    "CC_Base_L_ThighTwist02_017",
+    "CC_Base_R_KneeShareBone_020",
+    "CC_Base_R_ToeBaseShareBone_028",
+    "CC_Base_R_CalfTwist01_029",
+    "CC_Base_R_CalfTwist02_030",
+    "CC_Base_R_ThighTwist01_031",
+    "CC_Base_R_ThighTwist02_032",
+    "CC_Base_NeckTwist02_037",
+    "CC_Base_FacialBone_039",
+    "CC_Base_JawRoot_040",
+    "CC_Base_Tongue01_041",
+    "CC_Base_Tongue02_042",
+    "CC_Base_Tongue03_043",
+    "CC_Base_Teeth02_044",
+    "CC_Base_R_Eye_045",
+    "CC_Base_L_Eye_046",
+    "CC_Base_UpperJaw_047",
+    "CC_Base_Teeth01_048",
+    "CC_Base_L_ForearmTwist01_052",
+    "CC_Base_L_ForearmTwist02_053",
+    "CC_Base_L_ElbowShareBone_054",
+    "CC_Base_L_UpperarmTwist01_071",
+    "CC_Base_L_UpperarmTwist02_072",
+    "CC_Base_L_RibsTwist_073",
+    "CC_Base_L_Breast_074",
+    "CC_Base_R_RibsTwist_075",
+    "CC_Base_R_Breast_076",
+    "CC_Base_R_ElbowShareBone_080",
+    "CC_Base_R_ForearmTwist01_081",
+    "CC_Base_R_ForearmTwist02_082",
+    "CC_Base_R_UpperarmTwist01_099",
+    "CC_Base_R_UpperarmTwist02_0100"
+  ],
+  "unmapped_source_union": [
+    "HeadTop_End",
+    "LeftHandIndex4",
+    "LeftHandMiddle4",
+    "LeftHandPinky4",
+    "LeftHandRing4",
+    "LeftHandThumb4",
+    "LeftToe_End",
+    "RightHandIndex4",
+    "RightHandMiddle4",
+    "RightHandPinky4",
+    "RightHandRing4",
+    "RightHandThumb4",
+    "RightToe_End"
+  ]
+}

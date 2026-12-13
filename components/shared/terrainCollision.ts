@@ -1,4 +1,4 @@
-import { INVESTIGATOR_BODY } from "../../lib/physics/traversalStandard";
+import { getPlayerBodyProfile } from "../../lib/physics/playerBodyProfile";
 import {
   createSurfaceSample,
   getSurfaceClass,
@@ -97,27 +97,94 @@ export interface TerrainClimbConfig {
   surface?: string;
 }
 
+export interface TerrainCollisionContact {
+  blocked: boolean;
+  normalX: number;
+  normalZ: number;
+  colliderIndex: number;
+}
+
 export function terrainPositionBlocked(
   x: number,
   z: number,
   config: TerrainWalkerConfig,
-  radius = 0.32,
+  radius = getPlayerBodyProfile("standing").radius,
   feetY?: number,
+  bodyHeight: number = getPlayerBodyProfile("standing").height,
 ) {
+  return terrainCollisionContact(x, z, config, radius, feetY, bodyHeight).blocked;
+}
+
+export function terrainCollisionContact(
+  x: number,
+  z: number,
+  config: TerrainWalkerConfig,
+  radius = getPlayerBodyProfile("standing").radius,
+  feetY?: number,
+  bodyHeight: number = getPlayerBodyProfile("standing").height,
+): TerrainCollisionContact {
   const b = config.bounds;
-  if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) return true;
-  if (config.canOccupy && !config.canOccupy(x, z, feetY)) return true;
-  const bodyHeight = INVESTIGATOR_BODY.height;
-  return config.colliders.some(
-    (c) =>
-      (feetY === undefined ||
-        (feetY < (c.maxY ?? Infinity) &&
-          feetY + bodyHeight > (c.minY ?? -Infinity))) &&
-      x > c.minX - radius &&
-      x < c.maxX + radius &&
-      z > c.minZ - radius &&
-      z < c.maxZ + radius,
-  );
+  if (x < b.minX || x > b.maxX || z < b.minZ || z > b.maxZ) {
+    return { blocked: true, normalX: 0, normalZ: 0, colliderIndex: -1 };
+  }
+  if (config.canOccupy && !config.canOccupy(x, z, feetY)) {
+    return { blocked: true, normalX: 0, normalZ: 0, colliderIndex: -1 };
+  }
+  for (let i = 0; i < config.colliders.length; i++) {
+    const c = config.colliders[i];
+    const overlapsY =
+      feetY === undefined ||
+      (feetY < (c.maxY ?? Infinity) && feetY + bodyHeight > (c.minY ?? -Infinity));
+    if (!overlapsY) continue;
+    if (x > c.minX - radius && x < c.maxX + radius && z > c.minZ - radius && z < c.maxZ + radius) {
+      const dxMin = Math.abs(x - (c.minX - radius));
+      const dxMax = Math.abs(c.maxX + radius - x);
+      const dzMin = Math.abs(z - (c.minZ - radius));
+      const dzMax = Math.abs(c.maxZ + radius - z);
+      const min = Math.min(dxMin, dxMax, dzMin, dzMax);
+      if (min === dxMin) return { blocked: true, normalX: -1, normalZ: 0, colliderIndex: i };
+      if (min === dxMax) return { blocked: true, normalX: 1, normalZ: 0, colliderIndex: i };
+      if (min === dzMin) return { blocked: true, normalX: 0, normalZ: -1, colliderIndex: i };
+      return { blocked: true, normalX: 0, normalZ: 1, colliderIndex: i };
+    }
+  }
+  return { blocked: false, normalX: 0, normalZ: 0, colliderIndex: -1 };
+}
+
+export function resolveTerrainMovement(
+  startX: number,
+  startZ: number,
+  deltaX: number,
+  deltaZ: number,
+  config: TerrainWalkerConfig,
+  radius = getPlayerBodyProfile("standing").radius,
+  feetY?: number,
+  bodyHeight: number = getPlayerBodyProfile("standing").height,
+  maxStep = 0.2,
+) {
+  let x = startX;
+  let z = startZ;
+  const distance = Math.hypot(deltaX, deltaZ);
+  const steps = Math.max(1, Math.ceil(distance / Math.max(0.05, maxStep)));
+  const stepX = deltaX / steps;
+  const stepZ = deltaZ / steps;
+  let blockedX = false;
+  let blockedZ = false;
+  for (let i = 0; i < steps; i++) {
+    const nx = x + stepX;
+    if (!terrainPositionBlocked(nx, z, config, radius, feetY, bodyHeight)) {
+      x = nx;
+    } else {
+      blockedX = true;
+    }
+    const nz = z + stepZ;
+    if (!terrainPositionBlocked(x, nz, config, radius, feetY, bodyHeight)) {
+      z = nz;
+    } else {
+      blockedZ = true;
+    }
+  }
+  return { x, z, blockedX, blockedZ };
 }
 
 /**
@@ -139,8 +206,8 @@ export function createTerrainSurfaceSampler(
       const c = config.colliders[i];
       if (!c.surface) continue;
       if (x < c.minX || x > c.maxX || z < c.minZ || z > c.maxZ) continue;
-      if (c.minY !== undefined && feetY + INVESTIGATOR_BODY.height < c.minY) continue;
-      if (c.maxY !== undefined && feetY > c.maxY + INVESTIGATOR_BODY.height * 0.5) continue;
+      if (c.minY !== undefined && feetY + getPlayerBodyProfile("standing").height < c.minY) continue;
+      if (c.maxY !== undefined && feetY > c.maxY + getPlayerBodyProfile("standing").height * 0.5) continue;
       const base = getSurfaceClass(c.surface);
       pooled.id = c.surface;
       pooled.label = c.surface;

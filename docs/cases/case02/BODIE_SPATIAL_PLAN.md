@@ -1,5 +1,7 @@
 # Case 02: Bodie Ghost Town — Spatial Reference & Architectural Plan
 
+> **Status (Phase 9.2): NOT a canonical case identity.** The definitive roster (`docs/game-bible.md` §0) assigns Case 02 to **Falkenruh** (the Beelitz-inspired sanatorium implementation). The Bodie implementation tree is orphaned and unregistered; this document is retained as its historical record. Its disposition (delete, repurpose, or keep as a non-campaign scene) is a separate technical decision — it must not be presented as Case 02 content.
+
 ## 1. Historical & Survey Baseline
 - **Location**: Bodie State Historic Park, Mono County, California. High desert plateau at ~8,375 ft (2,553 m) elevation on the eastern slopes of the Sierra Nevada.
 - **Topography & Vegetation**: Undulating arid hills, dry powdery alkaline soil, weathered bedrock outcrops, sparse low-growing sagebrush clumps (*Artemisia tridentata*).

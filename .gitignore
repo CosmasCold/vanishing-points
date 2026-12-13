@@ -45,6 +45,9 @@ yarn-error.log*
 /migration-export/
 *.glb
 !/public/objects/repository/classic_wooden_double_door_optimized.glb
+!/public/objects/survey-tablet/rugged-field-tablet.glb
+!/public/objects/flashlight_swiss_arms.glb
+!/public/models/male_character_opt.glb
 *.gltf
 *.bin
 project-snapshot.txt
@@ -83,6 +86,12 @@ next-env.d.ts
 /artifacts/*.png
 /vp-full-source-audit.txt
 /.freebuff/
+
 /.playwright-mcp/
 /.chrome-mcp/
 /puppeteer_*/
+
+# Vendored FFmpeg binary (dev-only build tool; retrieve via
+# `py -3 -m pip install --target tools/_vendor imageio-ffmpeg==0.8.2`).
+# Its SHA-256 is pinned in rugged-field-tablet/THIRD_PARTY.md.
+rugged-field-tablet/tools/_vendor/imageio_ffmpeg/binaries/ffmpeg*

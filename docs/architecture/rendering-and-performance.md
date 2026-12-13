@@ -8,7 +8,7 @@ rendering modules in `components/shared/`:
 | Module | Role |
 | --- | --- |
 | `SharedPostProcessing.tsx` | Effect composer mounted by environments |
-| `PostProcessProfile(s).ts` | Authored grade/bloom/SSAO profiles |
+| `PostProcessProfile(s).ts` | Authored grade/bloom/SSAO profiles (`PostProcessProfiles.ts` is deprecated and unimported) |
 | `RobustBloom.ts` | Bloom used by the Archive and cases |
 | `PerceptualSmaa.ts` | SMAA resolve |
 | `TemporalAntiAliasing.tsx` | TAA path |
@@ -16,6 +16,18 @@ rendering modules in `components/shared/`:
 | `ScreenSpaceReflection.tsx`, `RadialLensDistortion.tsx`, `VolumetricLightScattering.tsx` | Optional effects |
 | `ScenePhotographicFinish.tsx`, `GpuEyeAdaptation.ts`, `EyeAccommodation.ts` | Photographic finish |
 | `ScenePrecompileWarmup.tsx` | Shader prewarm before first frame |
+
+Phases 4 and 4.1 add `lib/rendering/RenderingFramework.ts` (renderer
+configuration, enforced frame schedule, target ownership, case profiles and
+per-pass telemetry) and a compatibility binding per integrated case. See
+[rendering-framework.md](rendering-framework.md). Existing cases that are not
+integrated keep rendering exactly as before.
+
+Telemetry separates the Borovsko water captures (reflection, refraction, runoff)
+from the composite bucket. Shadow maps and the main scene render inside the
+composer and cannot be isolated; they are reported with the composite. Frame
+values and cumulative session values are separate fields. These are
+software-rendered correctness numbers, not GPU performance.
 
 Archive-specific rendering lives in `components/archive/`: `ArchivePostProcessing`,
 `ArchiveEnvironmentProbe`, `ArchiveIndirectLighting`, `room/ArchiveSurfaceResponse.ts`,

@@ -12,10 +12,13 @@ import { archiveRendererInstrumentation } from "../diagnostics/ArchiveRendererIn
 export default function ArchiveInitialRenderGate() {
   const { gl, scene, camera: mainCamera } = useThree();
   useLayoutEffect(() => {
+    // Release on signals that this build actually produces. A composer-active
+    // event is still honoured when present, but it is not required: nothing set
+    // that flag in the current pipeline, so requiring it left the main scene
+    // blocked forever while the loading overlay faded out (black screen).
     const isPrepared = () =>
       archiveLifecycle.isWarmupComplete() &&
-      archiveLifecycle.getSnapshot().readyComponents["environment-probe"] === true &&
-      Boolean((window as unknown as { __archiveComposerActive?: boolean }).__archiveComposerActive);
+      archiveLifecycle.getSnapshot().readyComponents["environment-probe"] === true;
     if (isPrepared()) return;
     const broker = archiveRendererInstrumentation(gl);
     let releaseGate: (() => void) | null = broker.gate((object, camera) => {
@@ -29,7 +32,6 @@ export default function ArchiveInitialRenderGate() {
         releaseGate();
         releaseGate = null;
         unsubscribe();
-        window.removeEventListener("archive:composer-active", tryRelease);
       }
     };
     const unsubscribe = archiveLifecycle.subscribe(tryRelease);

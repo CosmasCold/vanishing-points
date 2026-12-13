@@ -22,7 +22,6 @@ import WetSurfaceModifier from "./WetSurfaceModifier";
 
 import PostProcessStack from "./PostProcessStack";
 import SharedPostProcessing from "@/components/shared/SharedPostProcessing";
-import { StElmoPostProfile } from "@/components/shared/PostProcessProfiles";
 
 import { StElmoVisibilityCulling } from "./StElmoVisibilityCulling";
 

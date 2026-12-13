@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { useGameStore } from "@/stores/gameStore";
-import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
+import { recordEvidenceDiscovery, recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 
 export type StElmoTargetId = "vance-recording" | "st-elmo-lamp-mechanism" | "case-01-field-observation";
 
@@ -15,8 +15,8 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
   const modalRef = useRef<HTMLElement>(null);
 
   const evidence = useGameStore((s) => s.evidence);
-  const setEvidenceState = useGameStore((s) => s.setEvidenceState);
-  const addObservation = useGameStore((s) => s.addObservation);
+  // Phase 6: discovery writes go through recordEvidenceDiscovery, which
+  // records OBSERVED exactly once (persisted) and is a no-op afterwards.
 
   useEffect(() => {
     if (!targetId) return;
@@ -83,7 +83,7 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
           canAct: !isObserved,
           onAction: () => {
             recordPhysicalInteraction("vance-recording", "case-01");
-            setEvidenceState("E-02", "OBSERVED");
+            recordEvidenceDiscovery("E-02", { caseId: "case-01", targetId: "vance-recording" });
           },
         };
       }
@@ -107,7 +107,7 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
           canAct: !isObserved,
           onAction: () => {
             recordPhysicalInteraction("st-elmo-lamp-mechanism", "case-01");
-            setEvidenceState("E-03", "OBSERVED");
+            recordEvidenceDiscovery("E-03", { caseId: "case-01", targetId: "st-elmo-lamp-mechanism" });
           },
         };
       }
@@ -156,14 +156,10 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
           onAction: () => {
             if (!e03Observed || isObserved) return;
             recordPhysicalInteraction("case-01-field-observation", "case-01");
-            setEvidenceState("E-04", "OBSERVED");
-            addObservation({
-              id: crypto.randomUUID(),
+            recordEvidenceDiscovery("E-04", {
               caseId: "case-01",
-              evidenceId: "E-04",
-              text: "Mechanical condition does not fully correspond with recorded maintenance history.",
-              sourceInteractionId: "case-01-field-observation",
-              createdAt: new Date().toISOString(),
+              targetId: "case-01-field-observation",
+              observationText: "Mechanical condition does not fully correspond with recorded maintenance history.",
             });
           },
         };

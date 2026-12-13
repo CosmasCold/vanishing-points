@@ -1,8 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef } from "react";
-import { useGameStore } from "@/stores/gameStore";
-import type { InvestigationEvent } from "@/types/investigation";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
 interface BodieInspectionModalProps {
   targetId: string | null;
@@ -16,8 +15,6 @@ export default function BodieInspectionModal({
   onReturnToArchive,
 }: BodieInspectionModalProps) {
   const modalRef = useRef<HTMLElement>(null);
-  const setEvidenceState = useGameStore((s) => s.setEvidenceState);
-  const recordEvent = useGameStore((s) => s.recordEvent);
 
   useEffect(() => {
     if (!targetId) return;
@@ -43,14 +40,9 @@ export default function BodieInspectionModal({
   if (!targetId) return null;
 
   const handleExamineEvidence = (evidenceId: string) => {
-    setEvidenceState(evidenceId, "OBSERVED");
-    recordEvent({
-      id: crypto.randomUUID(),
-      type: "EVIDENCE_OBSERVED",
-      caseId: "case-02",
-      targetId: evidenceId,
-      createdAt: new Date().toISOString(),
-    });
+    // Phase 6: examination becomes knowledge exactly once. Re-examining an
+    // already-discovered source is read-only (no duplicate event/state).
+    recordEvidenceDiscovery(evidenceId, { caseId: "case-02", targetId });
     onClose();
   };
 

@@ -13,9 +13,9 @@ export const FIELD_DESTINATIONS = [
   {id:'case-03', location:'borovsko', number:'03', name:'Borovsko', subtitle:'The unfinished crossing',
     region:'Central Bohemia', record:'Engineering survey · Unresolved continuation', image:'/images/borovskoloading.png',
     description:'A bridge disappears into the reservoir. The surviving plans describe a crossing that was never completed.'},
-  {id:'case-04', location:'wittenoom', number:'04', name:'Wittenoom', subtitle:'Institutional Erasure',
-    region:'Pilbara, Western Australia', record:'Municipal Erasure Dossier', image:'/images/wittenoom-field-atlas.png',
-    description:'The place remains beneath the Hamersley escarpment. Its municipal identity has been removed from the register.'},
+  {id:'case-04', location:'ani', number:'04', name:'Ani', subtitle:'The unexcavated capital',
+    region:'Kars Province, Türkiye', record:'Architectural survey · standing structures', image:'/images/wittenoom-field-atlas.png',
+    description:'A medieval Armenian capital on a closed border plateau above the Akhuryan gorge. Its double walls, churches and roofless cathedral still stand; most of the city has never been excavated.'},
     {id:'case-05', location:'sedlec-ossuary', number:'05', name:'Sedlec Ossuary', subtitle:'The bone church',
       region:'Kutná Hora, Czech Republic', record:'Chandelier Assembly Logs', image:'/images/sedlec-ossuary.png',
       description:'A subterranean chapel entirely lined with human skeletal remains, used for scientific investigation.'},
@@ -37,7 +37,7 @@ export const FIELD_DESTINATIONS = [
     {id:'case-14', location:'voron-2', number:'14', name:'Voron-2', subtitle:'The Dead Frequency',
       region:'Eastern European Forest Zone', record:'1989 Receiver Log & Archive Recording 1989/14', image:'/images/voron2-field-atlas.png',
       description:'An abandoned military radar installation stands beneath a vast steel receiving array. The complex was shut down decades ago, yet an archived recording appears to originate from its final silent years.'},
-    {id:'case-15', location:'kalyra', number:'15', name:'Kalyra', subtitle:'The Empty Season',
+    {id:'case-15', location:'st-kilda', number:'15', name:'St Kilda', subtitle:'The Empty Season',
       region:'Eastern Mediterranean', record:'1974 Municipal Archive & Golden Sands Guest Register', image:'/images/kalyra-field-atlas.png',
       description:'An abandoned Mediterranean resort city remains almost perfectly intact beneath the coastal sun. Its hotels, shops, and homes have stood empty for decades, yet municipal records suggest someone continued maintaining parts of the city long after its official closure.'},] as const;
 
@@ -115,7 +115,7 @@ export default function ArchiveFieldTravel({panelRef, selectedCase, confirmed, d
             aria-label={`Select ${item.name}`} aria-pressed={item.id===selected.id}
             className={`${styles.case} ${item.id===selected.id ? styles.selected : ''}`}
             onClick={()=>onSelect(item.id,item.location)}>
-            <span className={styles.number}>{item.number}</span><span><strong>{item.name}</strong><small>{item.subtitle}{item.id==='case-04' && <em className={styles.removed}>REMOVED</em>}</small></span><span className={styles.caseArrow}>↗</span>
+            <span className={styles.number}>{item.number}</span><span><strong>{item.name}</strong><small>{item.subtitle}</small></span><span className={styles.caseArrow}>↗</span>
           </button>)}
           <p className={styles.hint}>Each place holds a different account.<br />Choose where to continue yours.</p>
         </nav>
@@ -125,7 +125,7 @@ export default function ArchiveFieldTravel({panelRef, selectedCase, confirmed, d
           <h1>{selected.name}<span>{selected.subtitle}</span></h1>
           <p className={styles.description}>{selected.description}</p>
           <div className={styles.record}><span>Primary record</span><p>{selected.record}</p></div>
-          {selected.id==='case-04' && <div className={styles.administrative}><span>WIT-001 · REMOVED</span><p>NO ACTIVE MUNICIPAL RECORD</p><small>Geographical location retained. Field travel authorized.</small></div>}
+          {selected.id==='case-04' && <div className={styles.administrative}><span>WIT-001 · FIELD DOSSIER</span><p>BORDER PLATEAU · UNEXCAVATED</p><small>Standing structures recorded. Interiors not yet surveyed.</small></div>}
         </article>
       </div>
       <footer className={styles.footer}>

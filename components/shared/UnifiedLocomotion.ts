@@ -15,6 +15,7 @@ export const UNIFIED_LOCOMOTION = {
   // Eye heights (meters above ground/floor)
   EYE_HEIGHT_STANDING: 1.68,
   EYE_HEIGHT_CROUCHING: 1.12,
+  EYE_HEIGHT_CRAWLING: 0.6,
   HEAD_OFFSET: 0.12, // Top of skull clearance above eye level
 
   // Directional speeds (m/s)
@@ -26,11 +27,16 @@ export const UNIFIED_LOCOMOTION = {
   CROUCH_FORWARD_SPEED: 0.85,
   CROUCH_BACKWARD_SPEED: 0.65,
   CROUCH_STRAFE_SPEED: 0.6,
+  // Deliberate hands-and-knees crawl; speeds mirror traversalStandard.velocity.crawl.
+  CRAWL_FORWARD_SPEED: 0.5,
+  CRAWL_BACKWARD_SPEED: 0.4,
+  CRAWL_STRAFE_SPEED: 0.35,
 
   // Backward-compatible aliases used by existing cameras
   WALK_SPEED: 1.65,
   RUN_SPEED: 3.6,
   CROUCH_SPEED: 0.85,
+  CRAWL_SPEED: 0.5,
 
   // Acceleration & deceleration (m/s^2)
   WALK_ACCELERATION: 8.0,
@@ -39,6 +45,8 @@ export const UNIFIED_LOCOMOTION = {
   RUN_DECELERATION: 12.0,
   CROUCH_ACCELERATION: 6.0,
   CROUCH_DECELERATION: 10.0,
+  CRAWL_ACCELERATION: 4.0,
+  CRAWL_DECELERATION: 8.0,
   REVERSAL_ACCELERATION: 12.0,
 
   // Generic aliases (walk defaults) for legacy consumers
@@ -78,6 +86,14 @@ export const UNIFIED_LOCOMOTION = {
       LATERAL_AMPLITUDE: 0.004,
       MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.12),
       MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.05),
+    },
+    CRAWL: {
+      STEP_FREQUENCY_HZ: 0.9,
+      STEP_LENGTH: 0.55,
+      VERTICAL_AMPLITUDE: 0.004,
+      LATERAL_AMPLITUDE: 0.003,
+      MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.1),
+      MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.04),
     },
   },
 
@@ -122,7 +138,7 @@ export const UNIFIED_LOCOMOTION = {
   MAX_GAIT_FRAME_DISPLACEMENT: 1.0,
 };
 
-export type LocomotionMode = "walk" | "run" | "crouch";
+export type LocomotionMode = "walk" | "run" | "crouch" | "crawl";
 
 export interface BiomechanicalOffsets {
   worldOffsetX: number;
@@ -159,10 +175,13 @@ export type LocomotionGaitState =
   | "walk"
   | "run"
   | "crouch"
+  | "crawl"
   | "sidle"
+  | "squeeze"
   | "balance"
   | "edge_unstable"
   | "stumble"
+  | "jump"
   | "falling"
   | "landing"
   | "ledge_hang";
@@ -296,6 +315,8 @@ export interface LocomotionInput {
   strafe: number; // -1..1 (D positive, A negative)
   sprint: boolean;
   crouch: boolean;
+  /** Low-clearance crawl posture request; outranks crouch and run. */
+  crawl?: boolean;
 }
 
 export interface LocomotionVelocityState {
@@ -325,6 +346,8 @@ export interface LocomotionSpeedOverrides {
   runForwardSpeed?: number;
   /** Replaces CROUCH_FORWARD_SPEED (and rescales crouch backward/strafe proportionally). */
   crouchForwardSpeed?: number;
+  /** Replaces CRAWL_FORWARD_SPEED (and rescales crawl backward/strafe proportionally). */
+  crawlForwardSpeed?: number;
 }
 
 const _fwd = new THREE.Vector2();
@@ -355,8 +378,15 @@ export function resolveLocomotionTarget(
   const isMovingBackward = forward < -0.0001;
   const isPureLateral = Math.abs(forward) <= 0.0001 && Math.abs(strafe) > 0.0001;
   const condition = getCondition();
-  const wantsRun = input.sprint && condition.canRun && forward > 0.0001 && !input.crouch;
-  const mode: LocomotionMode = input.crouch ? "crouch" : wantsRun ? "run" : "walk";
+  const wantsRun =
+    input.sprint && condition.canRun && forward > 0.0001 && !input.crouch && !input.crawl;
+  const mode: LocomotionMode = input.crawl
+    ? "crawl"
+    : input.crouch
+      ? "crouch"
+      : wantsRun
+        ? "run"
+        : "walk";
 
   // Shared directional proportions. Overrides rescale the forward magnitude and
   // keep backward/strafe in the same intentional ratios.
@@ -365,6 +395,9 @@ export function resolveLocomotionTarget(
   const crouchForwardBase =
     overrides?.crouchForwardSpeed ?? UNIFIED_LOCOMOTION.CROUCH_FORWARD_SPEED;
   const crouchRatios = crouchForwardBase / UNIFIED_LOCOMOTION.CROUCH_FORWARD_SPEED;
+  const crawlForwardBase =
+    overrides?.crawlForwardSpeed ?? UNIFIED_LOCOMOTION.CRAWL_FORWARD_SPEED;
+  const crawlRatios = crawlForwardBase / UNIFIED_LOCOMOTION.CRAWL_FORWARD_SPEED;
   const runForwardBase = overrides?.runForwardSpeed ?? UNIFIED_LOCOMOTION.RUN_FORWARD_SPEED;
   const runDiagonalBase =
     runForwardBase * (UNIFIED_LOCOMOTION.RUN_DIAGONAL_SPEED / UNIFIED_LOCOMOTION.RUN_FORWARD_SPEED);
@@ -374,7 +407,12 @@ export function resolveLocomotionTarget(
   let strafeSpeed = 0;
   let diagonalSpeed = 0;
 
-  if (mode === "crouch") {
+  if (mode === "crawl") {
+    forwardSpeed = crawlForwardBase;
+    backwardSpeed = UNIFIED_LOCOMOTION.CRAWL_BACKWARD_SPEED * crawlRatios;
+    strafeSpeed = UNIFIED_LOCOMOTION.CRAWL_STRAFE_SPEED * crawlRatios;
+    diagonalSpeed = (forwardSpeed + strafeSpeed) * 0.5;
+  } else if (mode === "crouch") {
     forwardSpeed = crouchForwardBase;
     backwardSpeed = UNIFIED_LOCOMOTION.CROUCH_BACKWARD_SPEED * crouchRatios;
     strafeSpeed = UNIFIED_LOCOMOTION.CROUCH_STRAFE_SPEED * crouchRatios;
@@ -479,6 +517,7 @@ export function advanceLocomotionVelocity(
   let accel: number = UNIFIED_LOCOMOTION.WALK_ACCELERATION;
   if (mode === "run") accel = UNIFIED_LOCOMOTION.RUN_ACCELERATION;
   if (mode === "crouch") accel = UNIFIED_LOCOMOTION.CROUCH_ACCELERATION;
+  if (mode === "crawl") accel = UNIFIED_LOCOMOTION.CRAWL_ACCELERATION;
 
   let rate: number = accel;
   if (!hasTarget) {
@@ -487,7 +526,9 @@ export function advanceLocomotionVelocity(
         ? UNIFIED_LOCOMOTION.RUN_DECELERATION
         : mode === "crouch"
           ? UNIFIED_LOCOMOTION.CROUCH_DECELERATION
-          : UNIFIED_LOCOMOTION.WALK_DECELERATION;
+          : mode === "crawl"
+            ? UNIFIED_LOCOMOTION.CRAWL_DECELERATION
+            : UNIFIED_LOCOMOTION.WALK_DECELERATION;
   } else if (hasCurrent) {
     // Reversal: target opposes current direction significantly.
     const dot = (current.x * target.x + current.y * target.y) / (currentSpeed * targetSpeed);
@@ -499,7 +540,9 @@ export function advanceLocomotionVelocity(
           ? UNIFIED_LOCOMOTION.RUN_DECELERATION
           : mode === "crouch"
             ? UNIFIED_LOCOMOTION.CROUCH_DECELERATION
-            : UNIFIED_LOCOMOTION.WALK_DECELERATION;
+            : mode === "crawl"
+              ? UNIFIED_LOCOMOTION.CRAWL_DECELERATION
+              : UNIFIED_LOCOMOTION.WALK_DECELERATION;
     }
   }
 
@@ -544,6 +587,20 @@ export function directionalReferenceSpeed(
     return lateral <= 0.5
       ? THREE.MathUtils.lerp(L.RUN_FORWARD_SPEED, L.RUN_DIAGONAL_SPEED, lateral * 2)
       : THREE.MathUtils.lerp(L.RUN_DIAGONAL_SPEED, L.WALK_STRAFE_SPEED, (lateral - 0.5) * 2);
+  }
+  if (mode === "crawl") {
+    if (normLocalZ < 0) return L.CRAWL_BACKWARD_SPEED;
+    return lateral <= 0.5
+      ? THREE.MathUtils.lerp(
+          L.CRAWL_FORWARD_SPEED,
+          (L.CRAWL_FORWARD_SPEED + L.CRAWL_STRAFE_SPEED) * 0.5,
+          lateral * 2,
+        )
+      : THREE.MathUtils.lerp(
+          (L.CRAWL_FORWARD_SPEED + L.CRAWL_STRAFE_SPEED) * 0.5,
+          L.CRAWL_STRAFE_SPEED,
+          (lateral - 0.5) * 2,
+        );
   }
   if (mode === "crouch") {
     if (normLocalZ < 0) return L.CROUCH_BACKWARD_SPEED;

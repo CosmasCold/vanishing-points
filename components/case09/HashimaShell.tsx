@@ -314,16 +314,6 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
   }, [returnToArchive]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (!e.repeat && inputManager.settings.bindings.survey.includes(e.code)) {
-        const ctx = inputManager.getContext();
-        const allowed = map
-          ? ctx === "SURVEY"
-          : ctx === "EXPLORATION" || ctx === "AWAITING_POINTER_LOCK" || ctx === "LOADING";
-        if (allowed) {
-          e.preventDefault();
-          setMap((v) => !v);
-        }
-      }
       if (e.code === "Escape") setMap(false);
     };
     window.addEventListener("keydown", key);
@@ -385,7 +375,7 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
             <FlashlightRig
               {...DEFAULT_FLASHLIGHT_CONFIG}
               enabled={compiled}
-              gripOffset={[0.14, -0.105, -0.16]}
+              gripOffset={[0.19, -0.165, -0.46]}
               waterInteraction={false}
               obstacleRootName="hashima-gameplay-colliders"
             />
@@ -419,7 +409,7 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
             setMap(true);
           }}
         >
-          M · Island sheet
+          Island sheet
         </button>
         <button onClick={leave}>Return to Archive</button>
         <ControlHints variant="lamp" />

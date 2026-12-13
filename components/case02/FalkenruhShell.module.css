@@ -131,6 +131,29 @@
   z-index: 10;
 }
 
+.focusPrompt {
+  position: absolute;
+  top: calc(50% + 26px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  background: rgba(15, 23, 42, 0.78);
+  border: 1px solid rgba(222, 214, 192, 0.35);
+  border-radius: 3px;
+  font: 600 11px monospace;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: #f4efe2;
+  pointer-events: none;
+  z-index: 10;
+  white-space: nowrap;
+}
+
+.focusKey {
+  color: #4ade80;
+  font-weight: 700;
+}
+
 /* Examination Modal */
 .modalOverlay {
   position: fixed;
@@ -186,4 +209,23 @@
   border: none;
   border-radius: 3px;
   cursor: pointer;
+}
+
+.modalRecordBtn {
+  align-self: flex-end;
+  padding: 8px 18px;
+  font: 600 11px monospace;
+  letter-spacing: 0.1em;
+  color: #dcebe4;
+  background: rgba(74, 222, 128, 0.12);
+  border: 1px solid rgba(74, 222, 128, 0.5);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.modalRecordBtn:disabled {
+  color: #9bb7a6;
+  background: rgba(120, 194, 120, 0.08);
+  border-color: rgba(120, 194, 120, 0.35);
+  cursor: default;
 }

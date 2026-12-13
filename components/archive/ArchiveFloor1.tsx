@@ -15,7 +15,7 @@ import {
 } from "@/lib/archive/archiveFloor1Layout";
 import { useRegisterInteractable } from "./room/ArchiveInteractionRegistry";
 import { batchStaticArchiveMeshes } from "./room/ArchiveMaterialBatch";
-import { InstancedGltfBatch, type InstancedGltfPlacement } from "./room/ArchiveInstancedGltf";
+type InstancedGltfPlacement = { position: readonly [number, number, number]; height: number; rotationY?: number };
 import { getCachedGltfBounds } from "./room/ArchiveRoomShared";
 import { ArchiveDoubleHungWindow } from "./room/ArchiveWindowAssembly";
 import { InstitutionalHallwayDoor } from "./corridor/ArchiveCorridorNetwork";
@@ -857,16 +857,16 @@ function Floor1Content({ openDoors }: { openDoors: ReadonlySet<string> }) {
         <RoomSign position={[-2.84, 2.9, -1.9]} width={1.7} rotationY={Math.PI / 2} material={materials.signs.personnel} />
         <RoomSign position={[2.84, 2.9, -3.8]} width={1.65} rotationY={-Math.PI / 2} material={materials.signs.security} />
         <RoomSign position={[7.16, 2.9, -5.7]} width={1.9} rotationY={-Math.PI / 2} material={materials.signs.examination} />
-      <InstancedGltfBatch path={DESK_PATH} placements={FLOOR1_DESK_PLACEMENTS} castShadow name="archive-floor1-desks-instanced" />
-      <InstancedGltfBatch path={CABINET_PATH} placements={FLOOR1_CABINET_PLACEMENTS} castShadow name="archive-floor1-cabinets-instanced" />
-      <InstancedGltfBatch path={BOOKSHELF_PATH} placements={FLOOR1_BOOKSHELF_PLACEMENTS} castShadow name="archive-floor1-bookshelves-instanced" />
-      <InstancedGltfBatch path={CHAIR_PATH} placements={FLOOR1_CHAIR_PLACEMENTS} name="archive-floor1-chairs-instanced" />
-      <InstancedGltfBatch path={CEILING_LAMP_A_PATH} placements={FLOOR1_CEILING_LAMP_PLACEMENTS} name="archive-floor1-ceiling-lamps-instanced" />
-      <InstancedGltfBatch path={INKWELL_PATH} placements={FLOOR1_INKWELL_PLACEMENTS} name="archive-floor1-inkwells-instanced" />
-      <InstancedGltfBatch path={DESK_LAMP_PATH} placements={FLOOR1_DESK_LAMP_PLACEMENTS} name="archive-floor1-desk-lamps-instanced" />
-      <InstancedGltfBatch path={OLD_DESK_LAMP_PATH} placements={FLOOR1_OLD_DESK_LAMP_PLACEMENTS} name="archive-floor1-old-desk-lamps-instanced" />
-      <InstancedGltfBatch path={OLD_TABLE_LAMP_PATH} placements={FLOOR1_OLD_TABLE_LAMP_PLACEMENTS} name="archive-floor1-old-table-lamps-instanced" />
-      <InstancedGltfBatch path={DOC_BOX_PATH} placements={FLOOR1_DOC_BOX_PLACEMENTS} name="archive-floor1-doc-boxes-instanced" />
+      {FLOOR1_DESK_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={DESK_PATH} {...placement} castShadow />)}
+      {FLOOR1_CABINET_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={CABINET_PATH} {...placement} castShadow />)}
+      {FLOOR1_BOOKSHELF_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={BOOKSHELF_PATH} {...placement} castShadow />)}
+      {FLOOR1_CHAIR_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={CHAIR_PATH} {...placement} />)}
+      {FLOOR1_CEILING_LAMP_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={CEILING_LAMP_A_PATH} {...placement} />)}
+      {FLOOR1_INKWELL_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={INKWELL_PATH} {...placement} />)}
+      {FLOOR1_DESK_LAMP_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={DESK_LAMP_PATH} {...placement} />)}
+      {FLOOR1_OLD_DESK_LAMP_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={OLD_DESK_LAMP_PATH} {...placement} />)}
+      {FLOOR1_OLD_TABLE_LAMP_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={OLD_TABLE_LAMP_PATH} {...placement} />)}
+      {FLOOR1_DOC_BOX_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={DOC_BOX_PATH} {...placement} />)}
 
         <RoomSign position={[9, 2.9, -3.58]} width={1.9} material={materials.signs.repository} />
 

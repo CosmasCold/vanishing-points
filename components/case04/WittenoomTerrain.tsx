@@ -1,7 +1,20 @@
 "use client";
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { groundHeight, roadDistance, ROADS } from "./wittenoomLayout";
+import { groundHeight, roadDistance, riverDistance, ROADS, RIVER_SURFACE_Y } from "./wittenoomLayout";
+
+// Ani steppe palette: dry grass plateau, scree slopes, dark gorge rock.
+const DRY_GRASS = new THREE.Color("#96876b");
+const SCREE = new THREE.Color("#8a7a66");
+const ROCK = new THREE.Color("#5d564c");
+const GORGE_TONE = new THREE.Color("#6e675e");
+const MOAT_TONE = new THREE.Color("#6e5b4a");
+const BANK_TONE = new THREE.Color("#4a4238");
+const TALUS_TONE = new THREE.Color("#9c8d74");
+const smooth01 = (a: number, b: number, v: number) => {
+  const q = Math.max(0, Math.min(1, (v - a) / (b - a)));
+  return q * q * (3 - 2 * q);
+};
 
 function terrainTile(
   x0: number,
@@ -39,10 +52,31 @@ function terrainTile(
       }
       positions.push(x, y, z);
       uvs.push(x / 12, z / 12);
-      const band = 0.5 + 0.5 * Math.sin(y * 0.5);
+      const e = 4;
+      const slp =
+        Math.max(
+          Math.abs(groundHeight(x + e, z) - groundHeight(x - e, z)),
+          Math.abs(groundHeight(x, z + e) - groundHeight(x, z - e)),
+        ) /
+        (2 * e);
       const patch = 0.5 + 0.5 * Math.sin(x * 0.021 + Math.sin(z * 0.018) * 2);
-      c.set(y > 45 ? "#815340" : "#a36a42");
-      c.multiplyScalar(0.84 + 0.16 * patch + (y > 45 ? 0.12 * band : 0));
+      c.copy(DRY_GRASS)
+        .lerp(SCREE, smooth01(0.35, 0.9, slp))
+        .lerp(ROCK, smooth01(0.9, 1.8, slp));
+      if (y < -30) c.lerp(GORGE_TONE, 0.35);
+      // Moisture-darkened riverbank band along the Akhuryan channel.
+      const rd = riverDistance(x, z);
+      if (rd < 16 && y < RIVER_SURFACE_Y + 12) {
+        c.lerp(BANK_TONE, (1 - rd / 16) * 0.65);
+      }
+      // Pale scree lightening across the gorge floors and lower slopes.
+      if (y < -50) c.lerp(TALUS_TONE, smooth01(-50, -66, y) * 0.45);
+      // Dry moat: exposed soil/rock band before the outer wall (causeway excepted).
+      if (z > -27 && z < -8 && Math.abs(x) < 430 && Math.abs(x + 180) >= 7) {
+        const band = smooth01(-27, -20, z) * (1 - smooth01(-14, -8, z));
+        c.lerp(MOAT_TONE, 0.5 * band).lerp(SCREE, 0.2 * band);
+      }
+      c.multiplyScalar(0.86 + 0.14 * patch);
       colors.push(c.r, c.g, c.b);
     }
   for (let j = 0; j < n; j++)
@@ -143,7 +177,7 @@ function EarthMaterial({ texture }: { texture: THREE.Texture }) {
           "#include <color_fragment>",
           `#include <color_fragment>
  float strata=sin(witPosition.y*.64+sin(witPosition.x*.008)*.6);
- float rock=smoothstep(25.,65.,witPosition.y);
+ float rock=smoothstep(6.,30.,-witPosition.y);
  diffuseColor.rgb*=mix(1.,.85+.13*strata+.16*smoothstep(.65,.8,strata),rock);`,
         );
       }}

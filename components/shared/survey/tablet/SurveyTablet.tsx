@@ -20,6 +20,7 @@ import {
   IconSignal,
 } from "./SurveyTabletIcons";
 import type { SurveyTabletShellProps, SurveyTone } from "./surveyTabletTypes";
+import { SurveyTabletModel, type SurveyTabletModelHandle } from "./SurveyTabletModel";
 import styles from "./SurveyTablet.module.css";
 
 type Mode = "map" | "dossier" | "notes";
@@ -85,6 +86,8 @@ export function SurveyTablet({
   const [cardOpen, setCardOpen] = useState(true);
   const [plateIndex, setPlateIndex] = useState(0);
   const [clock, setClock] = useState("--:--");
+  const [modelMounted, setModelMounted] = useState(false);
+  const tabletModelRef = useRef<SurveyTabletModelHandle>(null);
   const opened = useRef(false);
 
   const activeFloor = floors.find((f) => f.id === activeFloorId) ?? floors[0];
@@ -152,12 +155,14 @@ export function SurveyTablet({
   };
 
   const stepFloor = (direction: -1 | 1) => {
+    tabletModelRef.current?.press(direction > 0 ? "Button_NavDown" : "Button_NavUp");
     if (activeIndex < 0) return;
     const next = floors[activeIndex + direction];
     if (next) selectFloor(next.id);
   };
 
   const close = () => {
+    tabletModelRef.current?.press("Button_Power");
     if (!onClose) return;
     playSurveyInstrumentCue("button");
     onClose();
@@ -191,8 +196,14 @@ export function SurveyTablet({
     >
       <div className={styles.veil} aria-hidden="true" />
 
-      <div className={styles.device}>
+      <div className={`${styles.device} ${modelMounted ? styles.modelMounted : ""}`}>
         <div className={styles.shadow} aria-hidden="true" />
+        <SurveyTabletModel
+          ref={tabletModelRef}
+          className={styles.modelCanvas}
+          onLoad={() => setModelMounted(true)}
+          onError={() => setModelMounted(false)}
+        />
         <div className={styles.chassis}>
           <div className={styles.housingSheen} aria-hidden="true" />
           <div className={styles.handlingWear} aria-hidden="true" />
@@ -218,7 +229,7 @@ export function SurveyTablet({
           <div className={styles.rockers} aria-hidden={floors.length < 2}>
             <button
               type="button"
-              className={styles.rocker}
+              className={`${styles.rocker} ${styles.rockerUp}`}
               onClick={() => stepFloor(-1)}
               aria-label="Previous survey level"
               disabled={activeIndex <= 0}
@@ -227,7 +238,7 @@ export function SurveyTablet({
             </button>
             <button
               type="button"
-              className={styles.rocker}
+              className={`${styles.rocker} ${styles.rockerDown}`}
               onClick={() => stepFloor(1)}
               aria-label="Next survey level"
               disabled={activeIndex < 0 || activeIndex >= floors.length - 1}
@@ -239,7 +250,10 @@ export function SurveyTablet({
           <button
             type="button"
             className={styles.actionButton}
-            onClick={onRecenter}
+            onClick={() => {
+              tabletModelRef.current?.press("Button_Home");
+              onRecenter?.();
+            }}
             aria-label="Recentre survey on investigator"
             title="Recentre survey"
             disabled={!onRecenter}

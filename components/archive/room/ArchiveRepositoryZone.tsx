@@ -1,11 +1,9 @@
 "use client";
 import { springObjectAxis } from "@/lib/cinematics/physicalMotion";
-import { useArchiveInteractionState } from "../subscenes/ArchiveInteractionState";
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { SimplifyModifier } from "three/examples/jsm/modifiers/SimplifyModifier.js";
 import { useFrame, useThree } from "@react-three/fiber";
 import { triggerShadowUpdate, registerShadowLight, invalidateMovingShadowCaster } from "@/hooks/useShadowOptimization";
 import { useGLTF } from "@react-three/drei";
@@ -126,7 +124,7 @@ export function ArchivalCeilingSpotLight({
         // so practicals only update when explicitly dirtied (moving or door swing).
         spotRef.current.shadow.autoUpdate = false;
         spotRef.current.shadow.needsUpdate = true;
-        triggerShadowUpdate(gl, spotRef.current);
+        triggerShadowUpdate(gl);
       }
     }, 120);
     return () => {
@@ -139,7 +137,7 @@ export function ArchivalCeilingSpotLight({
     if (!castShadow) return;
     if (spotRef.current) {
       spotRef.current.shadow.needsUpdate = true;
-      triggerShadowUpdate(gl, spotRef.current);
+      triggerShadowUpdate(gl);
       doorState.current = corridorDoorOpen;
     }
   }, [corridorDoorOpen, castShadow, gl]);
@@ -148,10 +146,10 @@ export function ArchivalCeilingSpotLight({
     const light = spotRef.current;
     if (!castShadow || !light) return;
     light.getWorldPosition(positionScratch.current);
-    if (positionScratch.current.distanceToSquared(shadowPosition.current) > 0.0004) {
+    if (positionScratch.current.distanceToSquared(shadowPosition.current) > 0.000004) {
       shadowPosition.current.copy(positionScratch.current);
       light.shadow.needsUpdate = true;
-      triggerShadowUpdate(gl, light);
+      triggerShadowUpdate(gl);
     }
   });
 
@@ -199,7 +197,7 @@ export function RepositoryNewBookshelfAsset({
   const { scene } = useGLTF(path);
 
   const object = useMemo(() => {
-    const cacheKey = `${path}:deflected:${targetHeight}:artifact-wood-v1`;
+    const cacheKey = `${path}:deflected:${targetHeight}`;
     let template = STATIC_ASSET_BAKE_CACHE.get(cacheKey);
     if (!template) {
       scene.updateMatrixWorld(true);
@@ -230,12 +228,6 @@ export function RepositoryNewBookshelfAsset({
         const upgraded = mats.map((m) => {
           if (m instanceof THREE.MeshStandardMaterial) {
             const clonedMat = m.clone();
-            // The artifact shelf separates its joinery from books and handles.
-            // Keep the original albedo and normal maps so the grain remains visible.
-            if (path === "/objects/repository/artifactbookshelf.glb" &&
-                ["Book_shelf", "Centre_shelves", "Shelves", "Drawers"].includes(m.name)) {
-              clonedMat.color.multiplyScalar(0.58);
-            }
             if (clonedMat.map) clonedMat.map.anisotropy = 16;
             if (clonedMat.normalMap) clonedMat.normalMap.anisotropy = 16;
             return clonedMat;
@@ -1021,14 +1013,7 @@ export function RepositoryCeilingLamp({corridorDoorOpen}: {corridorDoorOpen?: bo
 }
 
 export function RepositoryUVWallLamp() {
-  const interactionState = useArchiveInteractionState();
-  const [uvOn, setUvOn] = useState(() => interactionState?.uvLampOn.current ?? false);
-  // Receiver specialization can run as soon as the mesh attaches. Construct
-  // the authored emissive surface atomically, before that first observation;
-  // incremental JSX property assignment briefly presents a plain dark tube.
-  const tubeParameters = useMemo(() => ({
-    color: "#171028", roughness: .26, metalness: 0, emissive: "#6b36ce",
-  }), []);
+  const [uvOn, setUvOn] = useState(false);
   const targets = useMemo(() => [-0.09, 0.09].map((x) => {
     const target = new THREE.Object3D();
     target.position.set(x, -0.63, -0.43);
@@ -1106,7 +1091,8 @@ export function RepositoryUVWallLamp() {
           UV itself is invisible, so no atmospheric beam or halo is drawn. */}
       <mesh position={[0,-.014,-.11]} rotation={[0,0,Math.PI/2]}>
         <cylinderGeometry args={[.012,.012,.35,24]} />
-        <meshStandardMaterial args={[tubeParameters]} emissiveIntensity={uvOn ? .35 : 0} />
+        <meshStandardMaterial color="#171028" roughness={.26} metalness={0}
+          emissive="#6b36ce" emissiveIntensity={uvOn ? .35 : 0} />
       </mesh>
       {targets.map((target,index) => <group key={target.uuid}>
         <primitive object={target} />
@@ -1634,19 +1620,16 @@ roughnessFactor = clamp(
       0,
     );
 
-    // Each wall panel is already authored as a spatially coherent box. Keep
-    // those boxes separate so Three can cull the rear and side walls on their
-    // own instead of submitting the entire room-sized merged envelope.
-    for (const geometry of wallGeos) {
-      geometry.computeBoundingBox();
-      geometry.computeBoundingSphere();
-    }
-    return { floorGeo, wallGeos };
+    const woodGeo = mergeGeometries(wallGeos, false);
+    wallGeos.forEach((g) => g.dispose());
+    woodGeo.computeBoundingBox();
+    woodGeo.computeBoundingSphere();
+    return { floorGeo, woodGeo };
   }, []);
 
   useEffect(() => () => {
     mergedEnvelope.floorGeo.dispose();
-    mergedEnvelope.wallGeos.forEach(geometry => geometry.dispose());
+    mergedEnvelope.woodGeo.dispose();
     materials.floor.dispose();
     materials.wood.dispose();
     materials.ceiling.dispose();
@@ -1669,10 +1652,12 @@ roughnessFactor = clamp(
         opacityMultiplier={0.15}
       />
 
-      {mergedEnvelope.wallGeos.map((geometry, index) => (
-        <mesh key={index} name={`repository-wall-partition-${index}`}
-          geometry={geometry} material={materials.wood} castShadow receiveShadow />
-      ))}
+      <mesh
+        geometry={mergedEnvelope.woodGeo}
+        material={materials.wood}
+        castShadow
+        receiveShadow
+      />
 
       <mesh
         position={[0, ROOM_HEIGHT + 0.04, REPOSITORY_CENTER_Z]}
@@ -1796,60 +1781,6 @@ function simplifyRepositoryMeshMaterials(
 }
 
 const REPOSITORY_DOOR_TEMPLATE_CACHE = new Map<string, THREE.Group>();
-const doorFrameSimplifier = new SimplifyModifier();
-const DOOR_FRAME_LOD_CACHE = new WeakMap<THREE.BufferGeometry, Promise<THREE.BufferGeometry>>();
-
-function getSimplifiedDoorFrameGeometry(sourceGeometry: THREE.BufferGeometry, removeCount: number) {
-  let cached = DOOR_FRAME_LOD_CACHE.get(sourceGeometry);
-  if (!cached) {
-    cached = Promise.resolve(
-      doorFrameSimplifier.modify(sourceGeometry, removeCount) as unknown as
-        | Promise<THREE.BufferGeometry>
-        | THREE.BufferGeometry,
-    );
-    DOOR_FRAME_LOD_CACHE.set(sourceGeometry, cached);
-  }
-  return cached;
-}
-
-function attachRepositoryDoorFrameLod(frameMesh: THREE.Mesh, distanceThreshold = 7.0) {
-  const parent = frameMesh.parent;
-  if (!parent || parent instanceof THREE.LOD) return;
-  const posAttr = frameMesh.geometry?.getAttribute("position");
-  const idx = frameMesh.geometry?.getIndex();
-  const triCount = idx ? idx.count / 3 : (posAttr ? posAttr.count / 3 : 0);
-  if (!posAttr || triCount < 20_000) return;
-
-  const lod = new THREE.LOD();
-  lod.name = `${frameMesh.name || "EntranceDoorsFrame"}_LOD`;
-  lod.position.copy(frameMesh.position);
-  lod.rotation.copy(frameMesh.rotation);
-  lod.scale.copy(frameMesh.scale);
-  lod.matrixAutoUpdate = frameMesh.matrixAutoUpdate;
-
-  frameMesh.position.set(0, 0, 0);
-  frameMesh.rotation.set(0, 0, 0);
-  frameMesh.scale.set(1, 1, 1);
-  frameMesh.matrixAutoUpdate = true;
-
-  parent.add(lod);
-  lod.addLevel(frameMesh, 0);
-
-  const removeCount = Math.floor(posAttr.count * 0.85);
-  void getSimplifiedDoorFrameGeometry(frameMesh.geometry, removeCount)
-    .then((simplifiedTemplate) => {
-      if (!lod.parent) return;
-      const farMesh = new THREE.Mesh(simplifiedTemplate.clone(), frameMesh.material);
-      farMesh.name = `${frameMesh.name || "EntranceDoorsFrame"}_Far`;
-      farMesh.castShadow = frameMesh.castShadow;
-      farMesh.receiveShadow = frameMesh.receiveShadow;
-      farMesh.userData = { ...frameMesh.userData };
-      lod.addLevel(farMesh, distanceThreshold);
-    })
-    .catch(() => {
-      // Keep full-detail frame if WASM simplifier is unavailable.
-    });
-}
 
 function getRepositoryDoorTemplate(
   scene: THREE.Group,
@@ -1861,7 +1792,6 @@ function getRepositoryDoorTemplate(
   if (existing) return existing;
 
   const template = scene.clone(true);
-  const denseFrames: THREE.Mesh[] = [];
   template.traverse((child) => {
     if (!(child instanceof THREE.Mesh)) return;
     // The source asset ships a second, frame-mounted glazing sheet that spans the whole
@@ -1879,9 +1809,7 @@ function getRepositoryDoorTemplate(
     const hasGlass = (Array.isArray(child.material) ? child.material : [child.material]).some((m) => m.transparent);
     child.castShadow = !isFrame && !hasGlass;
     child.receiveShadow = true;
-    if (isFrame && !hasGlass) denseFrames.push(child);
   });
-  for (const frame of denseFrames) attachRepositoryDoorFrameLod(frame);
 
   const bounds = new THREE.Box3().setFromObject(template);
   const size = new THREE.Vector3();
@@ -1939,12 +1867,9 @@ export function RepositoryDoubleDoorAsset({
   const leftDoorRef = useRef<THREE.Object3D | null>(null);
   const rightDoorRef = useRef<THREE.Object3D | null>(null);
   const isMovingRef = useRef(false);
-  const restoreMount = useArchiveInteractionState()?.independentLifecycle;
-  const mountOpen = useRef(corridorDoorOpen);
 
   const object = useMemo(() => {
     const cloned = scene.clone(true);
-    const denseFrames: THREE.Mesh[] = [];
     cloned.traverse((child) => {
       if (child instanceof THREE.Mesh) {
         // Remove the redundant frame-mounted glazing sheet (see getRepositoryDoorTemplate).
@@ -1959,10 +1884,8 @@ export function RepositoryDoubleDoorAsset({
         const hasGlass = (Array.isArray(child.material) ? child.material : [child.material]).some((m) => m.transparent);
         child.castShadow = !isFrame && !hasGlass;
         child.receiveShadow = true;
-        if (isFrame && !hasGlass) denseFrames.push(child);
       }
     });
-    for (const frame of denseFrames) attachRepositoryDoorFrameLod(frame);
 
     const bounds = new THREE.Box3().setFromObject(cloned);
     const size = new THREE.Vector3();
@@ -1977,15 +1900,11 @@ export function RepositoryDoubleDoorAsset({
   useEffect(() => {
     leftDoorRef.current = object.getObjectByName("EntranceDoorLeft") ?? null;
     rightDoorRef.current = object.getObjectByName("EntranceDoorRight") ?? null;
-    if (restoreMount) {
-      if (leftDoorRef.current) leftDoorRef.current.rotation.z = mountOpen.current ? -Math.PI * 0.48 : 0;
-      if (rightDoorRef.current) rightDoorRef.current.rotation.z = mountOpen.current ? Math.PI * 0.48 : 0;
-    }
     return () => {
       leftDoorRef.current = null;
       rightDoorRef.current = null;
     };
-  }, [object, restoreMount]);
+  }, [object]);
 
   useFrame((state, delta) => {
     const leftDoor = leftDoorRef.current;

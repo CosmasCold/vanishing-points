@@ -2,7 +2,6 @@ import * as THREE from 'three';
 import { useEffect, useRef, type RefObject } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { practicalOutput } from '@/lib/cinematics/physicalMotion';
-import { archiveMaterialSource } from './ArchiveMaterialSource';
 
 // Camera-balanced tungsten through aged amber glass. Preserve the old photopic
 // output when changing chromaticity, rather than making the room brighter.
@@ -26,15 +25,11 @@ export function bindArchivePendantEmission(root: THREE.Object3D) {
     if (!mesh.isMesh) return;
     const original = mesh.material;
     const replace = (material: THREE.Material) => {
-      material = archiveMaterialSource(material);
-      if (material.userData?.archiveFixtureFrame) return material;
-      const opalGlobe = material.userData?.archiveOpalGlobe === true;
-      const bulb = mesh.name === 'Object_4' && !opalGlobe;
+      const bulb = mesh.name === 'Object_4';
       const sconce = material.userData.archivePracticalShade === true;
       const shade =
         material.name === 'CeilingLamp_BankersGreen_Shade' ||
         material.name === 'CeilingLamp_BrownGlass_Shade' ||
-        opalGlobe ||
         sconce;
       if ((!bulb && !shade) || !(material as THREE.MeshStandardMaterial).isMeshStandardMaterial) return material;
       let local = owned.get(material);
@@ -46,16 +41,11 @@ export function bindArchivePendantEmission(root: THREE.Object3D) {
         local.onBeforeCompile = source.onBeforeCompile;
         local.customProgramCacheKey = source.customProgramCacheKey.bind(source);
         local.userData = { ...source.userData, archivePendantEmission: true };
-        if (opalGlobe) {
-          local.emissive.copy(source.emissive);
-          local.emissiveIntensity = source.emissiveIntensity;
-        } else {
-          local.emissive.set(bulb || sconce ? '#ffe5c7' : '#ad764a');
-          local.emissiveIntensity = sconce
-            ? archiveLampIntensity(source.emissiveIntensity, '#ffffff', '#ffe5c7')
-            : bulb ? 0.6 : 0;
-          if (bulb) local.color.set('#fff0dd');
-        }
+        local.emissive.set(bulb || sconce ? '#ffe5c7' : '#ad764a');
+        local.emissiveIntensity = sconce
+          ? archiveLampIntensity(source.emissiveIntensity, '#ffffff', '#ffe5c7')
+          : bulb ? 0.6 : 0;
+        if (bulb) local.color.set('#fff0dd');
         owned.set(material, local);
       }
       return local;

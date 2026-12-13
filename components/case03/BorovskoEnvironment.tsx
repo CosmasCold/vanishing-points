@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useEffect, useLayoutEffect } from "react";
+import { useMemo, useRef, useEffect, useLayoutEffect, type ReactNode } from "react";
 import * as THREE from "three";
 import { useFrame, useLoader, useThree } from "@react-three/fiber";
 import { HDRLoader } from "three/examples/jsm/loaders/HDRLoader.js";
@@ -1408,7 +1408,15 @@ function UnderwaterAtmosphereController() {
   return null;
 }
 
-export default function BorovskoEnvironment() {
+export default function BorovskoEnvironment({
+  terrain,
+}: {
+  /**
+   * Streamed terrain/vegetation override (Phase 2). When omitted the
+   * original one-piece `BorovskoValleyTerrain` renders, unchanged.
+   */
+  terrain?: ReactNode;
+} = {}) {
   const { gl, scene } = useThree();
   useGlobalWind();
   useEffect(() => {
@@ -1447,7 +1455,7 @@ export default function BorovskoEnvironment() {
       <BorovskoWaterFlotsam />
       <BorovskoVolumetricMist />
       <BorovskoColdBreath />
-      <BorovskoValleyTerrain />
+      {terrain ?? <BorovskoValleyTerrain />}
 
       <BorovskoSubmergedFish />
       <BorovskoSuspendedSediment />
@@ -1465,7 +1473,7 @@ export default function BorovskoEnvironment() {
         angle={THREE.MathUtils.degToRad(43)}
         penumbra={0.90}
         beamProfile="flood"
-        gripOffset={[0.12, -0.12, -0.24]}
+        gripOffset={[0.175, -0.155, -0.48]}
           bounceFloor={WATER_LEVEL + 0.1}
           bounceColor="#82745c"
           bounceDistance={6}

@@ -11,8 +11,12 @@ import {
   installLocomotionAbortHandlers,
   locomotionState,
   resolveLocomotionTarget,
+  UNIFIED_LOCOMOTION,
 } from "@/components/shared/UnifiedLocomotion";
+import { resolvePosture } from "../shared/AdvancedLocomotion";
 import { updateCameraWithKeystone } from "@/components/shared/ArchitecturalKeystoneProjection";
+import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
+import { applyFirstPersonCamera } from "@/components/shared/FirstPersonCameraRig";
 import { emitWaterRipple } from "./BorovskoReservoirWater";
 import {
   getValleyElevation,
@@ -33,11 +37,23 @@ import {
 import { sampleBorovskoWaterVolume } from "./BorovskoWaterVolume";
 import { playerWaterState } from "@/components/shared/PlayerWaterState";
 import { drowningPresentation } from "./BorovskoDrowningState";
+import { getTraversalManager } from "@/lib/framework/TraversalManager";
+import {
+  createPlayerFrame,
+} from "@/lib/framework/traversal/PlayerSimulation";
+import {
+  resolveTraversalState,
+  type TraversalWaterPhase,
+} from "@/lib/framework/traversal/TraversalStateModel";
+import { BOROVSKO_SPAWN, BOROVSKO_TRAVERSAL } from "./BorovskoTraversalAdapter";
 
 import { PhysicalTraversal } from "../shared/PhysicalTraversal";
 import { getCondition, setBreathForDiagnostics } from "@/lib/expedition/condition";
 import { getExpeditionSettings } from "@/lib/expedition/settings";
 import { updateWaterCondition, recordTravel } from "@/lib/expedition/manager";
+
+/** One reusable frame for the authoritative player record. */
+const _playerFrame = createPlayerFrame();
 
 const BRIDGE_START_Z = 50.0;
 const BRIDGE_LENGTH = 213.2;
@@ -129,6 +145,7 @@ export default function BorovskoCamera() {
   const cameraRef = useRef<THREE.PerspectiveCamera>(null);
   const { gl } = useThree();
   const solver = useRef(new BiomechanicalLocomotionSolver(0));
+  const fpCamera = useRef(new FirstPersonCameraModel());
 
   const keys = useRef<Record<string, boolean>>({});
   const yaw = useRef(Math.PI / 5);
@@ -163,6 +180,8 @@ export default function BorovskoCamera() {
   const swimVerticalVelocity = useRef(0);
   const swimPhase = useRef(0);
   const bodyEyeHeight = useRef(1.75);
+  const crawlToggledRef = useRef(false);
+  const lastLandState = useRef("");
   const submersionDuration = useRef(0);
   const resolvedPosition = useRef(new THREE.Vector3());
   const verticalVelocity = useRef(0);
@@ -215,6 +234,9 @@ export default function BorovskoCamera() {
       // Interface contexts never move the swimmer or toggle gameplay state.
       if (inputManager.getContext() !== "EXPLORATION") return;
       keys.current[e.code] = true;
+      if (inputManager.settings.bindings.crawl.includes(e.code) && !e.repeat) {
+        crawlToggledRef.current = !crawlToggledRef.current;
+      }
     };
     const onKeyUp = (e: KeyboardEvent) => {
       keys.current[e.code] = false;
@@ -255,6 +277,26 @@ export default function BorovskoCamera() {
     };
   }, [gl]);
 
+  // The authoritative player record and this case's traversal descriptor are
+  // framework-owned. Entering case-03 places the body at its spawn once; a
+  // remount or a visual section transition keeps the record untouched.
+  const lastPublishedState = useRef<string>("");
+  useEffect(() => {
+    const traversal = getTraversalManager();
+    traversal.registerEnvironment(BOROVSKO_TRAVERSAL);
+    getTraversalManager().player.enterWorld("case-03", {
+      x: BOROVSKO_SPAWN.x,
+      z: BOROVSKO_SPAWN.z,
+      y: getValleyElevation(BOROVSKO_SPAWN.x, BOROVSKO_SPAWN.z),
+      yaw: BOROVSKO_SPAWN.yaw,
+      pitch: 0,
+    });
+    traversal.publishDiagnostics();
+    return () => {
+      traversal.unregisterEnvironment("case-03");
+    };
+  }, []);
+
   useFrame((state, delta) => {
     const camera = cameraRef.current;
     if (!camera) return;
@@ -285,12 +327,20 @@ export default function BorovskoCamera() {
     const action = (name: keyof typeof inputManager.settings.bindings) => inputManager.settings.bindings[name].some(code => keys.current[code]);
     const forward = Number(action("moveForward")) - Number(action("moveBackward"));
     const strafe = Number(action("moveRight")) - Number(action("moveLeft"));
-    const isCrouched = action("crouch") || action("crouchToggle");
-    const wantsDive = isCrouched;
+    const crouchRequested = action("crouch") || action("crouchToggle");
+    // Shared posture resolution (Phase 8.1). Diving stays bound to the
+    // crouch keys themselves; crawl is the separate toggle above.
+    const posture = resolvePosture({ crouched: crouchRequested, crawling: crawlToggledRef.current });
+    const isCrawling = posture === "crawl";
+    const isCrouched = posture !== "stand";
+    const wantsDive = crouchRequested;
     const wantsRise = action("jumpOrAscend");
 
     const currentFeetY = basePos.current.y - bodyEyeHeight.current;
-    bodyEyeHeight.current = THREE.MathUtils.damp(bodyEyeHeight.current, isCrouched ? 1.0 : 1.75, 10, dt);
+    // Case eye anchors preserved (stand 1.75 / crouch 1.0); the crawl anchor
+    // keeps this case's stand height minus the shared stand->crawl delta.
+    const crawlEyeHeight = 1.75 - (UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING - UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING);
+    bodyEyeHeight.current = THREE.MathUtils.damp(bodyEyeHeight.current, isCrawling ? crawlEyeHeight : isCrouched ? 1.0 : 1.75, 10, dt);
     const eyeHeight = bodyEyeHeight.current;
     basePos.current.y = currentFeetY + eyeHeight;
 
@@ -343,12 +393,13 @@ export default function BorovskoCamera() {
     const landTarget = shouldSwim
       ? null
       : resolveLocomotionTarget(
-          { forward: forward / (Math.hypot(forward, strafe) || 1), strafe: strafe / (Math.hypot(forward, strafe) || 1), sprint: false, crouch: isCrouched },
+          { forward: forward / (Math.hypot(forward, strafe) || 1), strafe: strafe / (Math.hypot(forward, strafe) || 1), sprint: false, crouch: isCrouched, crawl: isCrawling },
           0,
           undefined,
           {
             forwardSpeed: 3.8 * caseSpeedScale,
             crouchForwardSpeed: 1.5 * caseSpeedScale,
+            crawlForwardSpeed: 0.88 * caseSpeedScale,
           },
         );
     const speed = shouldSwim ? WATER_LOCOMOTION.swimSpeed * caseSpeedScale * condition.speedScale : 0;
@@ -452,6 +503,7 @@ export default function BorovskoCamera() {
       );
       verticalVelocity.current = 0;
       isGrounded.current = false;
+      lastLandState.current = "";
       physical.current.reset();
     } else {
       const landStep = physical.current.update({
@@ -459,11 +511,11 @@ export default function BorovskoCamera() {
         velocity: new THREE.Vector2(
           -Math.sin(yaw.current)*velocity.current.y + Math.cos(yaw.current)*velocity.current.x,
           -Math.cos(yaw.current)*velocity.current.y - Math.sin(yaw.current)*velocity.current.x),
-        target: resolveLocomotionTarget({ forward, strafe, sprint: false, crouch: isCrouched }, yaw.current,
-          undefined, { forwardSpeed: 3.8 * caseSpeedScale, crouchForwardSpeed: 1.5 * caseSpeedScale }), tick: false,
+        target: resolveLocomotionTarget({ forward, strafe, sprint: false, crouch: isCrouched, crawl: isCrawling }, yaw.current,
+          undefined, { forwardSpeed: 3.8 * caseSpeedScale, crouchForwardSpeed: 1.5 * caseSpeedScale, crawlForwardSpeed: 0.88 * caseSpeedScale }), tick: false,
         surface: isWater && !onBridgeDeck ? "water" : "ground",
         waterDepth: isWater && !onBridgeDeck ? depthAtNext : undefined,
-        traversalRequested: wantsRise, sidleRequested: action("sidle"),
+        traversalRequested: wantsRise, sidleRequested: action("sidle"), crawling: isCrawling,
         probe: {
           sample: (x,z) => {
             const bed = getValleyElevation(x,z);
@@ -481,6 +533,7 @@ export default function BorovskoCamera() {
       basePos.current.set(landStep.pose.x, landStep.pose.y + eyeHeight, landStep.pose.z);
       verticalVelocity.current = landStep.verticalVelocity;
       isGrounded.current = landStep.grounded;
+      lastLandState.current = landStep.state;
     }
 
     const supportedDepth = onBridgeDeck ? 0 : depthAtNext;
@@ -495,7 +548,7 @@ export default function BorovskoCamera() {
     const moveSpeed = velocity.current.length();
     const isMovingInWater = actualDisplacement > 0.0001 && moveSpeed > 0.12;
 
-    const offsets = solver.current.update(
+    solver.current.update(
       !shouldSwim && isGrounded.current ? actualDisplacement : 0,
       !shouldSwim && isGrounded.current ? velocity.current.length() : 0,
       yaw.current,
@@ -512,7 +565,6 @@ export default function BorovskoCamera() {
       false,
       locomotionState.cameraMotionStrength,
     );
-    if (!shouldSwim) physical.current.present(offsets, yaw.current);
     const swimSpeed = velocity.current.length();
     const swimEffort = shouldSwim ? THREE.MathUtils.clamp(swimSpeed / 2.35, 0, 1) : 0;
     if (shouldSwim) {
@@ -520,24 +572,56 @@ export default function BorovskoCamera() {
     } else {
       swimPhase.current = THREE.MathUtils.damp(swimPhase.current, 0, 2.5, dt);
     }
-    const stroke = Math.sin(swimPhase.current) * 0.7 + Math.sin(swimPhase.current * 2.0 + 0.8) * 0.22;
     const swimMotion = locomotionState.cameraMotionStrength * (reducedDrowningMotion.current ? 0.15 : 1);
-    const strokeWeight = shouldSwim ? (0.018 + swimEffort * 0.028) * swimMotion : 0;
-
-    camera.position.set(
-      basePos.current.x + offsets.worldOffsetX + offsets.neckWorldX,
-      basePos.current.y +
-        offsets.worldOffsetY +
-        offsets.neckWorldY +
-        stroke * strokeWeight,
-      basePos.current.z + offsets.worldOffsetZ + offsets.neckWorldZ,
+    void swimMotion;
+    // Phase 8: shared FP model owns gait/swim bob; drowning injury terms
+    // remain case presentation layered on the model output.
+    const distressMotion = settings.injuryCameraEffects
+      ? (reducedDrowningMotion.current ? 0.15 : 1) * locomotionState.cameraMotionStrength
+      : 0;
+    const fp = fpCamera.current.update({
+      dt,
+      speed: swimSpeed,
+      verticalVelocity: verticalVelocity.current,
+      grounded: isGrounded.current && !shouldSwim,
+      lateralVelocity: velocity.current.x,
+      crouched: isCrouched,
+      state: shouldSwim
+        ? playerWaterState.underwater
+          ? "dive"
+          : "swim-surface"
+        : supportedDepth > WADING_DEPTHS.ankle
+          ? "wade"
+          : isCrawling
+            ? "crawl"
+            : isCrouched
+              ? "crouch"
+              : "walk",
+      yaw: yaw.current,
+      localStrafe: landTarget?.localStrafe ?? strafe / (Math.hypot(forward, strafe) || 1),
+      forwardSpeed: landTarget?.localForward ?? forward / (Math.hypot(forward, strafe) || 1),
+      impactVelocity: isGrounded.current ? Math.abs(verticalVelocity.current) : 0,
+    });
+    applyFirstPersonCamera(
+      camera,
+      basePos.current.x,
+      basePos.current.y,
+      basePos.current.z,
+      yaw.current,
+      pitch.current,
+      fp,
+      dt,
+      {
+        yaw: drowning.yaw * distressMotion,
+        pitch: -drowning.pitch * distressMotion,
+        roll: drowning.roll * distressMotion,
+      },
     );
 
     playerWaterState.position.copy(camera.position);
     playerWaterState.depth = sampleBorovskoWaterVolume(camera.position.x, camera.position.z).depth;
     playerWaterState.surfaceDistance = WATER_LEVEL - basePos.current.y;
     playerWaterState.submersionDepth = Math.max(0, playerWaterState.surfaceDistance);
-    const distressMotion = settings.injuryCameraEffects ? (reducedDrowningMotion.current ? 0.15 : 1) * locomotionState.cameraMotionStrength : 0;
     camera.position.y += drowning.heave * distressMotion;
 
     const targetUnderwaterBlend = THREE.MathUtils.smoothstep(
@@ -669,17 +753,49 @@ export default function BorovskoCamera() {
       if (playerWaterState.runoff < 0.001) playerWaterState.runoff = 0;
     }
 
-    updateCameraWithKeystone(
-      camera,
-      yaw.current + offsets.swayYaw + drowning.yaw * distressMotion,
-      pitch.current + offsets.swayPitch + (shouldSwim ? stroke * 0.012 * swimMotion : 0) - drowning.pitch * distressMotion,
-      offsets.swayRoll +
-        offsets.headBankRoll + drowning.roll * distressMotion +
-        (shouldSwim ? Math.sin(swimPhase.current + 1.1) * (0.012 + swimEffort * 0.018) * swimMotion : 0) +
-        THREE.MathUtils.clamp(velocity.current.x * -0.008, -0.025, 0.025) * swimMotion,
-      undefined,
-      dt,
-    );
+    // Publish the physical outcome to the framework record. Borovsko keeps its
+    // own solver, collision and swim integrator; only the state vocabulary and
+    // the record are shared, so no second physics authority exists.
+    const waterPhase: TraversalWaterPhase = shouldSwim
+      ? playerWaterState.underwater ? "dive" : "surface-swim"
+      : supportedDepth > WADING_DEPTHS.ankle ? "wading" : "dry";
+    const simState = resolveTraversalState({
+      grounded: isGrounded.current && !shouldSwim,
+      water: waterPhase,
+      crouched: isCrouched,
+      crawling: isCrawling,
+      sidling: action("sidle"),
+      squeezing: lastLandState.current === "squeeze",
+      speed: moveSpeed,
+      verticalVelocity: verticalVelocity.current,
+      wantsRun: false,
+    });
+    const frame = _playerFrame;
+    frame.worldId = "case-03";
+    frame.pose.x = basePos.current.x;
+    frame.pose.y = basePos.current.y - eyeHeight;
+    frame.pose.z = basePos.current.z;
+    frame.velocity.x = velocity.current.x;
+    frame.velocity.y = verticalVelocity.current;
+    frame.velocity.z = velocity.current.y;
+    frame.yaw = yaw.current;
+    frame.pitch = pitch.current;
+    frame.grounded = isGrounded.current && !shouldSwim;
+    frame.crouched = isCrouched;
+    frame.state = simState;
+    frame.support = onBridgeDeck ? "bridge" : shouldSwim || waterPhase === "wading" ? "water" : "ground";
+    frame.water.phase = waterPhase;
+    frame.water.depth = supportedDepth;
+    frame.water.surfaceY = WATER_LEVEL;
+    frame.water.submerged = playerWaterState.underwater;
+    getTraversalManager().applyFrame(frame);
+    if (lastPublishedState.current !== simState) {
+      lastPublishedState.current = simState;
+      getTraversalManager().publishDiagnostics();
+    }
+
+    // Rotation/FOV already applied by applyFirstPersonCamera above
+    // (including the drowning extra rotations); nothing more to place.
   });
 
   return <PerspectiveCamera ref={cameraRef} makeDefault fov={55} near={0.1} far={500} />;

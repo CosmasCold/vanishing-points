@@ -1,0 +1,18 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://addons/rugged_tablet/src/tablet_presenter.gd" id="1_presenter"]
+[ext_resource type="PackedScene" path="res://addons/rugged_tablet/scene/rugged_field_tablet.tscn" id="2_device"]
+[ext_resource type="Script" path="res://addons/rugged_tablet/src/tablet_display.gd" id="3_display"]
+
+[node name="TabletPresenter" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_presenter")
+device_scene = ExtResource("2_device")
+
+[node name="Display" type="Node" parent="."]
+script = ExtResource("3_display")

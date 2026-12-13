@@ -8,7 +8,6 @@ import { inputManager } from "@/lib/input/InputManager";
 
 import React, { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
-import { useArchiveInteractionState } from "../subscenes/ArchiveInteractionState";
 import { useFrame } from "@react-three/fiber";
 import type { ThreeEvent } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
@@ -63,6 +62,10 @@ import {
 } from "./ArchiveWindowAssembly";
 
 const ROOM_CENTER_Z = (FRONT_WALL_Z + BACK_WALL_Z) / 2;
+const CORNICE_WOOD_DIFFUSE_PATH =
+  "/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg";
+const CORNICE_WOOD_NORMAL_PATH =
+  "/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg";
 if (typeof window !== "undefined") {
   const archPreloads = [
     "/objects/archive/late_1800s_ceiling_lamps_type_a.glb",
@@ -105,12 +108,6 @@ export function BookshelfAsset() {
       materials.forEach(material => {
         if (!(material instanceof THREE.MeshStandardMaterial)) return;
         if (material.map) material.map.colorSpace = THREE.SRGBColorSpace;
-        material.roughness = Math.min(material.roughness, 0.58);
-        material.envMapIntensity = Math.max(material.envMapIntensity, 1.45);
-        if (!material.userData?.bookshelfLifted) {
-          material.color.multiplyScalar(1.28);
-          material.userData = { ...material.userData, bookshelfLifted: true };
-        }
         for (const texture of [material.map, material.normalMap, material.roughnessMap, material.metalnessMap]) {
           if (texture) texture.anisotropy = 16;
         }
@@ -173,7 +170,44 @@ export function CorniceAsset() {
   const length = ROOM_DEPTH + 0.18;
   const corniceGeo = useMemo(() => createCorniceGeometry(length, 0.20, 0.24), [length]);
 
-  const corniceMaterial = useMemo(() => getCorridorWainscotMaterial(), []);
+  const corniceMaterial = useMemo(() => {
+    const woodDiffuse = getSharedTexture(CORNICE_WOOD_DIFFUSE_PATH, {
+      colorSpace: THREE.SRGBColorSpace,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      repeat: [length / 1.5, 1.2],
+      anisotropy: 8,
+    });
+    const woodNormal = getSharedTexture(CORNICE_WOOD_NORMAL_PATH, {
+      colorSpace: THREE.NoColorSpace,
+      wrapS: THREE.RepeatWrapping,
+      wrapT: THREE.RepeatWrapping,
+      repeat: [length / 1.5, 1.2],
+      anisotropy: 8,
+    });
+    const woodArm = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [length / 1.5, 1.2],
+        anisotropy: 8,
+      },
+    );
+
+    const mat = new THREE.MeshStandardMaterial({
+      map: woodDiffuse,
+      normalMap: woodNormal,
+      roughnessMap: woodArm,
+      color: new THREE.Color().setRGB(0.78, 0.55, 0.36),
+      roughness: 0.55,
+      metalness: 0.0,
+      normalScale: new THREE.Vector2(0.58, 0.58),
+      envMapIntensity: 0.72,
+    });
+    return mat;
+  }, [length]);
 
   const mergedCorniceGeo = useMemo(() => {
     const westMatrix = new THREE.Matrix4().makeTranslation(-SIDE_WALL_X + wallInset, ROOM_HEIGHT, ROOM_CENTER_Z);
@@ -184,21 +218,7 @@ export function CorniceAsset() {
     );
     const g1 = corniceGeo.clone().applyMatrix4(westMatrix);
     const g2 = corniceGeo.clone().applyMatrix4(eastMatrix);
-    const endGeo = createCorniceGeometry(ROOM_WIDTH - 2 * wallInset, 0.20, 0.24);
-    const rearMatrix = new THREE.Matrix4().compose(
-      new THREE.Vector3(0, ROOM_HEIGHT, BACK_WALL_Z + wallInset),
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.PI / 2),
-      new THREE.Vector3(1, 1, 1),
-    );
-    const frontMatrix = new THREE.Matrix4().compose(
-      new THREE.Vector3(0, ROOM_HEIGHT, FRONT_WALL_Z - wallInset),
-      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2),
-      new THREE.Vector3(1, 1, 1),
-    );
-    const g3 = endGeo.clone().applyMatrix4(rearMatrix);
-    const g4 = endGeo.clone().applyMatrix4(frontMatrix);
-    const merged = mergeGeometries([g1, g2, g3, g4]);
-    [g1, g2, g3, g4].forEach(geometry => geometry.dispose());
+    const merged = mergeGeometries([g1, g2]);
     merged.computeBoundingBox();
     merged.computeBoundingSphere();
     return merged;
@@ -411,16 +431,10 @@ export function CeilingLightAsset(_props: { doorOpen?: boolean }) {
       if (!(child instanceof THREE.Mesh) || Array.isArray(child.material)) return;
       const original = child.material as THREE.MeshStandardMaterial;
       const frame = cloneArchiveMaterial(original, "carrel-ceiling-frame");
-      frame.emissive.set("#000000");
-      frame.emissiveIntensity = 0;
-      frame.userData.archiveFixtureFrame = true;
       const globe = cloneArchiveMaterial(original, "carrel-ceiling-opal-globe");
-      globe.color.set("#f2dcc0");
-      globe.emissive.set("#000000");
-      globe.emissiveIntensity = 0;
-      globe.roughness = 0.28;
+      globe.emissive.set("#ffd9ab");
+      globe.emissiveIntensity = 0.55;
       globe.metalness = 0;
-      globe.userData.archiveOpalGlobe = true;
       child.geometry = splitEnclosingFixtureShell(child.geometry, child.matrixWorld, new THREE.Vector3(...CARREL_CEILING_EMITTER));
       child.material = [frame, globe];
     });
@@ -503,8 +517,9 @@ export function CeilingLightAsset(_props: { doorOpen?: boolean }) {
   // pendant (soft penumbra, physical falloff) plus a shade-transmission spill.
   // Restrained after the realism pass: the fixture is a 40 W-equivalent bulb in
   // a small carrel, not architectural wash lighting.
-  const ceilingSpotIntensity = 0;
-  useArchivePendantResponse(object, ceilingSpotRef, ceilingSpotIntensity, 0);
+  const ceilingSpotIntensity =
+    ARCHIVE_PENDANT_OUTPUT_GAIN * archiveLampIntensity(3.0, "#ffe5c0", ARCHIVE_PENDANT_COLOR) * 0.6;
+  useArchivePendantResponse(object, ceilingSpotRef, ceilingSpotIntensity, 0.35);
 
   useFrame((state) => {
     if (!fixtureGroupRef.current) return;
@@ -569,8 +584,6 @@ export function RearDoorAsset({ doorOpen: propDoorOpen }: { doorOpen?: boolean }
   const isMovingRef = useRef(false);
 
   const doorOpen = propDoorOpen !== undefined ? propDoorOpen : internalDoorOpen;
-  const restoreMount = useArchiveInteractionState()?.independentLifecycle;
-  const mountOpen = useRef(doorOpen);
 
   useEffect(() => {
     const toggle = () => setInternalDoorOpen((open) => !open);
@@ -649,11 +662,10 @@ export function RearDoorAsset({ doorOpen: propDoorOpen }: { doorOpen?: boolean }
 
   useEffect(() => {
     doorLeafRef.current = object.getObjectByName("door") ?? null;
-    if (restoreMount && doorLeafRef.current) doorLeafRef.current.rotation.y = mountOpen.current ? -Math.PI * 0.48 : 0;
     return () => {
       doorLeafRef.current = null;
     };
-  }, [object, restoreMount]);
+  }, [object]);
 
   useFrame((state, delta) => {
     const targetLeaf = doorLeafRef.current;
@@ -1291,9 +1303,60 @@ export function WorldMapWallAsset() {
     [],
   );
 
-  // Use the same shared walnut finish as the carrel wainscoting.
-  const frameMaterial = useMemo(() => getCorridorWainscotMaterial(), []);
-  const frameLipMaterial = frameMaterial;
+  const frameWoodTexture = useMemo(() => {
+    return getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [2.8, 1.0],
+        anisotropy: 4,
+      },
+    );
+  }, []);
+
+  const frameWoodNormal = useMemo(() => {
+    return getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg",
+      {
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [2.8, 1.0],
+        anisotropy: 4,
+      },
+    );
+  }, []);
+
+  const frameMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: frameWoodTexture,
+        normalMap: frameWoodNormal,
+        color: new THREE.Color(1.58, 1.18, 0.88),
+        roughness: 0.36,
+        emissive: new THREE.Color(0.03, 0.014, 0.006),
+        emissiveIntensity: 0.08,
+        metalness: 0.0,
+        normalScale: new THREE.Vector2(0.55, 0.55),
+      }),
+    [frameWoodTexture, frameWoodNormal],
+  );
+
+  const frameLipMaterial = useMemo(
+    () =>
+      new THREE.MeshStandardMaterial({
+        map: frameWoodTexture,
+        normalMap: frameWoodNormal,
+        color: new THREE.Color(1.18, 0.82, 0.56),
+        roughness: 0.38,
+        emissive: new THREE.Color(0.018, 0.008, 0.003),
+        emissiveIntensity: 0.05,
+        metalness: 0.0,
+        normalScale: new THREE.Vector2(0.4, 0.4),
+      }),
+    [frameWoodTexture, frameWoodNormal],
+  );
 
   const brassMaterial = useMemo(
     () =>
@@ -1350,6 +1413,8 @@ export function WorldMapWallAsset() {
       astroMaterial.dispose();
       botanyMaterial.dispose();
       backingMaterial.dispose();
+      frameMaterial.dispose();
+      frameLipMaterial.dispose();
       brassMaterial.dispose();
       paperMaterial.dispose();
       inkMaterial.dispose();
@@ -1650,10 +1715,10 @@ export function WallSconceAsset({
           name="archive-sconce-emitter"
           position={CARREL_SCONCE_EMITTER}
           target={target}
-          intensity={intensity * 1.45}
-          distance={3.8}
+          intensity={intensity * 0.82}
+          distance={3.0}
           decay={2}
-          angle={Math.PI / 1.95}
+          angle={Math.PI / 2.15}
           penumbra={0.95}
           color={ARCHIVE_PENDANT_COLOR}
           castShadow={castShadow}
@@ -1890,13 +1955,11 @@ export function FilingCabinetsBatchedAsset() {
 export interface ArchiveArchitectureProps {
   doorOpen?: boolean;
   corridorDoorOpen?: boolean;
-  includeAmbient?: boolean;
 }
 
 export default function ArchiveArchitecture({
   doorOpen = false,
   corridorDoorOpen = true,
-  includeAmbient = true,
 }: ArchiveArchitectureProps) {
   const doorOpeningWidth = DOOR_OPENING_WIDTH;
   const cabinetLampRef = useRef<THREE.PointLight | null>(null);
@@ -2084,7 +2147,179 @@ roughnessFactor = clamp(
     };
   }, []);
 
-  const ceilingWoodMaterial = useMemo(() => getCorridorWainscotMaterial(), []);
+  const ceilingWoodMaterial = useMemo(() => {
+    const tileSize = 1.35;
+    const repeatX = ROOM_WIDTH / tileSize;
+    const repeatY = ROOM_DEPTH / tileSize;
+
+    const diffuse = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_diff_1k.jpg",
+      {
+        colorSpace: THREE.SRGBColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 4,
+      },
+    );
+    const normal = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_nor_gl_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 4,
+      },
+    );
+    const arm = getSharedTexture(
+      "/textures/archive/wooden-panels/wooden_panels_arm_1k.jpg",
+      {
+        colorSpace: THREE.NoColorSpace,
+        wrapS: THREE.RepeatWrapping,
+        wrapT: THREE.RepeatWrapping,
+        repeat: [repeatX, repeatY],
+        anisotropy: 4,
+      },
+    );
+
+    const material = new THREE.MeshStandardMaterial({
+      map: diffuse,
+      normalMap: normal,
+      roughnessMap: arm,
+      metalnessMap: arm,
+      roughness: 0.62,
+      metalness: 0,
+      normalScale: new THREE.Vector2(0.30, 0.30),
+      envMapIntensity: 0.6,
+    });
+
+    material.onBeforeCompile = (shader) => {
+      shader.vertexShader = shader.vertexShader.replace(
+        "void main() {",
+        `
+        varying vec3 vArchiveCeilingWorldPosition;
+        void main() {
+        `,
+      );
+
+      shader.vertexShader = shader.vertexShader.replace(
+        "#include <begin_vertex>",
+        `
+        #include <begin_vertex>
+        vArchiveCeilingWorldPosition =
+          (modelMatrix * vec4(transformed, 1.0)).xyz;
+        `,
+      );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "void main() {",
+        `
+        varying vec3 vArchiveCeilingWorldPosition;
+
+        float ceilingHash(vec3 p) {
+          p = fract(p * 0.3183099 + vec3(0.17, 0.31, 0.47));
+          p *= 19.0;
+          return fract(p.x * p.y * p.z * (p.x + p.y + p.z));
+        }
+
+        float ceilingNoise(vec3 p) {
+          vec3 i = floor(p);
+          vec3 f = fract(p);
+          f = f * f * (3.0 - 2.0 * f);
+
+          float a = ceilingHash(i);
+          float b = ceilingHash(i + vec3(1.0, 0.0, 0.0));
+          float c = ceilingHash(i + vec3(0.0, 0.0, 1.0));
+          float d = ceilingHash(i + vec3(1.0, 0.0, 1.0));
+
+          float x0 = mix(a, b, f.x);
+          float x1 = mix(c, d, f.x);
+
+          return mix(x0, x1, f.z);
+        }
+
+        void main() {
+        `,
+      );
+
+      shader.fragmentShader = shader.fragmentShader.replace(
+        "#include <map_fragment>",
+        `
+        #include <map_fragment>
+
+        vec3 ceilingXZ = vArchiveCeilingWorldPosition;
+
+        float broadAge = ceilingNoise(ceilingXZ * 0.52);
+        float mediumAge = ceilingNoise(
+          ceilingXZ * vec3(1.35, 1.0, 1.35) + 17.4
+        );
+
+        float fineAge = ceilingNoise(
+          ceilingXZ * 4.2 + 51.8
+        );
+
+        float ceilingStain = smoothstep(
+          0.52,
+          0.82,
+          ceilingNoise(ceilingXZ * 0.88 + 33.6)
+        );
+
+        float beamStain =
+          smoothstep(0.58, 0.90, ceilingNoise(
+            vec3(ceilingXZ.x * 0.30, 0.0, ceilingXZ.z * 1.15) + 74.0
+          ));
+
+        float rearPerimeter =
+          1.0 - smoothstep(0.10, 0.95, abs(ceilingXZ.z - ${BACK_WALL_Z.toFixed(2)}));
+
+        float frontPerimeter =
+          1.0 - smoothstep(0.10, 0.95, abs(ceilingXZ.z - ${FRONT_WALL_Z.toFixed(2)}));
+
+        float leftPerimeter =
+          1.0 - smoothstep(0.10, 0.72, abs(ceilingXZ.x + ${(
+            ROOM_WIDTH / 2
+          ).toFixed(2)}));
+
+        float rightPerimeter =
+          1.0 - smoothstep(0.10, 0.72, abs(ceilingXZ.x - ${(
+            ROOM_WIDTH / 2
+          ).toFixed(2)}));
+
+        float perimeterGrime = max(
+          max(rearPerimeter, frontPerimeter),
+          max(leftPerimeter, rightPerimeter)
+        );
+
+        float ageFactor =
+          0.84
+          + (broadAge - 0.5) * 0.42
+          + (mediumAge - 0.5) * 0.24
+          - ceilingStain * 0.30
+          - beamStain * 0.16
+          - perimeterGrime * 0.28
+          + (fineAge - 0.5) * 0.08;
+
+        vec3 oldWoodTint = vec3(0.80, 0.74, 0.61);
+
+        diffuseColor.rgb *= oldWoodTint;
+        diffuseColor.rgb *= clamp(ageFactor, 0.42, 1.0);
+
+        float grimeMask =
+          smoothstep(0.48, 0.82, ceilingStain) *
+          smoothstep(0.35, 0.85, broadAge);
+
+        diffuseColor.rgb = mix(
+          diffuseColor.rgb,
+          diffuseColor.rgb * vec3(0.50, 0.45, 0.36),
+          grimeMask * 0.52
+        );
+        `,
+      );
+    };
+
+    return material;
+  }, []);
 
   const mergedBackWallGeo = useMemo(() => {
     const leftWidth = (ROOM_WIDTH - WINDOW_INNER_WIDTH) / 2;
@@ -2154,7 +2389,7 @@ roughnessFactor = clamp(
   return (
     <group name="archive-architecture">
       {/* Restrained warm bounce preserves near-black detail under the practicals. */}
-      {includeAmbient && <ambientLight intensity={0.035} color="#4a4030" />}
+      <ambientLight intensity={0.035} color="#4a4030" />
 
       {/* Floor */}
       <mesh

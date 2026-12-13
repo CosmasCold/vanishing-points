@@ -1,0 +1,25 @@
+; FIELD / 01 - Rugged Field Tablet - commercial asset demonstration project.
+; No third-party plugins and no external project dependencies.
+
+config_version=5
+
+[application]
+
+config/name="FIELD / 01 - Rugged Field Tablet"
+config/description="Interactive rugged field tablet: physical device, decoupled screen system and demo applications."
+config/version="1.0.0"
+run/main_scene="res://demo/main.tscn"
+config/features=PackedStringArray("4.4", "Forward Plus")
+
+[display]
+
+window/size/viewport_width=1600
+window/size/viewport_height=900
+window/stretch/mode="canvas_items"
+window/stretch/aspect="expand"
+
+[rendering]
+
+renderer/rendering_method="forward_plus"
+environment/defaults/default_clear_color=Color(0.016, 0.019, 0.023, 1)
+textures/default_filters/anisotropic_filtering_level=3

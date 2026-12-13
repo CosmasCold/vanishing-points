@@ -20,6 +20,7 @@ export function useControlLabels() {
     equipment: label("equipment"),
     interact: label("interact"),
     sidle: label("sidle"),
+    crawl: label("crawl"),
   };
 }
 
@@ -44,7 +45,7 @@ export default function ControlHints({
     `${keys.crouch} crouch`,
     `${keys.flashlight} flashlight`,
   ];
-  if (variant === "ground") parts.push(`${keys.sidle} sidle`);
+  if (variant === "ground") parts.push(`${keys.sidle} sidle`, `${keys.crawl} crawl`);
   parts.push(`${keys.survey} ${variant === "dossier" ? "dossier" : "survey"}`);
   parts.push(
     `${keys.interact} ${

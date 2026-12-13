@@ -4,9 +4,11 @@ import { withdrawExpedition } from "@/lib/expedition/manager";
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import { useGameStore } from "@/stores/gameStore";
+import { recordEvidenceDiscovery, recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
+import { getSharedInteractionManager } from "@/lib/framework/InteractionManager";
 import FalkenruhCamera from "./FalkenruhCamera";
 import { FalkenruhEnvironment } from "./FalkenruhEnvironment";
-import { FalkenruhAnchor } from "./FalkenruhInvestigationAnchors";
+import { FALKENRUH_ANCHORS, FalkenruhAnchor } from "./FalkenruhInvestigationAnchors";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
 import { ScenePrecompileWarmup } from "../shared/ScenePrecompileWarmup";
 import ControlHints from "@/components/shared/ControlHints";
@@ -33,7 +35,12 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
   const clearCase = useGameStore((state) => state.clearCase);
   const setPhase = useGameStore((state) => state.setPhase);
   const [activeAnchor, setActiveAnchor] = useState<FalkenruhAnchor | null>(null);
+  const [focusedAnchorId, setFocusedAnchorId] = useState<string | null>(null);
   const [isMapOpen, setIsMapOpen] = useState(false);
+  // Player-knowledge mirror of anchor discovery, seeded from the persisted
+  // investigation store so a reload keeps the survey consistent. World
+  // evidence (FALKENRUH_ANCHORS) stays separate from this knowledge state.
+  const anchorEvidenceDiscovered = useGameStore((state) => state.evidence);
 
   // Live investigator pose tracking
   const [playerPose, setPlayerPose] = useState<PlayerPose>({
@@ -57,19 +64,10 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
         if (isMapOpen) setIsMapOpen(false);
         return;
       }
-      if (activeAnchor || e.repeat) return;
-      if (!inputManager.settings.bindings.survey.includes(e.code)) return;
-      const context = inputManager.getContext();
-      const allowed = isMapOpen
-        ? context === "SURVEY"
-        : context === "EXPLORATION" || context === "AWAITING_POINTER_LOCK" || context === "LOADING";
-      if (!allowed) return;
-      e.preventDefault();
-      setIsMapOpen(!isMapOpen);
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeAnchor, isMapOpen]);
+  }, [isMapOpen]);
 
   useEffect(() => {
     if (isMapOpen) {
@@ -80,6 +78,13 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
     }
   }, [isMapOpen]);
 
+  // Phase 6.1: the camera centre-raycast reports focus here; the shared
+  // manager owns the authoritative focus record used for E dispatch.
+  const handleInteractableChange = useCallback((id: string | null) => {
+    getSharedInteractionManager().setFocusedTarget(id);
+    setFocusedAnchorId(id);
+  }, []);
+
   const handleReturnToArchive = useCallback(() => {
     withdrawExpedition();
   }, []);
@@ -87,9 +92,20 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
   const handleSelectAnchor = useCallback(
     (anchor: FalkenruhAnchor) => {
       if (anchor.type === "portal" || anchor.id === "anchor-arrival-lamp") {
+        recordPhysicalInteraction(anchor.id, "case-02");
         handleReturnToArchive();
         return;
       }
+      // Physical use opens the examination interface; it does not by itself
+      // award evidence. Discovery happens only when the dossier is
+      // recorded below, exactly once, via recordEvidenceDiscovery.
+      recordPhysicalInteraction(anchor.id, "case-02");
+      // Examination interface needs the cursor: release pointer lock as
+      // StElmoInspectionModal does, and clear focus so E cannot re-dispatch
+      // while the dossier is open (dispatch also gates on input state).
+      document.exitPointerLock?.();
+      getSharedInteractionManager().setFocusedTarget(null);
+      setFocusedAnchorId(null);
       setActiveAnchor(anchor);
       setDiscoveredAnchors((prev) =>
         prev.includes(anchor.id) ? prev : [...prev, anchor.id]
@@ -97,6 +113,41 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
     },
     [handleReturnToArchive]
   );
+
+  // Phase 6: register Falkenruh anchors (E-201..E-204 + return portal) on
+  // the shared manager for world "case-02". Selection still arrives from
+  // FalkenruhEnvironment's existing onSelectAnchor; registration adds
+  // world scoping/examination metadata and drops everything on unmount.
+  useEffect(() => {
+    const interactions = getSharedInteractionManager();
+    interactions.setActiveWorld("case-02");
+    const unregisters: Array<() => void> = [];
+    for (const anchor of FALKENRUH_ANCHORS) {
+      const isPortal = anchor.type === "portal" || anchor.id === "anchor-arrival-lamp";
+      unregisters.push(interactions.register({
+        id: anchor.id,
+        worldId: "case-02",
+        label: anchor.name,
+        examination: isPortal
+          ? { kind: "exit", caseId: "case-02" }
+          : { kind: "examine", evidenceId: anchor.evidenceId, caseId: "case-02" },
+        onInteract: () => handleSelectAnchor(anchor),
+      }));
+    }
+    return () => {
+      for (const unregister of unregisters) unregister();
+      interactions.setActiveWorld(null);
+    };
+  }, [handleSelectAnchor]);
+
+  const handleRecordAnchorObservation = useCallback(() => {
+    if (!activeAnchor?.evidenceId) return;
+    recordEvidenceDiscovery(activeAnchor.evidenceId, {
+      caseId: "case-02",
+      targetId: activeAnchor.id,
+    });
+    setActiveAnchor(null);
+  }, [activeAnchor]);
 
   // Pose update & spatial exploration detection
   const handlePoseUpdate = useCallback(
@@ -155,7 +206,7 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
             className={styles.actionBtn}
             onClick={() => setIsMapOpen(true)}
           >
-            M · SANATORIUM SURVEY
+            SANATORIUM SURVEY
           </button>
           <button className={styles.actionBtn} onClick={handleReturnToArchive}>
             ← RETURN TO ARCHIVE
@@ -183,6 +234,7 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
           <FalkenruhCamera
             inputBlocked={isMapOpen || !!activeAnchor}
             onReturnToArchive={handleReturnToArchive}
+            onInteractableChange={handleInteractableChange}
             onPose={handlePoseUpdate}
           />
           <FalkenruhEnvironment onSelectAnchor={handleSelectAnchor} />
@@ -192,6 +244,16 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
 
       {/* 3. Reticle Crosshair */}
       <div className={styles.crosshair} />
+
+      {/* 3b. Focus prompt (Phase 6.1) */}
+      {focusedAnchorId && !activeAnchor && !isMapOpen && (
+        <div className={styles.focusPrompt} data-testid="falkenruh-focus-prompt" aria-live="polite">
+          <span className={styles.focusKey}>[E]</span>{" "}
+          {focusedAnchorId === "anchor-arrival-lamp"
+            ? "Return to Archive"
+            : `Examine — ${FALKENRUH_ANCHORS.find((a) => a.id === focusedAnchorId)?.name ?? focusedAnchorId}`}
+        </div>
+      )}
 
       {/* 4. Controls Guide Footer */}
       <footer className={styles.hudFooter}>
@@ -224,6 +286,19 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
               <div className={styles.transcriptionBox}>
                 "{activeAnchor.transcription}"
               </div>
+            )}
+            {activeAnchor.evidenceId && (
+              <button
+                className={styles.modalRecordBtn}
+                onClick={handleRecordAnchorObservation}
+                disabled={
+                  anchorEvidenceDiscovered[activeAnchor.evidenceId]?.epistemicState === "OBSERVED"
+                }
+              >
+                {anchorEvidenceDiscovered[activeAnchor.evidenceId]?.epistemicState === "OBSERVED"
+                  ? "✓ OBSERVATION RECORDED — CLOSE DOSSIER"
+                  : "RECORD OBSERVATION →"}
+              </button>
             )}
             <button
               className={styles.modalCloseBtn}

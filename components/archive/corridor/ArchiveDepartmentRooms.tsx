@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useMemo, useRef } from "react";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef } from "react";
 import * as THREE from "three";
 import { useGLTF } from "@react-three/drei";
 import {
@@ -965,7 +965,9 @@ function DepartmentRoom({
           frameMaterial={materials.wood}
         />
       )}
-      {props.map((prop, index) => <ArchiveModelProp key={`${prop.path}:${index}`} {...prop} />)}
+      <Suspense fallback={null}>
+        {props.map((prop, index) => <ArchiveModelProp key={`${prop.path}:${index}`} {...prop} />)}
+      </Suspense>
       {room.kind === "secure-computing" && wing === "east" && (
         <SecureComputingEnclosure room={room} assets={materials} />
       )}

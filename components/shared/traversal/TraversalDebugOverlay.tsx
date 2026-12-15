@@ -16,7 +16,6 @@
  */
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createPortal } from "react-dom";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import {
@@ -194,61 +193,61 @@ export function TraversalDebugOverlay({ probe, getPose, enabled = false }: Trave
     }
   });
 
+  // The DOM panel is built imperatively: this component lives inside the
+  // R3F Canvas, so JSX DOM elements (div/strong/span) would be reconciled
+  // as THREE objects and crash ("Strong is not part of the THREE
+  // namespace") the moment F7 is enabled — in every terrain case.
+  // Dev-only diagnostics; production never mounts the panel.
+  const panelRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    if (!IS_DEV || !active || typeof document === "undefined") return;
+    let panel = document.querySelector<HTMLDivElement>('[data-testid="traversal-debug"]');
+    if (!panel) {
+      panel = document.createElement("div");
+      panel.setAttribute("data-testid", "traversal-debug");
+      panel.style.cssText =
+        "position:fixed;top:96px;left:16px;z-index:60;width:340px;padding:10px 12px;border-radius:8px;background:rgba(6,10,14,0.86);border:1px solid rgba(148,163,184,0.35);color:#e2e8f0;font:11px/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;pointer-events:none;white-space:pre-wrap;";
+      document.body.appendChild(panel);
+    }
+    panelRef.current = panel;
+    return () => {
+      panel?.remove();
+      if (panelRef.current === panel) panelRef.current = null;
+    };
+  }, [active]);
+  useEffect(() => {
+    const panel = panelRef.current;
+    if (!panel || !active) return;
+    panel.textContent = "";
+    const title = document.createElement("strong");
+    title.style.color = "#f8fafc";
+    title.textContent = "Physical traversal · F7";
+    panel.appendChild(title);
+    const legendEl = document.createElement("div");
+    legendEl.style.margin = "4px 0 6px";
+    for (const category of Object.keys(SURFACE_DEBUG_COLORS) as SurfaceDebugCategory[]) {
+      const item = document.createElement("span");
+      item.style.marginRight = "8px";
+      const swatch = document.createElement("span");
+      swatch.style.cssText = `display:inline-block;width:8px;height:8px;border-radius:2px;background:${SURFACE_DEBUG_COLORS[category]};margin-right:4px;`;
+      item.appendChild(swatch);
+      const count = legend.find((entry) => entry.category === category)?.count;
+      item.appendChild(document.createTextNode(count ? `${category} ${count}` : category));
+      legendEl.appendChild(item);
+    }
+    panel.appendChild(legendEl);
+    for (const line of report) {
+      const row = document.createElement("div");
+      row.textContent = line;
+      panel.appendChild(row);
+    }
+    const footer = document.createElement("div");
+    footer.style.cssText = "margin-top:6px;color:#94a3b8;";
+    footer.textContent =
+      "probe points: support ring, obstacle, passage, drop · decisions from the shared standard";
+    panel.appendChild(footer);
+  }, [active, report, legend]);
+
   if (!IS_DEV || !active) return null;
-
-  const panel = (
-    <div
-      data-testid="traversal-debug"
-      style={{
-        position: "fixed",
-        top: 96,
-        left: 16,
-        zIndex: 60,
-        width: 340,
-        padding: "10px 12px",
-        borderRadius: 8,
-        background: "rgba(6,10,14,0.86)",
-        border: "1px solid rgba(148,163,184,0.35)",
-        color: "#e2e8f0",
-        font: "11px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace",
-        pointerEvents: "none",
-        whiteSpace: "pre-wrap",
-      }}
-    >
-      <strong style={{ color: "#f8fafc" }}>Physical traversal · F7</strong>
-      <div style={{ margin: "4px 0 6px" }}>
-        {(Object.keys(SURFACE_DEBUG_COLORS) as SurfaceDebugCategory[]).map((category) => (
-          <span key={category} style={{ marginRight: 8 }}>
-            <span
-              style={{
-                display: "inline-block",
-                width: 8,
-                height: 8,
-                borderRadius: 2,
-                background: SURFACE_DEBUG_COLORS[category],
-                marginRight: 4,
-              }}
-            />
-            {category}
-            {legend.find((entry) => entry.category === category)
-              ? ` ${legend.find((entry) => entry.category === category)!.count}`
-              : ""}
-          </span>
-        ))}
-      </div>
-      {report.map((line) => (
-        <div key={line}>{line}</div>
-      ))}
-      <div style={{ marginTop: 6, color: "#94a3b8" }}>
-        probe points: support ring, obstacle, passage, drop · decisions from the shared standard
-      </div>
-    </div>
-  );
-
-  return (
-    <>
-      {typeof document !== "undefined" ? createPortal(panel, document.body) : null}
-      <points geometry={buffers.geometry} material={buffers.material} frustumCulled={false} />
-    </>
-  );
+  return <points geometry={buffers.geometry} material={buffers.material} frustumCulled={false} />;
 }

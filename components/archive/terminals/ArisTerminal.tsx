@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { ChangeEvent } from "react";
 import { useExpeditionStore } from "@/lib/expedition/store";
 import { useGameStore } from "@/stores/gameStore";
+import { terminalNarrativeHoldings, unlockedEvidenceHoldings } from "@/lib/archive/terminals/archiveTerminals";
 import { inputManager } from "@/lib/input/InputManager";
 import {
   ARCHIVE_SURVEY_DOORS,
@@ -65,6 +66,11 @@ export function ArisTerminal({ terminal, onExit }: ArchiveTerminalAppProps) {
   const revealedZones = useGameStore((state) => state.archiveSurveyRevealed);
   const caseProgress = useGameStore((state) => state.caseProgress);
   const discoveredReferences = useGameStore((state) => state.archiveRefsRevealed);
+  const narrativeUnlocks = useGameStore((state) => state.narrativeUnlocks);
+  const narrativeTools = useGameStore((state) => state.narrativeTools);
+  const narrativeEvidence = useGameStore((state) => state.evidence);
+  const narrativeEvents = useGameStore((state) => state.events);
+  const narrativeEnding = useGameStore((state) => state.endingSelection);
   const revealReferences = useGameStore((state) => state.revealArchiveReferences);
   const searchRef = useRef<HTMLInputElement>(null);
 
@@ -86,6 +92,18 @@ export function ArisTerminal({ terminal, onExit }: ArchiveTerminalAppProps) {
   );
 
   const holdings = useMemo(() => {
+    const narrativeSnap = {
+      flags: narrativeUnlocks,
+      tools: narrativeTools,
+      completedCases: [
+        ...new Set([
+          ...Object.values(caseProgress).filter((pr) => pr.lifecycle === "ARCHIVE").map((pr) => pr.caseId),
+          ...narrativeEvents.filter((e) => e.type === "CASE_CONCLUDED").map((e) => e.caseId),
+        ]),
+      ],
+      evidenceStates: Object.fromEntries(Object.values(narrativeEvidence).map((ev) => [ev.id, ev.epistemicState])),
+      endingSelection: narrativeEnding,
+    };
     const input: ArchiveRecordsInput = {
       zones: ARCHIVE_SURVEY_ZONES.map((zone) => ({
         id: zone.id,
@@ -118,6 +136,7 @@ export function ArisTerminal({ terminal, onExit }: ArchiveTerminalAppProps) {
       discoveredReferences,
       openedCaseIds,
       registerEntries: records.length,
+      narrativeHoldings: [...terminalNarrativeHoldings(terminal.id, narrativeSnap), ...unlockedEvidenceHoldings(narrativeSnap)],
       station: {
         designation: terminal.designation,
         systemName: terminal.systemName,
@@ -131,7 +150,7 @@ export function ArisTerminal({ terminal, onExit }: ArchiveTerminalAppProps) {
       expeditionCaseIds: new Set(records.map((record) => record.caseId)),
     };
     return buildArchiveRecords(input).filter((record) => isRecordDiscoverable(record, discovery));
-  }, [records, annotations, revealedZones, discoveredReferences, openedCaseIds, terminal]);
+  }, [records, annotations, revealedZones, discoveredReferences, openedCaseIds, terminal, narrativeUnlocks, narrativeTools, narrativeEvidence, narrativeEvents, narrativeEnding, caseProgress]);
 
   const outcome = useMemo(() => searchRecords(holdings, query), [holdings, query]);
 

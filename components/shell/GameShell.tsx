@@ -34,12 +34,17 @@ const FalkenruhShell = dynamic(() => import("@/components/case02/FalkenruhShell"
 const WittenoomShell = dynamic(() => import("@/components/case04/WittenoomShell"), { ssr: false });
 const SedlecShell = dynamic(() => import("@/components/case05/SedlecShell"), { ssr: false });
 const CanfrancShell = dynamic(() => import("@/components/case06/CanfrancShell"), { ssr: false });
+const GediShell = dynamic(() => import("@/components/case07/GediShell"), { ssr: false });
 const VallencourtShell = dynamic(() => import("@/components/case08/VallencourtShell"), { ssr: false });
 const HashimaShell = dynamic(() => import("@/components/case09/HashimaShell"), { ssr: false });
+const GoliOtokShell = dynamic(() => import("@/components/case10/GoliOtokShell"), { ssr: false });
+const VillaEpecuenShell = dynamic(() => import("@/components/case11/VillaEpecuenShell"), {
+  ssr: false,
+});
 const KamenShell = dynamic(() => import("@/components/case12/KamenShell"), { ssr: false });
 const VeyrskShell = dynamic(() => import("@/components/case13/VeyrskShell"), { ssr: false });
 const VoronShell = dynamic(() => import("@/components/case14/VoronShell"), { ssr: false });
-const KalyraShell = dynamic(() => import("@/components/case15/KalyraShell"), { ssr: false });
+const StKildaShell = dynamic(() => import("@/components/case15/StKildaShell"), { ssr: false });
 
 export default function GameShell() {
   const phase = useGameStore((state) => state.session.phase);
@@ -88,12 +93,15 @@ export default function GameShell() {
         if (sceneKey === "case-04-arrival") return <WittenoomShell onReady={onReady} />;
         if (sceneKey === "case-05-arrival") return <SedlecShell onReady={onReady} />;
         if (sceneKey === "case-06-arrival") return <CanfrancShell onReady={onReady} />;
+        if (sceneKey === "case-07-arrival") return <GediShell onReady={onReady} />;
         if (sceneKey === "case-08-arrival") return <VallencourtShell onReady={onReady} />;
         if (sceneKey === "case-09-arrival") return <HashimaShell onReady={onReady} />;
+        if (sceneKey === "case-10-arrival") return <GoliOtokShell onReady={onReady} />;
+        if (sceneKey === "case-11-arrival") return <VillaEpecuenShell onReady={onReady} />;
         if (sceneKey === "case-12-arrival") return <KamenShell onReady={onReady} />;
         if (sceneKey === "case-13-arrival") return <VeyrskShell onReady={onReady} />;
         if (sceneKey === "case-14-arrival") return <VoronShell onReady={onReady} />;
-        if (sceneKey === "case-15-arrival") return <KalyraShell onReady={onReady} />;
+        if (sceneKey === "case-15-arrival") return <StKildaShell onReady={onReady} />;
         if (sceneKey === "case-02-arrival") {
           return <FalkenruhShell onReady={onReady} />;
         }

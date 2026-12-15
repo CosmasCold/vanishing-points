@@ -1,0 +1,103 @@
+.shell {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: #141b20;
+  color: #e6e0d4;
+  font-family: Georgia, serif;
+}
+
+.header {
+  position: fixed;
+  top: 20px;
+  left: 24px;
+  z-index: 10;
+  pointer-events: none;
+}
+
+.header small {
+  display: block;
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: #aeb6bc;
+}
+
+.header h1 {
+  margin: 4px 0 2px;
+  font-size: 28px;
+  font-weight: 400;
+}
+
+.header span {
+  font-family: monospace;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  color: #8f99a0;
+}
+
+.notice {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 10;
+  pointer-events: none;
+  text-align: right;
+  font-family: monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  color: #b7bec3;
+}
+
+.crosshair {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 4px;
+  height: 4px;
+  margin: -2px 0 0 -2px;
+  border-radius: 50%;
+  background: rgba(235, 230, 218, 0.7);
+  pointer-events: none;
+  z-index: 10;
+}
+
+.controls {
+  position: fixed;
+  bottom: 20px;
+  left: 24px;
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.controls button {
+  background: rgba(20, 27, 32, 0.85);
+  color: #e6e0d4;
+  border: 1px solid rgba(210, 202, 186, 0.35);
+  padding: 8px 14px;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.controls button:hover {
+  border-color: rgba(235, 228, 212, 0.75);
+}
+
+.prompt {
+  position: fixed;
+  bottom: 84px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  background: rgba(20, 27, 32, 0.88);
+  color: #e6e0d4;
+  border: 1px solid rgba(210, 202, 186, 0.45);
+  padding: 8px 16px;
+  font-family: monospace;
+  font-size: 12px;
+  cursor: pointer;
+}

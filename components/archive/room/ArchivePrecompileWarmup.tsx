@@ -5,13 +5,75 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { archiveLifecycle } from "./ArchiveLifecycleStore";
 import { archiveInitScheduler } from "./ArchiveInitScheduler";
-import { ARCHIVE_ZONES } from "./ArchiveLocalShadows";
 import {
   compileArchivePrograms,
   compileArchiveShadowPrograms,
   getArchiveRenderTarget,
   initializeArchiveTextures,
 } from "./ArchiveShaderWarmup";
+
+const TIER1_FULL_ROOT_NAMES = [
+  "archive-architecture-root",
+  "archive-carrel-zone-root",
+  "archive-radiator-carrel",
+  "archive-indirect-lighting",
+  "archive-pocket-flashlight",
+  "investigator-flashlight-holder",
+  "investigator-flashlight-volumetric-beam",
+] as const;
+
+const TIER1_PROXIMITY_ROOT_NAMES = [
+  "archive-repository-zone-root",
+  "archive-radiator-repository",
+] as const;
+
+const TIER1_OPENING_CAMERA_POS = new THREE.Vector3(0.9, 1.7, 4.2);
+const TIER1_REPOSITORY_CENTER_RANGE_M = 8.5;
+
+const TIER2_ROOT_NAMES = [
+  "archive-corridor-network-root",
+  "archive-west-corridor-network-root",
+  "archive-radiator-corridor",
+  "archive-radiator-tjunction",
+  "archive-radiator-records",
+  "archive-radiator-stairwell",
+  "archive-radiator-west-corridor",
+  "archive-radiator-west-tjunction",
+] as const;
+
+function isRenderableObject(object: THREE.Object3D): boolean {
+  return Boolean(
+    (object as THREE.Mesh).isMesh ||
+      (object as THREE.Points).isPoints ||
+      (object as THREE.Line).isLine ||
+      (object as THREE.Sprite).isSprite,
+  );
+}
+
+const _tier1ScratchBox = new THREE.Box3();
+const _tier1ScratchCenter = new THREE.Vector3();
+const _tier1ScratchSize = new THREE.Vector3(0.5, 0.5, 0.5);
+const _tier1FrustumMatrix = new THREE.Matrix4();
+const _tier1OpeningFrustum = new THREE.Frustum();
+
+function computeWorldBounds(object: THREE.Object3D, out: THREE.Box3): THREE.Box3 {
+  const batched = object as THREE.BatchedMesh;
+  if (batched.isBatchedMesh || (object as THREE.InstancedMesh).isInstancedMesh) {
+    if (!batched.boundingBox) batched.computeBoundingBox();
+    if (batched.boundingBox) {
+      return out.copy(batched.boundingBox).applyMatrix4(object.matrixWorld);
+    }
+  }
+  const mesh = object as THREE.Mesh;
+  if (mesh.geometry) {
+    if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+    if (mesh.geometry.boundingBox) {
+      return out.copy(mesh.geometry.boundingBox).applyMatrix4(object.matrixWorld);
+    }
+  }
+  object.getWorldPosition(_tier1ScratchCenter);
+  return out.setFromCenterAndSize(_tier1ScratchCenter, _tier1ScratchSize);
+}
 
 interface MaterialProgramSignature {
   key: string;
@@ -76,6 +138,8 @@ export default function ArchivePrecompileWarmup() {
   const repoWarmedRef = useRef(false);
   const corridorWarmedRef = useRef(false);
   const isBoostingRef = useRef(false);
+  const deferredRepoObjsRef = useRef<THREE.Object3D[]>([]);
+  const uploadedTexturesRef = useRef<Set<THREE.Texture>>(new Set());
 
   useEffect(() => {
     const lifetime = { cancelled: false };
@@ -84,6 +148,8 @@ export default function ArchivePrecompileWarmup() {
     repoWarmedRef.current = false;
     corridorWarmedRef.current = false;
     isBoostingRef.current = false;
+    deferredRepoObjsRef.current = [];
+    uploadedTexturesRef.current = new Set();
 
     const runProgressiveWarmup = async () => {
       const warmupStart = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -138,32 +204,29 @@ export default function ArchivePrecompileWarmup() {
           return count > 0;
         };
 
-        // Wait for all zone components to finish loading and mounting models, including distant subscenes and radiators
+        // Wait strictly for starting playable roots (Carrel 7-B, Repository, Architecture,
+        // starting radiators, and pocket flashlight) — never block on corridor/stairwell/records subscenes.
         if (isArchiveScene) {
           const mountWaitStart = typeof performance !== "undefined" ? performance.now() : Date.now();
           while (
             (!hasMeshes(scene.getObjectByName("archive-architecture-root")) ||
              !hasMeshes(scene.getObjectByName("archive-carrel-zone-root")) ||
              !hasMeshes(scene.getObjectByName("archive-repository-zone-root")) ||
-             !hasMeshes(scene.getObjectByName("archive-corridor-network-root")) ||
-             !hasMeshes(scene.getObjectByName("archive-radiator-layout")) ||
-             !hasMeshes(scene.getObjectByName("stairwell-subscene-group")) ||
-             !hasMeshes(scene.getObjectByName("records-room-subscene-group"))) &&
-            (typeof performance !== "undefined" ? performance.now() : Date.now()) - mountWaitStart < 6000
+             !hasMeshes(scene.getObjectByName("archive-radiator-carrel")) ||
+             !hasMeshes(scene.getObjectByName("archive-radiator-repository")) ||
+             !(scene.getObjectByName("archive-pocket-flashlight") || scene.getObjectByName("investigator-flashlight-holder"))) &&
+            (typeof performance !== "undefined" ? performance.now() : Date.now()) - mountWaitStart < 3500
           ) {
-            await new Promise((r) => setTimeout(r, 50));
+            await new Promise((r) => setTimeout(r, 40));
             if (lifetime.cancelled) return;
           }
         }
 
         mark("zoneMountWaitEnd");
 
-        // Practical lights mount with their zone assets. Local-shadow
-        // specialization is keyed by the live light registry, so compiling
-        // before it settles leaves final variants to link on the first draw
-        // during play (measured: +169 programs and a multi-second stall at the
-        // corridor threshold). Wait for the visible light count to hold still.
-        const visibleLightCount = () => {
+        // Keep the light-settle wait short (~120ms stability window, 600ms cap)
+        // so Tier 1 does not stall waiting on slow background mounts.
+        const visibleSceneLightCount = () => {
           let count = 0;
           scene.traverseVisible((object) => {
             if ((object as THREE.PointLight).isPointLight || (object as THREE.SpotLight).isSpotLight) count++;
@@ -172,99 +235,107 @@ export default function ArchivePrecompileWarmup() {
         };
         const settleStart = performance.now();
         let furthestChange = settleStart;
-        let previousLightCount = visibleLightCount();
-        while (previousLightCount > 0 && performance.now() - settleStart < 5000) {
-          await new Promise((r) => setTimeout(r, 80));
+        let previousLightCount = visibleSceneLightCount();
+        while (previousLightCount > 0 && performance.now() - settleStart < 600) {
+          await new Promise((r) => setTimeout(r, 40));
           if (lifetime.cancelled) return;
-          const nextLightCount = visibleLightCount();
+          const nextLightCount = visibleSceneLightCount();
           if (nextLightCount !== previousLightCount) {
             previousLightCount = nextLightCount;
             furthestChange = performance.now();
-          } else if (performance.now() - furthestChange > 480) break;
+          } else if (performance.now() - furthestChange > 120) break;
         }
         mark("lightSettleEnd");
 
         // 2. Ensure all scene prop materials have specular AA and final cache keys applied
         mark("sanitizeEnd");
 
-        // 3. Prepare local shadow zone variants for all meshes across the entire scene
-        // so every object has its final zone variant assigned before precompilation
+        // 3. Collect Tier 1 starting playable roots + opening-frustum / ~10m Repository subset
+        scene.updateWorldMatrix(true, true);
+        camera.updateMatrixWorld(true);
+        const persp = camera as THREE.PerspectiveCamera;
+        const aspect = persp.aspect > 0 ? persp.aspect : 16 / 9;
+        const openingCam = new THREE.PerspectiveCamera(55, aspect, 0.01, 30);
+        openingCam.position.copy(TIER1_OPENING_CAMERA_POS);
+        openingCam.quaternion.copy(camera.quaternion);
+        openingCam.updateMatrixWorld(true);
+        openingCam.updateProjectionMatrix();
+        _tier1FrustumMatrix.multiplyMatrices(openingCam.projectionMatrix, openingCam.matrixWorldInverse);
+        _tier1OpeningFrustum.setFromProjectionMatrix(_tier1FrustumMatrix);
+
+        const tier1Root = new THREE.Group();
+        tier1Root.userData.archiveWarmupWorldMatricesCurrent = true;
+        const tier1Objs: THREE.Object3D[] = [];
+        const deferredObjs: THREE.Object3D[] = [];
+        const seenObjs = new Set<THREE.Object3D>();
+        const seenDeferred = new Set<THREE.Object3D>();
+
+        for (const rootName of TIER1_FULL_ROOT_NAMES) {
+          const rootObj = scene.getObjectByName(rootName);
+          if (!rootObj) continue;
+          rootObj.traverse((o) => {
+            if (isRenderableObject(o) && !seenObjs.has(o)) {
+              seenObjs.add(o);
+              tier1Objs.push(o);
+            }
+          });
+        }
+
+        for (const rootName of TIER1_PROXIMITY_ROOT_NAMES) {
+          const rootObj = scene.getObjectByName(rootName);
+          if (!rootObj) continue;
+          rootObj.traverse((o) => {
+            if (!isRenderableObject(o) || seenObjs.has(o)) return;
+            const box = computeWorldBounds(o, _tier1ScratchBox);
+            box.getCenter(_tier1ScratchCenter);
+            const withinRange =
+              _tier1ScratchCenter.distanceTo(TIER1_OPENING_CAMERA_POS) <= TIER1_REPOSITORY_CENTER_RANGE_M ||
+              _tier1OpeningFrustum.intersectsBox(box);
+            if (withinRange) {
+              seenObjs.add(o);
+              tier1Objs.push(o);
+            } else if (!seenDeferred.has(o)) {
+              seenDeferred.add(o);
+              deferredObjs.push(o);
+            }
+          });
+        }
+        deferredRepoObjsRef.current = deferredObjs;
+        tier1Root.traverse = (cb) => { tier1Objs.forEach(cb); };
+        tier1Root.userData.archiveTier1ObjectCount = tier1Objs.length;
+        tier1Root.userData.archiveTier1DeferredRepoCount = deferredObjs.length;
+
         const prepareLocalShadows = (scene.userData as Record<string, unknown>).archiveLocalShadowsPrepare as
           | ((root?: THREE.Object3D, cam?: THREE.Camera) => void)
           | undefined;
         if (typeof prepareLocalShadows === "function") {
-          prepareLocalShadows(scene, camera);
+          prepareLocalShadows(tier1Root, camera);
         }
-        scene.updateWorldMatrix(true, true);
         mark("localShadowsPrepareEnd");
 
         // 4. Progressive Readiness Tiers:
-        // Compile shaders for all scene renderables: Architecture, Carrel 7-B, Repository,
-        // Corridor Network, Stairwell, Records Room, Flashlight, Doors, and Drawers concurrently.
-        const tier1Root = new THREE.Group();
-        tier1Root.userData.archiveWarmupWorldMatricesCurrent = true;
-        const tier1Objs: THREE.Object3D[] = [];
-        const seenObjs = new Set<THREE.Object3D>();
-
-        scene.traverse((o) => {
-          if (((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints) && !seenObjs.has(o)) {
-            seenObjs.add(o);
-            tier1Objs.push(o);
-          }
-        });
-        tier1Root.traverse = (cb) => { tier1Objs.forEach(cb); };
-        tier1Root.userData.archiveTier1ObjectCount = tier1Objs.length;
-
-        const hasAsync = typeof (gl as any).compileAsync === "function";
-
+        // Compile shaders for Tier 1 starting playable roots only (Carrel 7-B,
+        // Architecture, opening Repository subset, and active flashlight rig).
         archiveLifecycle.setStage(
           "warming-shaders",
           "Precompiling Archive shaders & shadow passes...",
           0.60,
         );
 
-        if (hasAsync) {
-          await compileArchivePrograms(gl, scene, camera, getArchiveRenderTarget(), gl.shadowMap.enabled, scene.environment, () => lifetime.cancelled, tier1Root);
-          if (lifetime.cancelled) return;
-          if (typeof compileArchiveShadowPrograms === "function") {
-            await compileArchiveShadowPrograms(gl, scene, () => lifetime.cancelled, tier1Root);
-          }
-        } else if (gl.compile) {
-          gl.compile(tier1Root, camera, scene);
-          if (typeof compileArchiveShadowPrograms === "function") {
-            await compileArchiveShadowPrograms(gl, scene, () => lifetime.cancelled, tier1Root);
-          }
-        }
+        await compileArchivePrograms(gl, scene, camera, getArchiveRenderTarget(), gl.shadowMap.enabled, scene.environment, () => lifetime.cancelled, tier1Root);
         if (lifetime.cancelled) return;
-
-        // Precompile dynamic handheld objects (flashlight) across all 9 spatial zones
-        // so moving between zones never triggers on-the-fly shader compilation during play
-        const flashlight = scene.getObjectByName("archive-pocket-flashlight");
-        if (flashlight && Array.isArray(ARCHIVE_ZONES) && ARCHIVE_ZONES.length > 0) {
-          const origPos = flashlight.position.clone();
-          const zoneCenter = new THREE.Vector3();
-          for (let z = 0; z < ARCHIVE_ZONES.length; z++) {
-            ARCHIVE_ZONES[z].box.getCenter(zoneCenter);
-            flashlight.position.copy(zoneCenter);
-            flashlight.updateWorldMatrix(true, true);
-            if (hasAsync) {
-              await compileArchivePrograms(gl, scene, camera, getArchiveRenderTarget(), gl.shadowMap.enabled, scene.environment, () => lifetime.cancelled, flashlight);
-            } else if (gl.compile) {
-              gl.compile(flashlight, camera, scene);
-            }
-            if (lifetime.cancelled) return;
-          }
-          flashlight.position.copy(origPos);
-          flashlight.updateWorldMatrix(true, true);
+        if (typeof compileArchiveShadowPrograms === "function") {
+          await compileArchiveShadowPrograms(gl, scene, () => lifetime.cancelled, tier1Root);
         }
         if (lifetime.cancelled) return;
         mark("tier1CompileEnd");
 
-        // Collect textures and program signatures across initial playable area
-        const allTextures = new Set<THREE.Texture>();
+        // Collect textures and program signatures across Tier 1 compiled objects only;
+        // textures unique to deferred Repository / Corridor objects upload in Tier 2.
+        const tier1Textures = new Set<THREE.Texture>();
 
         tier1Root.traverse((obj) => {
-          if (!(obj as THREE.Mesh).isMesh) return;
+          if (!isRenderableObject(obj)) return;
           const mesh = obj as THREE.Mesh;
           if (!mesh.geometry) return;
 
@@ -281,30 +352,30 @@ export default function ArchivePrecompileWarmup() {
 
             // Include bump/displacement, light maps and physical-layer maps too.
             for (const tex of Object.values(mat)) {
-              if (tex && (tex as THREE.Texture).isTexture) {
-                allTextures.add(tex as THREE.Texture);
+              if (tex && (tex as THREE.Texture).isTexture && !(tex as THREE.Texture).isRenderTargetTexture) {
+                tier1Textures.add(tex as THREE.Texture);
+                uploadedTexturesRef.current.add(tex as THREE.Texture);
               }
             }
           }
         });
 
-        // Initialize Archive textures on the GPU before releasing gameplay readiness
+        // Initialize Tier 1 Archive textures on the GPU before releasing gameplay readiness
         archiveLifecycle.setStage(
           "warming-shaders",
-          `Initializing ${allTextures.size} Archive textures...`,
+          `Initializing ${tier1Textures.size} Archive textures...`,
           0.85,
         );
 
         mark("textureCollectEnd");
-        const uploadMetrics = await initializeArchiveTextures(gl, allTextures, () => lifetime.cancelled);
+        const uploadMetrics = await initializeArchiveTextures(gl, tier1Textures, () => lifetime.cancelled);
         if (lifetime.cancelled) return;
         mark("textureUploadEnd");
 
-        // Release readiness gate once all zones, textures, and passes are fully compiled!
+        // Release readiness gate once starting playable zones, textures, and passes are compiled
         const tier1Programs = gl.info.programs?.length ?? compiledProgramKeys.size;
         archiveLifecycle.reportCriticalWarmupComplete(tier1Programs, tier1Programs);
         archiveLifecycle.reportWarmupComplete(tier1Programs, tier1Programs);
-        corridorWarmedRef.current = true;
         repoWarmedRef.current = true;
 
         const warmupEnd = typeof performance !== "undefined" ? performance.now() : Date.now();
@@ -318,14 +389,15 @@ export default function ArchivePrecompileWarmup() {
         win.__archiveWarmupInstrumentation.totalDurationMs = warmupDuration;
         win.__archiveWarmupInstrumentation.criticalPrograms = tier1Programs;
         win.__archiveWarmupInstrumentation.totalPrograms = tier1Programs;
-        win.__archiveWarmupInstrumentation.criticalTextures = allTextures.size;
-        win.__archiveWarmupInstrumentation.totalTextures = allTextures.size;
+        win.__archiveWarmupInstrumentation.criticalTextures = tier1Textures.size;
+        win.__archiveWarmupInstrumentation.totalTextures = tier1Textures.size;
         win.__archiveWarmupInstrumentation.textureUploads = uploadMetrics;
         win.__archiveWarmupInstrumentation.phases = phases;
         win.__archiveWarmupInstrumentation.tier1Objects = (tier1Root as unknown as { userData?: { archiveTier1ObjectCount?: number } })?.userData?.archiveTier1ObjectCount ?? null;
+        win.__archiveWarmupInstrumentation.tier1DeferredRepoObjects = deferredObjs.length;
 
         console.log(
-          `[ArchivePrecompileWarmup] Tier 1 Critical Warmup complete in ${warmupDuration}ms (${tier1Programs} programs, ${allTextures.size} textures). Loading screen released.`,
+          `[ArchivePrecompileWarmup] Tier 1 Critical Warmup complete in ${warmupDuration}ms (${tier1Programs} programs, ${tier1Textures.size} textures, ${deferredObjs.length} deferred repo objects). Loading screen released.`,
         );
       } catch (err) {
         if (lifetime.cancelled) return;
@@ -342,51 +414,86 @@ export default function ArchivePrecompileWarmup() {
     };
   }, [gl, scene, camera]);
 
-  // Tier 2: Progressive Corridor Network Compilation fallback (already covered in Tier 1)
+  // Tier 2: Progressive background warmup for East & West Corridor networks and remaining radiators
   useFrame(({ camera }) => {
-    if (corridorWarmedRef.current) {
+    // Dynamic locomotion priority boost when approaching either corridor
+    if ((Math.abs(camera.position.x) > 3.5 || camera.position.z > 7.5) && !isBoostingRef.current) {
+      isBoostingRef.current = true;
+      archiveInitScheduler.boostPriority("archive-tier2-corridor", "critical");
+    }
+
+    if (corridorWarmedRef.current || !archiveLifecycle.isWarmupComplete() || archiveLifecycle.getSnapshot().stage !== "ready") {
       return;
     }
 
     const corridorRoot =
       scene.getObjectByName("archive-corridor-network-root") ||
       scene.getObjectByName("archive-corridor-network");
+    const westCorridorRoot = scene.getObjectByName("archive-west-corridor-network-root");
 
-    if (corridorRoot && !corridorWarmedRef.current && archiveLifecycle.isWarmupComplete()) {
+    if (corridorRoot || westCorridorRoot || deferredRepoObjsRef.current.length > 0) {
       const lifetime = lifetimeRef.current;
       if (!lifetime || lifetime.cancelled) return;
       corridorWarmedRef.current = true;
-      const hasAsync = typeof (gl as any).compileAsync === "function";
 
       void archiveInitScheduler.schedule(
         "archive-tier2-corridor",
-        "Compile Corridor Network Shaders & Textures",
+        "Compile Deferred Repository & Corridor Shaders & Textures",
         isBoostingRef.current ? "critical" : "normal",
         async () => {
           if (lifetime.cancelled) return;
           const t0 = performance.now();
-          if (hasAsync) {
-            await compileArchivePrograms(gl, scene, camera, getArchiveRenderTarget(), gl.shadowMap.enabled, scene.environment, () => lifetime.cancelled, corridorRoot);
-          } else if (gl.compile) {
-            gl.compile(corridorRoot, camera, scene);
+
+          const tier2Objs: THREE.Object3D[] = [];
+          const seenTier2 = new Set<THREE.Object3D>();
+          for (const deferred of deferredRepoObjsRef.current) {
+            if (!seenTier2.has(deferred)) {
+              seenTier2.add(deferred);
+              tier2Objs.push(deferred);
+            }
+          }
+          for (const rootName of TIER2_ROOT_NAMES) {
+            const rootObj = scene.getObjectByName(rootName);
+            if (!rootObj) continue;
+            rootObj.traverse((o) => {
+              if (isRenderableObject(o) && !seenTier2.has(o)) {
+                seenTier2.add(o);
+                tier2Objs.push(o);
+              }
+            });
+          }
+          if (tier2Objs.length === 0) return;
+
+          const tier2Root = new THREE.Group();
+          tier2Root.userData.archiveWarmupWorldMatricesCurrent = true;
+          tier2Root.traverse = (cb) => { tier2Objs.forEach(cb); };
+
+          await compileArchivePrograms(gl, scene, camera, getArchiveRenderTarget(), gl.shadowMap.enabled, scene.environment, () => lifetime.cancelled, tier2Root);
+          if (lifetime.cancelled) return;
+          if (typeof compileArchiveShadowPrograms === "function") {
+            await compileArchiveShadowPrograms(gl, scene, () => lifetime.cancelled, tier2Root);
           }
           if (lifetime.cancelled) return;
 
-          const corridorTextures = new Set<THREE.Texture>();
-          corridorRoot.traverse((obj) => {
-            if ((obj as THREE.Mesh).isMesh) {
+          const tier2Textures = new Set<THREE.Texture>();
+          tier2Root.traverse((obj) => {
+            if (isRenderableObject(obj)) {
               const m = (obj as THREE.Mesh).material;
               const mats = Array.isArray(m) ? m : [m];
               mats.forEach((mat) => {
                 if (!mat) return;
-                Object.values(mat).forEach(t => {
-                  if ((t as THREE.Texture)?.isTexture) corridorTextures.add(t as THREE.Texture);
+                Object.values(mat).forEach((t) => {
+                  const tex = t as THREE.Texture | undefined;
+                  if (tex?.isTexture && !tex.isRenderTargetTexture && !uploadedTexturesRef.current.has(tex)) {
+                    uploadedTexturesRef.current.add(tex);
+                    tier2Textures.add(tex);
+                  }
                 });
               });
             }
           });
 
-          await initializeArchiveTextures(gl, corridorTextures, () => lifetime.cancelled);
+          await initializeArchiveTextures(gl, tier2Textures, () => lifetime.cancelled);
           if (lifetime.cancelled) return;
 
           const totalPrograms = gl.info.programs?.length || 0;
@@ -395,23 +502,18 @@ export default function ArchivePrecompileWarmup() {
           const win = typeof window !== "undefined" ? (window as unknown as any) : {};
           if (win.__archiveWarmupInstrumentation) {
             win.__archiveWarmupInstrumentation.totalPrograms = totalPrograms;
+            win.__archiveWarmupInstrumentation.tier2DurationMs = +(performance.now() - t0).toFixed(1);
+            win.__archiveWarmupInstrumentation.tier2Objects = tier2Objs.length;
+            win.__archiveWarmupInstrumentation.tier2Textures = tier2Textures.size;
           }
 
           console.log(
-            `[ArchivePrecompileWarmup] Tier 2 Corridor compiled in ${+(performance.now() - t0).toFixed(1)}ms (${totalPrograms} programs total)`,
+            `[ArchivePrecompileWarmup] Tier 2 Corridors compiled in ${+(performance.now() - t0).toFixed(1)}ms (${tier2Objs.length} objects, ${totalPrograms} programs total)`,
           );
         },
-      ).catch(error => {
+      ).catch((error) => {
         if (!lifetime.cancelled) archiveLifecycle.setError('Corridor warmup failed', String(error));
       });
-    }
-
-    // Dynamic locomotion priority boost when approaching corridor
-    const zPos = camera.position.z;
-    const xPos = camera.position.x;
-    if ((xPos > 4.0 || zPos > 8.0) && !isBoostingRef.current) {
-      isBoostingRef.current = true;
-      archiveInitScheduler.boostPriority("archive-tier2-corridor", "critical");
     }
   });
 

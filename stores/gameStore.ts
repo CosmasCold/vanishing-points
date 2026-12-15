@@ -12,8 +12,16 @@ import type {
   Observation,
   Relationship,
 } from "@/types/investigation";
-import { case01Evidence, case01Hypotheses } from "@/data/case01Evidence";
-import { case02Evidence, case02Hypotheses } from "@/data/case02Evidence";
+import { ALL_SEEDED_EVIDENCE, ALL_SEEDED_HYPOTHESES, unlockedNarrativeEvidence } from "@/data/evidenceRegistry";
+import type { NarrativeEvidence } from "@/data/case01Evidence";
+import {
+  ENDING_SELECTIONS,
+  WALL_MAP_EDGES,
+  type EndingSelection,
+  type NarrativeSnapshot,
+  type NarrativeToolId,
+  type WallMapEdgeState,
+} from "@/data/narrativeTypes";
 import { caseRoute, resolveLocationId } from "@/lib/caseRoutes";
 
 export interface GameStore {
@@ -25,6 +33,14 @@ export interface GameStore {
   relationships: Relationship[];
   events: InvestigationEvent[];
   archiveSurveyRevealed: string[];
+  /** Pass 1 narrative trigger flags (see data/narrativeTypes NARRATIVE_FLAGS). */
+  narrativeUnlocks: string[];
+  /** Metroidvania tools/clearances granted to the investigator. */
+  narrativeTools: NarrativeToolId[];
+  /** Carrel wall-map edge verdicts by edge id; absent = definition default. */
+  wallMapEdges: Record<string, WallMapEdgeState>;
+  /** Act V custody disposition, stamped once in the Expedition Register. */
+  endingSelection: EndingSelection | null;
   /** Designations, identifiers and file numbers found in the field; the
    * records terminal only retrieves holdings once they have been discovered. */
   archiveRefsRevealed: string[];
@@ -43,10 +59,46 @@ export interface GameStore {
   addObservation: (observation: Observation) => void;
   revealArchiveSurveyZones: (zoneIds: readonly string[]) => void;
   revealArchiveReferences: (references: readonly string[]) => void;
+  unlockNarrativeFlag: (flag: string) => void;
+  grantNarrativeTool: (tool: NarrativeToolId) => void;
+  setWallMapEdge: (edgeId: string, state: WallMapEdgeState) => void;
+  selectEnding: (ending: EndingSelection) => void;
 }
 
-const seededEvidence = Object.fromEntries([...case01Evidence, ...case02Evidence].map((e) => [e.id, e]));
-const seededHypotheses = Object.fromEntries([...case01Hypotheses, ...case02Hypotheses].map((h) => [h.id, h]));
+/** Immutable progression view every narrative surface evaluates gates against. */
+export function narrativeSnapshot(state: GameStore): NarrativeSnapshot {
+  const completed = new Set<string>();
+  for (const progress of Object.values(state.caseProgress)) {
+    if (progress.lifecycle === "ARCHIVE") completed.add(progress.caseId);
+  }
+  for (const event of state.events) {
+    if (event.type === "CASE_CONCLUDED") completed.add(event.caseId);
+  }
+  const evidenceStates: Record<string, EvidenceState> = {};
+  for (const [id, ev] of Object.entries(state.evidence)) evidenceStates[id] = ev.epistemicState;
+  return {
+    flags: state.narrativeUnlocks,
+    tools: state.narrativeTools,
+    completedCases: [...completed],
+    evidenceStates,
+    endingSelection: state.endingSelection,
+  };
+}
+
+/** Narrative evidence items whose unlock gate passes for this store state. */
+export function unlockedEvidenceItems(state: GameStore): NarrativeEvidence[] {
+  return unlockedNarrativeEvidence(narrativeSnapshot(state));
+}
+
+/** Wall-map edge verdict: investigator override, else the definition default. */
+export function wallMapEdgeState(state: GameStore, edgeId: string): WallMapEdgeState | null {
+  const overridden = state.wallMapEdges[edgeId];
+  if (overridden) return overridden;
+  return WALL_MAP_EDGES.find((edge) => edge.id === edgeId)?.defaultState ?? null;
+}
+
+const seededEvidence = Object.fromEntries(ALL_SEEDED_EVIDENCE.map((e) => [e.id, e]));
+const seededHypotheses = Object.fromEntries(ALL_SEEDED_HYPOTHESES.map((h) => [h.id, h]));
 
 /** A case must supply authored reasoning criteria before it can be concluded. */
 export function canConcludeInvestigation(_caseId: string, _state: Pick<GameStore, "evidence" | "hypotheses">): boolean {
@@ -82,6 +134,13 @@ export function reconcileInvestigationSave(persisted: unknown, current: GameStor
     events: asList(saved.events, current.events),
     archiveSurveyRevealed: asList(saved.archiveSurveyRevealed, current.archiveSurveyRevealed),
     archiveRefsRevealed: asList(saved.archiveRefsRevealed, current.archiveRefsRevealed),
+    narrativeUnlocks: asList(saved.narrativeUnlocks, current.narrativeUnlocks),
+    narrativeTools: asList(saved.narrativeTools, current.narrativeTools),
+    wallMapEdges: { ...(saved.wallMapEdges ?? {}) },
+    endingSelection:
+      saved.endingSelection && ENDING_SELECTIONS.includes(saved.endingSelection)
+        ? saved.endingSelection
+        : current.endingSelection,
   };
 }
 
@@ -102,6 +161,10 @@ export const useGameStore = create<GameStore>()(
       events: [],
       archiveSurveyRevealed: [],
       archiveRefsRevealed: [],
+      narrativeUnlocks: [],
+      narrativeTools: [],
+      wallMapEdges: {},
+      endingSelection: null,
       hydrated: false,
       setHydrated: (hydrated) => set({ hydrated }),
       setPhase: (phase) => set((state) => ({ session: { ...state.session, phase } })),
@@ -226,6 +289,24 @@ export const useGameStore = create<GameStore>()(
         const additions = zoneIds.filter((id) => !known.has(id));
         return additions.length ? { archiveSurveyRevealed: [...state.archiveSurveyRevealed, ...additions] } : state;
       }),
+      unlockNarrativeFlag: (flagValue) => set((state) => {
+        const flagId = flagValue.trim();
+        if (!flagId || state.narrativeUnlocks.includes(flagId)) return state;
+        return { narrativeUnlocks: [...state.narrativeUnlocks, flagId] };
+      }),
+      grantNarrativeTool: (toolId) => set((state) => {
+        if (state.narrativeTools.includes(toolId)) return state;
+        return { narrativeTools: [...state.narrativeTools, toolId] };
+      }),
+      setWallMapEdge: (edgeId, edgeState) => set((state) => (
+        state.wallMapEdges[edgeId] === edgeState
+          ? state
+          : { wallMapEdges: { ...state.wallMapEdges, [edgeId]: edgeState } }
+      )),
+      selectEnding: (ending) => set((state) => (
+        // The Register stamp is permanent: first selection wins.
+        state.endingSelection ? state : { endingSelection: ending }
+      )),
       revealArchiveReferences: (references) => set((state) => {
         const known = new Set(state.archiveRefsRevealed.map((reference) => reference.toUpperCase()));
         const additions = references
@@ -247,6 +328,10 @@ export const useGameStore = create<GameStore>()(
         events: state.events,
         archiveSurveyRevealed: state.archiveSurveyRevealed,
         archiveRefsRevealed: state.archiveRefsRevealed,
+        narrativeUnlocks: state.narrativeUnlocks,
+        narrativeTools: state.narrativeTools,
+        wallMapEdges: state.wallMapEdges,
+        endingSelection: state.endingSelection,
       }),
       onRehydrateStorage: () => (state) => {
         state?.setHydrated(true);

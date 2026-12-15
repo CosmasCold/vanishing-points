@@ -11,6 +11,12 @@ import {
 } from "./TabletDisplaySurface";
 import { TABLET_SANS } from "./tabletGodotTheme";
 import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
+import {
+  TabletGlassRainRuntime,
+  tabletSurfaceClassForMaterial,
+  type TabletWeatherState,
+} from "./TabletGlassRain";
+import { RD_DISPLAY_LIFT_GLSL } from "@/components/shared/rain/proceduralDroplets";
 
 /**
  * TabletPresenter — Three.js port of Godot's TabletPresenter
@@ -38,6 +44,35 @@ const OPEN_OFFSET = new THREE.Vector3(0.012, -0.22, -0.1);
 const OPEN_ROT = new THREE.Euler(-0.55, -0.08, -0.05);
 const CLOSED_OFFSET = new THREE.Vector3(0.018, -0.24, -0.08);
 const CLOSED_ROT = new THREE.Euler(-0.5, 0.05, 0.025);
+
+const SCREEN_VERTEX_SHADER = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = uv;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+
+// Self-illuminated rugged field display. The lift curve raises the dark UI
+// background and midtones substantially while a soft shoulder keeps white
+// text and maps below clipping, so the display reads as an electronic screen
+// rather than a dim printout. Only this material is brightened; the casing,
+// bezel and hardware keep their existing stage lighting.
+const SCREEN_FRAGMENT_SHADER = /* glsl */ `
+uniform sampler2D uDisplayTex;
+uniform float uPower;
+uniform float uLevel;
+varying vec2 vUv;
+${RD_DISPLAY_LIFT_GLSL}
+void main() {
+  vec3 c = texture2D(uDisplayTex, vUv).rgb;
+  vec3 lit = clamp(rdDisplayLift(c) * uLevel, 0.0, 1.0);
+  vec3 off = vec3(0.012, 0.016, 0.020);
+  gl_FragColor = vec4(mix(off, lit, clamp(uPower, 0.0, 1.0)), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}
+`;
 
 const BUTTON_ACTIONS: Record<string, string> = {
   Button_Power: "power",
@@ -89,6 +124,8 @@ export interface TabletPresenterProps {
   visible: boolean;
   /** Live data provider (called every frame while open, like UPDATE_ALWAYS). */
   getData: () => TabletUiData;
+  /** Optional opt-in weather source for glass rain droplets (null disables). */
+  getWeather?: () => TabletWeatherState | null;
   /** Fired after the close animation completes (host may unmount). */
   onClosed?: () => void;
   /** Esc / power-close requests routed to the host when visible=false. */
@@ -104,6 +141,7 @@ const easeInCubic = (t: number) => t * t * t;
 export function TabletPresenter({
   visible,
   getData,
+  getWeather,
   onClosed,
   onCloseRequest,
   className,
@@ -112,10 +150,11 @@ export function TabletPresenter({
   const stateRef = useRef({
     visible,
     getData,
+    getWeather,
     onClosed,
     onCloseRequest,
   });
-  stateRef.current = { visible, getData, onClosed, onCloseRequest };
+  stateRef.current = { visible, getData, getWeather, onClosed, onCloseRequest };
 
   useEffect(() => {
     const host = hostRef.current;
@@ -149,10 +188,12 @@ export function TabletPresenter({
     canvas.style.height = "100%";
     canvas.style.touchAction = "none";
     host.appendChild(canvas);
+    // Lets camera-lens rain suppress itself while the tablet stage is raised.
+    (window as unknown as { __tabletOverlayOpen?: boolean }).__tabletOverlayOpen = true;
 
     const scene = new THREE.Scene();
-    // Godot stage environment: ambient colour source, no sky/env reflections.
-    scene.add(new THREE.AmbientLight(0xa3bcd1, 0.28));
+    // Godot stage environment: restrained cool ambient so unlit tablet casing contrasts against the self-lit screen.
+    scene.add(new THREE.AmbientLight(0x90a9bf, 0.18));
 
     const rigLight = (
       label: string,
@@ -176,11 +217,11 @@ export function TabletPresenter({
       scene.add(light);
       return light;
     };
-    rigLight("Key_Softbox", [-0.3, 0.2, 0.22], 0xe6f2ff, 0.62, true);
-    rigLight("Warm_Fill", [0.3, 0.02, 0.25], 0xffc9b8, 0.1, false);
-    rigLight("Top_Rim", [0.06, 0.28, -0.04], 0xa3cfff, 0.4, false);
-    rigLight("Grazing_Side", [0.34, 0.06, 0.055], 0xb8d1eb, 0.4, false);
-    rigLight("Edge_Rim", [-0.18, 0.12, -0.3], 0xd8ebff, 0.22, false);
+    rigLight("Key_Softbox", [-0.3, 0.2, 0.22], 0xe6f2ff, 0.44, true);
+    rigLight("Warm_Fill", [0.3, 0.02, 0.25], 0xffc9b8, 0.07, false);
+    rigLight("Top_Rim", [0.06, 0.28, -0.04], 0xa3cfff, 0.34, false);
+    rigLight("Grazing_Side", [0.34, 0.06, 0.055], 0xb8d1eb, 0.30, false);
+    rigLight("Edge_Rim", [-0.18, 0.12, -0.3], 0xd8ebff, 0.18, false);
 
     const camera = new THREE.PerspectiveCamera(
       CAMERA_FOV,
@@ -196,8 +237,16 @@ export function TabletPresenter({
     deviceGroup.name = "TabletDevice";
     scene.add(deviceGroup);
 
-    let screenMat: THREE.MeshBasicMaterial | null = null;
+    // Subtle cool screen-spill light onto inner bezel rim, screws, and buttons.
+    const screenEmitLight = new THREE.PointLight(0x7db8cc, 0.09, 0.28, 2);
+    screenEmitLight.name = "Screen_Emission_Glow";
+    screenEmitLight.position.set(0, 0, 0.055);
+    deviceGroup.add(screenEmitLight);
+
+    let screenMat: THREE.ShaderMaterial | null = null;
     let brandingTex: THREE.CanvasTexture | null = null;
+    let glassRain: TabletGlassRainRuntime | null = null;
+    const tiltOffset = { rx: 0, ry: 0, rz: 0 };
     const buttons = new Map<string, THREE.Object3D>();
     const buttonAnims = new Map<
       string,
@@ -208,15 +257,10 @@ export function TabletPresenter({
 
     const power = { on: true, brightness: 1 };
     const applyPower = () => {
+      screenEmitLight.intensity = power.on ? 0.09 * power.brightness : 0;
       if (!screenMat) return;
-      if (!power.on) {
-        screenMat.map = null;
-        screenMat.color.setRGB(0.02, 0.026, 0.03, THREE.SRGBColorSpace);
-      } else {
-        screenMat.map = displayTex;
-        const level = power.brightness;
-        screenMat.color.setScalar(level);
-      }
+      screenMat.uniforms.uPower.value = power.on ? 1 : 0;
+      screenMat.uniforms.uLevel.value = power.brightness;
       screenMat.needsUpdate = true;
     };
 
@@ -291,6 +335,18 @@ export function TabletPresenter({
       }
     };
 
+    // Rain is opt-in via a registered weather provider (St Elmo, St Kilda).
+    // Archive and other cases never allocate the rain runtime or patch shaders.
+    if (stateRef.current.getWeather?.()) {
+      glassRain = new TabletGlassRainRuntime(
+        SCREEN_WIDTH_M,
+        SCREEN_HEIGHT_M,
+        SCREEN_PLANE_Z,
+        displayTex,
+      );
+      deviceGroup.add(glassRain.mesh);
+    }
+
     // ------------------------------------------------------------ model load
     loadTabletDevice()
       .then((modelSource) => {
@@ -312,27 +368,31 @@ export function TabletPresenter({
               replaced.push(mat);
               continue;
             }
-            mat.envMapIntensity = 0;
-            if (mat.name === "M_Housing_Graphite") {
+            // Own a material clone per presenter mount so rain shader patches
+            // never mutate the cached source GLB and are disposed on unmount.
+            const own = mat.clone();
+            own.envMapIntensity = 0;
+            let skipSurfaceRain = false;
+            if (own.name === "M_Housing_Graphite") {
               // TabletMaterials.housing: ORM r=AO g=rough b=metal, normal .46.
-              mat.normalScale.set(0.46, 0.46);
-              mat.metalness = 1;
-              mat.roughness = 1;
-              const orm = mat.roughnessMap ?? mat.metalnessMap;
+              own.normalScale.set(0.46, 0.46);
+              own.metalness = 1;
+              own.roughness = 1;
+              const orm = own.roughnessMap ?? own.metalnessMap;
               if (orm) {
                 const ao = orm.clone();
                 ao.channel = 0;
                 ao.needsUpdate = true;
-                mat.aoMap = ao;
-                mat.aoMapIntensity = 1;
+                own.aoMap = ao;
+                own.aoMapIntensity = 1;
               }
-              for (const t of [mat.map, mat.normalMap, orm]) {
+              for (const t of [own.map, own.normalMap, orm]) {
                 if (t) t.anisotropy = maxAniso;
               }
-            } else if (mat.name === "M_Rubber") {
-              mat.normalScale.set(0.55, 0.55);
-              if (mat.normalMap) mat.normalMap.anisotropy = maxAniso;
-            } else if (mat.name === "M_CoverGlass") {
+            } else if (own.name === "M_Rubber") {
+              own.normalScale.set(0.55, 0.55);
+              if (own.normalMap) own.normalMap.anisotropy = maxAniso;
+            } else if (own.name === "M_CoverGlass") {
               // TabletMaterials.cover_glass(0.34): alpha .117, rough ~.21.
               const glass = new THREE.MeshPhysicalMaterial({
                 color: 0x05090a,
@@ -346,11 +406,16 @@ export function TabletPresenter({
               });
               replaced.push(glass);
               touched = true;
+              skipSurfaceRain = true;
               child.castShadow = false;
               child.renderOrder = 4;
               continue;
             }
-            replaced.push(mat);
+            if (glassRain && !skipSurfaceRain && own instanceof THREE.MeshStandardMaterial) {
+              glassRain.applySurfaceRain(own, tabletSurfaceClassForMaterial(own.name));
+              own.userData.tabletRainPatched = true;
+            }
+            replaced.push(own);
           }
           child.material = Array.isArray(child.material) ? replaced : replaced[0];
 
@@ -359,9 +424,17 @@ export function TabletPresenter({
           // on the canvas textures. (An earlier U-flip attempt mirrored the
           // image — do not reintroduce.)
           if (child.name === "Display_ActiveArea") {
-            screenMat = new THREE.MeshBasicMaterial({
-              map: displayTex,
+            screenMat = new THREE.ShaderMaterial({
+              uniforms: {
+                uDisplayTex: { value: displayTex },
+                uPower: { value: power.on ? 1 : 0 },
+                uLevel: { value: power.brightness },
+              },
+              vertexShader: SCREEN_VERTEX_SHADER,
+              fragmentShader: SCREEN_FRAGMENT_SHADER,
               toneMapped: false,
+              depthWrite: true,
+              depthTest: true,
             });
             child.material = screenMat;
             child.castShadow = false;
@@ -566,21 +639,34 @@ export function TabletPresenter({
     window.addEventListener("keydown", onKeyDown);
 
     if (process.env.NODE_ENV !== "production") {
-      (window as unknown as { __tabletPresenter?: unknown }).__tabletPresenter =
-        () => ({
-          phase: anim.phase,
-          breath: { ...breathDebug },
-          power: power.on,
-          lastUv,
-          tex: {
-            flipY: displayTex.flipY,
-            repeat: displayTex.repeat.toArray(),
-            offset: displayTex.offset.toArray(),
-            wrapS: displayTex.wrapS,
-            matrix: displayTex.matrix.toArray(),
-          },
-          display: display.debugState(),
-        });
+      const presenterDebug = () => ({
+        phase: anim.phase,
+        breath: { ...breathDebug },
+        power: power.on,
+        lastUv,
+        tilt: { ...tiltOffset },
+        droplets: glassRain ? glassRain.getDebugState() : null,
+        setDebugMode: (mode: number) => glassRain?.setDebugMode(mode),
+        screen: {
+          powered: power.on,
+          level: power.brightness,
+          material: screenMat ? "tablet-self-lit-display" : "unloaded",
+        },
+        tex: {
+          flipY: displayTex.flipY,
+          repeat: displayTex.repeat.toArray(),
+          offset: displayTex.offset.toArray(),
+          wrapS: displayTex.wrapS,
+          matrix: displayTex.matrix.toArray(),
+        },
+        display: display.debugState(),
+      });
+      presenterDebug.setTilt = (rx: number, ry: number, rz: number) => {
+        tiltOffset.rx = rx;
+        tiltOffset.ry = ry;
+        tiltOffset.rz = rz;
+      };
+      (window as unknown as { __tabletPresenter?: unknown }).__tabletPresenter = presenterDebug;
     }
 
     // ------------------------------------------------------------- main loop
@@ -640,9 +726,9 @@ export function TabletPresenter({
           REST_POS.z + breathOut.offsetZ * breathScale,
         );
         deviceGroup.rotation.set(
-          REST_ROT.x + breathOut.pitch * breathScale,
-          REST_ROT.y + breathOut.yaw * breathScale,
-          REST_ROT.z + breathOut.roll * breathScale,
+          REST_ROT.x + breathOut.pitch * breathScale + tiltOffset.rx,
+          REST_ROT.y + breathOut.yaw * breathScale + tiltOffset.ry,
+          REST_ROT.z + breathOut.roll * breathScale + tiltOffset.rz,
         );
         breathDebug.y = breathOut.offsetY * breathScale;
         breathDebug.pitch = breathOut.pitch * breathScale;
@@ -650,6 +736,21 @@ export function TabletPresenter({
         breathDebug.env = breathEnv;
       } else {
         breathWasOpen = false;
+      }
+      // Opt-in full-tablet rain: display glass + complete physical body.
+      // Rain is active only while the tablet is raised/open in bad weather;
+      // on lowering it stops accumulating and clears before unmount.
+      const weather = stateRef.current.getWeather?.() ?? null;
+      if (glassRain) {
+        deviceGroup.updateMatrixWorld(true);
+        glassRain.step(
+          dtBreath,
+          now / 1000,
+          deviceGroup.matrixWorld,
+          weather,
+          power.on,
+          anim.phase === "open" || anim.phase === "opening",
+        );
       }
       // Display surface: UPDATE_ALWAYS while presented.
       try {
@@ -690,6 +791,8 @@ export function TabletPresenter({
         delete (window as unknown as { __tabletPresenter?: unknown })
           .__tabletPresenter;
       }
+      delete (window as unknown as { __tabletOverlayOpen?: boolean })
+        .__tabletOverlayOpen;
       deviceGroup.traverse((child) => {
         if (child instanceof THREE.Mesh) {
           const mats = Array.isArray(child.material)
@@ -702,6 +805,7 @@ export function TabletPresenter({
         }
       });
       screenMat?.dispose();
+      glassRain?.dispose();
       displayTex.dispose();
       brandingTex?.dispose();
       renderer.dispose();

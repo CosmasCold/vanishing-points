@@ -2550,9 +2550,9 @@ roughnessFactor = clamp(
         rotation={[0, Math.PI / 2, 0]}
       />
 
-      {/* West Wall Investigation Corkboard */}
+      {/* West Wall Schopenhauer Picture (replaces the investigation corkboard) */}
       <DeskPropAsset
-        path="/objects/archive/ps1_investigation_board.glb"
+        path="/objects/archive/schopenhauer_picture_with_frame.glb"
         position={[-3.27, 1.37, 1.5]}
         targetHeight={1.15}
         rotation={[0, Math.PI / 2, 0]}

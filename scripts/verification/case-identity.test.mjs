@@ -16,8 +16,11 @@ const CANONICAL = {
   "case-04": "ani",
   "case-05": "sedlec-ossuary",
   "case-06": "canfranc-station",
+  "case-07": "gedi",
   "case-08": "vallencourt-estate",
   "case-09": "hashima-island",
+  "case-10": "goli-otok",
+  "case-11": "villa-epecuen",
   "case-12": "kamen-12",
   "case-13": "veyrsk",
   "case-14": "voron-2",
@@ -35,7 +38,7 @@ const LEGACY = {
 
 test("every registered case carries its canonical location, unchanged scenes", () => {
   const caseIds = Object.keys(CASE_ROUTES);
-  assert.equal(caseIds.length, 12);
+  assert.equal(caseIds.length, 15);
   const locations = new Set();
   for (const [caseId, location] of Object.entries(CANONICAL)) {
     const route = caseRoute(caseId);
@@ -84,8 +87,11 @@ test("unknown and empty inputs resolve safely", () => {
   assert.equal(caseIdForLocation(undefined), null);
   assert.equal(caseIdForLocation(""), null);
   assert.equal(caseIdForLocation("no-such-place"), null);
-  assert.equal(caseRoute("case-07"), null, "unimplemented cases stay unregistered");
-  assert.equal(caseRoute("case-10"), null);
-  assert.equal(caseRoute("case-11"), null);
+  assert.equal(caseRoute("case-07")?.location, "gedi", "case-07 registered (Phase 2 skeleton)");
+  assert.equal(caseRoute("case-07")?.scene, "case-07-arrival");
+  assert.equal(caseRoute("case-10")?.location, "goli-otok", "case-10 registered (Phase 1 placeholder)");
+  assert.equal(caseRoute("case-10")?.scene, "case-10-arrival");
+  assert.equal(caseRoute("case-11")?.location, "villa-epecuen", "case-11 registered (Phase 1)");
+  assert.equal(caseRoute("case-11")?.scene, "case-11-arrival");
   assert.equal(caseRoute(null), null);
 });

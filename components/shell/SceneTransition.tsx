@@ -8,6 +8,7 @@ import {
   endEnvironmentTransition,
 } from "@/lib/engine/engineLifecycle";
 import { flushDeferredSharedTextureReleases } from "@/lib/sharedTextureCache";
+import { flushDeferredGltfClears } from "@/lib/sceneDisposer";
 export type TransitionStage = "idle" | "fade-out" | "black" | "mounting" | "fade-in";
 
 interface SceneTransitionProps {
@@ -44,6 +45,7 @@ export default function SceneTransition({
     transitionActiveRef.current = false;
     endEnvironmentTransition();
     flushDeferredSharedTextureReleases();
+    flushDeferredGltfClears();
   }, []);
 
   useLayoutEffect(() => {

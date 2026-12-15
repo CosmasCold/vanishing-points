@@ -86,6 +86,43 @@ export async function prepareArchiveProgramBindings(renderer: THREE.WebGLRendere
   return metrics;
 }
 
+function getRenderableKind(object: THREE.Object3D): string {
+  if ((object as THREE.BatchedMesh).isBatchedMesh) return "BatchedMesh";
+  if ((object as THREE.InstancedMesh).isInstancedMesh) return "InstancedMesh";
+  if ((object as THREE.SkinnedMesh).isSkinnedMesh) return "SkinnedMesh";
+  if ((object as THREE.Mesh).isMesh) return "Mesh";
+  if ((object as THREE.Points).isPoints) return "Points";
+  if ((object as THREE.Line).isLine) return "Line";
+  if ((object as THREE.Sprite).isSprite) return "Sprite";
+  return "Object";
+}
+
+function getRenderableProgramSignature(object: THREE.Object3D): string {
+  const mesh = object as THREE.Mesh;
+  const geom = mesh.geometry as THREE.BufferGeometry | undefined;
+  const kind = getRenderableKind(object);
+  const receiveShadow = mesh.receiveShadow ? "1" : "0";
+  const hasNormal = Boolean(geom?.getAttribute("normal")) ? "1" : "0";
+  const hasUv = Boolean(geom?.getAttribute("uv")) ? "1" : "0";
+  const hasColor = Boolean(geom?.getAttribute("color")) ? "1" : "0";
+  const hasTangent = Boolean(geom?.getAttribute("tangent")) ? "1" : "0";
+  const hasUv1 = Boolean(geom?.getAttribute("uv1")) ? "1" : "0";
+  const hasMorphPos = Boolean(geom?.morphAttributes?.position?.length) ? "1" : "0";
+  const hasMorphNorm = Boolean(geom?.morphAttributes?.normal?.length) ? "1" : "0";
+  const mat = mesh.material;
+  const matSig = Array.isArray(mat)
+    ? mat.map((m) => m?.uuid ?? "null").join(",")
+    : (mat?.uuid ?? "null");
+  return `${kind}|rs:${receiveShadow}|n:${hasNormal}|u:${hasUv}|c:${hasColor}|t:${hasTangent}|u1:${hasUv1}|mp:${hasMorphPos}|mn:${hasMorphNorm}|m:${matSig}`;
+}
+
+function getShadowMeshKind(mesh: THREE.Mesh): string {
+  const base = getRenderableKind(mesh);
+  const hasMorph = Boolean(mesh.geometry?.morphAttributes?.position?.length);
+  const hasSkin = (mesh as THREE.SkinnedMesh).isSkinnedMesh;
+  return `${base}:${hasSkin ? "skin" : "noskin"}:${hasMorph ? "morph" : "nomorph"}`;
+}
+
 /** Submit using the same target, lighting and environment as the upcoming draw.
  * Restore state before yielding; async compilation must not affect other frames.
  */
@@ -105,29 +142,50 @@ export function compileArchivePrograms(
   // reparent them or replace their instancing/batching/geometry identities.
   const root = rootToCompile ?? scene;
   if (root && typeof root.traverse === "function") {
-    const objects: THREE.Object3D[] = [];
-    root.traverse(object => {
-      const renderable = object as THREE.Mesh;
-      if (renderable.isMesh || (object as THREE.Points).isPoints || (object as THREE.Line).isLine || (object as THREE.Sprite).isSprite) objects.push(object);
-    });
-    const subset = new THREE.Group();
-    subset.userData.archiveWarmupWorldMatricesCurrent = true;
-    subset.userData.archiveWarmupContextVersion = 0;
-    let current: THREE.Object3D;
-    subset.traverse = callback => callback(current);
     return (async () => {
+      const started = performance.now();
+      const matrixStart = performance.now();
+      scene.updateWorldMatrix(true, true);
+      const matrixCpuMs = performance.now() - matrixStart;
+
+      // Ensure local-shadow specialization runs on `root` once before collecting
+      // signatures, so per-zone variants carry their distinct material UUIDs.
+      const prepareLocalShadows = (scene.userData as Record<string, unknown>).archiveLocalShadowsPrepare as
+        | ((targetRoot?: THREE.Object3D, cam?: THREE.Camera) => void)
+        | undefined;
+      if (typeof prepareLocalShadows === "function") {
+        prepareLocalShadows(root, camera);
+      }
+
+      const objects: THREE.Object3D[] = [];
+      const seenSignatures = new Set<string>();
+      const queued = new Set<THREE.Object3D>();
+      root.traverse(object => {
+        const renderable = object as THREE.Mesh;
+        if (!(renderable.isMesh || (object as THREE.Points).isPoints || (object as THREE.Line).isLine || (object as THREE.Sprite).isSprite)) {
+          return;
+        }
+        const sig = getRenderableProgramSignature(object);
+        if (seenSignatures.has(sig)) return;
+        seenSignatures.add(sig);
+        queued.add(object);
+        objects.push(object);
+      });
+
+      const subset = new THREE.Group();
+      subset.userData.archiveWarmupWorldMatricesCurrent = true;
+      subset.userData.archiveWarmupContextVersion = 0;
+      let current: THREE.Object3D;
+      subset.traverse = callback => callback(current);
+
       const submissions: Promise<unknown>[] = [];
       let submissionFailure: unknown;
-      const queued = new Set(objects);
-      const started = performance.now();
       let maxSubmissionMs = 0;
       let submissionCpuMs = 0;
       let addedRenderables = 0;
       let slices = 0;
       let yieldMs = 0;
-      let matrixCpuMs = 0;
       let sliceStart = performance.now();
-      scene.updateWorldMatrix(true, true);
       for (let i = 0; i < objects.length; i++) {
         if (isCancelled()) return;
         current = objects[i];
@@ -172,7 +230,13 @@ export function compileArchivePrograms(
           if (queued.has(child)) return;
           const mesh = child as THREE.Mesh;
           if (mesh.isMesh || (child as THREE.Points).isPoints || (child as THREE.Line).isLine || (child as THREE.Sprite).isSprite) {
-            queued.add(child); objects.push(child); addedRenderables++;
+            const sig = getRenderableProgramSignature(child);
+            queued.add(child);
+            if (!seenSignatures.has(sig)) {
+              seenSignatures.add(sig);
+              objects.push(child);
+              addedRenderables++;
+            }
           }
         });
         // Preserve parallel driver compilation. Waiting for each individual
@@ -188,10 +252,6 @@ export function compileArchivePrograms(
           yieldMs += performance.now() - waiting;
           slices++;
           sliceStart = performance.now();
-          const matrixStart = performance.now();
-          scene.updateWorldMatrix(true, true);
-          subset.userData.archiveWarmupContextVersion++;
-          matrixCpuMs += performance.now() - matrixStart;
         }
       }
       await Promise.all(submissions);
@@ -236,6 +296,19 @@ const shadowPointCamera = new THREE.PerspectiveCamera(90, 1, 0.1, 50);
 
 const shadowDepthMatCache = new Map<string, THREE.MeshDepthMaterial>();
 const shadowDistMatCache = new Map<string, THREE.MeshDistanceMaterial>();
+const compiledShadowVariantsByRenderer = new WeakMap<
+  THREE.WebGLRenderer,
+  { depth: Set<string>; dist: Set<string> }
+>();
+
+function getSessionShadowCache(renderer: THREE.WebGLRenderer) {
+  let entry = compiledShadowVariantsByRenderer.get(renderer);
+  if (!entry) {
+    entry = { depth: new Set<string>(), dist: new Set<string>() };
+    compiledShadowVariantsByRenderer.set(renderer, entry);
+  }
+  return entry;
+}
 
 export function getArchiveShadowDepthMaterial(mesh: THREE.Mesh, srcMat: THREE.Material): THREE.Material {
   if (mesh.customDepthMaterial) return mesh.customDepthMaterial;
@@ -303,7 +376,7 @@ export async function compileArchiveShadowPrograms(
   const meshes: THREE.Mesh[] = [];
   root.traverse(object => {
     const mesh = object as THREE.Mesh;
-    if (mesh.isMesh && mesh.geometry) meshes.push(mesh);
+    if (mesh.isMesh && mesh.geometry && mesh.castShadow !== false) meshes.push(mesh);
   });
 
   const subset = new THREE.Group();
@@ -312,16 +385,28 @@ export async function compileArchiveShadowPrograms(
   let current: THREE.Mesh;
   subset.traverse = callback => callback(current);
 
+  const glContext = typeof renderer.getContext === "function" ? renderer.getContext() : null;
+  if (glContext?.isContextLost?.()) return;
+
+  const sessionShadowCache = getSessionShadowCache(renderer);
+  const seenDepthKeys = sessionShadowCache.depth;
+  const seenDistKeys = sessionShadowCache.dist;
+
   const prevTarget = renderer.getRenderTarget();
   const prevFace = renderer.getActiveCubeFace();
   const prevMip = renderer.getActiveMipmapLevel();
   const prevShadows = renderer.shadowMap?.enabled;
+  // Shadow maps render to a NoColorSpace linear target (outputColorSpace = srgb-linear),
+  // not the default sRGB canvas. Compiling against null target produced dead "srgb"
+  // distance/depth programs while shadow rendering had to recompile "srgb-linear" variants.
+  const shadowWarmupTarget = new THREE.WebGLRenderTarget(1, 1);
+  shadowWarmupTarget.texture.colorSpace = THREE.NoColorSpace;
 
   let sliceStart = performance.now();
   const submissions: Promise<unknown>[] = [];
 
   try {
-    renderer.setRenderTarget(null);
+    renderer.setRenderTarget(shadowWarmupTarget);
     if (renderer.shadowMap) renderer.shadowMap.enabled = false;
 
     for (let i = 0; i < meshes.length; i++) {
@@ -331,6 +416,8 @@ export async function compileArchiveShadowPrograms(
       subset.children[0] = current;
       const originalMaterial = current.material;
       const materials = Array.isArray(originalMaterial) ? originalMaterial : [originalMaterial];
+      const kind = getShadowMeshKind(current);
+      let submitted = false;
 
       for (let m = 0; m < materials.length; m++) {
         const mat = materials[m];
@@ -338,27 +425,37 @@ export async function compileArchiveShadowPrograms(
 
         // 1. Spot/Directional light depth pass (used by flashlight and spot fixtures)
         const depthMat = getArchiveShadowDepthMaterial(current, mat);
-        current.material = depthMat;
-        if (typeof renderer.compile === 'function') {
-          renderer.compile(subset, shadowSpotCamera, scene);
-        } else if (typeof renderer.compileAsync === 'function') {
-          submissions.push(renderer.compileAsync(subset, shadowSpotCamera, scene));
+        const depthKey = `${kind}|${depthMat.uuid}`;
+        if (!seenDepthKeys.has(depthKey)) {
+          seenDepthKeys.add(depthKey);
+          current.material = depthMat;
+          submitted = true;
+          if (typeof renderer.compile === 'function') {
+            renderer.compile(subset, shadowSpotCamera, scene);
+          } else if (typeof renderer.compileAsync === 'function') {
+            submissions.push(renderer.compileAsync(subset, shadowSpotCamera, scene));
+          }
         }
 
         // 2. Point light distance pass (used by ceiling lamps and wall sconces)
         const distMat = getArchiveShadowDistanceMaterial(current, mat);
-        current.material = distMat;
-        if (typeof renderer.compile === 'function') {
-          renderer.compile(subset, shadowPointCamera, scene);
-        } else if (typeof renderer.compileAsync === 'function') {
-          submissions.push(renderer.compileAsync(subset, shadowPointCamera, scene));
+        const distKey = `${kind}|${distMat.uuid}`;
+        if (!seenDistKeys.has(distKey)) {
+          seenDistKeys.add(distKey);
+          current.material = distMat;
+          submitted = true;
+          if (typeof renderer.compile === 'function') {
+            renderer.compile(subset, shadowPointCamera, scene);
+          } else if (typeof renderer.compileAsync === 'function') {
+            submissions.push(renderer.compileAsync(subset, shadowPointCamera, scene));
+          }
         }
       }
 
-      current.material = originalMaterial;
+      if (submitted) current.material = originalMaterial;
       subset.children.length = 0;
 
-      if (performance.now() - sliceStart >= 6 || i % 16 === 15) {
+      if (submitted && (performance.now() - sliceStart >= 6 || i % 16 === 15)) {
         await yieldArchiveInitialization();
         sliceStart = performance.now();
       }
@@ -373,5 +470,6 @@ export async function compileArchiveShadowPrograms(
   } finally {
     renderer.setRenderTarget(prevTarget, prevFace, prevMip);
     if (renderer.shadowMap && prevShadows !== undefined) renderer.shadowMap.enabled = prevShadows;
+    shadowWarmupTarget.dispose();
   }
 }

@@ -164,3 +164,188 @@ export const arisSessions = createTerminalSessionStore<ArisSession>(() => ({
 }));
 
 export const ARIS_HISTORY_LIMIT = 8;
+
+/* ── Narrative holdings (Pass 1) ────────────────────────────────────────
+ *
+ * The terminals expose exactly the archive/ca​se narrative records whose
+ * unlock gate passes under the current snapshot, on the surface the record
+ * declares. Conversion to the A.R.I.S. `ArchiveRecord` shape happens here so
+ * the registry builder stays a pure catalogue of measured/issued fabric.
+ */
+
+import {
+  unlockedArchiveRecordsForSurface,
+  visibleRecordSections,
+  type NarrativeRecord,
+} from "@/data/archiveRecords";
+import type { NarrativeSnapshot } from "@/data/narrativeTypes";
+import type { ArchiveRecord } from "@/lib/archive/records/recordSchema";
+
+const NARRATIVE_CATEGORY: Readonly<Record<string, RecordCategoryId>> = {
+  "PR-01": "historical",
+  "PR-02": "survey",
+  "PR-03": "personnel",
+  "PR-04": "case-file",
+  "AR-01": "historical",
+  "AR-02": "memorandum",
+  "AR-03": "historical",
+  "AR-04": "restricted",
+  "FN-01": "survey",
+  "FN-02": "survey",
+  "FN-03": "memorandum",
+};
+
+/** Convert one unlocked narrative record into an A.R.I.S. holding. */
+export function narrativeRecordToArchiveRecord(
+  record: NarrativeRecord,
+  snapshot: NarrativeSnapshot,
+): ArchiveRecord {
+  const visible = visibleRecordSections(record, snapshot);
+  const gated = record.sections.filter((s) => !visible.includes(s));
+  return {
+    id: record.id,
+    designation: record.designation ?? record.id,
+    title: record.title,
+    category: NARRATIVE_CATEGORY[record.id] ?? "historical",
+    typeLabel: "Narrative record",
+    caseId: record.caseId,
+    date: record.date,
+    author: record.author,
+    summary: record.summary,
+    sections: [
+      { heading: "Observation", body: record.observation },
+      { heading: "Interpretation", body: record.interpretation },
+      {
+        heading: "Truth — mundane resolution",
+        body: record.mundaneResolution,
+      },
+      { heading: "Truth — irreducible residual", body: record.residual },
+      ...(record.rejected.length
+        ? [{ heading: "Negative / rejected evidence", body: record.rejected.join("\n") }]
+        : []),
+      ...visible.map((s) => ({ heading: s.heading, body: s.body, fields: s.fields })),
+    ],
+    references: [],
+    relatedCaseIds: record.caseId ? [record.caseId] : [],
+    media: [],
+    access: {
+      level: record.id === "AR-04" ? "restricted" : "institutional",
+      requirement: record.id === "AR-04" ? "VAULT B.90 TWO-KEY RELEASE" : null,
+    },
+    discovery: { initiallyKnown: true },
+    redactions: gated.map((s) => ({
+      heading: s.heading,
+      reason: "Withheld until the releasing condition is met.",
+      lines: 3,
+    })),
+    keywords: [...record.keywords, record.id, record.title],
+  };
+}
+
+const TERMINAL_SURFACE: Readonly<Record<string, "aris" | "carrel">> = {
+  "archive-records-room": "aris",
+  "archive-carrel-7b": "carrel",
+};
+
+/** Unlocked narrative holdings for one physical terminal. */
+export function terminalNarrativeHoldings(
+  terminalId: string,
+  snapshot: NarrativeSnapshot,
+): ArchiveRecord[] {
+  const surface = TERMINAL_SURFACE[terminalId];
+  if (!surface) return [];
+  return unlockedArchiveRecordsForSurface(surface, snapshot).map((record) =>
+    narrativeRecordToArchiveRecord(record, snapshot),
+  );
+}
+
+/* ── Case evidence holdings (Pass 2) ────────────────────────────────────
+ *
+ * Unlocked narrative evidence becomes an A.R.I.S. holding with the same
+ * three-layer sections, so rejected/mundane findings and cross-case links
+ * (relatedCaseIds, backtrack notes gated by their own conditions) are
+ * readable at the terminal exactly as they are on the tablet.
+ */
+
+import {
+  ALL_NARRATIVE_EVIDENCE,
+  isEvidenceUnlockedById,
+} from "@/data/evidenceRegistry";
+import type { NarrativeEvidence } from "@/data/case01Evidence";
+import { evaluateUnlockCondition } from "@/data/narrativeTypes";
+
+/** Convert one unlocked evidence item into an A.R.I.S. holding. */
+export function narrativeEvidenceToArchiveRecord(
+  item: NarrativeEvidence,
+  snapshot: NarrativeSnapshot,
+): ArchiveRecord {
+  const visibleNotes = (item.backtrackNotes ?? []).filter((note) =>
+    evaluateUnlockCondition(note.unlockCondition, snapshot),
+  );
+  const gatedNotes = (item.backtrackNotes ?? []).filter(
+    (note) => !evaluateUnlockCondition(note.unlockCondition, snapshot),
+  );
+  return {
+    id: item.id,
+    designation: item.id,
+    title: `${item.id} — ${item.claim.length > 90 ? `${item.claim.slice(0, 87)}…` : item.claim}`,
+    category: "case-file",
+    typeLabel: "Case evidence",
+    caseId: item.caseId,
+    date: null,
+    author: item.observedBy === "SOURCE" ? "Source document" : "Field investigation office",
+    summary: item.claim,
+    sections: [
+      { heading: "Observation", body: item.observation },
+      { heading: "Interpretation", body: item.interpretation },
+      { heading: "Truth — mundane resolution", body: item.mundaneResolution },
+      { heading: "Truth — irreducible residual", body: item.residual },
+      ...(item.rejected.length
+        ? [{ heading: "Negative / rejected evidence", body: item.rejected.join("\n") }]
+        : []),
+      ...(item.optionalArtifact
+        ? [{ heading: `Optional artifact — ${item.optionalArtifact.title}`, body: item.optionalArtifact.body }]
+        : []),
+      ...visibleNotes.map((note) => ({ heading: `Backtrack — ${note.label}`, body: note.body })),
+      {
+        heading: "Provenance",
+        body: "",
+        fields: [
+          ["Source", item.sourceType.replace(/_/g, " ")],
+          ["Reference", item.sourceRef],
+          ["Held at", item.provenance],
+          ["Case", item.caseId.replace("case-", "Case ").toUpperCase()],
+          ["Tags", item.tags.join(", ")],
+        ],
+      },
+    ],
+    references: [],
+    relatedCaseIds: crossCaseLinks(item),
+    media: [],
+    access: { level: "institutional", requirement: null },
+    discovery: { initiallyKnown: true },
+    redactions: gatedNotes.map((note) => ({
+      heading: `Backtrack — ${note.label}`,
+      reason: "Withheld until the releasing instrument or clearance is held.",
+      lines: 3,
+    })),
+    keywords: [...item.tags, item.id, item.caseId, item.sourceRef],
+  };
+}
+
+/** Cross-case links declared by hypothesis/exposure: derived from item tags. */
+function crossCaseLinks(item: NarrativeEvidence): string[] {
+  const links = new Set<string>([item.caseId]);
+  const text = `${item.id} ${item.tags.join(" ")} ${item.observation} ${item.interpretation}`;
+  for (const other of ALL_NARRATIVE_EVIDENCE) {
+    if (other.id !== item.id && text.includes(other.id)) links.add(other.caseId);
+  }
+  return [...links].filter((caseId) => caseId !== item.caseId);
+}
+
+/** All unlocked evidence holdings for the A.R.I.S. index. */
+export function unlockedEvidenceHoldings(snapshot: NarrativeSnapshot): ArchiveRecord[] {
+  return ALL_NARRATIVE_EVIDENCE.filter((item) =>
+    isEvidenceUnlockedById(item.id, snapshot),
+  ).map((item) => narrativeEvidenceToArchiveRecord(item, snapshot));
+}

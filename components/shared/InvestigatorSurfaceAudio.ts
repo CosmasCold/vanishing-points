@@ -17,7 +17,7 @@ import { subscribeLocomotionSteps, type LocomotionStepEvent } from "./UnifiedLoc
  * No audio files, no extra lights, no extra geometry.
  */
 
-export type SurfaceAudioScene = "archive" | "st-elmo" | "bodie" | "falkenruh" | "borovsko" | "wittenoom" | "hashima" | "sedlec" | "nara-dreamland" | "veyrsk" | "kalyra";
+export type SurfaceAudioScene = "archive" | "st-elmo" | "bodie" | "falkenruh" | "borovsko" | "wittenoom" | "hashima" | "sedlec" | "nara-dreamland" | "veyrsk" | "kalyra" | "gedi" | "goli-otok" | "villa-epecuen" | "st-kilda";
 
 type SurfaceKind =
   | "archive-parquet"
@@ -26,7 +26,10 @@ type SurfaceKind =
   | "bodie-plank"
   | "borovsko-concrete"
   | "borovsko-peat"
-  | "borovsko-shallow-water";
+  | "borovsko-shallow-water"
+  | "gedi-coral"
+  | "goli-limestone"
+  | "villa-salt";
 
 interface StepProfile {
   /** Damped body/heel thud frequency in Hz. */
@@ -119,6 +122,42 @@ const STEP_PROFILES: Record<SurfaceKind, StepProfile> = {
     bandGain: 0.13,
     bandDecay: 0.25,
     wet: 0.45,
+  },
+  // Gedi (case-07): coral-rag rubble and packed coral earth inside the
+  // walls — dry, granular crunch higher than grit, soft thud below.
+  "gedi-coral": {
+    thudHz: 92,
+    thudGain: 0.2,
+    thudDecay: 0.14,
+    bandHz: 2100,
+    bandQ: 0.7,
+    bandGain: 0.14,
+    bandDecay: 0.16,
+    wet: 0.08,
+  },
+  // Goli Otok (case-10): dry pale karst gravel and packed limestone dust —
+  // bright granular crunch over a firm, flat thud. Fully dry inland.
+  "goli-limestone": {
+    thudHz: 96,
+    thudGain: 0.24,
+    thudDecay: 0.13,
+    bandHz: 2400,
+    bandQ: 0.7,
+    bandGain: 0.2,
+    bandDecay: 0.12,
+    wet: 0,
+  },
+  // Villa Epecuén (case-11): brittle salt crust over dry sediment — a
+  // bright, granular crunch with a hollow flat thud and no moisture.
+  "villa-salt": {
+    thudHz: 88,
+    thudGain: 0.22,
+    thudDecay: 0.13,
+    bandHz: 2350,
+    bandQ: 0.75,
+    bandGain: 0.23,
+    bandDecay: 0.11,
+    wet: 0,
   },
 };
 
@@ -227,6 +266,36 @@ function resolveSurface(
         return "borovsko-concrete";
       case "wittenoom":
         return "bodie-grit";
+      case "gedi": {
+        // Inside the city walls: coral streets/pads. Outside: forest floor.
+        const insideWalls =
+          camera.x > -262 && camera.x < 268 && camera.z > -25 && camera.z < 502;
+        return insideWalls ? "gedi-coral" : "borovsko-peat";
+      }
+      case "goli-otok": {
+        // Goli datum: sea level is y=0. Below the surface the shared water
+        // audio owns the soundscape; wading at the waterline sloshes;
+        // everywhere else is dry karst limestone.
+        if (feetY < 0) return null;
+        if (feetY <= 0.4) return "borovsko-shallow-water";
+        return "goli-limestone";
+      }
+      case "st-kilda": {
+        // St Kilda datum: sea level is y=0. Below the surface the shared
+        // water audio owns the soundscape; wading at the waterline sloshes;
+        // everywhere else is wet Atlantic grassland/peat.
+        if (feetY < 0) return null;
+        if (feetY <= 0.4) return "borovsko-shallow-water";
+        return "borovsko-peat";
+      }
+      case "villa-epecuen": {
+        // Villa datum: lagoon surface is y=0. West of the dyke the ground is
+        // exposed salt crust; the town side is dry packed earth. At the
+        // present waterline the shared wading slosh takes over.
+        if (feetY < -0.05) return null;
+        if (feetY <= 0.22) return "borovsko-shallow-water";
+        return camera.x < -155 ? "villa-salt" : "bodie-grit";
+      }
     case "archive":
       return "archive-parquet";
     case "st-elmo":

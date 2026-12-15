@@ -12,7 +12,17 @@
 import { getCondition } from "@/lib/expedition/condition";
 import { getTraversalManager } from "@/lib/framework/TraversalManager";
 import { CASE_ROUTES } from "@/lib/caseRoutes";
-import { useGameStore } from "@/stores/gameStore";
+import { narrativeSnapshot, useGameStore } from "@/stores/gameStore";
+import {
+  unlockedArchiveRecordsForSurface,
+  visibleRecordSections,
+} from "@/data/archiveRecords";
+import { EVIDENCE_UNLOCK_CONDITIONS } from "@/data/evidenceRegistry";
+import {
+  evaluateUnlockCondition,
+  narrativeToolDefinition,
+  type EndingSelection,
+} from "@/data/narrativeTypes";
 import type { TabletUiData } from "./TabletDisplaySurface";
 
 /** Window event a case shell may dispatch to present the shared tablet. */
@@ -98,11 +108,26 @@ export function buildGenericTabletData(caseId: string | null): TabletUiData {
           },
         ];
 
+  const snapshot = narrativeSnapshot(store);
+  const evidenceUnlocks: Readonly<Record<string, unknown>> = EVIDENCE_UNLOCK_CONDITIONS;
+  const evidenceVisible = (id: string) => {
+    const gate = evidenceUnlocks[id] as Parameters<typeof evaluateUnlockCondition>[0] | undefined;
+    return evaluateUnlockCondition(gate, snapshot);
+  };
   const evidence = caseId
-    ? Object.values(store.evidence).filter((ev) => ev.caseId === caseId)
+    ? Object.values(store.evidence).filter((ev) => ev.caseId === caseId && evidenceVisible(ev.id))
     : [];
+  const narrativeDocs = unlockedArchiveRecordsForSurface("tablet", snapshot).map((record) => ({
+    id: record.id,
+    title: `${record.id} · ${record.title}`,
+    tag: "ARCHIVE RECORD",
+    body: [
+      record.summary,
+      ...visibleRecordSections(record, snapshot).map((section) => `[b]${section.heading}[/b]  ${section.body}`),
+    ].join(String.fromCharCode(10)),
+  }));
   const docs =
-    evidence.length > 0
+    evidence.length > 0 || narrativeDocs.length > 0
       ? evidence.map((ev) => ({
           id: ev.id,
           title: ev.claim.length > 56 ? `${ev.claim.slice(0, 53)}…` : ev.claim,
@@ -118,9 +143,25 @@ export function buildGenericTabletData(caseId: string | null): TabletUiData {
           },
         ];
 
+  const allDocs = [...docs, ...narrativeDocs];
+  const toolLog = snapshot.tools.map((toolId) => narrativeToolDefinition(toolId));
+  const endingLabel: Record<EndingSelection, string> = {
+    open: "Open Record",
+    restricted: "Restricted Custody",
+    distributed: "Distributed Custody",
+  };
+
   const impaired =
     condition.impairment > 0.01 || condition.exhausted || condition.level !== "normal";
   const pose = traversalPlayerPose();
+
+  const narrativeThreads = unlockedArchiveRecordsForSurface("tablet", snapshot).map((record) => ({
+    from: "Archive",
+    subject: `${record.id} — ${record.title}`,
+    time: now,
+    unread: true,
+    messages: [{ from: "Archive", time: now, text: record.summary }],
+  }));
 
   return {
     apps: {
@@ -130,7 +171,7 @@ export function buildGenericTabletData(caseId: string | null): TabletUiData {
       },
       docs: {
         title: "DOSSIER",
-        subtitle: `${docs.length} FIELD NOTE${docs.length === 1 ? "" : "S"} · EXAMINE → RECOVER → RECONSTRUCT → INTERPRET`,
+        subtitle: `${allDocs.length} FIELD NOTE${allDocs.length === 1 ? "" : "S"} · EXAMINE → RECOVER → RECONSTRUCT → INTERPRET`,
       },
       status: {
         title: "INVESTIGATOR STATUS",
@@ -154,7 +195,7 @@ export function buildGenericTabletData(caseId: string | null): TabletUiData {
       scaleNote: undefined,
       player: pose ? { pos: [pose.x, pose.z], yaw: pose.yaw } : null,
     },
-    docs,
+    docs: allDocs,
     docsKicker: "FIELD NOTES",
     gauges: [
       {
@@ -190,6 +231,10 @@ export function buildGenericTabletData(caseId: string | null): TabletUiData {
     pillText: impaired ? "ATTENTION" : "ALL SYSTEMS NOMINAL",
     logEntries: [
       { time: now, text: "Survey tablet linked", kind: "ok" },
+      ...toolLog.map((tool) => ({ time: now, text: `Held: ${tool?.label ?? "instrument"}`, kind: "info" as const })),
+      ...(snapshot.endingSelection
+        ? [{ time: now, text: `Custody stamped: ${endingLabel[snapshot.endingSelection]}`, kind: "ok" as const }]
+        : []),
       {
         time: now,
         text: impaired ? `Condition ${condition.level}` : "Vitals nominal",
@@ -197,7 +242,7 @@ export function buildGenericTabletData(caseId: string | null): TabletUiData {
       },
       { time: now, text: "Field plan loaded", kind: "info" },
     ],
-    threads,
+    threads: [...narrativeThreads, ...threads],
     threadsKicker: "FIELD LOG",
   };
 }

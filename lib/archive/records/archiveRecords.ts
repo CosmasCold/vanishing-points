@@ -71,6 +71,8 @@ export interface ArchiveRecordsInput {
   openedCaseIds: readonly string[];
   /** Entries on the permanent physical register. */
   registerEntries: number;
+  /** Pass 1 narrative holdings already gated by the caller (unlocked only). */
+  narrativeHoldings?: readonly ArchiveRecord[];
   station: ArchiveStationRecordSource;
 }
 
@@ -636,8 +638,8 @@ function stationRecord(
 }
 
 const CASE_ORDER = [
-  "case-01", "case-02", "case-03", "case-04", "case-05", "case-06",
-  "case-08", "case-09", "case-12", "case-13", "case-14", "case-15",
+  "case-01", "case-02", "case-03", "case-04", "case-05", "case-06", "case-07",
+  "case-08", "case-09", "case-10", "case-11", "case-12", "case-13", "case-14", "case-15",
 ];
 
 export function buildArchiveRecords(input: ArchiveRecordsInput): ArchiveRecord[] {
@@ -679,6 +681,8 @@ export function buildArchiveRecords(input: ArchiveRecordsInput): ArchiveRecord[]
     records.push(expeditionRecordEntry(record));
     record.incidents.forEach((_, index) => records.push(incidentRecordEntry(record, index)));
   }
+
+  if (input.narrativeHoldings) records.push(...input.narrativeHoldings);
 
   if (input.registerEntries >= 0) records.push(registerRecord(input));
   const discoveryContext = {

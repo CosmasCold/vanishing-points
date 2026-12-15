@@ -750,14 +750,15 @@ export function installArchiveLocalShadows(scene: THREE.Scene, renderer: THREE.W
           pi = zoneData.pi.slice(0, pointBudget);
           si = zoneData.si.slice(0, spotBudget);
         }
-        pli = deforming ? pointLights.map((_, i) => i) : zoneData.pli;
-        sli = deforming ? spotLights.map((_, i) => i) : zoneData.sli;
+        pli = zoneData.pli;
+        sli = zoneData.sli;
         scope = deforming ? "layout" : "zone";
       } else {
+        const deformingBounds = deforming ? shadowScratchBox.copy(bounds).expandByScalar(2.0) : bounds;
         pi = collectArchiveShadowIndices([], bounds, pointLights, spotFrusta);
         si = collectArchiveShadowIndices([], bounds, spotLights, spotFrusta);
-        pli = deforming ? pointLights.map((_, i) => i) : collectArchiveDirectLightIndices([], bounds, pointLights);
-        sli = deforming ? spotLights.map((_, i) => i) : collectArchiveDirectLightIndices([], bounds, spotLights);
+        pli = collectArchiveDirectLightIndices([], deformingBounds, pointLights);
+        sli = collectArchiveDirectLightIndices([], deformingBounds, spotLights);
       }
       if (!batched.isBatchedMesh && !(mesh as THREE.InstancedMesh).isInstancedMesh &&
         !(mesh as THREE.SkinnedMesh).isSkinnedMesh && !mesh.geometry.morphAttributes.position?.length &&

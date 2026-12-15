@@ -461,7 +461,7 @@ export const ARCHIVE_GLB_PATHS = [
   "/objects/archive/antique_leather_book_aged_low-poly.glb",
   "/objects/archive/corner_cupboard.glb",
   "/objects/archive/victorian_cabinet.glb",
-  "/objects/archive/ps1_investigation_board.glb",
+  "/objects/archive/schopenhauer_picture_with_frame.glb",
   "/objects/archive/inkwell_and_nibpen.glb",
   "/objects/archive/vintage_mantel_clock.glb",
   "/objects/archive/wall_lamp.glb",

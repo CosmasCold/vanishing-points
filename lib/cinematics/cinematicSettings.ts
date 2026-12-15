@@ -1,4 +1,4 @@
-export type CinematicScene = "archive" | "stElmo" | "keeper" | "bodie" | "falkenruh" | "borovsko" | "wittenoom" | "sedlec" | "canfranc" | "vallencourt" | "roccavela" | "hashima" | "kamen" | "nara-dreamland" | "veyrsk" | "voron" | "kalyra";
+export type CinematicScene = "archive" | "stElmo" | "keeper" | "bodie" | "falkenruh" | "borovsko" | "wittenoom" | "sedlec" | "canfranc" | "vallencourt" | "roccavela" | "hashima" | "kamen" | "nara-dreamland" | "veyrsk" | "voron" | "kalyra" | "gedi" | "goli-otok" | "villa-epecuen" | "st-kilda";
 
 /** Standard baseline vertical FOV for natural first-person perspective projection without edge stretching. */
 export const SHARED_CAMERA_FOV = 55.0;
@@ -46,6 +46,9 @@ export const CINEMATIC_DEFAULTS: Readonly<CinematicSettings> = Object.freeze({
  */
 export const CINEMATIC_PROFILES: Record<CinematicScene, Readonly<CinematicSettings>> = {
   hashima:{...CINEMATIC_DEFAULTS,halationIntensity:.025,halationWarmth:.45,distortion:.004,shadowDepth:.18,cornerDepth:.12,peripheralSoftness:.12},
+  "goli-otok":{...CINEMATIC_DEFAULTS,halationIntensity:.02,halationWarmth:.4,distortion:.004,shadowDepth:.16,cornerDepth:.11,peripheralSoftness:.11},
+  "st-kilda":{...CINEMATIC_DEFAULTS,halationIntensity:.02,halationWarmth:.4,distortion:.004,shadowDepth:.17,cornerDepth:.11,peripheralSoftness:.12},
+  "villa-epecuen":{...CINEMATIC_DEFAULTS,halationIntensity:.02,halationWarmth:.5,distortion:.004,shadowDepth:.17,cornerDepth:.12,peripheralSoftness:.10,grainResponse:.6},
   kamen: {...CINEMATIC_DEFAULTS, halationIntensity:.03, halationWarmth:.5, distortion:.005, shadowDepth:.20, cornerDepth:.14, peripheralSoftness:.14},
   archive: {
     ...CINEMATIC_DEFAULTS,
@@ -82,6 +85,11 @@ export const CINEMATIC_PROFILES: Record<CinematicScene, Readonly<CinematicSettin
     ...CINEMATIC_DEFAULTS,
     halationIntensity: 0.05, halationWarmth: 0.75,
     shadowDepth: 0.26, cornerDepth: 0.18, peripheralSoftness: 0.18,
+  },
+  gedi: {
+    ...CINEMATIC_DEFAULTS,
+    halationIntensity: 0.05, halationWarmth: 0.7,
+    shadowDepth: 0.28, cornerDepth: 0.2, peripheralSoftness: 0.2,
   },
   sedlec: {
     ...CINEMATIC_DEFAULTS,

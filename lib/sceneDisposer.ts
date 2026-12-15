@@ -35,6 +35,22 @@ export const SHARED_GLTF_PATHS = new Set<string>([
   "/objects/case01/victorian_street_lamp.glb",
 ]);
 
+const deferredGltfClears = new Set<string>();
+
+export function flushDeferredGltfClears(): number {
+  if (isEnvironmentTransitionInFlight() || deferredGltfClears.size === 0) return 0;
+  let cleared = 0;
+  for (const path of Array.from(deferredGltfClears)) {
+    deferredGltfClears.delete(path);
+    if (SHARED_GLTF_PATHS.has(path) || isEnvironmentAssetLeased(path)) continue;
+    try {
+      useGLTF.clear(path);
+      cleared += 1;
+    } catch {}
+  }
+  return cleared;
+}
+
 function declaredAssetPath(obj: THREE.Object3D): string | null {
   const userData = obj.userData;
   if (!userData) return null;
@@ -253,8 +269,15 @@ export function deepDisposeScene(
   });
 
   // 5. Clear GLTF caches only for paths no mounted environment still needs.
+  //    During an active transition, defer the clear until the incoming scene
+  //    finishes fading in so shared buffers are not torn out mid-handoff.
   if (glbPathsToClear && glbPathsToClear.length > 0) {
-    if (!isEnvironmentTransitionInFlight()) {
+    if (isEnvironmentTransitionInFlight()) {
+      glbPathsToClear.forEach((path) => {
+        if (SHARED_GLTF_PATHS.has(path) || isEnvironmentAssetLeased(path)) return;
+        deferredGltfClears.add(path);
+      });
+    } else {
       glbPathsToClear.forEach((path) => {
         if (SHARED_GLTF_PATHS.has(path)) return;
         if (isEnvironmentAssetLeased(path)) return;

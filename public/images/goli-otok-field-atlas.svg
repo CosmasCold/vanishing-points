@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 360">
+  <rect width="640" height="360" fill="#182026"/>
+  <path d="M0,250 Q160,235 320,248 T640,240 L640,360 L0,360 Z" fill="#1f2c34"/>
+  <path d="M120,246 L185,180 L280,140 L370,122 L465,152 L530,242 Z" fill="#8b877c" stroke="#b5afa0" stroke-width="1.5"/>
+  <path d="M210,244 L255,196 L325,182 L390,210 L425,244 Z" fill="#6f6b61"/>
+  <text x="28" y="44" fill="#c7bfb0" font-family="monospace" font-size="14" letter-spacing="3">CASE 10 · KVARNER GULF, CROATIA</text>
+  <text x="28" y="72" fill="#e8e2d5" font-family="Georgia, serif" font-size="24">Goli Otok — Tatinja Cove</text>
+  <text x="28" y="330" fill="#8e9aa3" font-family="monospace" font-size="11">KARST LIMESTONE · 4.54 KM² · REGISTRATION PLACEHOLDER</text>
+</svg>

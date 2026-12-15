@@ -314,6 +314,13 @@ export class AssetLifecycle {
     this.worlds.add(worldId);
   }
 
+  deactivateWorld(worldId: string): number {
+    if (this.activeWorldId === worldId) {
+      this.activeWorldId = null;
+    }
+    return this.evictInactiveWorlds();
+  }
+
   /** Evict every unleased asset that does not belong to the active world. */
   evictInactiveWorlds(): number {
     let evicted = 0;

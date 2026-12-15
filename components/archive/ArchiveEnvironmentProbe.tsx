@@ -4,7 +4,6 @@ import { useEffect, useRef } from "react";
 import { useThree, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { archiveLifecycle } from "./room/ArchiveLifecycleStore";
-import { compileArchivePrograms, getArchiveRenderTarget } from "./room/ArchiveShaderWarmup";
 import { ArchiveProbePacer, renderArchiveProbeFace } from "./room/ArchiveProbeCapture";
 
 interface ArchiveEnvironmentProbeProps {
@@ -21,14 +20,13 @@ const probeState = {
   capturing: false,
 };
 
-/** Every probe face is captured with positional/directional lights muted so the
- * IBL never bakes a lamp hotspot into every room. Muting changes the lights
- * state, which selects a different WebGLProgram variant for every material, so
- * capture warmup and capture must share this exact helper — otherwise the cube
- * warmup links the lit variants and the paced face render has to link the muted
- * ones synchronously. Returns a restore function; call it on every exit path. */
-function muteProbeLights(scene: THREE.Scene): () => void {
-  const muted: Array<{ light: THREE.Light; visible: boolean }> = [];
+/** Every probe face is captured with positional/directional light intensities
+ * zeroed so the IBL never bakes a lamp hotspot into every room, while keeping
+ * light visibility and NUM_POINT_LIGHTS / NUM_SPOT_LIGHTS unchanged so WebGL
+ * never compiles throwaway unlit shader variants. Returns a restore function;
+ * always call it in a finally block. */
+function zeroProbeLights(scene: THREE.Scene): () => void {
+  const saved: Array<{ light: THREE.Light; intensity: number }> = [];
   scene.traverse((object) => {
     const light = object as THREE.Light;
     if (!light.isLight || !light.visible) return;
@@ -38,11 +36,15 @@ function muteProbeLights(scene: THREE.Scene): () => void {
       light instanceof THREE.DirectionalLight ||
       light instanceof THREE.RectAreaLight
     ) {
-      muted.push({ light, visible: light.visible });
-      light.visible = false;
+      saved.push({ light, intensity: light.intensity });
+      light.intensity = 0;
     }
   });
-  return () => { for (const { light, visible } of muted) light.visible = visible; };
+  return () => {
+    for (const { light, intensity } of saved) {
+      light.intensity = intensity;
+    }
+  };
 }
 
 export default function ArchiveEnvironmentProbe({
@@ -50,7 +52,7 @@ export default function ArchiveEnvironmentProbe({
   intensity = 0.18,
   triggerKey,
 }: ArchiveEnvironmentProbeProps) {
-  const { gl, scene, camera } = useThree();
+  const { gl, scene } = useThree();
   const probeGroupRef = useRef<THREE.Group>(null);
   const cubeCameraRef = useRef<THREE.CubeCamera | null>(null);
   const cubeRenderTargetRef = useRef<THREE.WebGLCubeRenderTarget | null>(null);
@@ -213,55 +215,11 @@ export default function ArchiveEnvironmentProbe({
           state.probeInstrumentation.cubeCaptureStart = performance.now();
           state.faceIndex = 0;
           state.initialized = true;
-          // Capture the same shadowed lighting as the main view. Disabling
-          // shadow mapping also disabled sampling, baking light leaks into IBL.
-          // Target Carrel and Repository zones visible within the probe's 14m radius
-          // rather than re-compiling all 1,317 distant corridor objects.
-          const archRoot = scene.getObjectByName("archive-architecture-root");
-          const carrelRoot = scene.getObjectByName("archive-carrel-zone-root");
-          const repoRoot = scene.getObjectByName("archive-repository-zone-root");
-          const corridorRoot = scene.getObjectByName("archive-corridor-network-root");
-          const radRoot = scene.getObjectByName("archive-radiator-layout");
-          let probeCompileRoot: THREE.Object3D = scene;
-          if (archRoot || carrelRoot || repoRoot || corridorRoot || radRoot) {
-            const probeGroup = new THREE.Group();
-            probeGroup.userData.archiveWarmupWorldMatricesCurrent = true;
-            const seenProbe = new Set<THREE.Object3D>();
-            const probeObjs: THREE.Object3D[] = [];
-            for (const r of [archRoot, carrelRoot, repoRoot, corridorRoot, radRoot]) {
-              if (!r) continue;
-              r.traverse((o) => {
-                if (((o as THREE.Mesh).isMesh || (o as THREE.Points).isPoints) && !seenProbe.has(o)) {
-                  seenProbe.add(o);
-                  probeObjs.push(o);
-                }
-              });
-            }
-            probeGroup.traverse = (cb) => { probeObjs.forEach(cb); };
-            probeCompileRoot = probeGroup;
-          }
-
-          // Warm the same light signature the faces render with (see
-          // muteProbeLights). Leaving the lights on here linked ~70 unused
-          // variants and made the first paced face compile the real ones inline.
-          const restoreWarmupLights = muteProbeLights(scene);
-          void compileArchivePrograms(gl, scene, state.faces[0], cubeRenderTarget, gl.shadowMap.enabled, scene.environment, () => !state.active, probeCompileRoot).then(
-            () => {
-              restoreWarmupLights();
-              if (!state.active) return;
-              // Provenance for the loading report: variants linked before the
-              // paced faces and any that still appear inside them.
-              state.probeInstrumentation.programsBeforeFaces = (gl as any).info?.programs?.length ?? 0;
-              state.programsReady = true;
-            },
-            (error) => {
-              restoreWarmupLights();
-              if (!state.active) return;
-              console.warn("[VP-REFLECT] Cube shader warmup failed:", error);
-              state.active = false; state.pacer.dispose(); probeState.capturing = false;
-              archiveLifecycle.setError('Environment shader warmup failed', String(error));
-            },
-          );
+          // Light counts and 128px CubeUV PMREM layout already match Tier 1
+          // warmup (zeroProbeLights zeroes intensities without hiding lights),
+          // so face rendering reuses already-compiled programs without a separate pass.
+          state.probeInstrumentation.programsBeforeFaces = (gl as any).info?.programs?.length ?? 0;
+          state.programsReady = true;
         } catch (e) {
           console.error("[VP-REFLECT] Progressive init failed:", e);
           progressiveStateRef.current.active = false;
@@ -287,7 +245,7 @@ export default function ArchiveEnvironmentProbe({
           // view-dependent specular reflections then appear to follow the player
           // across floors/desks. Ambient/hemisphere illumination and scene
           // geometry/emissive surfaces remain captured for legitimate reflections.
-          const restoreLights = muteProbeLights(scene);
+          const restoreLights = zeroProbeLights(scene);
 
           try {
             renderArchiveProbeFace(gl, scene, state.faces[state.faceIndex], state.cubeRenderTarget!,
@@ -335,6 +293,7 @@ export default function ArchiveEnvironmentProbe({
           const probeInstrumentation = state.probeInstrumentation;
 
           probeInstrumentation.cubeCaptureEnd = performance.now();
+          probeInstrumentation.programsAfterFaces = (gl as any).info?.programs?.length ?? 0;
           probeInstrumentation.faceStats = state.faceStats;
           probeInstrumentation.shadowStats = state.shadowStats;
 
@@ -371,23 +330,13 @@ export default function ArchiveEnvironmentProbe({
           envTextureRef.current = envMap;
           probeInstrumentation.pmremEnd = performance.now();
 
-          // Assign to scene environment
-          // Keep the current environment visible until the final PMREM variant
-          // links. Publish the identical final texture once compilation completes.
-          const finalCompileStart = performance.now();
-          const probeCompileRoot = scene.getObjectByName("archive-carrel-zone-root") || scene;
-          void compileArchivePrograms(gl, scene, camera, getArchiveRenderTarget(), true, envMap, () => envTextureRef.current !== envMap, probeCompileRoot).then(() => {
-            if (envTextureRef.current !== envMap || pmremRenderTargetRef.current !== pmremRenderTarget) return;
-            scene.environment = envMap;
-            probeInstrumentation.finalEnvironmentReadyMs = performance.now() - finalCompileStart;
-            probeInstrumentation.totalReadinessMs = performance.now() - probeInstrumentation.totalStart;
-            archiveLifecycle.reportComponentReady("environment-probe");
-          }).catch((error) => {
-            console.warn("[VP-REFLECT] Final environment warmup failed:", error);
-            if (envTextureRef.current === envMap && pmremRenderTargetRef.current === pmremRenderTarget) {
-              archiveLifecycle.setError("Environment shader warmup failed", String(error));
-            }
-          });
+          // Assign to scene environment directly: the initial fallback already
+          // used the identical 128px CubeUV PMREM layout, so swapping textures
+          // requires zero shader recompilation.
+          scene.environment = envMap;
+          probeInstrumentation.finalEnvironmentReadyMs = 0;
+          probeInstrumentation.totalReadinessMs = +(performance.now() - probeInstrumentation.totalStart).toFixed(3);
+          archiveLifecycle.reportComponentReady("environment-probe");
 
           // All face draws have already relinquished renderer state.
           state.pacer.dispose();

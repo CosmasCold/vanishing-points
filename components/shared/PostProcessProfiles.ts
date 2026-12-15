@@ -7,7 +7,7 @@
  * Keep this file only as a record; do not import it from a renderer.
  */
 
-export type ScenePostPreset = "archive" | "stElmo" | "keeper" | "bodie" | "borovsko" | "wittenoom" | "sedlec" | "canfranc" | "vallencourt" | "roccavela" | "hashima" | "nara-dreamland" | "veyrsk" | "voron" | "kalyra" | "falkenruh";
+export type ScenePostPreset = "archive" | "stElmo" | "keeper" | "bodie" | "borovsko" | "wittenoom" | "sedlec" | "canfranc" | "vallencourt" | "roccavela" | "hashima" | "nara-dreamland" | "veyrsk" | "voron" | "kalyra" | "falkenruh" | "gedi" | "goli-otok" | "st-kilda";
 
 export interface ScenePostProfile {
   name: ScenePostPreset;
@@ -609,6 +609,24 @@ export const WittenoomPostProfile: ScenePostProfile = {
   },
 };
 
+// Gedi (case-07): humid coastal-forest twilight — Ani twilight family with
+// greener, heavier air: cooler shadow tint, slightly lower exposure and
+// saturation, a touch more grain, softer bloom.
+export const GediPostProfile: ScenePostProfile = {
+  ...WittenoomPostProfile,
+  name: "gedi",
+  exposure: 1.04,
+  contrast: 1.05,
+  saturation: 0.8,
+  shadowTint: [0.09, 0.105, 0.1],
+  midtoneTint: [0.94, 0.94, 0.88],
+  highlightTint: [0.98, 0.97, 0.92],
+  grainIntensity: 0.042,
+  ditherIntensity: 0.026,
+  lensSmudgeIntensity: 0.03,
+  bloom: { ...WittenoomPostProfile.bloom, intensity: 0.24 },
+};
+
 export const SedlecPostProfile: ScenePostProfile = {
   name: "sedlec",
   exposure: 1.02,
@@ -794,12 +812,15 @@ export const RhyolitePostProfile: ScenePostProfile = {
 
 export const POST_PROFILES: Record<ScenePostPreset, ScenePostProfile> = {
   hashima:{...CanfrancPostProfile,name:"hashima",exposure:1.02,contrast:1.09,saturation:.91,shadowTint:[.96,.99,1.025],midtoneTint:[1.015,1.01,.98],highlightTint:[.99,1.01,1.02],grainIntensity:.01,lensSmudgeIntensity:.008,chromaticAberration:{enabled:false,offset:[0,0]}},
+  "goli-otok":{...CanfrancPostProfile,name:"goli-otok",exposure:1.0,contrast:1.08,saturation:.89,shadowTint:[.95,.99,1.03],midtoneTint:[1.015,1.008,.98],highlightTint:[1.0,1.01,1.01],grainIntensity:.011,lensSmudgeIntensity:.01,chromaticAberration:{enabled:false,offset:[0,0]}},
+  "st-kilda":{...CanfrancPostProfile,name:"st-kilda",exposure:0.98,contrast:1.07,saturation:.84,shadowTint:[.94,.99,1.04],midtoneTint:[1.01,1.008,.985],highlightTint:[1.0,1.01,1.012],grainIntensity:.012,lensSmudgeIntensity:.01,chromaticAberration:{enabled:false,offset:[0,0]}},
   archive: ArchivePostProfile,
   stElmo: StElmoPostProfile,
   keeper: KeeperPostProfile,
   bodie: BodiePostProfile,
   borovsko: BorovskoPostProfile,
   wittenoom: WittenoomPostProfile,
+  gedi: GediPostProfile,
   sedlec: SedlecPostProfile,
   canfranc: CanfrancPostProfile,
   vallencourt: VallencourtPostProfile,

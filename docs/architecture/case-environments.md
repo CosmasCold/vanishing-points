@@ -81,8 +81,8 @@ movement loop, gravity, step handling or pointer-lock logic.
 
 ```
 case-01 … case-15 (case-07 Gedi, case-10 Goli Otok and case-11 Villa
-Epecuén have canonical identities per the roster above but are not yet
-implemented or registered)
+Epecuén are registered per the roster above; case-11's Phase 1 environment
+is the first playable Villa Epecuén blockout)
 ```
 
 Keys are save data: adding a case appends an entry, renaming one breaks travel

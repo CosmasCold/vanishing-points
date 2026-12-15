@@ -340,7 +340,7 @@ export function TerrainLocomotion({
         // below, which is the same for every case.
         const mountVerdict = c
           ? ladderDecision({
-              height: Math.abs(c.topY - (atTop && !atBase ? exitY : c.baseY)),
+              height: Math.abs(c.topY - c.baseY),
               suitability: 0.8,
               distance: 0,
             })
@@ -504,8 +504,19 @@ export function TerrainLocomotion({
       });
       cfg.water.onSample?.({ mode, depth, feetY: p.y, eyeY: p.y + p.eye });
     }
-    if (swim.current.active && isSwimmingMode(mode) === false && mode !== "dry") {
-      // Left the deep band but still wading: hand control back to the walker.
+    if (swim.current.active && isSwimmingMode(mode) === false) {
+      // Left the deep band (wading or dry): hand control back to the walker.
+      // The swim float bounds feetY against the bed, so over a rising bed
+      // the feet can end up BELOW the bed surface at the handover. The land
+      // solver's landing test requires ground <= feetY, which then never
+      // fires and the body falls through the terrain until the escape
+      // recovery teleports it back (demonstrated at Goli Otok's quay bar
+      // and Borovsko-pattern shallows). Clamp to the bed and re-ground.
+      if (p.y < bedY) {
+        p.y = bedY;
+        p.floor = bedY;
+        advanced.current.reset(p.x, p.z, p.y, p.yaw);
+      }
       swim.current.active = false;
     }
     const swimming = isSwimmingMode(mode);

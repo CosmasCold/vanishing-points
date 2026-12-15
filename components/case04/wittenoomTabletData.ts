@@ -5,7 +5,10 @@
  * (observations as inbox threads). No parallel store, no invented mechanics.
  */
 import { getCondition } from "@/lib/expedition/condition";
-import { useGameStore } from "@/stores/gameStore";
+import { narrativeSnapshot, useGameStore } from "@/stores/gameStore";
+import { unlockedArchiveRecordsForSurface, visibleRecordSections } from "@/data/archiveRecords";
+import { narrativeToolDefinition, evaluateUnlockCondition } from "@/data/narrativeTypes";
+import { case04NarrativeEvidence } from "@/data/case04Evidence";
 import type { TabletUiData } from "../shared/survey/tablet/TabletDisplaySurface";
 import {
   LANDMARKS,
@@ -70,6 +73,31 @@ export function buildWittenoomTabletData(
           },
         ];
 
+  const snapshot = narrativeSnapshot(store);
+  const narrativeDocs = unlockedArchiveRecordsForSurface("tablet", snapshot).map((record) => ({
+    id: record.id,
+    title: `${record.id} · ${record.title}`,
+    tag: "ARCHIVE RECORD",
+    body: [
+      record.summary,
+      ...visibleRecordSections(record, snapshot).map((section) => `[b]${section.heading}[/b]  ${section.body}`),
+    ].join(String.fromCharCode(10)),
+  }));
+  const heldTools = snapshot.tools.map((toolId) => narrativeToolDefinition(toolId)?.label ?? toolId);
+  const aniEvidenceDocs = case04NarrativeEvidence
+    .filter((item) => evaluateUnlockCondition(item.unlockCondition, snapshot))
+    .map((item) => ({
+      id: item.id,
+      title: `${item.id} · ${item.claim.length > 64 ? `${item.claim.slice(0, 61)}…` : item.claim}`,
+      tag: "CASE EVIDENCE",
+      body: [
+        item.observation,
+        `[b]Interpretation[/b]  ${item.interpretation}`,
+        `[b]Mundane resolution[/b]  ${item.mundaneResolution}`,
+        `[b]Residual[/b]  ${item.residual}`,
+      ].join(String.fromCharCode(10, 10)),
+    }));
+
   const impaired =
     condition.impairment > 0.01 || condition.exhausted || condition.level !== "normal";
 
@@ -81,7 +109,7 @@ export function buildWittenoomTabletData(
       },
       docs: {
         title: "DOSSIER",
-        subtitle: `${LANDMARKS.length} FIELD NOTES · EXAMINE → RECOVER → RECONSTRUCT → INTERPRET`,
+        subtitle: `${LANDMARKS.length + narrativeDocs.length} FIELD NOTES · EXAMINE → RECOVER → RECONSTRUCT → INTERPRET`,
       },
       status: {
         title: "INVESTIGATOR STATUS",
@@ -127,12 +155,12 @@ export function buildWittenoomTabletData(
       scaleNote: undefined,
       player: pose ? { pos: [pose.x, pose.z], yaw: pose.yaw } : null,
     },
-    docs: LANDMARKS.map((l) => ({
+    docs: [...LANDMARKS.map((l) => ({
       id: l.id,
       title: l.name,
       tag: l.classification.toUpperCase(),
       body: `${l.description}\n\n[b]Position[/b]  E ${l.position[0]} m · N ${l.position[1]} m · ground ${groundHeight(l.position[0], l.position[1]).toFixed(1)} m`,
-    })),
+    })), ...narrativeDocs, ...aniEvidenceDocs],
     docsKicker: "FIELD NOTES",
     gauges: [
       {
@@ -168,6 +196,7 @@ export function buildWittenoomTabletData(
     pillText: impaired ? "ATTENTION" : "ALL SYSTEMS NOMINAL",
     logEntries: [
       { time: now, text: "Survey tablet linked", kind: "ok" },
+      ...heldTools.map((label) => ({ time: now, text: `Held: ${label}`, kind: "info" as const })),
       {
         time: now,
         text: impaired ? `Condition ${condition.level}` : "Vitals nominal",

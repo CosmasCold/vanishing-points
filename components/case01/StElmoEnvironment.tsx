@@ -41,6 +41,7 @@ import { StElmoExteriorWeatheringPass } from "./StElmoExteriorWeathering";
 import ThinVolumetricFog from "./ThinVolumetricFog";
 
 import StElmoEffectClock from "./StElmoEffectClock";
+import { registerTabletWeatherProvider } from "@/components/shared/survey/tablet/TabletGlassRain";
 
 declare global {
 
@@ -481,6 +482,26 @@ export default function StElmoEnvironment() {
       if (scene.fog === coastalFog) scene.fog = previousFog;
     };
   }, [scene]);
+
+  // Opt-in Survey Tablet weather: St Elmo's storm rain and interior shelter.
+  useEffect(() => {
+    return registerTabletWeatherProvider("case-01", () => {
+      const controls = window as unknown as {
+        __stElmoSubsceneActive?: boolean;
+        __stElmoIsInterior?: boolean;
+        __stElmoCameraControls?: { isInterior?: () => boolean };
+      };
+      return {
+        intensity: 0.9,
+        windWorld: [-1.8, 0, -0.75],
+        isSheltered: Boolean(
+          controls.__stElmoSubsceneActive ||
+            controls.__stElmoIsInterior ||
+            controls.__stElmoCameraControls?.isInterior?.(),
+        ),
+      };
+    });
+  }, []);
 
   // Diagnostic Pass: Temporarily disable EffectComposer / PostProcessStack to test raw 3D scene FPS
 

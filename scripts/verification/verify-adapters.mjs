@@ -231,15 +231,18 @@ try {
         im.setContext("EXPLORATION");
         api.teleport(20, -6.2, 0, 0, 0);
         api.setKeys({ KeyW: true });
-        await new Promise((r) => setTimeout(r, 900));
+        // Headless software rendering advances far less sim-time per
+        // wall-clock second; 900 ms lands within millimetres of the
+        // 0.2 m threshold. Hold longer, thresholds unchanged.
+        await new Promise((r) => setTimeout(r, 2200));
         const forward = api.getPosition();
         im.setContext("EXPLORATION");
         api.setKeys({ KeyW: false, ControlLeft: true });
-        await new Promise((r) => setTimeout(r, 900));
+        await new Promise((r) => setTimeout(r, 2200));
         const dive = api.getPosition();
         im.setContext("EXPLORATION");
         api.setKeys({ ControlLeft: false, Space: true });
-        await new Promise((r) => setTimeout(r, 900));
+        await new Promise((r) => setTimeout(r, 2200));
         const ascend = api.getPosition();
         api.setKeys({ Space: false });
         return { forward, dive, ascend, water: api.getWaterState(), context: im.getContext() };

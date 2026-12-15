@@ -3,6 +3,7 @@
 import { PerspectiveCamera } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import React, { Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import * as THREE from "three";
 
 import styles from "./ArchiveShell.module.css";
@@ -10,7 +11,6 @@ import { archiveInteractionRegistry } from "./room/ArchiveInteractionRegistry";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { useGameStore } from "@/stores/gameStore";
 import ArchiveCorridorNetwork from "./corridor/ArchiveCorridorNetwork";
-import ArchiveFloor4 from "./ArchiveFloor4";
 import { FlashlightRig } from '../shared/FlashlightRig';
 import { ArchiveTerminalCamera, archiveChairMotion, type ArchiveTerminalFocus } from './room/ArchiveInteractionMotion';
 import ArchivePostProcessing from "./ArchivePostProcessing";
@@ -69,12 +69,11 @@ import { ARCHIVE_COOL_AMBIENT_COLOR, ARCHIVE_COOL_AMBIENT_INTENSITY } from "./co
 import { createArchiveZoneCullingState, updateArchiveZoneCulling } from "./room/ArchiveZoneCulling";
 import ArchivePrecompileWarmup from "./room/ArchivePrecompileWarmup";
 import { archiveLifecycle } from "./room/ArchiveLifecycleStore";
-import { applyShadowOptimization, releaseShadowOptimization, triggerShadowUpdate } from "@/hooks/useShadowOptimization";
+import { applyShadowOptimization, refreshRegisteredShadowLights, releaseShadowOptimization, triggerShadowUpdate } from "@/hooks/useShadowOptimization";
 import { ArchiveInteractionRaycast } from "./ArchiveInteractionRaycast";
 import ArchiveInitialRenderGate from "./room/ArchiveInitialRenderGate";
 import { installArchiveLocalShadows } from "./room/ArchiveLocalShadows";
 import { ARCHIVE_DEPARTMENT_ROOMS, resolveArchiveDepartmentMovement } from "@/lib/archive/archiveDepartmentLayout";
-import ArchiveFloor2 from "./ArchiveFloor2";
 import {
   ARCHIVE_FLOOR2_ORIGIN,
   isArchiveFloor2Position,
@@ -85,14 +84,17 @@ import {
   isArchiveFloor4Position,
   resolveArchiveFloor4Movement,
 } from "@/lib/archive/archiveFloor4Layout";
-import ArchiveFloor1 from "./ArchiveFloor1";
-import ArchiveBasement from "./ArchiveBasement";
 import { BASEMENT_DOORS, isArchiveBasementPosition, resolveArchiveBasementMovement } from "@/lib/archive/archiveBasementLayout";
 import {
   ARCHIVE_FLOOR1_ORIGIN,
   isArchiveFloor1Position,
   resolveArchiveFloor1Movement,
 } from "@/lib/archive/archiveFloor1Layout";
+
+const ArchiveFloor2 = dynamic(() => import("./ArchiveFloor2"), { ssr: false });
+const ArchiveFloor1 = dynamic(() => import("./ArchiveFloor1"), { ssr: false });
+const ArchiveFloor4 = dynamic(() => import("./ArchiveFloor4"), { ssr: false });
+const ArchiveBasement = dynamic(() => import("./ArchiveBasement"), { ssr: false });
 
 import { STOREY_RISE, LANDING_DEPTH, FLIGHT_RUN, SHAFT_CLEAR_LENGTH, archiveStairElevation } from '@/lib/archive/archiveStairwellLayout';
 
@@ -1951,6 +1953,106 @@ function ArchiveCanvasDisposer() {
   return null;
 }
 
+function StoreyMountShadowRefresh() {
+  const { gl, scene } = useThree();
+  useEffect(() => {
+    refreshRegisteredShadowLights(scene);
+    triggerShadowUpdate(gl);
+  }, [gl, scene]);
+  return null;
+}
+
+function ArchiveStoreyLoader({
+  openDoorsRef,
+}: {
+  openDoorsRef: React.MutableRefObject<Set<string>>;
+}) {
+  const { camera, gl, scene } = useThree();
+  const [mounted, setMounted] = useState({
+    floor4: false,
+    floor2: false,
+    floor1: false,
+    basement: false,
+  });
+  const checkAccumRef = useRef(0.2);
+
+  useFrame((_, delta) => {
+    checkAccumRef.current += delta;
+    if (checkAccumRef.current < 0.2) return;
+    checkAccumRef.current = 0;
+
+    const { x, y, z } = camera.position;
+    const inStairApproach = x > 17.5 && z > 15.5;
+    const nextFloor4 = y > 2.2 || (inStairApproach && y > 1.85);
+    const nextFloor2 = (inStairApproach && y > -6.5 && y < 2.6) || (y < -0.3 && y > -7.5);
+    const nextFloor1 = y < -3.2 && y > -11.5;
+    const nextBasement = y < -7.2;
+
+    setMounted((prev) => {
+      if (
+        prev.floor4 === nextFloor4 &&
+        prev.floor2 === nextFloor2 &&
+        prev.floor1 === nextFloor1 &&
+        prev.basement === nextBasement
+      ) {
+        return prev;
+      }
+      if (
+        (!prev.floor4 && nextFloor4) ||
+        (!prev.floor2 && nextFloor2) ||
+        (!prev.floor1 && nextFloor1) ||
+        (!prev.basement && nextBasement)
+      ) {
+        refreshRegisteredShadowLights(scene);
+        triggerShadowUpdate(gl);
+      }
+      return {
+        floor4: nextFloor4,
+        floor2: nextFloor2,
+        floor1: nextFloor1,
+        basement: nextBasement,
+      };
+    });
+  });
+
+  return (
+    <>
+      {mounted.floor2 && (
+        <Suspense fallback={null}>
+          <group name="archive-floor2-zone-root">
+            <ArchiveFloor2 openDoors={openDoorsRef.current} />
+            <StoreyMountShadowRefresh />
+          </group>
+        </Suspense>
+      )}
+      {mounted.floor1 && (
+        <Suspense fallback={null}>
+          <group name="archive-floor1-zone-root">
+            <ArchiveFloor1 openDoors={openDoorsRef.current} />
+            <StoreyMountShadowRefresh />
+          </group>
+        </Suspense>
+      )}
+      {mounted.basement && (
+        <Suspense fallback={null}>
+          <group name="archive-basement-zone-root">
+            <ArchiveBasement openDoors={openDoorsRef.current} />
+            <StoreyMountShadowRefresh />
+          </group>
+        </Suspense>
+      )}
+      {mounted.floor4 && (
+        <Suspense fallback={null}>
+          <group name="archive-floor4-zone-root">
+            <ArchiveFloor4 openDoors={openDoorsRef.current} />
+            <StoreyMountShadowRefresh />
+          </group>
+        </Suspense>
+      )}
+    </>
+  );
+}
+
 
 
 
@@ -3132,7 +3234,7 @@ export default function ArchiveRoomBlockout() {
         }}
         onCreated={({ gl, scene }) => {
           gl.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
-          gl.debug.checkShaderErrors = false;
+          gl.debug.checkShaderErrors = process.env.NODE_ENV !== "production";
           gl.setClearColor(new THREE.Color("#000000"), 1);
           gl.toneMapping = THREE.NoToneMapping;
           applyShadowOptimization(gl, scene);
@@ -3289,29 +3391,7 @@ export default function ArchiveRoomBlockout() {
             </group>
           </Suspense>
 
-          <Suspense fallback={null}>
-            <group name="archive-floor2-zone-root">
-              <ArchiveFloor2 openDoors={openDoorsRef.current} />
-            </group>
-          </Suspense>
-
-          <Suspense fallback={null}>
-            <group name="archive-floor1-zone-root">
-              <ArchiveFloor1 openDoors={openDoorsRef.current} />
-            </group>
-          </Suspense>
-
-          <Suspense fallback={null}>
-            <group name="archive-basement-zone-root">
-              <ArchiveBasement openDoors={openDoorsRef.current} />
-            </group>
-          </Suspense>
-
-          <Suspense fallback={null}>
-            <group name="archive-floor4-zone-root">
-              <ArchiveFloor4 openDoors={openDoorsRef.current} />
-            </group>
-          </Suspense>
+          <ArchiveStoreyLoader openDoorsRef={openDoorsRef} />
 
           <FlashlightRig enabled={false} intensity={480} bounceIntensity={2.4} waterInteraction={false} archive />
           <ArchivePrecompileWarmup />

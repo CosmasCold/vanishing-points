@@ -18,7 +18,10 @@ import {
 } from "@/lib/archive/archiveSurveyLayout";
 import { buildGenericTabletData } from "@/components/shared/survey/tablet/tabletData";
 import type { TabletUiData } from "@/components/shared/survey/tablet/TabletDisplaySurface";
-import { useGameStore } from "@/stores/gameStore";
+import { narrativeSnapshot, useGameStore } from "@/stores/gameStore";
+import { unlockedArchiveRecordsForSurface, visibleRecordSections } from "@/data/archiveRecords";
+import { narrativeToolDefinition } from "@/data/narrativeTypes";
+import { observedNarrativeEvidence } from "@/data/evidenceRegistry";
 
 interface ArchivePoseRead {
   x: number;
@@ -111,14 +114,45 @@ export function buildArchiveTabletData(): TabletUiData {
   const floorLabelById = new Map(
     ARCHIVE_SURVEY_FLOORS.map((candidate) => [candidate.id, candidate.label]),
   );
-  const docs = ARCHIVE_SURVEY_ZONES.filter((zone) =>
-    zoneVisible(zone.id, zone.discovery.initiallyKnown),
-  ).map((zone) => ({
-    id: zone.id,
-    title: zone.label,
-    tag: zone.kind.toUpperCase(),
-    body: `${floorLabelById.get(zone.floorId) ?? zone.floorId}\n\n[b]Extent[/b]  X ${zone.bounds[0]} … ${zone.bounds[2]} m · Z ${zone.bounds[1]} … ${zone.bounds[3]} m\n[b]Source[/b]  ${zone.source}`,
+  const snapshot = narrativeSnapshot(store);
+  const narrativeDocs = unlockedArchiveRecordsForSurface("archive-tablet", snapshot).map((record) => ({
+    id: record.id,
+    title: `${record.id} · ${record.title}`,
+    tag: "ARCHIVE RECORD",
+    body: [
+      record.summary,
+      `[b]Observation[/b]  ${record.observation}`,
+      `[b]Interpretation[/b]  ${record.interpretation}`,
+      `[b]Mundane resolution[/b]  ${record.mundaneResolution}`,
+      `[b]Residual[/b]  ${record.residual}`,
+      ...visibleRecordSections(record, snapshot).map((section) => `[b]${section.heading}[/b]  ${section.body}`),
+    ].join(String.fromCharCode(10)),
   }));
+  const heldTools = snapshot.tools.map((toolId) => narrativeToolDefinition(toolId)?.label ?? toolId);
+  const evidenceDocs = observedNarrativeEvidence(snapshot).map((item) => ({
+    id: item.id,
+    title: `${item.id} · ${item.claim.slice(0, 60)}`,
+    tag: "CASE EVIDENCE",
+    body: [
+      item.observation,
+      `[b]Interpretation[/b]  ${item.interpretation}`,
+      `[b]Mundane resolution[/b]  ${item.mundaneResolution}`,
+      `[b]Residual[/b]  ${item.residual}`,
+    ].join(String.fromCharCode(10, 10)),
+  }));
+
+  const docs = [
+    ...ARCHIVE_SURVEY_ZONES.filter((zone) =>
+      zoneVisible(zone.id, zone.discovery.initiallyKnown),
+    ).map((zone) => ({
+      id: zone.id,
+      title: zone.label,
+      tag: zone.kind.toUpperCase(),
+      body: `${floorLabelById.get(zone.floorId) ?? zone.floorId}\n\n[b]Extent[/b]  X ${zone.bounds[0]} … ${zone.bounds[2]} m · Z ${zone.bounds[1]} … ${zone.bounds[3]} m\n[b]Source[/b]  ${zone.source}`,
+    })),
+    ...narrativeDocs,
+    ...evidenceDocs,
+  ];
 
   return {
     ...base,
@@ -152,6 +186,10 @@ export function buildArchiveTabletData(): TabletUiData {
     logEntries: [
       ...base.logEntries.slice(0, 2),
       { time: base.logEntries[2]?.time ?? "", text: "Archive plan loaded", kind: "info" as const },
+      ...heldTools.map((label) => ({ time: base.logEntries[2]?.time ?? "", text: `Held: ${label}`, kind: "info" as const })),
+      ...(snapshot.endingSelection
+        ? [{ time: base.logEntries[2]?.time ?? "", text: `Custody stamped: ${snapshot.endingSelection}`, kind: "ok" as const }]
+        : []),
     ],
   };
 }

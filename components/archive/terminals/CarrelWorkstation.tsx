@@ -5,6 +5,8 @@ import { useExpeditionStore } from "@/lib/expedition/store";
 import { OUTCOME_LABELS, caseDisplayName, type ExpeditionIncident, type ExpeditionRecord } from "@/lib/expedition/types";
 import { conditionLabel, getCondition, subscribeCondition, type ConditionSnapshot } from "@/lib/expedition/condition";
 import { useGameStore } from "@/stores/gameStore";
+import { unlockedArchiveRecordsForSurface, visibleRecordSections } from "@/data/archiveRecords";
+import { unlockedNarrativeEvidence } from "@/data/evidenceRegistry";
 import { CARREL_ROUTES, carrelSessions, type CarrelRoute } from "@/lib/archive/terminals/archiveTerminals";
 import { inputManager } from "@/lib/input/InputManager";
 import type { ArchiveTerminalAppProps } from "./terminalAppProps";
@@ -82,6 +84,11 @@ export function CarrelWorkstation({ terminal, onExit, onOpenExpeditionRecord }: 
   const records = useExpeditionStore((state) => state.records);
   const annotations = useExpeditionStore((state) => state.annotations);
   const caseProgress = useGameStore((state) => state.caseProgress);
+  const narrativeUnlocks = useGameStore((state) => state.narrativeUnlocks);
+  const narrativeTools = useGameStore((state) => state.narrativeTools);
+  const narrativeEvidence = useGameStore((state) => state.evidence);
+  const narrativeEvents = useGameStore((state) => state.events);
+  const narrativeEnding = useGameStore((state) => state.endingSelection);
   const condition = useConditionSnapshot();
   const clock = useClock();
   const [pane, setPane] = useState<"rail" | "list">("rail");
@@ -113,6 +120,45 @@ export function CarrelWorkstation({ terminal, onExit, onOpenExpeditionRecord }: 
     () => [...annotations].sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : -1)),
     [annotations],
   );
+
+  // Pass 1 narrative records filed to this carrel (unlocked gates only),
+  // appended after the investigator's own field annotations.
+  const narrativeNotes = useMemo(() => {
+    const snapshot = {
+      flags: narrativeUnlocks,
+      tools: narrativeTools,
+      completedCases: [
+        ...new Set([
+          ...Object.values(caseProgress).filter((pr) => pr.lifecycle === "ARCHIVE").map((pr) => pr.caseId),
+          ...narrativeEvents.filter((e) => e.type === "CASE_CONCLUDED").map((e) => e.caseId),
+        ]),
+      ],
+      evidenceStates: Object.fromEntries(Object.values(narrativeEvidence).map((ev) => [ev.id, ev.epistemicState])),
+      endingSelection: narrativeEnding,
+    };
+    const evidenceNotes = unlockedNarrativeEvidence(snapshot)
+      .filter((item) => {
+        const state = snapshot.evidenceStates[item.id];
+        return state !== undefined && state !== "UNKNOWN" && state !== "REJECTED";
+      })
+      .map((item) => ({
+        id: item.id,
+        title: `[${item.id}] ${item.claim.length > 80 ? `${item.claim.slice(0, 77)}…` : item.claim}`,
+        note: [item.observation, `Interpretation: ${item.interpretation}`, `Residual: ${item.residual}`].join(String.fromCharCode(10)),
+        caseId: item.caseId,
+        updatedAt: "",
+      }));
+    return [...unlockedArchiveRecordsForSurface("carrel", snapshot).map((record) => ({
+      id: record.id,
+      title: `[${record.id}] ${record.title}`,
+      note: [
+        record.summary,
+        ...visibleRecordSections(record, snapshot).map((section) => `${section.heading}: ${section.body}`),
+      ].join("\n"),
+      caseId: record.caseId,
+      updatedAt: record.date ?? "",
+    })), ...evidenceNotes];
+  }, [narrativeUnlocks, narrativeTools, narrativeEvidence, narrativeEvents, narrativeEnding, caseProgress]);
 
   const cases = useMemo(() => {
     return Object.values(caseProgress)
@@ -411,7 +457,7 @@ export function CarrelWorkstation({ terminal, onExit, onOpenExpeditionRecord }: 
               />
             )}
 
-            {selectedRoute === "notes" && <NotesSection notes={notes} />}
+            {selectedRoute === "notes" && <NotesSection notes={[...notes, ...narrativeNotes]} />}
 
             {selectedRoute === "correspondence" && (
               <EmptySection
@@ -572,7 +618,7 @@ function DossierSection({
           </p>
         )}
         <p className={styles.proseDim}>
-          This machine holds a local copy of the investigator's own record only. Catalogue holdings are held on the records-room
+          This machine holds a local copy of the investigator&rsquo;s own record only. Catalogue holdings are held on the records-room
           retrieval station (A.R.I.S.).
         </p>
       </section>
@@ -861,7 +907,7 @@ function CasesSection({
   );
 }
 
-function NotesSection({ notes }: { notes: readonly { id: string; title: string; note: string; caseId: string; updatedAt: string }[] }) {
+function NotesSection({ notes }: { notes: readonly { id: string; title: string; note: string; caseId: string | null; updatedAt: string }[] }) {
   if (!notes.length) {
     return (
       <EmptySection

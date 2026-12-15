@@ -1,0 +1,181 @@
+.shell {
+  position: fixed;
+  inset: 0;
+  background: #070b13;
+  color: #eee7d4;
+  font-family: var(--font-geist-mono), monospace;
+}
+.shell canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.header {
+  position: absolute;
+  top: 25px;
+  left: 30px;
+  pointer-events: none;
+  text-shadow: 0 1px 8px #282c29;
+}
+.header small,
+.header span {
+  display: block;
+  font-size: 10px;
+  letter-spacing: 0.15em;
+}
+.header h1 {
+  font:
+    normal 25px Georgia,
+    serif;
+  margin: 6px 0;
+}
+.header span {
+  opacity: 0.85;
+}
+.controls {
+  position: absolute;
+  bottom: 25px;
+  left: 30px;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  flex-wrap: wrap;
+  max-width: 85vw;
+}
+.controls button,
+.panel button,
+.prompt {
+  border: 1px solid #d8cab45c;
+  background: #262d29d9;
+  color: #eee7d4;
+  font: 11px monospace;
+  padding: 11px 14px;
+  cursor: pointer;
+}
+.controls span {
+  font-size: 10px;
+  background: #262d29aa;
+  padding: 9px;
+}
+.crosshair {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #fff9;
+  pointer-events: none;
+}
+.prompt {
+  position: absolute;
+  left: 50%;
+  bottom: 100px;
+  transform: translateX(-50%);
+}
+.panelBackdrop {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #1c241e66;
+  backdrop-filter: var(--vp-interaction-backdrop, none);
+}
+.panel {
+  width: min(540px, 90vw);
+  padding: 32px;
+  background: #eee9db;
+  color: #383c32;
+  box-shadow: 0 12px 70px #0006;
+}
+.panel h2 {
+  font:
+    normal 29px Georgia,
+    serif;
+  margin: 14px 0;
+}
+.panel p {
+  font:
+    14px/1.75 Georgia,
+    serif;
+}
+.panel small {
+  font-size: 10px;
+  letter-spacing: 0.1em;
+}
+.panel button {
+  margin-top: 12px;
+}
+.loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #e3dccb;
+  color: #4b4d3f;
+  z-index: 10;
+}
+.loading small {
+  font: 10px monospace;
+  letter-spacing: 0.2em;
+}
+.loading h1 {
+  font:
+    normal 42px Georgia,
+    serif;
+  margin: 18px;
+}
+.loading p {
+  font: 12px monospace;
+}
+.loadingLine {
+  width: 180px;
+  height: 1px;
+  background: #8b846a;
+  margin: 24px;
+}
+.map {
+  width: 100%;
+  max-height: 50vh;
+  background: #d8cfba;
+}
+.map text {
+  font: 12px monospace;
+  fill: #393f31;
+}
+.map polyline {
+  fill: none;
+  stroke: #a5977e;
+  stroke-width: 7;
+}
+.map path {
+  fill: none;
+  stroke: #7f6554;
+  stroke-width: 2;
+  stroke-dasharray: 4 5;
+}
+.map rect {
+  fill: #7b7463;
+}
+.map circle {
+  fill: #f0e5c7;
+  stroke: #605c44;
+  stroke-width: 2;
+}
+.map .routeLabel {
+  font-size: 10px;
+}
+.notice {
+  position: absolute;
+  top: 24px;
+  right: 25px;
+  font-size: 9px;
+  max-width: 230px;
+  line-height: 1.7;
+  text-align: right;
+  color: #f3eddc;
+  text-shadow: 0 1px 8px #282c29;
+  pointer-events: none;
+}

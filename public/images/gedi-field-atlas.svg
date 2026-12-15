@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 675" role="img" aria-label="Gedi placeholder field atlas card">
+  <title>Gedi — placeholder field atlas card</title>
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="42%" r="85%">
+      <stop offset="0%" stop-color="#22301f"/>
+      <stop offset="55%" stop-color="#131c12"/>
+      <stop offset="100%" stop-color="#090d08"/>
+    </radialGradient>
+  </defs>
+  <rect width="1200" height="675" fill="url(#bg)"/>
+  <!-- abstract double-ring motif: the documented two wall circuits -->
+  <g fill="none" stroke="#b9c4a8" stroke-opacity="0.5">
+    <path stroke-width="3" d="M330,210 L470,175 L760,185 L900,250 L880,420 L700,490 L430,480 L320,380 Z"/>
+    <path stroke-width="2.5" stroke-opacity="0.75" d="M450,265 L560,240 L740,250 L790,320 L760,430 L580,455 L460,420 L435,330 Z"/>
+  </g>
+  <g fill="#cfe0bd" font-family="Georgia, serif" text-anchor="middle">
+    <text x="600" y="352" font-size="52" letter-spacing="14">GEDI</text>
+    <text x="600" y="396" font-size="19" letter-spacing="6" fill-opacity="0.75">FIELD ATLAS — SURVEY PHASE</text>
+  </g>
+  <text x="600" y="630" font-family="Georgia, serif" font-size="17" letter-spacing="3" fill="#9db08d" fill-opacity="0.8" text-anchor="middle">PLACEHOLDER CARD · ENVIRONMENT UNDER CONSTRUCTION</text>
+</svg>

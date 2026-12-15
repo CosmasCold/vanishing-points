@@ -122,6 +122,7 @@ export function WorldAssetBinding({
 
     return () => {
       window.clearTimeout(timer);
+      lifecycle.deactivateWorld(worldId);
       unregisterWorldDefinition(worldId);
       if (window.__vpAssetPipeline?.snapshot.worldId === worldId) {
         delete window.__vpAssetPipeline;

@@ -76,7 +76,7 @@ function PerceptualAntialiasing() {
 export { UnifiedSensorGradePass, UnifiedSensorGradeEffect, resolveTintVector };
 export type { UnifiedSensorGradeParams, ColorTintInput };
 
-export type ScenePostPreset = "archive" | "stElmo" | "keeper" | "bodie" | "falkenruh" | "borovsko" | "wittenoom" | "sedlec" | "canfranc" | "vallencourt" | "roccavela" | "hashima" | "kamen" | "nara-dreamland" | "veyrsk" | "voron" | "kalyra";
+export type ScenePostPreset = "archive" | "stElmo" | "keeper" | "bodie" | "falkenruh" | "borovsko" | "wittenoom" | "sedlec" | "canfranc" | "vallencourt" | "roccavela" | "hashima" | "kamen" | "nara-dreamland" | "veyrsk" | "voron" | "kalyra" | "gedi" | "goli-otok" | "villa-epecuen" | "st-kilda";
 
 export interface ScenePostProfile {
   name?: ScenePostPreset;
@@ -125,12 +125,40 @@ export interface ScenePostProfile {
   };
 }
 
+export const CANONICAL_CASE_OPTICS: Readonly<NonNullable<ScenePostProfile["optics"]>> = Object.freeze({
+  microGI: 0.28,
+  anamorphicIntensity: 0.06,
+  anamorphicThreshold: 1.25,
+  aberrationStrength: 0.12,
+  motionBlurStrength: 0.22,
+});
+
+export const CANONICAL_CASE_POST_PROFILE: Readonly<ScenePostProfile> = Object.freeze<ScenePostProfile>({
+  exposure: 1.04,
+  contrast: 1.10,
+  saturation: 0.95,
+  shadowTint: [0.96, 0.99, 1.02],
+  midtoneTint: [1.0, 1.0, 0.99],
+  highlightTint: [1.01, 1.01, 1.0],
+  grainIntensity: 0.014,
+  ditherIntensity: 0.95,
+  lensSmudgeIntensity: 0.014,
+  noirVignetteStrength: 0.20,
+  ao: { enabled: true, aoRadius: 1.15, intensity: 1.35, distanceFalloff: 1.25, halfRes: true, color: "#0a0b0b" },
+  bloom: { enabled: true, intensity: 0.11, luminanceThreshold: 1.0, luminanceSmoothing: 0.34, radius: 0.54 },
+  chromaticAberration: { enabled: false, offset: [0, 0] },
+  vignette: { enabled: true, offset: 0.34, darkness: 0.26 },
+});
+
 /**
- * Per-scene optical tuning for the unified pass. Kept separate from the
- * grading profile so colour work and lens work stay independently adjustable.
+ * Per-scene optical tuning for the unified pass. All 15 campaign cases resolve
+ * to CANONICAL_CASE_OPTICS; Archive retains its regression baseline.
  */
 const SCENE_OPTICS: Record<ScenePostPreset, NonNullable<ScenePostProfile["optics"]>> = {
   hashima: {microGI:.24,anamorphicIntensity:.035,anamorphicThreshold:1.4,aberrationStrength:0,motionBlurStrength:.16},
+  "goli-otok": {microGI:.24,anamorphicIntensity:.035,anamorphicThreshold:1.4,aberrationStrength:0,motionBlurStrength:.14},
+  "st-kilda": {microGI:.24,anamorphicIntensity:.035,anamorphicThreshold:1.4,aberrationStrength:0,motionBlurStrength:.14},
+  "villa-epecuen": {microGI:.26,anamorphicIntensity:.05,anamorphicThreshold:1.2,aberrationStrength:0,motionBlurStrength:.16},
   kamen: {microGI:.26,anamorphicIntensity:.06,anamorphicThreshold:1.25,aberrationStrength:0,motionBlurStrength:.22},
   archive: { microGI: 0.30, anamorphicIntensity: 0.12, anamorphicThreshold: 1.1, aberrationStrength: 0.25, motionBlurStrength: 0.25 },
   stElmo: { microGI: 0.30, anamorphicIntensity: 0.10, anamorphicThreshold: 1.1, aberrationStrength: 0.25, motionBlurStrength: 0.30 },
@@ -147,6 +175,7 @@ const SCENE_OPTICS: Record<ScenePostPreset, NonNullable<ScenePostProfile["optics
   voron: { microGI: 0.30, anamorphicIntensity: 0.06, anamorphicThreshold: 1.25, aberrationStrength: 0.18, motionBlurStrength: 0.24 },
   kalyra: { microGI: 0.28, anamorphicIntensity: 0.07, anamorphicThreshold: 1.25, aberrationStrength: 0.16, motionBlurStrength: 0.20 },
   falkenruh: { microGI: 0.28, anamorphicIntensity: 0.06, anamorphicThreshold: 1.22, aberrationStrength: 0.18, motionBlurStrength: 0.22 },
+  gedi: { microGI: 0.26, anamorphicIntensity: 0.10, anamorphicThreshold: 1.1, aberrationStrength: 0.22, motionBlurStrength: 0.24 },
 };
 
 /** Pulls the shared autofocus signal into the existing DoF effect. */
@@ -192,10 +221,52 @@ function CinematicLensDriver({ target, ao, aoIntensity, settings, autofocus, foc
 }
 
 export const POST_PROFILES: Record<ScenePostPreset, ScenePostProfile> = {
+  "villa-epecuen": {
+    // Villa Epecuén (case-11): dusk over a salt lagoon. Low contrast, cool
+    // grey shadows, pale salt midtones; no CA and restrained bloom so the
+    // salt crust and shallow water stay the brightest surfaces.
+    name: "villa-epecuen",
+    exposure: 1.0,
+    contrast: 1.07,
+    saturation: 0.86,
+    shadowTint: [0.94, 0.99, 1.04],
+    midtoneTint: [1.02, 1.01, 0.97],
+    highlightTint: [1.0, 1.0, 0.99],
+    grainIntensity: 0.016,
+    ditherIntensity: 0.95,
+    lensSmudgeIntensity: 0.013,
+    noirVignetteStrength: 0.20,
+    ao: { enabled: true, aoRadius: 1.2, intensity: 1.35, distanceFalloff: 1.25, halfRes: true, color: "#0a0b0a" },
+    bloom: { enabled: true, intensity: 0.10, luminanceThreshold: 1.0, luminanceSmoothing: 0.34, radius: 0.54 },
+    chromaticAberration: { enabled: false, offset: [0, 0] },
+    vignette: { enabled: true, offset: 0.34, darkness: 0.28 },
+  },
   hashima: {
     name:"hashima",exposure:1.02,contrast:1.13,saturation:.90,
     shadowTint:[.97,.99,1.01],midtoneTint:[1.0,1.0,.995],highlightTint:[1.02,1.01,1.0],
     grainIntensity:.013,ditherIntensity:.95,lensSmudgeIntensity:.012,noirVignetteStrength:.20,
+    ao:{enabled:true,aoRadius:1.15,intensity:1.35,distanceFalloff:1.25,halfRes:true,color:"#0a0b0b"},
+    bloom:{enabled:true,intensity:.10,luminanceThreshold:1.0,luminanceSmoothing:.34,radius:.54},
+    chromaticAberration:{enabled:false,offset:[0,0]},vignette:{enabled:true,offset:.34,darkness:.26},
+  },
+  "goli-otok": {
+    // Goli Otok (case-10): Hashima family (concrete island at night) tuned
+    // cooler and greyer for the overcast Adriatic dusk; no CA, restrained
+    // bloom so the sea/flashlight glint stays the only hinge highlight.
+    name:"goli-otok",exposure:1.0,contrast:1.11,saturation:.88,
+    shadowTint:[.95,.99,1.03],midtoneTint:[1.01,1.005,.985],highlightTint:[1.01,1.01,1.01],
+    grainIntensity:.014,ditherIntensity:.95,lensSmudgeIntensity:.012,noirVignetteStrength:.20,
+    ao:{enabled:true,aoRadius:1.15,intensity:1.35,distanceFalloff:1.25,halfRes:true,color:"#0a0b0b"},
+    bloom:{enabled:true,intensity:.10,luminanceThreshold:1.0,luminanceSmoothing:.34,radius:.54},
+    chromaticAberration:{enabled:false,offset:[0,0]},vignette:{enabled:true,offset:.34,darkness:.26},
+  },
+  "st-kilda": {
+    // St Kilda (case-15): exposed Atlantic twilight; same restrained
+    // Hashima-family tuning pushed cooler/greyer for wet grassland and
+    // Atlantic rock. No CA; restrained bloom for the flashlight glint.
+    name:"st-kilda",exposure:1.0,contrast:1.11,saturation:.88,
+    shadowTint:[.95,.99,1.03],midtoneTint:[1.01,1.005,.985],highlightTint:[1.01,1.01,1.01],
+    grainIntensity:.014,ditherIntensity:.95,lensSmudgeIntensity:.012,noirVignetteStrength:.20,
     ao:{enabled:true,aoRadius:1.15,intensity:1.35,distanceFalloff:1.25,halfRes:true,color:"#0a0b0b"},
     bloom:{enabled:true,intensity:.10,luminanceThreshold:1.0,luminanceSmoothing:.34,radius:.54},
     chromaticAberration:{enabled:false,offset:[0,0]},vignette:{enabled:true,offset:.34,darkness:.26},
@@ -316,6 +387,25 @@ export const POST_PROFILES: Record<ScenePostPreset, ScenePostProfile> = {
     noirVignetteStrength: 0.22,
     ao: { enabled: true, aoRadius: 1.2, intensity: 1.65, distanceFalloff: 1.3, halfRes: true, color: "#0a0c10" },
     bloom: { enabled: true, intensity: 0.20, luminanceThreshold: 0.82, luminanceSmoothing: 0.35, radius: 0.65 },
+    chromaticAberration: { enabled: true, offset: [0.00014, 0.00014], modulationOffset: 0.45 },
+    vignette: { enabled: true, offset: 0.32, darkness: 0.35 },
+  },
+  // Gedi (case-07): humid coastal-forest twilight — Ani family with
+  // greener shadows, slightly lower saturation, softer bloom.
+  gedi: {
+    name: "gedi",
+    exposure: 0.97,
+    contrast: 1.09,
+    saturation: 0.88,
+    shadowTint: [0.90, 0.98, 1.0],
+    midtoneTint: [1.0, 1.0, 0.94],
+    highlightTint: [1.06, 1.04, 0.92],
+    grainIntensity: 0.02,
+    ditherIntensity: 0.95,
+    lensSmudgeIntensity: 0.04,
+    noirVignetteStrength: 0.22,
+    ao: { enabled: true, aoRadius: 1.2, intensity: 1.65, distanceFalloff: 1.3, halfRes: true, color: "#0b0d0a" },
+    bloom: { enabled: true, intensity: 0.18, luminanceThreshold: 0.82, luminanceSmoothing: 0.35, radius: 0.65 },
     chromaticAberration: { enabled: true, offset: [0.00014, 0.00014], modulationOffset: 0.45 },
     vignette: { enabled: true, offset: 0.32, darkness: 0.35 },
   },
@@ -566,12 +656,15 @@ export default function SharedPostProcessing({
   children,
 }: SharedPostProcessingProps) {
   const renderer = useThree(state => state.gl);
+  const effectivePreset = preset ?? propProfile?.name ?? "archive";
+  const isArchive = effectivePreset === "archive";
+  const resolvedMultisampling = isArchive ? multisampling : MSAA_SAMPLES;
   const samples = useMemo(() => {
-    if (multisampling <= 0) return 0;
+    if (resolvedMultisampling <= 0) return 0;
     const context = renderer.getContext() as WebGL2RenderingContext;
     const supported = context.getInternalformatParameter(context.RENDERBUFFER, context.RGBA16F, context.SAMPLES) as Int32Array | null;
-    return Array.from(supported ?? []).filter(value => value <= multisampling).sort((a,b) => b-a)[0] ?? 0;
-  }, [renderer, multisampling]);
+    return Array.from(supported ?? []).filter(value => value <= resolvedMultisampling).sort((a,b) => b-a)[0] ?? 0;
+  }, [renderer, resolvedMultisampling]);
   const dofRef = useRef<DepthOfFieldEffect | null>(null);
   const bloomRef = useRef<BloomEffect | null>(null);
   const aoRef = useRef<{ autoDetectTransparency?: boolean; configuration?: { transparencyAware?: boolean; intensity?: number } } | null>(null);
@@ -582,8 +675,11 @@ export default function SharedPostProcessing({
     (window as any).__sharedComposer = activeComposer.current;
   });
 
-  const baseProfile = propProfile ?? (preset ? POST_PROFILES[preset] : undefined) ?? POST_PROFILES.archive;
-  const effectivePreset = preset ?? propProfile?.name ?? "archive";
+  // One canonical shared post-processing configuration across all 15 campaign cases;
+  // Archive retains its calibrated regression baseline.
+  const baseProfile = isArchive
+    ? (propProfile ?? POST_PROFILES.archive)
+    : CANONICAL_CASE_POST_PROFILE;
 
   const profile = useMemo<ScenePostProfile>(() => {
     if (!overrides) return baseProfile;
@@ -601,10 +697,19 @@ export default function SharedPostProcessing({
   }, [baseProfile, overrides]);
 
   const optics = useMemo(
-    () => ({ ...SCENE_OPTICS[effectivePreset as ScenePostPreset], ...(overrides?.optics ?? {}) }),
-    [effectivePreset, overrides],
+    () => ({
+      ...(isArchive ? SCENE_OPTICS.archive : CANONICAL_CASE_OPTICS),
+      ...(overrides?.optics ?? {}),
+    }),
+    [isArchive, overrides],
   );
-  const cinematic = useMemo(() => ({ ...CINEMATIC_PROFILES[effectivePreset as ScenePostPreset], ...profile.cinematic }), [effectivePreset, profile.cinematic]);
+  const cinematic = useMemo(
+    () => ({
+      ...(isArchive ? CINEMATIC_PROFILES.archive : CINEMATIC_PROFILES["st-kilda"]),
+      ...profile.cinematic,
+    }),
+    [isArchive, profile.cinematic],
+  );
 
   const aoActive = enableAO !== undefined ? enableAO : profile.ao.enabled;
   const bloomActive = enableBloom !== undefined ? enableBloom : profile.bloom.enabled;

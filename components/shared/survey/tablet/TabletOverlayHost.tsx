@@ -22,6 +22,7 @@ import { inputManager } from "@/lib/input/InputManager";
 import { useGameStore } from "@/stores/gameStore";
 import { TabletPresenter } from "./TabletPresenter";
 import { OPEN_TABLET_EVENT, getTabletUiData } from "./tabletData";
+import { getTabletWeatherState } from "./TabletGlassRain";
 
 const OPEN_CONTEXTS = ["EXPLORATION", "AWAITING_POINTER_LOCK"] as const;
 
@@ -154,6 +155,13 @@ export default function TabletOverlayHost() {
         visible={!closing}
         getData={() =>
           getTabletUiData(
+            useGameStore.getState().session.phase === "archive"
+              ? "archive"
+              : useGameStore.getState().session.currentCaseId,
+          )
+        }
+        getWeather={() =>
+          getTabletWeatherState(
             useGameStore.getState().session.phase === "archive"
               ? "archive"
               : useGameStore.getState().session.currentCaseId,

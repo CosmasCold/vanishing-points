@@ -85,6 +85,7 @@ import {
   type TraversalWaterPhase,
 } from "@/lib/framework/traversal/TraversalStateModel";
 import { TraversalDebugOverlay } from "./traversal/TraversalDebugOverlay";
+import { PlayerCharacterBody } from "./PlayerCharacterBody";
 
 /** Shared terrain adapter for the existing unified gait / camera architecture.
  * Axis sliding + 20cm substeps prevent tunnelling at low frame rates. */
@@ -1146,13 +1147,15 @@ export function TerrainLocomotion({
 
   // Development-only traversal visualisation (F7, off by default). Compiles out
   // of production builds and does no work until enabled.
-  if (process.env.NODE_ENV !== "production") {
-    return (
-      <TraversalDebugOverlay
-        probe={probe.current}
-        getPose={() => ({ x: body.current.x, z: body.current.z, feetY: body.current.y, yaw: body.current.yaw })}
-      />
-    );
-  }
-  return null;
+  return (
+    <>
+      <PlayerCharacterBody />
+      {process.env.NODE_ENV !== "production" && (
+        <TraversalDebugOverlay
+          probe={probe.current}
+          getPose={() => ({ x: body.current.x, z: body.current.z, feetY: body.current.y, yaw: body.current.yaw })}
+        />
+      )}
+    </>
+  );
 }

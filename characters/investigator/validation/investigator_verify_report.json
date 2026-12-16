@@ -1,0 +1,38 @@
+{
+  "glb": "public/objects/investigator/investigator-surveyor.glb",
+  "meshes": [
+    "Boots",
+    "BrowL",
+    "BrowR",
+    "EyeL",
+    "EyeR",
+    "FieldJacket",
+    "Hair",
+    "Human",
+    "IrisL",
+    "IrisR",
+    "PupilL",
+    "PupilR",
+    "Shirt",
+    "Trousers"
+  ],
+  "bone_count": 53,
+  "root_bones": [
+    "Root"
+  ],
+  "materials": [
+    "BootsLeather",
+    "Brows",
+    "EyeWhite",
+    "FieldJacket",
+    "Hair",
+    "Iris",
+    "Pupil",
+    "ShirtKnitwear",
+    "Skin",
+    "Trousers"
+  ],
+  "packed_images": 3,
+  "nan_vertices": 0,
+  "failures": []
+}

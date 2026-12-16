@@ -25,7 +25,10 @@ export type NarrativeToolId =
   | "floor2-lightbox"
   | "floor1-director"
   | "vault-b90"
-  | "observatory";
+  | "observatory"
+  | "maintenance-turnkey"
+  | "timing-calibrator"
+  | "hydrostatic-logger";
 
 export const NARRATIVE_TOOL_IDS: readonly NarrativeToolId[] = [
   "waders",
@@ -35,6 +38,9 @@ export const NARRATIVE_TOOL_IDS: readonly NarrativeToolId[] = [
   "floor1-director",
   "vault-b90",
   "observatory",
+  "maintenance-turnkey",
+  "timing-calibrator",
+  "hydrostatic-logger",
 ];
 
 export interface NarrativeToolDefinition {
@@ -95,6 +101,27 @@ export const NARRATIVE_TOOLS: readonly NarrativeToolDefinition[] = [
     issuedBy: "Recovered inside Vault B.90",
     purpose:
       "Ascends to the Floor 4 Observatory for the Final Comparative Traverse (FN-01–FN-03).",
+  },
+  {
+    id: "maintenance-turnkey",
+    label: "Maintenance turnkey & acoustic stethoscope",
+    issuedBy: "Recovered in the Falkenruh underground service tunnel (Case 02)",
+    purpose:
+      "Opens locked Floor 3 department doors and Basement B pipe hatches; listens behind sealed masonry walls.",
+  },
+  {
+    id: "timing-calibrator",
+    label: "Signal-box timing calibrator",
+    issuedBy: "Fitted at Canfranc station (Case 06), calibrated with Tomasz's instrument notes",
+    purpose:
+      "Calibrates the passive receiving array at Voron-2 (Case 14) against the Canfranc relay timing record.",
+  },
+  {
+    id: "hydrostatic-logger",
+    label: "Barometric & hydrostatic depth logger",
+    issuedBy: "Calibrated with Joseph Kazungu at Gedi (Case 07)",
+    purpose:
+      "Logs synchronous water/pressure curves; backtracks to Borovsko (Case 03) and St. Elmo (Case 01) phase-lag comparisons.",
   },
 ];
 

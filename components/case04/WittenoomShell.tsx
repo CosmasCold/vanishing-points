@@ -1,5 +1,6 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -159,6 +160,21 @@ export function WittenoomRouteMap() {
     </svg>
   );
 }
+// Landmark id → canonical AN evidence + gate flags (data/case04Evidence.ts).
+// AN-04 additionally requires the laser prism (the Case 04 reward tool),
+// so it can only be recorded on a return visit — matching its compound
+// unlockCondition. A landmark may carry several packet items; the panel
+// records the first unobserved entry and cycles on repeat opens.
+const ANI_EVIDENCE_BY_LANDMARK: Record<
+  string,
+  Array<{ evidenceId: string; flag: string }>
+> = {
+  "ani-lion-gate": [{ evidenceId: "AN-01", flag: "case04.north-wall-traverse-complete" }],
+  "ani-west-rim": [{ evidenceId: "AN-02", flag: "case04.gorge-chamber-survey-complete" }],
+  "ani-wall-frontage": [{ evidenceId: "AN-03", flag: "case04.unexcavated-quarter-logged" }],
+  "ani-citadel": [{ evidenceId: "AN-04", flag: "case04.citadel-sightline-shot" }],
+};
+
 export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
   const [compiled, setCompiled] = useState(false),
     [ready, setReady] = useState(false),
@@ -183,7 +199,29 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
   );
   const dialog = useRef<HTMLDivElement>(null),
     previousFocus = useRef<HTMLElement | null>(null);
-  const returnToArchive = withdrawExpedition;
+  const evidence = useGameStore((state) => state.evidence);
+  const narrativeTools = useGameStore((state) => state.narrativeTools);
+  const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-04");
+    withdrawExpedition();
+  }, []);
+
+  const recordLandmarkEvidence = useCallback((landmarkId: string) => {
+    const mapped = ANI_EVIDENCE_BY_LANDMARK[landmarkId];
+    if (!mapped) return;
+    const state = useGameStore.getState();
+    const next = mapped.find(
+      (m) =>
+        state.evidence[m.evidenceId]?.epistemicState !== "OBSERVED" &&
+        (m.evidenceId !== "AN-04" || state.narrativeTools.includes("laser-prism")),
+    );
+    if (!next) return;
+    useGameStore.getState().unlockNarrativeFlag(next.flag);
+    recordEvidenceDiscovery(next.evidenceId, {
+      caseId: "case-04",
+      targetId: landmarkId,
+    });
+  }, []);
   const finish = useCallback(() => {
     setReady(true);
     onReady?.();
@@ -334,6 +372,26 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
             <small>{landmark?.classification}</small>
             <h2 id="wit-panel-title">{landmark?.name}</h2>
             <p>{landmark?.description}</p>
+            {landmark && ANI_EVIDENCE_BY_LANDMARK[landmark.id] && (
+              <button
+                disabled={ANI_EVIDENCE_BY_LANDMARK[landmark.id].every(
+                  (m) =>
+                    evidence[m.evidenceId]?.epistemicState === "OBSERVED" ||
+                    (m.evidenceId === "AN-04" &&
+                      !narrativeTools.includes("laser-prism")),
+                )}
+                onClick={() => recordLandmarkEvidence(landmark.id)}
+              >
+                {ANI_EVIDENCE_BY_LANDMARK[landmark.id].every(
+                  (m) => evidence[m.evidenceId]?.epistemicState === "OBSERVED",
+                )
+                  ? "✓ Recorded"
+                  : landmark.id === "ani-citadel" &&
+                      !narrativeTools.includes("laser-prism")
+                    ? "Requires laser prism (Case 04 reward)"
+                    : "Record Evidence"}
+              </button>
+            )}
             <button onClick={() => setPanel(null)}>Close · Escape</button>
           </div>
         </div>

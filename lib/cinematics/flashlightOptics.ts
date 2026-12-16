@@ -40,3 +40,18 @@ export function solveFlashlightOptics(grip: THREE.Vector3, target: THREE.Vector3
   rotation.setFromRotationMatrix(orientation);
   lens.copy(FLASHLIGHT_LENS_LOCAL).applyQuaternion(rotation).add(grip);
 }
+
+export const HAND_FLASHLIGHT_MOUNT_KEY = "investigatorHandFlashlightMount";
+
+export interface InvestigatorHandFlashlightMount {
+  active: boolean;
+  carried: boolean;
+  tucked: boolean;
+  tuckAmount: number;
+  worldPosition: THREE.Vector3;
+  lensWorldPosition: THREE.Vector3;
+  targetWorldPosition: THREE.Vector3;
+  worldQuaternion: THREE.Quaternion;
+  sync?: (delta: number) => void;
+  setEmitterOutput?: (level: number, enabled: boolean) => void;
+}

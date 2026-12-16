@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useRef, useEffect } from "react";
+import { PLAYER_HEAD_LAYER } from "@/lib/firstPersonCamera/PlayerEyeAnchor";
 import * as THREE from "three";
 import { useThree, useFrame } from "@react-three/fiber";
 import { playerWaterState } from "@/components/shared/PlayerWaterState";
@@ -1231,6 +1232,7 @@ export default function BorovskoReservoirWater() {
             const reflCam = reflectionCamera.current;
             reflCam.layers.enable(0);
             reflCam.layers.disable(1);
+            reflCam.layers.enable(PLAYER_HEAD_LAYER);
             reflCam.position.copy(view);
             reflCam.up.set(0, 1, 0);
             reflCam.up.applyMatrix4(rotationMatrix);

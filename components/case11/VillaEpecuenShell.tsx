@@ -1,6 +1,8 @@
 "use client";
 
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
+import { useGameStore } from "@/stores/gameStore";
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -72,6 +74,19 @@ function Diagnostics({
   return null;
 }
 
+// Landmark id → canonical VE evidence + gate flags (data/case11Evidence.ts).
+// A landmark may carry more than one packet item; the panel records the
+// first unobserved entry and cycles on repeat opens.
+const VILLA_EVIDENCE_BY_LANDMARK: Record<
+  string,
+  Array<{ evidenceId: string; flag: string }>
+> = {
+  "villa-dyke-breach": [{ evidenceId: "VE-01", flag: "case11.dyke-series-inspected" }],
+  "villa-plaza": [{ evidenceId: "VE-02", flag: "case11.street-grid-compared" }],
+  "villa-balneario": [{ evidenceId: "VE-03", flag: "case11.salt-stratigraphy-measured" }],
+  "villa-radium": [{ evidenceId: "VE-04", flag: "case11.vault-contradiction-recorded" }],
+};
+
 export default function VillaEpecuenShell({ onReady }: { onReady?: () => void }) {
   const [compiled, setCompiled] = useState(false);
   const [ready, setReady] = useState(false);
@@ -98,7 +113,27 @@ export default function VillaEpecuenShell({ onReady }: { onReady?: () => void })
     onReady?.();
   }, [onReady]);
 
-  const returnToArchive = withdrawExpedition;
+  const evidence = useGameStore((state) => state.evidence);
+  const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-11");
+    withdrawExpedition();
+  }, []);
+
+  const recordLandmarkEvidence = useCallback((landmarkId: string) => {
+    const mapped = VILLA_EVIDENCE_BY_LANDMARK[landmarkId];
+    if (!mapped) return;
+    const next = mapped.find(
+      (m) =>
+        useGameStore.getState().evidence[m.evidenceId]?.epistemicState !==
+        "OBSERVED",
+    );
+    if (!next) return;
+    useGameStore.getState().unlockNarrativeFlag(next.flag);
+    recordEvidenceDiscovery(next.evidenceId, {
+      caseId: "case-11",
+      targetId: landmarkId,
+    });
+  }, []);
 
   const interact = useCallback(
     (id: string) => {
@@ -256,6 +291,21 @@ export default function VillaEpecuenShell({ onReady }: { onReady?: () => void })
             </small>
             <h2 style={{ margin: "6px 0 10px" }}>{landmark.name}</h2>
             <p style={{ lineHeight: 1.5, marginBottom: 16 }}>{landmark.description}</p>
+            {VILLA_EVIDENCE_BY_LANDMARK[landmark.id] && (
+              <button
+                disabled={VILLA_EVIDENCE_BY_LANDMARK[landmark.id].every(
+                  (m) => evidence[m.evidenceId]?.epistemicState === "OBSERVED",
+                )}
+                onClick={() => recordLandmarkEvidence(landmark.id)}
+                style={{ marginRight: 8 }}
+              >
+                {VILLA_EVIDENCE_BY_LANDMARK[landmark.id].every(
+                  (m) => evidence[m.evidenceId]?.epistemicState === "OBSERVED",
+                )
+                  ? "✓ Recorded"
+                  : "Record Evidence"}
+              </button>
+            )}
             <button onClick={() => setPanel(null)}>Close · Escape</button>
           </div>
         </div>

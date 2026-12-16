@@ -1,0 +1,705 @@
+{
+  "asset": "T-01_hydrophone",
+  "model": "H-28",
+  "generated_by": "tools/build_hydrophone.py",
+  "blender_version": "5.2.1 LTS",
+  "blend_file": "tools/hydrophone.blend",
+  "glb_file": "tools/hydrophone.glb",
+  "glb_bytes": 6664044,
+  "textures": {
+    "steel_basecolor": "tools/textures/T_Hydrophone_Steel_BaseColor.png",
+    "steel_roughness": "tools/textures/T_Hydrophone_Steel_Roughness.png",
+    "guard_roughness": "tools/textures/T_Hydrophone_Guard_Roughness.png",
+    "steel_normal": "tools/textures/T_Hydrophone_Steel_Normal.png",
+    "anodized_roughness": "tools/textures/T_Hydrophone_Anodized_Roughness.png",
+    "anodized_normal": "tools/textures/T_Hydrophone_Anodized_Normal.png",
+    "cable_roughness": "tools/textures/T_Hydrophone_Cable_Roughness.png",
+    "boot_roughness": "tools/textures/T_Hydrophone_Boot_Roughness.png",
+    "rubber_normal": "tools/textures/T_Hydrophone_Rubber_Normal.png"
+  },
+  "materials": [
+    "M_Hydrophone_316L_Brushed",
+    "M_Hydrophone_316L_Perforated",
+    "M_Hydrophone_Anodized_Black",
+    "M_Hydrophone_Anodized_EdgeWear",
+    "M_Hydrophone_316L_Plate",
+    "M_Hydrophone_Mark_Etched",
+    "M_Hydrophone_Rubber_Cable",
+    "M_Hydrophone_Rubber_Boot",
+    "M_Hydrophone_Seal_EPDM",
+    "M_Hydrophone_Piezo_Ceramic",
+    "M_Hydrophone_Brass_Electrode",
+    "M_Hydrophone_Core_Polymer"
+  ],
+  "dimensions_specified_mm": {
+    "sensor_length": 180.0,
+    "main_housing_diameter": 28.0,
+    "cable_diameter": 5.0
+  },
+  "stats": {
+    "mesh_count": 20,
+    "vertices": 40254,
+    "triangles": 77628,
+    "body_bounds_min_m": [
+      -0.09,
+      -0.014285,
+      -0.014
+    ],
+    "body_bounds_max_m": [
+      0.09,
+      0.014,
+      0.014
+    ],
+    "body_dimensions_mm": [
+      180.0,
+      28.285,
+      28.0
+    ],
+    "all_bounds_min_m": [
+      -0.09,
+      -0.014285,
+      -0.014
+    ],
+    "all_bounds_max_m": [
+      0.250103,
+      0.10694,
+      0.014
+    ],
+    "all_dimensions_mm": [
+      340.103,
+      121.225,
+      28.0
+    ],
+    "cable_visible_length_mm": 276.5,
+    "text_lines": [
+      {
+        "line": "H-28 HYDROPHONE",
+        "width_mm": 28.0,
+        "height_mm": 2.09
+      },
+      {
+        "line": "S/N 0417-2291",
+        "width_mm": 18.98,
+        "height_mm": 2.17
+      },
+      {
+        "line": "MAX DEPTH 500 m",
+        "width_mm": 26.36,
+        "height_mm": 2.17
+      },
+      {
+        "line": "316L STAINLESS",
+        "width_mm": 20.23,
+        "height_mm": 2.0
+      }
+    ],
+    "meshes": [
+      {
+        "name": "Acoustic_Core_Electrodes",
+        "parent": "Assembly_AcousticSection",
+        "vertices": 3456,
+        "triangles": 6912,
+        "bounds_min_m": [
+          -0.07646,
+          -0.00863,
+          -0.00863
+        ],
+        "bounds_max_m": [
+          -0.05419,
+          0.00863,
+          0.00863
+        ],
+        "materials": [
+          "M_Hydrophone_Brass_Electrode"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Acoustic_Core_Isolators",
+        "parent": "Assembly_AcousticSection",
+        "vertices": 1440,
+        "triangles": 2880,
+        "bounds_min_m": [
+          -0.073085,
+          -0.00826,
+          -0.00826
+        ],
+        "bounds_max_m": [
+          -0.057565,
+          0.00826,
+          0.00826
+        ],
+        "materials": [
+          "M_Hydrophone_Core_Polymer"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Acoustic_Core_Mandrel",
+        "parent": "Assembly_AcousticSection",
+        "vertices": 482,
+        "triangles": 960,
+        "bounds_min_m": [
+          -0.079,
+          -0.0072,
+          -0.0072
+        ],
+        "bounds_max_m": [
+          -0.051,
+          0.0072,
+          0.0072
+        ],
+        "materials": [
+          "M_Hydrophone_Core_Polymer"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Acoustic_Core_PiezoStack",
+        "parent": "Assembly_AcousticSection",
+        "vertices": 2304,
+        "triangles": 4608,
+        "bounds_min_m": [
+          -0.07625,
+          -0.00845,
+          -0.00845
+        ],
+        "bounds_max_m": [
+          -0.0544,
+          0.00845,
+          0.00845
+        ],
+        "materials": [
+          "M_Hydrophone_Piezo_Ceramic"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Acoustic_Guard_CollarFront",
+        "parent": "Assembly_AcousticSection",
+        "vertices": 768,
+        "triangles": 1536,
+        "bounds_min_m": [
+          -0.081,
+          -0.014,
+          -0.014
+        ],
+        "bounds_max_m": [
+          -0.0782,
+          0.014,
+          0.014
+        ],
+        "materials": [
+          "M_Hydrophone_316L_Brushed"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Acoustic_Guard_CollarRear",
+        "parent": "Assembly_AcousticSection",
+        "vertices": 768,
+        "triangles": 1536,
+        "bounds_min_m": [
+          -0.0518,
+          -0.014,
+          -0.014
+        ],
+        "bounds_max_m": [
+          -0.049,
+          0.014,
+          0.014
+        ],
+        "materials": [
+          "M_Hydrophone_316L_Brushed"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Acoustic_Guard_PerforatedTube",
+        "parent": "Assembly_AcousticSection",
+        "vertices": 7488,
+        "triangles": 15840,
+        "bounds_min_m": [
+          -0.077812,
+          -0.0132,
+          -0.0132
+        ],
+        "bounds_max_m": [
+          -0.052188,
+          0.0132,
+          0.0132
+        ],
+        "materials": [
+          "M_Hydrophone_316L_Perforated"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Cable_MarineGrade",
+        "parent": "Assembly_Cable",
+        "vertices": 4562,
+        "triangles": 9120,
+        "bounds_min_m": [
+          0.08,
+          -0.002537,
+          -0.013999
+        ],
+        "bounds_max_m": [
+          0.250103,
+          0.10694,
+          0.002576
+        ],
+        "materials": [
+          "M_Hydrophone_Rubber_Cable"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "EndCap_Front",
+        "parent": "Assembly_EndFittings",
+        "vertices": 2050,
+        "triangles": 4096,
+        "bounds_min_m": [
+          -0.09,
+          -0.014,
+          -0.014
+        ],
+        "bounds_max_m": [
+          -0.081,
+          0.014,
+          0.014
+        ],
+        "materials": [
+          "M_Hydrophone_Anodized_Black",
+          "M_Hydrophone_Anodized_EdgeWear"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "EndCap_Rear",
+        "parent": "Assembly_EndFittings",
+        "vertices": 2818,
+        "triangles": 5632,
+        "bounds_min_m": [
+          0.046,
+          -0.014,
+          -0.014
+        ],
+        "bounds_max_m": [
+          0.064,
+          0.014,
+          0.014
+        ],
+        "materials": [
+          "M_Hydrophone_Anodized_Black",
+          "M_Hydrophone_Anodized_EdgeWear"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Gland_CompressionNut",
+        "parent": "Assembly_CableGland",
+        "vertices": 72,
+        "triangles": 144,
+        "bounds_min_m": [
+          0.07085,
+          -0.010306,
+          -0.0119
+        ],
+        "bounds_max_m": [
+          0.07765,
+          0.010306,
+          0.0119
+        ],
+        "materials": [
+          "M_Hydrophone_Anodized_Black",
+          "M_Hydrophone_Anodized_EdgeWear"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Gland_Ferrule",
+        "parent": "Assembly_CableGland",
+        "vertices": 386,
+        "triangles": 768,
+        "bounds_min_m": [
+          0.07885,
+          -0.00862,
+          -0.00862
+        ],
+        "bounds_max_m": [
+          0.08035,
+          0.00862,
+          0.00862
+        ],
+        "materials": [
+          "M_Hydrophone_Anodized_Black",
+          "M_Hydrophone_Anodized_EdgeWear"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Gland_NutCollar",
+        "parent": "Assembly_CableGland",
+        "vertices": 514,
+        "triangles": 1024,
+        "bounds_min_m": [
+          0.0693,
+          -0.01142,
+          -0.01142
+        ],
+        "bounds_max_m": [
+          0.0714,
+          0.01142,
+          0.01142
+        ],
+        "materials": [
+          "M_Hydrophone_Anodized_Black",
+          "M_Hydrophone_Anodized_EdgeWear"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Gland_ORing_RearCap",
+        "parent": "Assembly_CableGland",
+        "vertices": 512,
+        "triangles": 1024,
+        "bounds_min_m": [
+          0.06195,
+          -0.00948,
+          -0.00948
+        ],
+        "bounds_max_m": [
+          0.06285,
+          0.00948,
+          0.00948
+        ],
+        "materials": [
+          "M_Hydrophone_Seal_EPDM"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Gland_SealRing",
+        "parent": "Assembly_CableGland",
+        "vertices": 512,
+        "triangles": 1024,
+        "bounds_min_m": [
+          0.07765,
+          -0.00874,
+          -0.00874
+        ],
+        "bounds_max_m": [
+          0.07895,
+          0.00874,
+          0.00874
+        ],
+        "materials": [
+          "M_Hydrophone_Seal_EPDM"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Gland_StrainReliefBoot",
+        "parent": "Assembly_CableGland",
+        "vertices": 1760,
+        "triangles": 3520,
+        "bounds_min_m": [
+          0.08015,
+          -0.00735,
+          -0.00735
+        ],
+        "bounds_max_m": [
+          0.09,
+          0.00735,
+          0.00735
+        ],
+        "materials": [
+          "M_Hydrophone_Rubber_Boot"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Gland_ThreadedBody",
+        "parent": "Assembly_CableGland",
+        "vertices": 2370,
+        "triangles": 4736,
+        "bounds_min_m": [
+          0.064,
+          -0.00995,
+          -0.00995
+        ],
+        "bounds_max_m": [
+          0.0708,
+          0.00995,
+          0.00995
+        ],
+        "materials": [
+          "M_Hydrophone_Anodized_Black",
+          "M_Hydrophone_Anodized_EdgeWear"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "Housing_MainBarrel",
+        "parent": "Assembly_MainHousing",
+        "vertices": 3842,
+        "triangles": 7680,
+        "bounds_min_m": [
+          -0.049,
+          -0.014,
+          -0.014
+        ],
+        "bounds_max_m": [
+          0.0462,
+          0.014,
+          0.014
+        ],
+        "materials": [
+          "M_Hydrophone_316L_Brushed"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "ID_Markings_Etched",
+        "parent": "Assembly_Identification",
+        "vertices": 3572,
+        "triangles": 3436,
+        "bounds_min_m": [
+          -0.009931,
+          -0.014285,
+          -0.005958
+        ],
+        "bounds_max_m": [
+          0.018069,
+          -0.012811,
+          0.006219
+        ],
+        "materials": [
+          "M_Hydrophone_Mark_Etched"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      },
+      {
+        "name": "ID_Plate_EtchedSteel",
+        "parent": "Assembly_Identification",
+        "vertices": 578,
+        "triangles": 1152,
+        "bounds_min_m": [
+          -0.012,
+          -0.01426,
+          -0.008414
+        ],
+        "bounds_max_m": [
+          0.02,
+          -0.011295,
+          0.008414
+        ],
+        "materials": [
+          "M_Hydrophone_316L_Plate"
+        ],
+        "modifiers": [],
+        "location": [
+          0.0,
+          0.0,
+          0.0
+        ],
+        "scale": [
+          1.0,
+          1.0,
+          1.0
+        ]
+      }
+    ]
+  }
+}

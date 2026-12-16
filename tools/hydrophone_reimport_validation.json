@@ -1,0 +1,20 @@
+{
+  "source_render": "tools/renders/hydrophone_hero.png",
+  "reimport_render": "C:\\Users\\gfrei\\AppData\\Local\\Temp\\hydrophone_reimport_hero.png",
+  "fresh_import_meshes": 20,
+  "camera": "Studio_Camera_Hero",
+  "samples": 128,
+  "metrics": {
+    "resolution": [
+      1600,
+      1200
+    ],
+    "mean_abs_diff_8bit": 0.0022,
+    "rms_diff_8bit": 0.0647,
+    "p99_pixel_diff_8bit": 0.0,
+    "max_diff_8bit": 14.0,
+    "percent_pixels_diff_gt_8": 0.0004,
+    "percent_pixels_diff_gt_16": 0.0
+  },
+  "passed": true
+}

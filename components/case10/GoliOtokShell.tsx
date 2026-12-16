@@ -1,6 +1,8 @@
 "use client";
 
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
+import { useGameStore } from "@/stores/gameStore";
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -74,6 +76,19 @@ function Diagnostics({
   return null;
 }
 
+// Landmark id → canonical GO evidence + gate flags (data/case10Evidence.ts).
+// A landmark may carry more than one packet item; the panel records the
+// first unobserved entry and cycles on repeat opens.
+const GOLI_EVIDENCE_BY_LANDMARK: Record<
+  string,
+  Array<{ evidenceId: string; flag: string }>
+> = {
+  "goli-main-compound": [{ evidenceId: "GO-01", flag: "case10.phase-survey-complete" }],
+  "goli-lower-quarry": [{ evidenceId: "GO-02", flag: "case10.road-quarry-traverse-complete" }],
+  "goli-stara-zica": [{ evidenceId: "GO-03", flag: "case10.contested-records-reviewed" }],
+  "goli-tatinja-quay": [{ evidenceId: "GO-04", flag: "case10.sounding-sheet-inspected" }],
+};
+
 export default function GoliOtokShell({ onReady }: { onReady?: () => void }) {
   const [compiled, setCompiled] = useState(false);
   const [ready, setReady] = useState(false);
@@ -100,7 +115,27 @@ export default function GoliOtokShell({ onReady }: { onReady?: () => void }) {
     onReady?.();
   }, [onReady]);
 
-  const returnToArchive = withdrawExpedition;
+  const evidence = useGameStore((state) => state.evidence);
+  const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-10");
+    withdrawExpedition();
+  }, []);
+
+  const recordLandmarkEvidence = useCallback((landmarkId: string) => {
+    const mapped = GOLI_EVIDENCE_BY_LANDMARK[landmarkId];
+    if (!mapped) return;
+    const next = mapped.find(
+      (m) =>
+        useGameStore.getState().evidence[m.evidenceId]?.epistemicState !==
+        "OBSERVED",
+    );
+    if (!next) return;
+    useGameStore.getState().unlockNarrativeFlag(next.flag);
+    recordEvidenceDiscovery(next.evidenceId, {
+      caseId: "case-10",
+      targetId: landmarkId,
+    });
+  }, []);
 
   const interact = useCallback(
     (id: string) => {
@@ -260,6 +295,21 @@ export default function GoliOtokShell({ onReady }: { onReady?: () => void }) {
             <p style={{ lineHeight: 1.5, marginBottom: 16 }}>
               {landmark.description}
             </p>
+            {GOLI_EVIDENCE_BY_LANDMARK[landmark.id] && (
+              <button
+                disabled={GOLI_EVIDENCE_BY_LANDMARK[landmark.id].every(
+                  (m) => evidence[m.evidenceId]?.epistemicState === "OBSERVED",
+                )}
+                onClick={() => recordLandmarkEvidence(landmark.id)}
+                style={{ marginRight: 8 }}
+              >
+                {GOLI_EVIDENCE_BY_LANDMARK[landmark.id].every(
+                  (m) => evidence[m.evidenceId]?.epistemicState === "OBSERVED",
+                )
+                  ? "✓ Recorded"
+                  : "Record Evidence"}
+              </button>
+            )}
             <button onClick={() => setPanel(null)}>Close · Escape</button>
           </div>
         </div>

@@ -9,7 +9,7 @@
  * the 1892 marginal benchmark. Each item carries an explicit unlock gate.
  */
 import type { Evidence, Hypothesis } from "@/types/investigation";
-import { flag, type UnlockCondition } from "./narrativeTypes";
+import { allOf, flag, tool, type UnlockCondition } from "./narrativeTypes";
 import type { NarrativeEvidence } from "./case01Evidence";
 
 export type Case15NarrativeEvidence = NarrativeEvidence;
@@ -138,6 +138,13 @@ export const case15NarrativeEvidence: Case15NarrativeEvidence[] = [
       "Rejected: a Saint Kilda of record — no hagiography, calendar entry or pre-cartographic attestation exists; the saint is a misreading with good engraving.",
       "Rejected: that the 1892 marginal residual is a scribal echo of the St. Elmo figure — the sheet predates Hale's first bearing by decades and was inked on the other side of the Atlantic (see AR-03/AR-04 on the practice that produced it).",
       "Rejected: asserting a mechanism from the agreement — the wall-map edge st-elmo↔st-kilda is entered Tentative, and stays tentative until the Final Comparative Traverse (FN-01).",
+    ],
+    backtrackNotes: [
+      {
+        label: "St. Elmo traverse validation",
+        body: "The 1892 Meridian hydrographic sheet's marginal benchmark carries an unclosed bearing residual (6.1° / 8.9 m equivalent) matching Callaghan's 1994 St. Elmo traverse across opposite oceans. SK-05 records this agreement; FN-01 is where it may be claimed per the bookmark residue protocol.",
+        unlockCondition: tool("timing-calibrator"),
+      },
     ],
     unlockCondition: flag("case15.marginal-benchmark-inspected"),
   },

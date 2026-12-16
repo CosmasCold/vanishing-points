@@ -12,7 +12,7 @@ import StElmoCamera from "./StElmoCamera";
 import StElmoInspectionModal, { StElmoTargetId } from "./StElmoInspectionModal";
 import SubsceneManager, { preloadSubscene } from "./SubsceneManager";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
 import { pruneEnvironmentAssets, retainEnvironmentAsset } from "@/lib/engine/engineLifecycle";
 import { applyShadowOptimization } from "@/hooks/useShadowOptimization";
 import StElmoPerfOverlay from "./StElmoPerfOverlay";
@@ -22,6 +22,7 @@ import { StElmoShadowToggle } from "./StElmoShadowToggle";
 import { StElmoVegetationToggle } from "./StElmoVegetationToggle";
 import { StElmoPostProcessToggle } from "./StElmoPostProcessToggle";
 import FlashlightTyndallMotes from "@/components/shared/FlashlightTyndallMotes";
+import { PlayerCharacterBody } from "@/components/shared/PlayerCharacterBody";
 import StElmoInitialRenderGate from "./lifecycle/StElmoInitialRenderGate";
 import StElmoPrecompileWarmup from "./lifecycle/StElmoPrecompileWarmup";
 import { stElmoLifecycle } from "./lifecycle/StElmoLifecycleStore";
@@ -351,6 +352,14 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
   const handleInteract = useCallback((id: string) => {
     if (id === "st-elmo-exit") {
       recordPhysicalInteraction("st-elmo-exit", "case-01");
+      // Slice 3: departing concludes Case 01 when the canonical
+      // criteria hold (SE-01..SE-05 + traverse, data/caseConclusion.ts).
+      // The expedition manager is the sole authority: it re-checks
+      // canConcludeInvestigation, finalizes as investigation-completed
+      // and grants rewards via completeCase (which returns the session
+      // to the Archive). When criteria are unmet it no-ops and the
+      // voluntary withdraw below proceeds exactly as before.
+      markInvestigationComplete("case-01");
       withdrawExpedition();
       return;
     }
@@ -656,7 +665,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
       return;
     }
 
-    if (id === "vance-recording" || id === "st-elmo-lamp-mechanism" || id === "case-01-field-observation") {
+    if (id === "keeper-log" || id === "cellar-breaker" || id === "callaghan-pin" || id === "weather-ledger" || id === "lantern-receiver" || id === "sealed-log-tube") {
       setInspectionTarget(id as StElmoTargetId);
     }
   }, [isTransitioning]);
@@ -696,9 +705,25 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
         case "shed-exit-door": return "[E] Exit to St. Elmo";
         case "attic-ladder-ascend": return "[E] Climb to Attic";
         case "attic-ladder-descend": return "[E] Descend to 2nd Floor";
-        case "vance-recording": return "EXAMINE VANCE RECORDING [E-02] — CLICK TO INSPECT";
-        case "st-elmo-lamp-mechanism": return "EXAMINE LAMP MECHANISM [E-03] — CLICK TO INSPECT";
-        case "case-01-field-observation": return "CONSULT FIELD NOTEBOOK [E-04] — CLICK TO RECORD";
+        case "keeper-log": return "EXAMINE KEEPER'S LOG [SE-01] — CLICK TO INSPECT";
+        case "cellar-breaker": return "EXAMINE CELLAR BREAKER BOX [SE-02] — CLICK TO INSPECT";
+        case "callaghan-pin": {
+          const s = useGameStore.getState();
+          if (s.evidence["SE-03"]?.epistemicState !== "OBSERVED") {
+            return "EXAMINE CALLAGHAN'S BRASS PIN [SE-03] — CLICK TO INSPECT";
+          }
+          return s.narrativeUnlocks.includes("case01.traverse-run")
+            ? "M.C. #2 — TRAVERSE RECORDED"
+            : "RUN SURVEY TRAVERSE — PIN TO TOWER — CLICK TO RECORD";
+        }
+        case "weather-ledger": return "READ COUNTY WEATHER & TIDE LEDGER [SE-04] — CLICK TO INSPECT";
+        case "lantern-receiver": return "READ LANTERN-ROOM RECEIVER [SE-05] — CLICK TO INSPECT";
+        case "sealed-log-tube": {
+          const s = useGameStore.getState();
+          return s.narrativeTools.includes("waders")
+            ? "RECOVER SEALED LOG-TUBE [SE-06] — CLICK TO INSPECT"
+            : "DEEP SUMP — INSULATED WADERS REQUIRED";
+        }
         case "st-elmo-exit": return "DEPART FOR ARCHIVE (CARREL 7-B) — CLICK TO RETURN";
         default: return null;
       }
@@ -737,9 +762,12 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
     for (const id of ["keeper-house-kitchen-door", "keeper-house-refrigerator"]) {
       registerTarget(id, { kind: "operate", caseId: "case-01" });
     }
-    registerTarget("vance-recording", { kind: "examine", evidenceId: "E-02", sourceRef: "vance-recording", caseId: "case-01" });
-    registerTarget("st-elmo-lamp-mechanism", { kind: "examine", evidenceId: "E-03", sourceRef: "st-elmo-lamp-mechanism", caseId: "case-01" });
-    registerTarget("case-01-field-observation", { kind: "inspectable", evidenceId: "E-04", sourceRef: "case-01-field-observation", caseId: "case-01" });
+    registerTarget("keeper-log", { kind: "examine", evidenceId: "SE-01", sourceRef: "keeper-log", caseId: "case-01" });
+    registerTarget("cellar-breaker", { kind: "examine", evidenceId: "SE-02", sourceRef: "cellar-breaker", caseId: "case-01" });
+    registerTarget("callaghan-pin", { kind: "examine", evidenceId: "SE-03", sourceRef: "callaghan-pin", caseId: "case-01" });
+    registerTarget("weather-ledger", { kind: "examine", evidenceId: "SE-04", sourceRef: "weather-ledger", caseId: "case-01" });
+    registerTarget("lantern-receiver", { kind: "examine", evidenceId: "SE-05", sourceRef: "lantern-receiver", caseId: "case-01" });
+    registerTarget("sealed-log-tube", { kind: "examine", evidenceId: "SE-06", sourceRef: "sealed-log-tube", caseId: "case-01" });
     registerTarget("st-elmo-exit", { kind: "exit", caseId: "case-01" });
     return () => {
       for (const unregister of unregisters) unregister();
@@ -803,6 +831,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
               activeSubScene={subScene}
             />
             <FlashlightTyndallMotes preset="st-elmo" />
+            <PlayerCharacterBody />
             <SubsceneManager subScene={subScene} />
           </Suspense>
             <StElmoShadowToggle />

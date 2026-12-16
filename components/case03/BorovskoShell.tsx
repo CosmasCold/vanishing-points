@@ -37,6 +37,7 @@ import { getExpeditionSettings } from "@/lib/expedition/settings";
 import { inputManager } from "@/lib/input/InputManager";
 import BorovskoLoadingOverlay from "./BorovskoLoadingOverlay";
 import { InvestigatorSurfaceAudio } from "@/components/shared/InvestigatorSurfaceAudio";
+import { recordEvidenceDiscovery, recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 
 export const BOROVSKO_GLTF_PATHS = [
   "/objects/case03/realistic_hd_norway_spruce_343.glb",
@@ -222,10 +223,120 @@ function BorovskoSceneDisposer() {
   return null;
 }
 
+// Borovsko interest stations (data/case03Evidence.ts). The bridge runs
+// from the south abutment (z ≈ 50) to the north end (z ≈ −158); each
+// station carries one BO packet item. BO-03 additionally requires the
+// waders tool (the Case 03 reward), so it records on a return visit.
+interface BorovskoLandmark {
+  id: string;
+  name: string;
+  position: [number, number];
+  evidenceId: string;
+  flag: string;
+  note: string;
+  requiresTool?: string;
+}
+
+const BOROVSKO_LANDMARKS: BorovskoLandmark[] = [
+  {
+    id: "bo-drawings",
+    name: "South Abutment — Engineering Drawings",
+    position: [0, 52],
+    evidenceId: "BO-01",
+    flag: "case03.engineering-drawings-inspected",
+    note: "Inspect the engineering drawings held at the south abutment office.",
+  },
+  {
+    id: "bo-drawdown",
+    name: "Gauge Station — Drawdown Log",
+    position: [4, 40],
+    evidenceId: "BO-02",
+    flag: "case03.drawdown-log-read",
+    note: "Read the drawdown log at the gauge station below the south abutment.",
+  },
+  {
+    id: "bo-pier2",
+    name: "Pier 2 — Rivet Gauge",
+    position: [2, -56],
+    evidenceId: "BO-03",
+    flag: "case03.pier2-rivet-read",
+    note: "Read the pier 2 rivet gauge at the waterline.",
+    requiresTool: "waders",
+  },
+  {
+    id: "bo-traverse",
+    name: "North Abutment — Traverse End",
+    position: [0, -158],
+    evidenceId: "BO-04",
+    flag: "case03.traverse-loop-complete",
+    note: "Complete the full traverse from the south abutment to the north end of the bridge.",
+  },
+];
+
+// Reports the nearest interest station to the camera (within 2.5 m,
+// horizontally) whenever the nearest station changes. Read-only: it never
+// touches the custom Borovsko camera locomotion.
+function BorovskoLandmarkTracker({
+  onNear,
+}: {
+  onNear: (id: string | null) => void;
+}) {
+  const { camera } = useThree();
+  const last = useRef<string | null>(null);
+  useFrame(() => {
+    const p = camera.position;
+    let best: string | null = null;
+    let bestD = 2.5;
+    for (const l of BOROVSKO_LANDMARKS) {
+      const d = Math.hypot(l.position[0] - p.x, l.position[1] - p.z);
+      if (d < bestD) {
+        bestD = d;
+        best = l.id;
+      }
+    }
+    if (best !== last.current) {
+      last.current = best;
+      onNear(best);
+    }
+  });
+  return null;
+}
+
 export default function BorovskoShell({ onReady }: BorovskoShellProps) {
   const streaming = useBorovskoStreaming();
   // Loading lifecycle state (for loading overlay)
   const [lifecycleStage, setLifecycleStage] = React.useState<"loading" | "ready" | "error">("loading");
+  const [nearLandmark, setNearLandmark] = React.useState<string | null>(null);
+  const [panelLandmark, setPanelLandmark] = React.useState<string | null>(null);
+  const evidence = useGameStore((state) => state.evidence);
+  const narrativeTools = useGameStore((state) => state.narrativeTools);
+
+  const recordLandmarkEvidence = React.useCallback((landmark: BorovskoLandmark) => {
+    const state = useGameStore.getState();
+    if (landmark.requiresTool && !state.narrativeTools.includes(landmark.requiresTool as never)) return;
+    useGameStore.getState().unlockNarrativeFlag(landmark.flag);
+    recordEvidenceDiscovery(landmark.evidenceId, {
+      caseId: "case-03",
+      targetId: landmark.id,
+    });
+  }, []);
+
+  const openLandmark = React.useCallback((id: string) => {
+    recordPhysicalInteraction(id, "case-03");
+    document.exitPointerLock?.();
+    setPanelLandmark(id);
+  }, []);
+
+  React.useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.code === "Escape") setPanelLandmark(null);
+      if (e.code === "KeyE" && nearLandmark && !panelLandmark) {
+        openLandmark(nearLandmark);
+      }
+    };
+    window.addEventListener("keydown", key);
+    return () => window.removeEventListener("keydown", key);
+  }, [nearLandmark, panelLandmark, openLandmark]);
   const [lifecycleProgress, setLifecycleProgress] = React.useState(0);
   const [lifecycleMessage, setLifecycleMessage] = React.useState<string>("Preparing the Borovsko Reservoir");
   const [lifecycleErrorDetail, setLifecycleErrorDetail] = React.useState<string | null>(null);
@@ -351,6 +462,7 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
             <BorovskoPrecompileWarmup />
             <BorovskoPerfCollector />
             <BorovskoCamera />
+            <BorovskoLandmarkTracker onNear={setNearLandmark} />
             {streaming ? (
               <>
                 <WorldStreamingDriver
@@ -373,6 +485,77 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
             <SharedPostProcessing preset="borovsko" />
           </Suspense>
         </Canvas>
+        {lifecycleStage === "ready" && nearLandmark && !panelLandmark && (
+          <button
+            onClick={() => openLandmark(nearLandmark)}
+            style={{
+              position: "absolute",
+              left: "50%",
+              bottom: 96,
+              transform: "translateX(-50%)",
+              zIndex: 15,
+            }}
+          >
+            E · {BOROVSKO_LANDMARKS.find((l) => l.id === nearLandmark)?.name}
+          </button>
+        )}
+        {panelLandmark &&
+          (() => {
+            const landmark = BOROVSKO_LANDMARKS.find(
+              (l) => l.id === panelLandmark,
+            );
+            if (!landmark) return null;
+            const observed =
+              evidence[landmark.evidenceId]?.epistemicState === "OBSERVED";
+            const toolMissing =
+              landmark.requiresTool !== undefined &&
+              !(narrativeTools as string[]).includes(landmark.requiresTool);
+            return (
+              <div
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  background: "rgba(8, 19, 20, 0.72)",
+                  display: "grid",
+                  placeItems: "center",
+                  zIndex: 20,
+                }}
+              >
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  style={{
+                    maxWidth: 480,
+                    padding: 24,
+                    background: "#161d23",
+                    border: "1px solid rgba(210, 202, 186, 0.35)",
+                    color: "#e6e0d4",
+                  }}
+                >
+                  <h2 style={{ margin: "6px 0 10px" }}>{landmark.name}</h2>
+                  <p style={{ lineHeight: 1.5, marginBottom: 16 }}>
+                    {landmark.note}
+                    {toolMissing &&
+                      " The gauge face sits below the waterline — waders (the Case 03 reward) are required."}
+                  </p>
+                  <button
+                    disabled={observed || toolMissing}
+                    onClick={() => recordLandmarkEvidence(landmark)}
+                    style={{ marginRight: 8 }}
+                  >
+                    {observed
+                      ? "✓ Recorded"
+                      : toolMissing
+                        ? "Requires waders (Case 03 reward)"
+                        : "Record Evidence"}
+                  </button>
+                  <button onClick={() => setPanelLandmark(null)}>
+                    Close · Escape
+                  </button>
+                </div>
+              </div>
+            );
+          })()}
         <BorovskoOxygenHud />
         <BorovskoDrowning />
 

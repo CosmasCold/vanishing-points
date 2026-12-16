@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGameStore } from "@/stores/gameStore";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 import SharedPostProcessing from "@/components/shared/SharedPostProcessing";
 import { ScenePrecompileWarmup } from "@/components/shared/ScenePrecompileWarmup";
 import ControlHints from "@/components/shared/ControlHints";
@@ -66,8 +68,35 @@ export interface VallencourtShellProps {
   onReady?: () => void;
 }
 
+// Anchor id → canonical VL evidence + gate flag (data/case08Evidence.ts).
+const VALLENCOURT_EVIDENCE_BY_ANCHOR: Record<
+  string,
+  { evidenceId: string; flag: string }
+> = {
+  anchor_study_deed: { evidenceId: "VL-01", flag: "case08.cadastre-ledger-inspected" },
+  anchor_b1_mortar: { evidenceId: "VL-02", flag: "case08.servant-corridor-checked" },
+  anchor_nursery_letter: { evidenceId: "VL-03", flag: "case08.domestic-inventory-inspected" },
+  anchor_crypt_seal: { evidenceId: "VL-04", flag: "case08.mausoleum-traverse-complete" },
+};
+
 export default function VallencourtShell({ onReady }: VallencourtShellProps) {
-  const returnToArchive = useGameStore((s) => s.returnToArchive);
+  const evidence = useGameStore((s) => s.evidence);
+  const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-08");
+    withdrawExpedition();
+  }, []);
+  const recordAnchorEvidence = useCallback(
+    (anchor: VallencourtInvestigationAnchor) => {
+      const mapped = VALLENCOURT_EVIDENCE_BY_ANCHOR[anchor.id];
+      if (!mapped) return;
+      useGameStore.getState().unlockNarrativeFlag(mapped.flag);
+      recordEvidenceDiscovery(mapped.evidenceId, {
+        caseId: "case-08",
+        targetId: anchor.id,
+      });
+    },
+    [],
+  );
   const [loaded, setLoaded] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [lookMode, setLookMode] = useState<"locked" | "fallback" | "idle">("idle");
@@ -189,6 +218,21 @@ export default function VallencourtShell({ onReady }: VallencourtShellProps) {
           <div className={styles.anchorSubtitle}>{activeAnchor.subtitle}</div>
           <p className={styles.anchorDesc}>{activeAnchor.description}</p>
           <div className={styles.documentExcerpt}>{activeAnchor.documentExcerpt}</div>
+          {VALLENCOURT_EVIDENCE_BY_ANCHOR[activeAnchor.id] && (
+            <button
+              className={styles.anchorClose}
+              disabled={
+                evidence[VALLENCOURT_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                  ?.epistemicState === "OBSERVED"
+              }
+              onClick={() => recordAnchorEvidence(activeAnchor)}
+            >
+              {evidence[VALLENCOURT_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                ?.epistemicState === "OBSERVED"
+                ? "✓ Recorded"
+                : "Record Evidence"}
+            </button>
+          )}
           <button className={styles.anchorClose} onClick={() => setActiveAnchor(null)}>
             Close Inspection [Esc]
           </button>

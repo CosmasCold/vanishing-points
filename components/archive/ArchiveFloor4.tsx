@@ -16,6 +16,8 @@ type InstancedGltfPlacement = { position: readonly [number, number, number]; hei
 import { getCachedGltfBounds } from "./room/ArchiveRoomShared";
 import { ArchiveDoubleHungWindow } from "./room/ArchiveWindowAssembly";
 import { InstitutionalHallwayDoor } from "./corridor/ArchiveCorridorNetwork";
+import { useGameStore } from "@/stores/gameStore";
+import { NARRATIVE_FLAGS } from "@/data/narrativeTypes";
 
 const TELESCOPE_PATH = "/objects/archive/floor4/brass-refracting-telescope.glb";
 const FLOOR4_DESK_PATH = "/objects/archive/victorian_style_tabledesk.glb";
@@ -393,12 +395,15 @@ function ArchiveFloor4Prop({
   height,
   rotationY = 0,
   castShadow = false,
+  interactable,
 }: {
   path: string;
   position: Point3;
   height: number;
   rotationY?: number;
   castShadow?: boolean;
+  /** Registers the prop group as this interactable for the Archive raycast. */
+  interactable?: string;
 }) {
   const { scene } = useGLTF(path);
   const model = useMemo(() => {
@@ -416,7 +421,7 @@ function ArchiveFloor4Prop({
   }, [castShadow, height, scene]);
 
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group position={position} rotation={[0, rotationY, 0]} userData={interactable ? { interactable } : undefined}>
       <primitive object={model} />
     </group>
   );
@@ -655,6 +660,26 @@ function Floor4RoofHatch({ iron, brass }: { iron: THREE.Material; brass: THREE.M
       )}
     </group>
   );
+}
+
+/**
+ * Ascending into the Observatory dome (reaching the telescope) is the
+ * narrative beat behind FN-02. Floor 4 stays mounted for shader warm-up,
+ * so the trigger is proximity to the instrument, not mount.
+ */
+function ObservatoryAscensionTrigger() {
+  const triggered = useRef(false);
+  useFrame(({ camera }) => {
+    if (triggered.current) return;
+    const dx = camera.position.x - ARCHIVE_FLOOR4_ORIGIN.x;
+    const dz = camera.position.z - (ARCHIVE_FLOOR4_ORIGIN.z + OBSERVATORY_CENTER_Z);
+    const dy = camera.position.y - ARCHIVE_FLOOR4_ORIGIN.elevation;
+    if (Math.hypot(dx, dz) < 3.2 && dy > 0 && dy < 4) {
+      triggered.current = true;
+      useGameStore.getState().unlockNarrativeFlag(NARRATIVE_FLAGS.observatoryAscended);
+    }
+  });
+  return null;
 }
 
 function ArchiveFloor4Content({
@@ -974,6 +999,7 @@ function ArchiveFloor4Content({
         ))}
       </group>
 
+      <ObservatoryAscensionTrigger />
       <group name="floor4-observatory-instruments">
         <mesh position={[0, 0.07, OBSERVATORY_CENTER_Z]} rotation={[-Math.PI / 2, 0, 0]} material={materials.iron} receiveShadow>
           <torusGeometry args={[1.18, 0.055, 10, 64]} />
@@ -986,6 +1012,7 @@ function ArchiveFloor4Content({
           position={[0, 0.14, OBSERVATORY_CENTER_Z]}
           height={1.9}
           castShadow
+          interactable="floor4-telescope"
         />
         <CelestialGlobe position={[-2.7, 0.82, -2.76]} texture={materials.globe} brass={materials.brass} />
         <ArchiveChart position={[-2.25, 2.7, -1.02]} rotationY={0} texture={chartTexture} />

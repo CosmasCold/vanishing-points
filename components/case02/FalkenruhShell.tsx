@@ -1,5 +1,5 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
 
 import React, { useEffect, useState, useCallback, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -86,6 +86,10 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
   }, []);
 
   const handleReturnToArchive = useCallback(() => {
+    // Conclusion gate (data/case02Evidence.ts): if every FK item is
+    // observed, the manager seals the case and returns to the Archive;
+    // otherwise this is a plain withdrawal.
+    markInvestigationComplete("case-02");
     withdrawExpedition();
   }, []);
 
@@ -114,7 +118,7 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
     [handleReturnToArchive]
   );
 
-  // Phase 6: register Falkenruh anchors (E-201..E-204 + return portal) on
+  // Phase 6: register Falkenruh anchors (FK-01..FK-04 + return portal) on
   // the shared manager for world "case-02". Selection still arrives from
   // FalkenruhEnvironment's existing onSelectAnchor; registration adds
   // world scoping/examination metadata and drops everything on unmount.
@@ -142,6 +146,17 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
 
   const handleRecordAnchorObservation = useCallback(() => {
     if (!activeAnchor?.evidenceId) return;
+    // Canonical gate flags (data/case02Evidence.ts) are unlocked before
+    // the discovery so the evidence is never unlocked while its gate is
+    // unmet. FK evidence ids map 1:1 from the retargeted anchors.
+    const gateFlag: Record<string, string | undefined> = {
+      "FK-01": "case02.admission-register-inspected",
+      "FK-02": "case02.blueprints-inspected",
+      "FK-03": "case02.tunnel-traverse-complete",
+      "FK-04": "case02.glass-plate-collected",
+    };
+    const flag = gateFlag[activeAnchor.evidenceId];
+    if (flag) useGameStore.getState().unlockNarrativeFlag(flag);
     recordEvidenceDiscovery(activeAnchor.evidenceId, {
       caseId: "case-02",
       targetId: activeAnchor.id,

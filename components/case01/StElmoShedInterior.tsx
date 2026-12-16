@@ -1132,6 +1132,20 @@ function WorkshopStation() {
       {/* 4. Secondary Work Desk & Lantern in West Room */}
       <primitive object={workTable} dispose={null} />
 
+      {/* SE-04: county weather & tide ledger on the workbench
+          [27.55, 1.23, -33.40]. Invisible hitbox only, matching the
+          InvestigationTargets convention. */}
+      <group
+        name="target-weather-ledger"
+        position={[27.55, 2.35, -33.40]}
+        userData={{ interactable: "weather-ledger" }}
+      >
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[2.2, 1.0, 1.3]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
+      </group>
+
       {/* Atmospheric Workbench Hurricane Lantern emitting warm golden light */}
       <group position={[27.60, 2.95, -33.00]}>
         {/* Brass Lantern Base */}

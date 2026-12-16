@@ -1,5 +1,6 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
 import React, { useState, useCallback, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
@@ -26,13 +27,36 @@ function FirstFrameSignal({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
+// Anchor id → canonical CA evidence + gate flag (data/case06Evidence.ts).
+const CANFRANC_EVIDENCE_BY_ANCHOR: Record<
+  string,
+  { evidenceId: string; flag: string }
+> = {
+  "anchor-manifest-desk": { evidenceId: "CA-01", flag: "case06.manifest-inspected" },
+  "anchor-station-clock": { evidenceId: "CA-02", flag: "case06.clock-standard-checked" },
+  "anchor-signal-box": { evidenceId: "CA-03", flag: "case06.relay-tape-recovered" },
+  "anchor-siding-movement": { evidenceId: "CA-04", flag: "case06.interlock-reconciled" },
+};
+
 export default function CanfrancShell({ onReady }: CanfrancShellProps) {
   const setPhase = useGameStore((state) => state.setPhase);
+  const evidence = useGameStore((state) => state.evidence);
   const clearCase = useGameStore((state) => state.clearCase);
   const [activeAnchor, setActiveAnchor] = useState<CanfrancAnchor | null>(null);
 
   const handleReturnToArchive = useCallback(() => {
+    markInvestigationComplete("case-06");
     withdrawExpedition();
+  }, []);
+
+  const recordAnchorEvidence = useCallback((anchor: CanfrancAnchor) => {
+    const mapped = CANFRANC_EVIDENCE_BY_ANCHOR[anchor.id];
+    if (!mapped) return;
+    useGameStore.getState().unlockNarrativeFlag(mapped.flag);
+    recordEvidenceDiscovery(mapped.evidenceId, {
+      caseId: "case-06",
+      targetId: anchor.id,
+    });
   }, []);
 
   const handleSelectAnchor = useCallback(
@@ -68,6 +92,21 @@ export default function CanfrancShell({ onReady }: CanfrancShellProps) {
         <div className={styles.anchorCard}>
           <h2 className={styles.anchorTitle}>{activeAnchor.label}</h2>
           <p className={styles.anchorDesc}>{activeAnchor.description}</p>
+          {CANFRANC_EVIDENCE_BY_ANCHOR[activeAnchor.id] && (
+            <button
+              className={styles.anchorClose}
+              disabled={
+                evidence[CANFRANC_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                  ?.epistemicState === "OBSERVED"
+              }
+              onClick={() => recordAnchorEvidence(activeAnchor)}
+            >
+              {evidence[CANFRANC_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                ?.epistemicState === "OBSERVED"
+                ? "✓ Recorded"
+                : "Record Evidence"}
+            </button>
+          )}
           <button className={styles.anchorClose} onClick={() => setActiveAnchor(null)}>
             Close Inspection
           </button>

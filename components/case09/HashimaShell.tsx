@@ -1,5 +1,6 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -275,15 +276,74 @@ function SettledWarmup({ onComplete }: { onComplete: () => void }) {
     />
   ) : null;
 }
+// Landmark id → canonical HA evidence + gate flags (data/case09Evidence.ts).
+// Hashima landmarks carry no description text, so each entry supplies the
+// field operation the panel records. A landmark may carry several items;
+// the panel records the first unobserved entry and cycles on repeat opens.
+const HASHIMA_EVIDENCE_BY_LANDMARK: Record<
+  string,
+  Array<{ evidenceId: string; flag: string; note: string }>
+> = {
+  "hashima-65": [
+    {
+      evidenceId: "HA-01",
+      flag: "case09.block65-elevations-inspected",
+      note: "Survey the Block 65 elevations against the 1916–1974 construction phases.",
+    },
+  ],
+  "hashima-winder": [
+    {
+      evidenceId: "HA-02",
+      flag: "case09.shaft2-pressure-logged",
+      note: "Log the #2 shaft pressure readings at the winding hall.",
+    },
+  ],
+  "hashima-30": [
+    {
+      evidenceId: "HA-03",
+      flag: "case09.closure-ledger-inspected",
+      note: "Inspect the 1974 closure ledger in the Block 30 records.",
+    },
+  ],
+  "hashima-pier": [
+    {
+      evidenceId: "HA-04",
+      flag: "case09.pier-seawall-traverse-complete",
+      note: "Traverse the dolphin pier and sea-wall circuit.",
+    },
+  ],
+};
+
 export default function HashimaShell({ onReady }: { onReady?: () => void }) {
   const [compiled, setCompiled] = useState(false),
     [ready, setReady] = useState(false),
     [map, setMap] = useState(false),
+    [panel, setPanel] = useState<string | null>(null),
     [target, setTarget] = useState<string | null>(null);
+  const evidence = useGameStore((state) => state.evidence);
   const walker = useRef<TerrainWalkerHandle | null>(null),
     targetRef = useRef<string | null>(null),
     previousFocus = useRef<HTMLElement | null>(null);
-  const returnToArchive = withdrawExpedition;
+  const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-09");
+    withdrawExpedition();
+  }, []);
+
+  const recordLandmarkEvidence = useCallback((landmarkId: string) => {
+    const mapped = HASHIMA_EVIDENCE_BY_LANDMARK[landmarkId];
+    if (!mapped) return;
+    const next = mapped.find(
+      (m) =>
+        useGameStore.getState().evidence[m.evidenceId]?.epistemicState !==
+        "OBSERVED",
+    );
+    if (!next) return;
+    useGameStore.getState().unlockNarrativeFlag(next.flag);
+    recordEvidenceDiscovery(next.evidenceId, {
+      caseId: "case-09",
+      targetId: landmarkId,
+    });
+  }, []);
   const finish = useCallback(() => {
     setReady(true);
     onReady?.();
@@ -314,7 +374,10 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
   }, [returnToArchive]);
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
-      if (e.code === "Escape") setMap(false);
+      if (e.code === "Escape") {
+        setMap(false);
+        setPanel(null);
+      }
     };
     window.addEventListener("keydown", key);
     return () => window.removeEventListener("keydown", key);
@@ -355,11 +418,15 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
             <HashimaEnvironment />
             <TerrainLocomotion
               config={WALKER_CONFIG}
-              blocked={!ready || map}
+              blocked={!ready || map || panel !== null}
               diagnosticRef={walker}
               onPose={onPose}
               onUse={() => {
                 if (targetRef.current === "hashima-lamp") leave();
+                else if (targetRef.current) {
+                  document.exitPointerLock?.();
+                  setPanel(targetRef.current);
+                }
               }}
             />
             <group
@@ -396,7 +463,7 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
       </header>
       <span className={styles.status}>COASTAL SURVEY · CIRCA 2013</span>
       <div className={styles.reticle} />
-      {ready && target && !map && (
+      {ready && target && !map && !panel && (
         <div className={styles.prompt}>
           {target === "hashima-lamp" ? "E · " : ""}
           {label}
@@ -414,6 +481,63 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
         <button onClick={leave}>Return to Archive</button>
         <ControlHints variant="lamp" />
       </nav>
+      {panel && LANDMARKS.find((l) => l.id === panel) &&
+        (() => {
+          const landmark = LANDMARKS.find((l) => l.id === panel)!;
+          const mapped = HASHIMA_EVIDENCE_BY_LANDMARK[landmark.id];
+          const allRecorded =
+            mapped?.every(
+              (m) => evidence[m.evidenceId]?.epistemicState === "OBSERVED",
+            ) ?? false;
+          return (
+            <div
+              style={{
+                position: "fixed",
+                inset: 0,
+                background: "rgba(10, 14, 18, 0.72)",
+                display: "grid",
+                placeItems: "center",
+                zIndex: 20,
+              }}
+            >
+              <div
+                role="dialog"
+                aria-modal="true"
+                style={{
+                  maxWidth: 480,
+                  padding: 24,
+                  background: "#161d23",
+                  border: "1px solid rgba(210, 202, 186, 0.35)",
+                  color: "#e6e0d4",
+                }}
+              >
+                <h2 style={{ margin: "6px 0 10px" }}>{landmark.name}</h2>
+                <p style={{ lineHeight: 1.5, marginBottom: 16 }}>
+                  {mapped
+                    ? mapped
+                        .filter(
+                          (m) =>
+                            evidence[m.evidenceId]?.epistemicState !==
+                            "OBSERVED",
+                        )
+                        .map((m) => m.note)
+                        .join(" ") || "All records taken at this station."
+                    : "No field record is taken at this station."}
+                </p>
+                {mapped && (
+                  <button
+                    disabled={allRecorded}
+                    onClick={() => recordLandmarkEvidence(landmark.id)}
+                    style={{ marginRight: 8 }}
+                  >
+                    {allRecorded ? "✓ Recorded" : "Record Evidence"}
+                  </button>
+                )}
+                <button onClick={() => setPanel(null)}>Close · Escape</button>
+              </div>
+            </div>
+          );
+        })()}
       {map && <HashimaIslandSheet onClose={() => setMap(false)} playerPose={walker.current?.getPose()} />}
       {!ready && (
         <div className={styles.loading} role="status" aria-live="polite">

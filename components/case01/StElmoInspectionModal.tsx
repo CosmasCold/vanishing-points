@@ -3,8 +3,20 @@
 import { useEffect, useRef } from "react";
 import { useGameStore } from "@/stores/gameStore";
 import { recordEvidenceDiscovery, recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
+import type { NarrativeEvidence } from "@/data/case01Evidence";
 
-export type StElmoTargetId = "vance-recording" | "st-elmo-lamp-mechanism" | "case-01-field-observation";
+/**
+ * Canonical Case 01 examination targets (data/case01Evidence.ts,
+ * SE-01..SE-06). Target ids are internal plumbing, not serialized;
+ * each maps to exactly one canonical evidence item.
+ */
+export type StElmoTargetId =
+  | "keeper-log"
+  | "cellar-breaker"
+  | "callaghan-pin"
+  | "weather-ledger"
+  | "lantern-receiver"
+  | "sealed-log-tube";
 
 interface StElmoInspectionModalProps {
   targetId: StElmoTargetId | null;
@@ -15,8 +27,11 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
   const modalRef = useRef<HTMLElement>(null);
 
   const evidence = useGameStore((s) => s.evidence);
-  // Phase 6: discovery writes go through recordEvidenceDiscovery, which
-  // records OBSERVED exactly once (persisted) and is a no-op afterwards.
+  const narrativeUnlocks = useGameStore((s) => s.narrativeUnlocks);
+  const narrativeTools = useGameStore((s) => s.narrativeTools);
+  const caseProgress = useGameStore((s) => s.caseProgress);
+  // Discovery writes go through recordEvidenceDiscovery, which records
+  // OBSERVED exactly once (persisted) and is a no-op afterwards.
 
   useEffect(() => {
     if (!targetId) return;
@@ -60,108 +75,264 @@ export default function StElmoInspectionModal({ targetId, onClose }: StElmoInspe
 
   if (!targetId) return null;
 
+  const observed = (id: string) => evidence[id]?.epistemicState === "OBSERVED";
+  const narrativeItem = (id: string) => evidence[id] as NarrativeEvidence | undefined;
+  const canonicalBody = (id: string, context: string): string[] => {
+    const item = narrativeItem(id);
+    return [context, item?.observation, item?.interpretation].filter(
+      (p): p is string => typeof p === "string" && p.length > 0,
+    );
+  };
+  // Flag BEFORE discovery: recordEvidenceDiscovery does not evaluate
+  // unlock gates (data/case01Evidence.ts), so the caller enforces them.
+  const examine = (target: StElmoTargetId, evidenceId: string, flag: string) => () => {
+    useGameStore.getState().unlockNarrativeFlag(flag);
+    recordPhysicalInteraction(target, "case-01");
+    recordEvidenceDiscovery(evidenceId, { caseId: "case-01", targetId: target });
+  };
+
   // Configuration for the active investigative target
   const config = (() => {
     switch (targetId) {
-      case "vance-recording": {
-        const item = evidence["E-02"];
-        const isObserved = item?.epistemicState === "OBSERVED";
+      case "keeper-log": {
+        const item = narrativeItem("SE-01");
+        const isObserved = observed("SE-01");
         return {
-          evidenceId: "E-02",
-          eyebrow: "FIELD INVESTIGATION · AUDIO RECORD",
-          title: "VANCE RECORDING APPARATUS",
-          subtitle: "Edward Vance · Audio Account · 14 March 1942",
-          provenance: item?.provenance ?? "Vance Recording",
-          claim: item?.claim ?? "Vance''s account provides a corroborating human record of the lamp anomaly.",
-          body: [
-            "The spool recording apparatus on the keeper''s work desk holds an audio tape labeled with Edward Vance''s name.",
-            "Vance maintained the lighthouse for forty years without missing a night. In this recording, he recounts waking to find the lighthouse lamp already lit.",
-            "Archival note: Full voice recording audio asset and transcription remain in pipeline. The physical record is preserved here as primary testimonial evidence.",
-          ],
-          actionLabel: isObserved ? "✓ RECORD EXAMINED (OBSERVED)" : "EXAMINE RECORDING →",
+          evidenceId: "SE-01",
+          eyebrow: "KEEPER'S HOUSE · PARLOUR",
+          title: "KEEPER'S LOG — FINAL ENTRY",
+          subtitle: "Leather Logbook · Parlour Desk Drawer · 14 March 1942",
+          provenance: item?.provenance ?? "Keeper's House parlor desk",
+          claim: item?.claim ?? "Hale's final watch log records the corpusant and the 248° reef bearing.",
+          body: canonicalBody(
+            "SE-01",
+            "Thomas Hale's logbook in the parlour desk drawer, under the dust sheet — final entries to 14 March 1942.",
+          ),
+          actionLabel: isObserved ? "✓ LOG EXAMINED (OBSERVED)" : "EXAMINE LOG →",
           isDone: isObserved,
           canAct: !isObserved,
-          onAction: () => {
-            recordPhysicalInteraction("vance-recording", "case-01");
-            recordEvidenceDiscovery("E-02", { caseId: "case-01", targetId: "vance-recording" });
-          },
+          onAction: examine("keeper-log", "SE-01", "case01.keeper-log-inspected"),
         };
       }
-      case "st-elmo-lamp-mechanism": {
-        const item = evidence["E-03"];
-        const isObserved = item?.epistemicState === "OBSERVED";
+      case "cellar-breaker": {
+        const item = narrativeItem("SE-02");
+        const isObserved = observed("SE-02");
         return {
-          evidenceId: "E-03",
-          eyebrow: "FIELD INVESTIGATION · PHYSICAL EXAMINATION",
-          title: "ST. ELMO LAMP MECHANISM",
-          subtitle: "Drive Assembly & Fresnel Housing · Lantern Room",
-          provenance: item?.provenance ?? "Physical examination at St. Elmo Lighthouse",
-          claim: item?.claim ?? "The lamp''s mechanical condition is inconsistent with the documented maintenance sequence.",
-          body: [
-            "Direct physical examination of the rotating drive assembly, bevel gearing, and maintenance inspection panel.",
-            "Gearing wear, gear mesh wear patterns, and fastener alignment do not completely agree with the recorded maintenance history.",
-            "The physical machine contradicts the documented institutional timeline. The contradiction remains open.",
-          ],
-          actionLabel: isObserved ? "✓ EXAMINATION RECORDED (OBSERVED)" : "RECORD PHYSICAL EXAMINATION →",
+          evidenceId: "SE-02",
+          eyebrow: "KEEPER'S HOUSE · FLOODED CELLAR",
+          title: "CELLAR BREAKER BOX & GROUND STRAP",
+          subtitle: "Severed Mains · Braided Copper Cable · Earth Spike",
+          provenance: item?.provenance ?? "Keeper's House flooded cellar",
+          claim: item?.claim ?? "The flooded cellar breaker box shows mains cut in 1942 and a corroded ground clamp.",
+          body: canonicalBody(
+            "SE-02",
+            "Ankle-deep seawater in the flooded cellar. The district crew's bolt-cutter work, eighty years cold.",
+          ),
+          actionLabel: isObserved ? "✓ BREAKER BOX EXAMINED (OBSERVED)" : "EXAMINE BREAKER BOX →",
           isDone: isObserved,
           canAct: !isObserved,
-          onAction: () => {
-            recordPhysicalInteraction("st-elmo-lamp-mechanism", "case-01");
-            recordEvidenceDiscovery("E-03", { caseId: "case-01", targetId: "st-elmo-lamp-mechanism" });
-          },
+          onAction: examine("cellar-breaker", "SE-02", "case01.cellar-breaker-inspected"),
         };
       }
-      case "case-01-field-observation": {
-        const item = evidence["E-04"];
-        const isObserved = item?.epistemicState === "OBSERVED";
-        const e03Observed = evidence["E-03"]?.epistemicState === "OBSERVED";
-
-        let bodyText: string[];
-        let actionLabel: string;
-
-        if (isObserved) {
-          bodyText = [
-            "The investigator''s field notebook is open on the keeper''s work table.",
-            "Observation recorded: Mechanical condition does not fully correspond with recorded maintenance history.",
-            "The record is preserved in the active case dossier.",
-          ];
-          actionLabel = "✓ OBSERVATION FILED (OBSERVED)";
-        } else if (e03Observed) {
-          bodyText = [
-            "The investigator''s field notebook is open on the keeper''s work table.",
-            "Physical examination of the lamp mechanism has been conducted in the lantern room.",
-            "The observed mechanical condition may now be entered into the case record.",
-          ];
-          actionLabel = "RECORD FIELD OBSERVATION →";
-        } else {
-          bodyText = [
-            "The investigator''s field notebook is open on the keeper''s work table.",
-            "No field observation has been recorded. The lighthouse interior and lamp mechanism have not yet been physically examined.",
-            "Physical observation of the mechanism is required before entering field notes.",
-          ];
-          actionLabel = "INSPECTION REQUIRED";
+      case "callaghan-pin": {
+        const item = narrativeItem("SE-03");
+        const isObserved = observed("SE-03");
+        const traverseRun = narrativeUnlocks.includes("case01.traverse-run");
+        const base = {
+          evidenceId: "SE-03",
+          eyebrow: "BOULDER JETTY · BENCHMARK M.C. #2",
+          title: "CALLAGHAN'S BRASS PIN",
+          subtitle: "Stamped Benchmark · M.T. 1994 — M.C. #2",
+          provenance: item?.provenance ?? "Coastal boulder jetty",
+          claim: item?.claim ?? "Callaghan's stamped brass jetty pin still sits where he left it in 1994.",
+        };
+        if (!isObserved) {
+          return {
+            ...base,
+            body: canonicalBody(
+              "SE-03",
+              "A stamped brass benchmark pin in the jetty boulders, kelp brushed off its face. In the shed's field tin: the spare bronze clamp and Callaghan's waterproof notepad.",
+            ),
+            actionLabel: "EXAMINE THE PIN →",
+            isDone: false,
+            canAct: true,
+            onAction: examine("callaghan-pin", "SE-03", "case01.callaghan-pin-inspected"),
+          };
         }
-
+        if (!traverseRun) {
+          return {
+            ...base,
+            body: [
+              "M.C. #2 is recovered and recorded. Callaghan closed his own loop clean — the disagreement lives between his survey and the 1942 chart, not inside his work.",
+              "Run the survey traverse from this pin to the lighthouse centre — twice — and seat the spare bronze ground clamp on the earth spike. The lantern-room receiver is the third instrument, and it only becomes evidence after both runs.",
+            ],
+            actionLabel: "RUN TRAVERSE — PIN TO TOWER →",
+            isDone: false,
+            canAct: true,
+            onAction: () => {
+              useGameStore.getState().unlockNarrativeFlag("case01.traverse-run");
+              recordPhysicalInteraction("callaghan-pin", "case-01");
+            },
+          };
+        }
         return {
-          evidenceId: "E-04",
-          eyebrow: "FIELD INVESTIGATION · NOTEBOOK",
-          title: "INVESTIGATOR FIELD NOTEBOOK",
-          subtitle: "Case 01 · St. Elmo Lighthouse · Field Notes",
-          provenance: item?.provenance ?? "Investigator field record",
-          claim: item?.claim ?? "Mechanical condition does not fully correspond with recorded maintenance history.",
-          body: bodyText,
-          actionLabel,
+          ...base,
+          body: [
+            "Traverse filed: two runs from M.C. #2 agree within centimetres with Callaghan's 1994 coordinates — and fail to close against the 1942 chart by the same 8.9 m / 6.1°.",
+            "Read the lantern-room receiver to complete the discriminating experiment (SE-05).",
+          ],
+          actionLabel: "✓ TRAVERSE RECORDED",
+          isDone: true,
+          canAct: false,
+          onAction: () => undefined,
+        };
+      }
+      case "weather-ledger": {
+        const item = narrativeItem("SE-04");
+        const isObserved = observed("SE-04");
+        return {
+          evidenceId: "SE-04",
+          eyebrow: "COASTAL SHED · WORKBENCH",
+          title: "COUNTY WEATHER & TIDE LEDGER",
+          subtitle: "County Record · 13–14 March 1942 · Control Record",
+          provenance: item?.provenance ?? "County weather & tide ledger, Coastal Shed workbench",
+          claim: item?.claim ?? "The county ledger corroborates the 14 March 1942 squall Hale logged.",
+          body: canonicalBody(
+            "SE-04",
+            "The county weather and tide ledger on the Coastal Shed workbench — Hale's storm, corroborated independently.",
+          ),
+          actionLabel: isObserved ? "✓ LEDGER READ (OBSERVED)" : "READ LEDGER →",
           isDone: isObserved,
-          canAct: e03Observed && !isObserved,
+          canAct: !isObserved,
+          onAction: examine("weather-ledger", "SE-04", "case01.weather-ledger-inspected"),
+        };
+      }
+      case "lantern-receiver": {
+        const item = narrativeItem("SE-05");
+        const isObserved = observed("SE-05");
+        const se02Observed = observed("SE-02");
+        const traverseRun = narrativeUnlocks.includes("case01.traverse-run");
+        const base = {
+          evidenceId: "SE-05",
+          eyebrow: "LANTERN ROOM · RECEIVER CABINET",
+          title: "LANTERN-ROOM RECEIVER",
+          subtitle: "Passive Receiver · Dead Lens Cadence · 6.0 s",
+          provenance: item?.provenance ?? "Lantern-room receiver cabinet",
+          claim: item?.claim ?? "The passive receiver needle drops to zero every 6.0 seconds on a clean, silent coil.",
+        };
+        if (isObserved) {
+          return {
+            ...base,
+            body: canonicalBody("SE-05", "The discriminating experiment, filed."),
+            actionLabel: "✓ RECEIVER READ (OBSERVED)",
+            isDone: true,
+            canAct: false,
+            onAction: () => undefined,
+          };
+        }
+        if (!se02Observed) {
+          return {
+            ...base,
+            body: [
+              "A passive receiver in the lantern room, unpowered since 1942. Before its needle can mean anything, the power path must be known.",
+              "The tower mains were cut at the flooded cellar breaker box (SE-02). Examine the cellar first — a reading taken blind proves nothing.",
+            ],
+            actionLabel: "CELLAR BREAKER BOX REQUIRED (SE-02)",
+            isDone: false,
+            canAct: false,
+            onAction: () => undefined,
+          };
+        }
+        if (!traverseRun) {
+          return {
+            ...base,
+            body: [
+              "The mains are severed and the strap is known — power is not this receiver's story.",
+              "But the receiver is the third instrument in a sequence that starts at Callaghan's brass pin on the jetty (SE-03). Run the traverse to the tower first; only then does the 6.0 s needle drop become evidence rather than noise.",
+            ],
+            actionLabel: "TRAVERSE RUN REQUIRED (SE-03)",
+            isDone: false,
+            canAct: false,
+            onAction: () => undefined,
+          };
+        }
+        return {
+          ...base,
+          body: canonicalBody(
+            "SE-05",
+            "Ground strap clamped with the shed's spare bronze clamp. Storm static at zero — and the needle still drops, every 6.0 seconds.",
+          ),
+          actionLabel: "READ THE RECEIVER →",
+          isDone: false,
+          canAct: true,
+          // Gate already satisfied (traverse-run flag from the pin +
+          // SE-02 observed at the cellar); the sequence checks above
+          // enforce it before this action is reachable.
           onAction: () => {
-            if (!e03Observed || isObserved) return;
-            recordPhysicalInteraction("case-01-field-observation", "case-01");
-            recordEvidenceDiscovery("E-04", {
-              caseId: "case-01",
-              targetId: "case-01-field-observation",
-              observationText: "Mechanical condition does not fully correspond with recorded maintenance history.",
-            });
+            recordPhysicalInteraction("lantern-receiver", "case-01");
+            recordEvidenceDiscovery("SE-05", { caseId: "case-01", targetId: "lantern-receiver" });
           },
+        };
+      }
+      case "sealed-log-tube": {
+        const item = narrativeItem("SE-06");
+        const isObserved = observed("SE-06");
+        const hasWaders = narrativeTools.includes("waders");
+        const case03Done = caseProgress["case-03"]?.lifecycle === "ARCHIVE";
+        const base = {
+          evidenceId: "SE-06",
+          eyebrow: "FLOODED CELLAR · DEEP SUMP",
+          title: "SEALED LOG-TUBE",
+          subtitle: "Hale's 1939 Brass Tube · Behind the Boiler",
+          provenance: item?.provenance ?? "Deep flooded rear cellar sump behind the boiler",
+          claim: item?.claim ?? "Hale's sealed 1939 brass log-tube carries his pre-war reef bearings.",
+        };
+        if (isObserved) {
+          return {
+            ...base,
+            body: canonicalBody("SE-06", "The tube is open, catalogued, and filed."),
+            actionLabel: "✓ LOG-TUBE RECOVERED (OBSERVED)",
+            isDone: true,
+            canAct: false,
+            onAction: () => undefined,
+          };
+        }
+        if (!hasWaders) {
+          return {
+            ...base,
+            body: [
+              "Shouldered into the sump brickwork behind the cellar boiler, a brass tube glints through standing seawater — deep, black, and electrically suspect after eighty flooded years.",
+              "Bare hands and street clothes cannot work down there. Insulated waders are required before anything is touched.",
+            ],
+            actionLabel: "INSULATED WADERS REQUIRED",
+            isDone: false,
+            canAct: false,
+            onAction: () => undefined,
+          };
+        }
+        if (!case03Done) {
+          return {
+            ...base,
+            body: [
+              "The waders hold; the sump is workable now and the tube is within reach.",
+              "Deep-cache recoveries are catalogued under the Case 03 tide-gauge protocol — conclude the Bodie expedition (Case 03) before lifting a sealed keeper's cache out of the water.",
+            ],
+            actionLabel: "CASE 03 REQUIRED",
+            isDone: false,
+            canAct: false,
+            onAction: () => undefined,
+          };
+        }
+        return {
+          ...base,
+          body: canonicalBody(
+            "SE-06",
+            "Hale's sealed 1939 brass log-tube, shouldered into the deep sump brickwork behind the boiler.",
+          ),
+          actionLabel: "RECOVER THE LOG-TUBE →",
+          isDone: false,
+          canAct: true,
+          onAction: examine("sealed-log-tube", "SE-06", "case01.log-tube-recovered"),
         };
       }
     }

@@ -5,9 +5,13 @@
  *
  * Repositioned for 2x scale property layout:
  * - `st-elmo-exit`: Field Trailhead Marker at Arrival (Z = -28.5)
- * - `vance-recording` [E-02]: Keeper's Study Recording Machine (Inside House Parlor at X = -9.5, Z = -8.5)
- * - `st-elmo-lamp-mechanism` [E-03]: Lighthouse Lantern Clockwork & Fresnel Drive (Y = 37.5, X = 13.16, Z = 6.5)
- * - `case-01-field-observation` [E-04]: Headland Cliff Overlook Station (X = 14.8, Z = 14.0)
+ * - `keeper-log` [SE-01]: Keeper's parlour desk logbook (Inside House Parlor at X = -9.5, Z = -8.5)
+ * - `lantern-receiver` [SE-05]: Lighthouse lantern-room receiver cabinet (Y = 37.5, X = 13.16, Z = 6.5)
+ * - `callaghan-pin` [SE-03]: Callaghan's brass benchmark pin on the seaward boulder jetty (X = 13, Z = 22)
+ *
+ * Remaining canonical targets live in their natural homes:
+ * `cellar-breaker` [SE-02] and `sealed-log-tube` [SE-06] in
+ * KeeperHouseCellar.tsx; `weather-ledger` [SE-04] in StElmoShedInterior.tsx.
  * 
  * NOTE (Phase 1): All visible investigation props have been hidden. Only the hitboxes remain
  * so the interaction system and state machines do not break.
@@ -29,12 +33,12 @@ export default function InvestigationTargets() {
         </mesh>
       </group>
 
-      {/* ---------------- 2. E-02: VANCE RECORDING (KEEPER'S QUARTERS PARLOR) ---------------- */}
-      {/* Inside the Keeper's Quarters parlor study table at [-9.5, 0.8, -8.5] */}
+      {/* ---------------- 2. SE-01: KEEPER'S LOG (KEEPER'S QUARTERS PARLOR) ---------------- */}
+      {/* Logbook in the parlour desk drawer at [-9.5, 0.8, -8.5] */}
       <group
-        name="target-vance-recording"
+        name="target-keeper-log"
         position={[-9.5, 0.8, -8.5]}
-        userData={{ interactable: "vance-recording" }}
+        userData={{ interactable: "keeper-log" }}
       >
         {/* Extended Raycast Hitbox */}
         <mesh position={[0, 0.8, 0]}>
@@ -43,12 +47,14 @@ export default function InvestigationTargets() {
         </mesh>
       </group>
 
-      {/* ---------------- 3. E-03: ST. ELMO LAMP MECHANISM (LANTERN ROOM) ---------------- */}
-      {/* Located in the upper lantern room platform at Y = 37.5, X = 13.16, Z = 6.5 */}
+      {/* ---------------- 3. SE-05: LANTERN-ROOM RECEIVER (LANTERN ROOM) ---------------- */}
+      {/* Located in the upper lantern room platform at Y = 37.5, X = 13.16, Z = 6.5;
+          the visible inspection door in LighthouseInterior carries the same
+          interactable id. */}
       <group
-        name="target-st-elmo-lamp-mechanism"
+        name="target-lantern-receiver"
         position={[13.16, 37.5, 6.5]}
-        userData={{ interactable: "st-elmo-lamp-mechanism" }}
+        userData={{ interactable: "lantern-receiver" }}
       >
         {/* Extended Raycast Hitbox for player interaction in lantern room */}
         <mesh position={[0, 1.5, 0]}>
@@ -57,12 +63,14 @@ export default function InvestigationTargets() {
         </mesh>
       </group>
 
-      {/* ---------------- 4. E-04: FIELD OBSERVATION (COASTAL LOOKOUT) ---------------- */}
-      {/* Located at the headland overlook beside the timber rail at [14.8, 0.0, 14.0] */}
+      {/* ---------------- 4. SE-03: CALLAGHAN'S BRASS PIN (SEAWARD JETTY) ---------------- */}
+      {/* Stamped benchmark pin M.C. #2 among the seaward boulders below the
+          lighthouse headland at [13, 0.4, 22] — seaward of the coastal lip
+          (lip Z ~= 15.2 at this X), on the shortened boulder apron. */}
       <group
-        name="target-case-01-field-observation"
-        position={[14.8, 0.0, 14.0]}
-        userData={{ interactable: "case-01-field-observation" }}
+        name="target-callaghan-pin"
+        position={[13, 0.4, 22]}
+        userData={{ interactable: "callaghan-pin" }}
       >
         {/* Extended Raycast Hitbox */}
         <mesh position={[0, 0.9, 0]}>

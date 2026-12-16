@@ -10,8 +10,10 @@ import styles from "./ArchiveShell.module.css";
 import { archiveInteractionRegistry } from "./room/ArchiveInteractionRegistry";
 import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { useGameStore } from "@/stores/gameStore";
+import { NARRATIVE_FLAGS } from "@/data/narrativeTypes";
 import ArchiveCorridorNetwork from "./corridor/ArchiveCorridorNetwork";
 import { FlashlightRig } from '../shared/FlashlightRig';
+import { PlayerCharacterBody } from "../shared/PlayerCharacterBody";
 import { ArchiveTerminalCamera, archiveChairMotion, type ArchiveTerminalFocus } from './room/ArchiveInteractionMotion';
 import ArchivePostProcessing from "./ArchivePostProcessing";
 import ArchiveEnvironmentProbe from "./ArchiveEnvironmentProbe";
@@ -222,6 +224,10 @@ function ArchiveHUDPrompt({
       activeInteractable === "archive-map" ||
       activeInteractable === "archive-terminal" ||
       activeInteractable === "archive-records-terminal" ||
+      activeInteractable === "carrel-schopenhauer-portrait" ||
+      activeInteractable === "repository-reel-station" ||
+      activeInteractable === "floor1-director-desk" ||
+      activeInteractable === "floor4-telescope" ||
       activeInteractable === "archive-expedition-register" ||
       activeInteractable === "archive-computer-access" ||
       activeInteractable === "hallway-door" ||
@@ -296,7 +302,15 @@ function ArchiveHUDPrompt({
     : activeInteractable === "basement-vault-door" || activeInteractable === "hallway-door:basement-vault-door"
     ? "BASEMENT B · SERVICE ENTRANCE [CLICK]"
     : BASEMENT_DOORS.some(d => d.id === activeInteractable)
-    ? `${BASEMENT_DOORS.find(d => d.id === activeInteractable)!.label} · ${BASEMENT_DOORS.find(d => d.id === activeInteractable)!.locked ? "LOCKED" : "OPEN / CLOSE [CLICK]"}`
+    ? `${BASEMENT_DOORS.find(d => d.id === activeInteractable)!.label} · ${BASEMENT_DOORS.find(d => d.id === activeInteractable)!.locked && !(activeInteractable === "b-door-sealed" && useGameStore.getState().narrativeTools.includes("vault-b90")) ? "LOCKED" : "OPEN / CLOSE [CLICK]"}`
+    : activeInteractable === "carrel-schopenhauer-portrait"
+    ? "INSPECT SCHOPENHAUER PORTRAIT [CLICK]"
+    : activeInteractable === "repository-reel-station"
+    ? "APPROACH RECEPTION RADIO [CLICK]"
+    : activeInteractable === "floor1-director-desk"
+    ? "INSPECT DIRECTOR'S DESK [CLICK]"
+    : activeInteractable === "floor4-telescope"
+    ? "USE EQUATORIAL TELESCOPE [CLICK]"
     : activeInteractable === "archive-computer-access"
     ? "SECURE COMPUTING FACILITY · CLEARANCE REQUIRED [CLICK]"
     : activeInteractable === "repository-uv-lamp"
@@ -935,16 +949,12 @@ function ArchiveCamera({
       camera.updateProjectionMatrix();
     }
 
-    // 3. Cervical Neck Kinematics
-    const curPitch = pitchRef.current;
-    const cosPitch = Math.cos(curPitch);
-    const sinPitch = Math.sin(curPitch);
-    const neckLocalY = -0.08 * (1.0 - cosPitch) + 0.06 * sinPitch;
-    const neckLocalZ = 0.08 * sinPitch - 0.06 * (1.0 - cosPitch);
-    const curYaw = yawRef.current;
-    const neckWorldX = -Math.sin(curYaw) * neckLocalZ;
-    const neckWorldY = neckLocalY;
-    const neckWorldZ = -Math.cos(curYaw) * neckLocalZ;
+    // NOTE: the former cervical neck-kinematic offsets (pitch-dependent
+    // Y/Z dive up to ~13 cm at full pitch) were removed: they silently
+    // lowered the camera and pulled it back toward the collar opening in
+    // seated/transition views. Eye placement is owned by the shared
+    // first-person model + eye anchor (normal branch) and the seated eye
+    // height itself (seated branch) — pitch must never translate the eye.
 
     const activeChairConfig =
       ARCHIVE_CHAIR_CONFIGS[seatedChairIdRef.current || previousChairIdRef.current || "archive-chair-7b"] ||
@@ -1001,12 +1011,10 @@ function ArchiveCamera({
       }
 
       yawRef.current+=transitionLookRef.current.x;pitchRef.current+=transitionLookRef.current.y;
-      const neckY=-.08*(1-Math.cos(pitchRef.current))+.06*Math.sin(pitchRef.current);
-      const neckZ=.08*Math.sin(pitchRef.current)-.06*(1-Math.cos(pitchRef.current));
       const startOffset=transitionCameraOffsetRef.current;
-      camera.position.set(basePos.x+THREE.MathUtils.lerp(startOffset.x,-Math.sin(yawRef.current)*neckZ,ease),
-        basePos.y+THREE.MathUtils.lerp(startOffset.y,neckY,ease),
-        basePos.z+THREE.MathUtils.lerp(startOffset.z,-Math.cos(yawRef.current)*neckZ,ease));
+      camera.position.set(basePos.x+THREE.MathUtils.lerp(startOffset.x,0,ease),
+        basePos.y+THREE.MathUtils.lerp(startOffset.y,0,ease),
+        basePos.z+THREE.MathUtils.lerp(startOffset.z,0,ease));
       updateCameraWithKeystone(camera, yawRef.current, pitchRef.current, motion.roll, undefined, frameDelta);
 
       if (transitionProgressRef.current >= 1.0) {
@@ -1053,11 +1061,7 @@ function ArchiveCamera({
       advancedLocomotionRef.current.reset(basePos.x, basePos.z, stairFloorElevationRef.current, yawRef.current);
 
       // Idle rest breathing suppressed at source so camera is completely motionless when seated
-      camera.position.set(
-        basePos.x + neckWorldX,
-        basePos.y + neckWorldY,
-        basePos.z + neckWorldZ,
-      );
+      camera.position.set(basePos.x, basePos.y, basePos.z);
       updateCameraWithKeystone(
         camera,
         yawRef.current,
@@ -1185,6 +1189,7 @@ function ArchiveCamera({
         const inBasementContext = stairFloorElevationRef.current < -11.4 || basePos.y < -9.8;
         const basementMovement = inBasementContext ? resolveArchiveBasementMovement({
           current: { x: basePos.x, z: basePos.z }, next: { x: nextX, z: nextZ }, openDoors,
+          sealedUnlocked: useGameStore.getState().narrativeTools.includes("vault-b90"),
         }) : undefined;
         const inFloor1Context = !inBasementContext &&
           (stairFloorElevationRef.current < ARCHIVE_FLOOR1_ORIGIN.elevation + 0.6 || basePos.y < ARCHIVE_FLOOR1_ORIGIN.elevation + 2.2);
@@ -2936,7 +2941,8 @@ export default function ArchiveRoomBlockout() {
   }, []);
 
   const toggleHallwayDoor = useCallback((label?: string) => {
-    if (!label || BASEMENT_DOORS.some(d => d.key === label && d.locked)) return;
+    const sealedUnlocked = label === "b-door-sealed" && useGameStore.getState().narrativeTools.includes("vault-b90");
+    if (!label || BASEMENT_DOORS.some(d => d.key === label && d.locked && !sealedUnlocked)) return;
     const now = performance.now();
     const lastTime = lastDoorToggleTimeRef.current.get(label) ?? 0;
     if (now - lastTime < 300) {
@@ -3052,7 +3058,31 @@ export default function ArchiveRoomBlockout() {
     if (id === "archive-terminal") {
       recordPhysicalInteraction("archive-terminal", "case-01");
       useGameStore.getState().setEvidenceState("E-05", "OBSERVED");
+      // Prologue beat: opening Carrel 7-B's CRT is the first terminal access.
+      useGameStore.getState().unlockNarrativeFlag(NARRATIVE_FLAGS.carrelCrtAccessed);
       window.dispatchEvent(new CustomEvent("archive:terminal-open", { detail: { terminalId: "archive-carrel-7b" } }));
+    }
+    if (id === "carrel-schopenhauer-portrait") {
+      useGameStore.getState().unlockNarrativeFlag(NARRATIVE_FLAGS.schopenhauerInspected);
+    }
+    if (id === "repository-reel-station") {
+      useGameStore.getState().unlockNarrativeFlag(NARRATIVE_FLAGS.receptionRadioApproached);
+    }
+    if (id === "floor1-director-desk") {
+      // Progressive inspection: first pass notes the desk itself, a return
+      // pass reads Kemp's tucked memo in the drawer.
+      const deskState = useGameStore.getState();
+      if (!deskState.narrativeUnlocks.includes(NARRATIVE_FLAGS.directorDeskInspected)) {
+        deskState.unlockNarrativeFlag(NARRATIVE_FLAGS.directorDeskInspected);
+      } else {
+        deskState.unlockNarrativeFlag(NARRATIVE_FLAGS.kempMemoRead);
+      }
+    }
+    if (id === "floor4-telescope") {
+      // The final traverse is only runnable once the Observatory key is held.
+      if (useGameStore.getState().narrativeTools.includes("observatory")) {
+        useGameStore.getState().unlockNarrativeFlag(NARRATIVE_FLAGS.finalTraverseRun);
+      }
     }
     if (id === "archive-records-terminal") {
       // The records-room machine is its own instrument: it is not evidence in
@@ -3394,6 +3424,7 @@ export default function ArchiveRoomBlockout() {
           <ArchiveStoreyLoader openDoorsRef={openDoorsRef} />
 
           <FlashlightRig enabled={false} intensity={480} bounceIntensity={2.4} waterInteraction={false} archive />
+          <PlayerCharacterBody visible={!isSeated} />
           <ArchivePrecompileWarmup />
         </Suspense>
       </Canvas>

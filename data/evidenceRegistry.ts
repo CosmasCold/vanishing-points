@@ -83,6 +83,33 @@ export const ALL_SEEDED_HYPOTHESES: readonly Hypothesis[] = [
   ...case15Hypotheses,
 ];
 
+/**
+ * Legacy Vance-era Case 01 records (Foundation Pass 01 canon): seeded into
+ * pre-canonical saves only. Fresh games seed the canonical Game Bible
+ * packets (SE-01–SE-06 et al.) instead of duplicating the superseded
+ * lamp-drift records alongside them. The definitions remain exported via
+ * ALL_SEEDED_* above and reconcileInvestigationSave retains any saved
+ * copies verbatim, so older saves neither crash nor lose state.
+ */
+export const LEGACY_VANCE_EVIDENCE_IDS: ReadonlySet<string> = new Set([
+  "E-01", "E-02", "E-03", "E-04", "E-05", "E-06",
+]);
+
+export const LEGACY_VANCE_HYPOTHESIS_IDS: ReadonlySet<string> = new Set([
+  "hyp-physical-record-drift",
+]);
+
+/** Fresh-game evidence seed: canonical packets only (Case 02's E-201–E-204
+ * stay — they are Falkenruh's live anchor-discovery ids until the anchors
+ * are rewired to FK-01–FK-04; see docs/architecture/gameplay-systems.md). */
+export const FRESH_SEEDED_EVIDENCE: readonly Evidence[] = ALL_SEEDED_EVIDENCE.filter(
+  (item) => !LEGACY_VANCE_EVIDENCE_IDS.has(item.id),
+);
+
+export const FRESH_SEEDED_HYPOTHESES: readonly Hypothesis[] = ALL_SEEDED_HYPOTHESES.filter(
+  (item) => !LEGACY_VANCE_HYPOTHESIS_IDS.has(item.id),
+);
+
 export const EVIDENCE_UNLOCK_CONDITIONS: Readonly<Record<string, UnlockCondition>> = {
   ...CASE01_UNLOCK_CONDITIONS,
   ...CASE02_UNLOCK_CONDITIONS,

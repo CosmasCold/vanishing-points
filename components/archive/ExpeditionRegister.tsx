@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useExpeditionStore } from "@/lib/expedition/store";
-import { useGameStore } from "@/stores/gameStore";
+import { narrativeSnapshot, useGameStore } from "@/stores/gameStore";
+import { ENDING_LABELS, ENDING_SELECTIONS } from "@/data/narrativeTypes";
 import { OUTCOME_LABELS, type ExpeditionRecord } from "@/lib/expedition/types";
 import { inputManager } from "@/lib/input/InputManager";
 import styles from "./ExpeditionRegister.module.css";
@@ -156,12 +157,44 @@ export default function ExpeditionRegister() {
             {selected ? <>
               <RegisterEntry record={selected} />
               <button type="button" onClick={reviewReport}>Review filed report</button>
+              <CustodyDisposition />
             </> : <p className={styles.empty}>Awaiting first entry</p>}
           </section>
         </div>
         <footer className={styles.footer}>Department of Field Investigations · Permanent expedition record</footer>
       </div>
     </div>
+  );
+}
+
+/**
+ * Final custody disposition (Act V). Once Case 15 is concluded the register
+ * accepts the permanent stamp; before that the page stays silent.
+ */
+function CustodyDisposition() {
+  const game = useGameStore();
+  const snapshot = narrativeSnapshot(game);
+  const stamped = snapshot.endingSelection;
+  if (stamped) {
+    return (
+      <p className={styles.custodyStamped} role="status">
+        Custody stamped · {ENDING_LABELS[stamped]} · permanent
+      </p>
+    );
+  }
+  if (!snapshot.completedCases.includes("case-15")) return null;
+  return (
+    <section className={styles.custodyStamp} aria-label="Final custody disposition">
+      <h4>Final custody disposition</h4>
+      <p>The register asks for the department&apos;s last instruction. The stamp is permanent.</p>
+      <div>
+        {ENDING_SELECTIONS.map((ending) => (
+          <button key={ending} type="button" onClick={() => game.selectEnding(ending)}>
+            {ENDING_LABELS[ending]}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
 

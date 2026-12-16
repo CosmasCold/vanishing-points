@@ -12,6 +12,8 @@ import { archiveAudio } from "@/lib/archive/audio/archiveAudio";
 import { HALLWAY_DOOR_WIDTH, InstitutionalHallwayDoor } from "./corridor/ArchiveCorridorNetwork";
 import { getSharedTexture, releaseSharedTexture } from "@/lib/sharedTextureCache";
 import { applyPhysicalMaterialFinish } from "../shared/PhysicalMaterialFinish";
+import { useGameStore } from "@/stores/gameStore";
+import { NARRATIVE_FLAGS } from "@/data/narrativeTypes";
 
 type V = [number,number,number];
 const pendingDisposals = new WeakMap<object, ReturnType<typeof setTimeout>>();
@@ -219,7 +221,20 @@ function SteelDoor({door:d,open,resources:r}:{door:BasementDoor;open:boolean;res
   const target=open&&!d.locked?-Math.PI*.52:0;
   useLayoutEffect(()=>{if(leaf.current)leaf.current.rotation.y=target;},[]);
   useFrame((_,dt)=>{if(!leaf.current||Math.abs(leaf.current.rotation.y-target)<.001)return;leaf.current.rotation.y=THREE.MathUtils.damp(leaf.current.rotation.y,target,9,dt);invalidateMovingShadowCaster(leaf.current);});
-  const onInteract=()=>{if(!d.locked)window.dispatchEvent(new CustomEvent("archive:toggle-hallway-door",{detail:{label:d.key}}));};
+  const onInteract=()=>{
+    const store=useGameStore.getState();
+    if(d.id==="b-door-artifacts"){
+      // Seeking Cage B.22 is the Act II "audit Basement B" choice.
+      store.unlockNarrativeFlag(NARRATIVE_FLAGS.cageB22Opened);
+      store.unlockNarrativeFlag(NARRATIVE_FLAGS.basementBAuditChosen);
+    }
+    if(d.id==="b-door-sealed"){
+      // Dual custody: B.90 only yields to the vault key ritual.
+      if(!store.narrativeTools.includes("vault-b90"))return;
+      store.unlockNarrativeFlag(NARRATIVE_FLAGS.vaultB90Opened);
+    }
+    if(!d.locked||d.id==="b-door-sealed")window.dispatchEvent(new CustomEvent("archive:toggle-hallway-door",{detail:{label:d.key}}));
+  };
   return <group ref={root} position={[d.x,0,d.z]} rotation={[0,d.axis==="x"?0:Math.PI/2,0]} userData={{interactable:d.id,onInteract,archiveSkipBatch:true}}>
     <group ref={leaf} position={[-d.width/2,0,0]}>
       <mesh geometry={r.box} material={r.materials.steel} position={[d.width/2,1.2,0]} scale={[d.width,2.4,.16]} castShadow receiveShadow />
@@ -231,6 +246,27 @@ function SteelDoor({door:d,open,resources:r}:{door:BasementDoor;open:boolean;res
   </group>;
 }
 
+/**
+ * Standing at the MAIN DISTRIBUTION · E-01 switchboard in B.04 engages the
+ * old feed (Prologue beat behind PR-01). The switchboard geometry is part
+ * of the batched static mesh, so the trigger is proximity, not raycast.
+ */
+const SWITCHBOARD_WORLD = { x: BASEMENT_ORIGIN.x - 4.3, z: BASEMENT_ORIGIN.z - 1.22 } as const;
+function SwitchboardEngagementTrigger() {
+  const triggered=useRef(false);
+  useFrame(({camera})=>{
+    if(triggered.current)return;
+    const dx=camera.position.x-SWITCHBOARD_WORLD.x;
+    const dz=camera.position.z-SWITCHBOARD_WORLD.z;
+    const dy=camera.position.y-BASEMENT_ORIGIN.elevation;
+    if(Math.hypot(dx,dz)<2.6&&dy>-0.5&&dy<3.5){
+      triggered.current=true;
+      useGameStore.getState().unlockNarrativeFlag(NARRATIVE_FLAGS.switchboardE01Engaged);
+    }
+  });
+  return null;
+}
+
 function BasementContent({openDoors}:{openDoors:ReadonlySet<string>}) {
   const resources=useBasementResources();
   const built=useMemo(()=>buildBasement(resources),[resources]);
@@ -238,6 +274,7 @@ function BasementContent({openDoors}:{openDoors:ReadonlySet<string>}) {
   useOwnedResources(built,()=>{built.root.traverse(o=>{if(o instanceof THREE.BatchedMesh)o.dispose();});});
   return <group position={[BASEMENT_ORIGIN.x,-12,BASEMENT_ORIGIN.z]} name="archive-basement-content">
     <TraversalSurfaceLayer regions={SURFACES}/>
+    <SwitchboardEngagementTrigger/>
     <primitive object={built.root}/>
     {BASEMENT_DOORS.map(d=> d.id==="basement-vault-door" ? (
       <group key={d.id} position={[d.x,0,d.z]} scale={[d.width/HALLWAY_DOOR_WIDTH,1,1]}>

@@ -1,6 +1,6 @@
 "use client";
 
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
 import StElmoRecurringVictorianLamp from "../case01/StElmoRecurringVictorianLamp";
 
 export default function BorovskoVictorianLamp({ position }: { position: [number, number, number] }) {
@@ -10,6 +10,9 @@ export default function BorovskoVictorianLamp({ position }: { position: [number,
       position={position} 
       onClick={(e) => {
         e.stopPropagation();
+        // Conclusion gate (data/case03Evidence.ts): seals the case when
+        // every BO item is observed, otherwise a plain withdrawal.
+        markInvestigationComplete("case-03");
         withdrawExpedition();
       }}
       userData={{ interactable: "borovsko-exit" }}

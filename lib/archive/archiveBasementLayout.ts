@@ -105,20 +105,22 @@ export function basementDoorCollider(d: BasementDoor): TerrainCollider {
 export function isArchiveBasementPosition(x:number,z:number,margin=0):boolean {
   return x>=10.64-margin && x<=32.64+margin && z>=-margin && z<=19.2+margin;
 }
-export function basementBlocked(x:number,z:number,openDoors:ReadonlySet<string>,radius=0.28,feetY=-12):boolean {
+export function basementBlocked(x:number,z:number,openDoors:ReadonlySet<string>,radius=0.28,feetY=-12,sealedUnlocked=false):boolean {
   const hits=(c:TerrainCollider)=> feetY<(c.maxY??Infinity) && feetY+INVESTIGATOR_BODY.height>(c.minY??-Infinity) && x>c.minX-radius && x<c.maxX+radius && z>c.minZ-radius && z<c.maxZ+radius;
-  return BASEMENT_STATIC_COLLIDERS.some(hits) || BASEMENT_DOORS.some(d=>(d.locked||!openDoors.has(d.key))&&hits(basementDoorCollider(d)));
+  // Locked doors stay solid even with a forged open-door state; B.90 yields
+  // only when the caller proves the vault-b90 tool is held (sealedUnlocked).
+  return BASEMENT_STATIC_COLLIDERS.some(hits) || BASEMENT_DOORS.some(d=>hits(basementDoorCollider(d)) && (d.locked ? !(d.id==="b-door-sealed" && sealedUnlocked && openDoors.has(d.key)) : !openDoors.has(d.key)));
 }
 /** Geometry resolution only: gait, stepping and traversal remain shared. */
-export function resolveArchiveBasementMovement({current,next,openDoors,radius=0.28}:{current:{x:number;z:number};next:{x:number;z:number};openDoors:ReadonlySet<string>;radius?:number}) {
+export function resolveArchiveBasementMovement({current,next,openDoors,radius=0.28,sealedUnlocked=false}:{current:{x:number;z:number};next:{x:number;z:number};openDoors:ReadonlySet<string>;radius?:number;sealedUnlocked?:boolean}) {
   if(!isArchiveBasementPosition(current.x,current.z,radius+0.2)&&!isArchiveBasementPosition(next.x,next.z,radius+0.2))return undefined;
   if(current.z>=19.2 && next.z>current.z)return undefined;
   let x=current.x,z=current.z;
   const count=Math.max(1,Math.ceil(Math.hypot(next.x-x,next.z-z)/0.1));
   const dx=(next.x-x)/count,dz=(next.z-z)/count;
   for(let i=0;i<count;i++) {
-    if(!basementBlocked(x+dx,z,openDoors,radius))x+=dx;
-    if(!basementBlocked(x,z+dz,openDoors,radius))z+=dz;
+    if(!basementBlocked(x+dx,z,openDoors,radius,-12,sealedUnlocked))x+=dx;
+    if(!basementBlocked(x,z+dz,openDoors,radius,-12,sealedUnlocked))z+=dz;
   }
   return {x,z};
 }

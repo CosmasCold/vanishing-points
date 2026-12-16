@@ -108,6 +108,10 @@ export const case04NarrativeEvidence: NarrativeEvidence[] = [
       "Rejected: recent rockfall or quarrying removing the spur's notch — the cliff face is uncarved and continuous; no scar, no debris cone.",
       "Rejected: prism misalignment — the instrument closes BO-04 and AN-01 sightlines to centimetres in the same campaign.",
     ],
+    optionalArtifact: {
+      title: "1912 excavation tea-break tally",
+      body: "Baku tea — 4 cups; figs — 2; Hasan owes Ibrahim 10 kopecks… scratched in chalk/pencil in a sheltered arch alcove, lower city."
+    },
     backtrackNotes: [
       {
         label: "UV pass — faded 1915 ink margins",

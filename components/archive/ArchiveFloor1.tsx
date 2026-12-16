@@ -360,12 +360,15 @@ function Floor1Prop({
   height,
   rotationY = 0,
   castShadow = false,
+  interactable,
 }: {
   path: string;
   position: Point3;
   height: number;
   rotationY?: number;
   castShadow?: boolean;
+  /** Registers the prop group as this interactable for the Archive raycast. */
+  interactable?: string;
 }) {
   const { scene } = useGLTF(path);
   const model = useMemo(() => {
@@ -382,7 +385,7 @@ function Floor1Prop({
     return clone;
   }, [castShadow, height, scene]);
   return (
-    <group position={position} rotation={[0, rotationY, 0]}>
+    <group position={position} rotation={[0, rotationY, 0]} userData={interactable ? { interactable } : undefined}>
       <primitive object={model} />
     </group>
   );
@@ -857,7 +860,7 @@ function Floor1Content({ openDoors }: { openDoors: ReadonlySet<string> }) {
         <RoomSign position={[-2.84, 2.9, -1.9]} width={1.7} rotationY={Math.PI / 2} material={materials.signs.personnel} />
         <RoomSign position={[2.84, 2.9, -3.8]} width={1.65} rotationY={-Math.PI / 2} material={materials.signs.security} />
         <RoomSign position={[7.16, 2.9, -5.7]} width={1.9} rotationY={-Math.PI / 2} material={materials.signs.examination} />
-      {FLOOR1_DESK_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={DESK_PATH} {...placement} castShadow />)}
+      {FLOOR1_DESK_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={DESK_PATH} {...placement} castShadow interactable={index === 0 ? "floor1-director-desk" : undefined} />)}
       {FLOOR1_CABINET_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={CABINET_PATH} {...placement} castShadow />)}
       {FLOOR1_BOOKSHELF_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={BOOKSHELF_PATH} {...placement} castShadow />)}
       {FLOOR1_CHAIR_PLACEMENTS.map((placement, index) => <Floor1Prop key={index} path={CHAIR_PATH} {...placement} />)}

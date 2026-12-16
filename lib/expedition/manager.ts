@@ -516,7 +516,12 @@ export function withdrawExpedition(reason = "Investigator returned to the Archiv
 
 export function markInvestigationComplete(caseId: string) {
   const active = useExpeditionStore.getState().active;
-  if (!active || state.terminating || active.caseId !== caseId || useGameStore.getState().caseProgress[caseId]?.lifecycle !== "CONCLUDE" || !canConcludeInvestigation(caseId, useGameStore.getState())) return null;
+  // Slice 1: the store's declarative conclusion criteria are the single
+  // gate. (The former lifecycle === "CONCLUDE" pre-check was removed: no
+  // writer ever assigned that lifecycle, so the expedition completion
+  // path was unreachable; completeCase re-checks canConcludeInvestigation
+  // and applies the case's canonical tool/flag rewards exactly once.)
+  if (!active || state.terminating || active.caseId !== caseId || !canConcludeInvestigation(caseId, useGameStore.getState())) return null;
   recordDiscovery();
   state.terminating = true;
   const finalized = finalizeExpedition(useExpeditionStore.getState().active ?? active, "investigation-completed", "Case concluded");

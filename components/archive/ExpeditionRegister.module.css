@@ -29,5 +29,9 @@
 .incidents strong { font-weight: normal; text-transform: capitalize; }
 .incidents p { margin: 5px 0; }
 .empty { text-align: center; padding: 50px 0; font-style: italic; }
+.custodyStamp { margin-top: 26px; border-top: 1px solid #76674e80; padding-top: 16px; }
+.custodyStamp p { font-size: 12px; line-height: 1.6; }
+.custodyStamp div { display: flex; flex-wrap: wrap; gap: 8px; }
+.custodyStamped { margin-top: 26px; border-top: 1px solid #76674e80; padding-top: 16px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
 .footer { border-top: 1px solid #76674e80; padding: 12px 30px; font-size: 9px; letter-spacing: .12em; text-transform: uppercase; }
 @media (max-width: 700px) { .backdrop { padding: 8px; } .header { padding: 16px; } .header h2 { font-size: 19px; } .pages { grid-template-columns: 1fr; } .index { max-height: 220px; border-right: 0; border-bottom: 2px solid #76674e60; } .entry { overflow: visible; padding: 20px; } .entry dl > div { grid-template-columns: 110px 1fr; } }

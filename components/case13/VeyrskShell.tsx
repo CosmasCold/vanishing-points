@@ -1,5 +1,6 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -31,7 +32,19 @@ function FirstFrameSignal({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
+// Anchor id → canonical VY evidence + gate flag (data/case13Evidence.ts).
+const VEYRSK_EVIDENCE_BY_ANCHOR: Record<
+  string,
+  { evidenceId: string; flag: string }
+> = {
+  "anchor-cultural-logbook": { evidenceId: "VY-01", flag: "case13.evacuation-register-inspected" },
+  "anchor-maintenance-records": { evidenceId: "VY-02", flag: "case13.steam-plant-inspected" },
+  "anchor-apartment-correspondence": { evidenceId: "VY-03", flag: "case13.municipal-heave-check-complete" },
+  "anchor-operations-ledger": { evidenceId: "VY-04", flag: "case13.deep-drift-tags-recovered" },
+};
+
 export default function VeyrskShell({ onReady }: VeyrskShellProps) {
+  const evidence = useGameStore((state) => state.evidence);
   const clearCase = useGameStore((state) => state.clearCase);
   const setPhase = useGameStore((state) => state.setPhase);
   const [activeAnchor, setActiveAnchor] = useState<VeyrskAnchor | null>(null);
@@ -54,7 +67,18 @@ export default function VeyrskShell({ onReady }: VeyrskShellProps) {
   const [discoveredAnchors, setDiscoveredAnchors] = useState<string[]>([]);
 
   const handleReturnToArchive = useCallback(() => {
+    markInvestigationComplete("case-13");
     withdrawExpedition();
+  }, []);
+
+  const recordAnchorEvidence = useCallback((anchor: VeyrskAnchor) => {
+    const mapped = VEYRSK_EVIDENCE_BY_ANCHOR[anchor.id];
+    if (!mapped) return;
+    useGameStore.getState().unlockNarrativeFlag(mapped.flag);
+    recordEvidenceDiscovery(mapped.evidenceId, {
+      caseId: "case-13",
+      targetId: anchor.id,
+    });
   }, []);
 
   const handleSelectAnchor = useCallback(
@@ -186,6 +210,21 @@ export default function VeyrskShell({ onReady }: VeyrskShellProps) {
           <p className={styles.anchorDesc}>{activeAnchor.description}</p>
           {activeAnchor.documentExcerpt && (
             <div className={styles.documentExcerpt}>{activeAnchor.documentExcerpt}</div>
+          )}
+          {VEYRSK_EVIDENCE_BY_ANCHOR[activeAnchor.id] && (
+            <button
+              className={styles.anchorClose}
+              disabled={
+                evidence[VEYRSK_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                  ?.epistemicState === "OBSERVED"
+              }
+              onClick={() => recordAnchorEvidence(activeAnchor)}
+            >
+              {evidence[VEYRSK_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                ?.epistemicState === "OBSERVED"
+                ? "✓ Recorded"
+                : "Record Evidence"}
+            </button>
           )}
           <button
             className={styles.anchorClose}

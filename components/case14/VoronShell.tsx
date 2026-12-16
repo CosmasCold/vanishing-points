@@ -1,5 +1,6 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -34,10 +35,25 @@ function FirstFrameSignal({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
+// Anchor id → canonical VO evidence + gate flag (data/case14Evidence.ts).
+// VO-04's gate is allOf(array-calibration-complete, azimuth-residual-logged):
+// the transmission record can only be recorded once VO-03 (substation
+// calibration) has been observed, matching its compound unlockCondition.
+const VORON_EVIDENCE_BY_ANCHOR: Record<
+  string,
+  { evidenceId: string; flag: string }
+> = {
+  "anchor-receiver-log": { evidenceId: "VO-01", flag: "case14.receiver-log-inspected" },
+  "anchor-comms-tape": { evidenceId: "VO-02", flag: "case14.recording-1989-14-played" },
+  "anchor-substation-control": { evidenceId: "VO-03", flag: "case14.array-calibration-complete" },
+  "anchor-transmission-record": { evidenceId: "VO-04", flag: "case14.azimuth-residual-logged" },
+};
+
 export default function VoronShell({ onReady }: VoronShellProps) {
   useEffect(() => {
     voronProfiler.markMountStart();
   }, []);
+  const evidence = useGameStore((state) => state.evidence);
   const clearCase = useGameStore((state) => state.clearCase);
   const setPhase = useGameStore((state) => state.setPhase);
   const [activeAnchor, setActiveAnchor] = useState<VoronAnchor | null>(null);
@@ -57,7 +73,18 @@ export default function VoronShell({ onReady }: VoronShellProps) {
   const [discovered, setDiscovered] = useState<string[]>([]);
 
   const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-14");
     withdrawExpedition();
+  }, []);
+
+  const recordAnchorEvidence = useCallback((anchor: VoronAnchor) => {
+    const mapped = VORON_EVIDENCE_BY_ANCHOR[anchor.id];
+    if (!mapped) return;
+    useGameStore.getState().unlockNarrativeFlag(mapped.flag);
+    recordEvidenceDiscovery(mapped.evidenceId, {
+      caseId: "case-14",
+      targetId: anchor.id,
+    });
   }, []);
 
   const toggleWicket = useCallback(() => {
@@ -174,6 +201,28 @@ export default function VoronShell({ onReady }: VoronShellProps) {
           {activeAnchor.cyrillicTitle && <div className={styles.cyrillicBanner}>{activeAnchor.cyrillicTitle}</div>}
           <p className={styles.anchorDesc}>{activeAnchor.description}</p>
           {activeAnchor.documentExcerpt && <div className={styles.documentExcerpt}>{activeAnchor.documentExcerpt}</div>}
+          {VORON_EVIDENCE_BY_ANCHOR[activeAnchor.id] && (
+            <>
+              <button
+                className={styles.anchorClose}
+                disabled={
+                  evidence[VORON_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                    ?.epistemicState === "OBSERVED" ||
+                  (activeAnchor.id === "anchor-transmission-record" &&
+                    evidence["VO-03"]?.epistemicState !== "OBSERVED")
+                }
+                onClick={() => recordAnchorEvidence(activeAnchor)}
+              >
+                {evidence[VORON_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                  ?.epistemicState === "OBSERVED"
+                  ? "✓ Recorded"
+                  : activeAnchor.id === "anchor-transmission-record" &&
+                      evidence["VO-03"]?.epistemicState !== "OBSERVED"
+                    ? "Requires array calibration (Substation Control)"
+                    : "Record Evidence"}
+              </button>
+            </>
+          )}
           <button className={styles.anchorClose} onClick={() => setActiveAnchor(null)}>
             Close Inspection
           </button>

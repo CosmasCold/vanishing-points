@@ -10,7 +10,7 @@
  * recovered here later strips false returns at Voron-2 (Case 14).
  */
 import type { Evidence, Hypothesis } from "@/types/investigation";
-import { flag, type UnlockCondition } from "./narrativeTypes";
+import { allOf, flag, tool, type UnlockCondition } from "./narrativeTypes";
 import type { NarrativeEvidence } from "./case01Evidence";
 
 export const case06NarrativeEvidence: NarrativeEvidence[] = [
@@ -113,6 +113,13 @@ export const case06NarrativeEvidence: NarrativeEvidence[] = [
       title: "Customs clerk's pocket dictionary (1942)",
       body: "A worn French–Spanish pocket dictionary in a clerk's drawer, a pressed Pyrenean edelweiss between pages 88 and 89, and a pencilled French margin note: “If the border closes on Tuesday, wave the blue handkerchief from the upper footbridge at noon. I will be on the Pau platform with the little dog. — C.” Left in the drawer; recorded, not removed.",
     },
+    backtrackNotes: [
+      {
+        label: "Timing calibrator - Voron-2 calibration",
+        body: "The signal-box timing calibrator (CA-02 recovered instrument) disciplines the passive receiving array at Voron-2 (Case 14) against the Canfranc relay timing record. Carried to FN-01 as the acoustic instance of the pattern; cross-stripped at Kamen-12 (KM-03).",
+        unlockCondition: tool("timing-calibrator"),
+      },
+    ],
     unlockCondition: flag("case06.interlock-reconciled"),
   },
 ];

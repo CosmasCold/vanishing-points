@@ -1283,7 +1283,7 @@ function FresnelLanternAssembly() {
       <group
         name="lamp-mechanism-inspection-panel"
         position={[0, 0.52, -0.315]}
-        userData={{ interactable: "st-elmo-lamp-mechanism" }}
+        userData={{ interactable: "lantern-receiver" }}
       >
         {/* Cast-Iron Hatch Frame */}
         <mesh material={ironMaterial}>

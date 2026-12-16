@@ -1,5 +1,6 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -30,7 +31,19 @@ function FirstFrameSignal({ onReady }: { onReady?: () => void }) {
   return null;
 }
 
+// Anchor id → canonical KM evidence + gate flag (data/case12Evidence.ts).
+const KAMEN_EVIDENCE_BY_ANCHOR: Record<
+  string,
+  { evidenceId: string; flag: string }
+> = {
+  "anchor-airfield-ops": { evidenceId: "KM-01", flag: "case12.movement-register-pulled" },
+  "anchor-main-gallery": { evidenceId: "KM-02", flag: "case12.demolition-stratigraphy-walked" },
+  "anchor-comms": { evidenceId: "KM-03", flag: "case12.gallery3-telemetry-pulled" },
+  "anchor-command": { evidenceId: "KM-04", flag: "case12.pre-timed-strip-retained" },
+};
+
 export default function KamenShell({ onReady }: KamenShellProps) {
+  const evidence = useGameStore((s) => s.evidence);
   const clearCase = useGameStore((s) => s.clearCase);
   const setPhase = useGameStore((s) => s.setPhase);
   const [activeAnchor, setActiveAnchor] = useState<KamenAnchor | null>(null);
@@ -41,7 +54,18 @@ export default function KamenShell({ onReady }: KamenShellProps) {
   });
 
   const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-12");
     withdrawExpedition();
+  }, []);
+
+  const recordAnchorEvidence = useCallback((anchor: KamenAnchor) => {
+    const mapped = KAMEN_EVIDENCE_BY_ANCHOR[anchor.id];
+    if (!mapped) return;
+    useGameStore.getState().unlockNarrativeFlag(mapped.flag);
+    recordEvidenceDiscovery(mapped.evidenceId, {
+      caseId: "case-12",
+      targetId: anchor.id,
+    });
   }, []);
 
   const selectAnchor = useCallback(
@@ -134,6 +158,21 @@ export default function KamenShell({ onReady }: KamenShellProps) {
           {activeAnchor.cyrillicTitle && <div className={styles.cyrillicBanner}>{activeAnchor.cyrillicTitle}</div>}
           <p className={styles.anchorDesc}>{activeAnchor.description}</p>
           {activeAnchor.documentExcerpt && <div className={styles.documentExcerpt}>{activeAnchor.documentExcerpt}</div>}
+          {KAMEN_EVIDENCE_BY_ANCHOR[activeAnchor.id] && (
+            <button
+              className={styles.anchorClose}
+              disabled={
+                evidence[KAMEN_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                  ?.epistemicState === "OBSERVED"
+              }
+              onClick={() => recordAnchorEvidence(activeAnchor)}
+            >
+              {evidence[KAMEN_EVIDENCE_BY_ANCHOR[activeAnchor.id].evidenceId]
+                ?.epistemicState === "OBSERVED"
+                ? "✓ Recorded"
+                : "Record Evidence"}
+            </button>
+          )}
           <button className={styles.anchorClose} onClick={() => setActiveAnchor(null)}>
             Close Inspection
           </button>

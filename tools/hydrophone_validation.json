@@ -1,0 +1,632 @@
+{
+  "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\tools\\hydrophone.glb",
+  "blender_version": "5.2.1 LTS",
+  "checks": [
+    {
+      "check": "glb exists and is non-trivial",
+      "ok": true,
+      "detail": "6664044 bytes"
+    },
+    {
+      "check": "glb magic is glTF",
+      "ok": true,
+      "detail": "0x46546c67"
+    },
+    {
+      "check": "glb version is 2",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "check": "glb declared length matches file size",
+      "ok": true,
+      "detail": "6664044 vs 6664044"
+    },
+    {
+      "check": "glb has JSON and BIN chunks",
+      "ok": true,
+      "detail": 6636780
+    },
+    {
+      "check": "asset version is 2.0",
+      "ok": true,
+      "detail": "2.0"
+    },
+    {
+      "check": "single embedded binary buffer",
+      "ok": true,
+      "detail": 6636780
+    },
+    {
+      "check": "no external URIs anywhere in glTF",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "all images embedded via bufferView",
+      "ok": true,
+      "detail": [
+        [
+          "T_Hydrophone_Anodized_Normal",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Steel_Normal",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Steel_BaseColor",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Steel_Roughness",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Guard_Roughness",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Rubber_Normal",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Cable_Roughness",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Anodized_Roughness",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Boot_Roughness",
+          "image/png"
+        ]
+      ]
+    },
+    {
+      "check": "no cameras in export",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "no lights extension in export",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "no animations or skins in export",
+      "ok": true,
+      "detail": {
+        "animations": 0,
+        "skins": 0
+      }
+    },
+    {
+      "check": "no draco/meshopt compression (plain glTF)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "root node Hydrophone_H28 present",
+      "ok": true,
+      "detail": null
+    },
+    {
+      "check": "all expected mesh nodes exported",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "no unexpected mesh nodes",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "logical assembly groups exported",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "all exported node transforms are applied/identity",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "root metadata preserved in GLB extras",
+      "ok": true,
+      "detail": {
+        "asset_id": "T-01_hydrophone",
+        "model": "H-28",
+        "description": "Compact research hydrophone, 316L stainless housing, guarded acoustic section",
+        "serial_number": "0417-2291",
+        "depth_rating_m": 500,
+        "sensor_length_mm": 180.0,
+        "housing_diameter_mm": 28.0,
+        "cable_diameter_mm": 5.0,
+        "cable_visible_length_mm": 276.5,
+        "units": "metres",
+        "orientation": "Sensor axis +X; acoustic end -X; cable gland +X; nameplate faces -Y (Blender) / +Z (glTF)",
+        "pivot": "Centre of the 180 mm sensor body, on the sensor axis",
+        "materials_standard": "PBR metallic-roughness; textures embedded in GLB",
+        "source": "Procedural Blender build (tools/build_hydrophone.py)"
+      }
+    },
+    {
+      "check": "all expected materials exported",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "materials are finite opaque PBR metal-roughness",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "PBR texture maps bound on all textured materials",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "anodized finish is genuinely dark",
+      "ok": true,
+      "detail": [
+        0.021,
+        0.023,
+        0.026,
+        1.0
+      ]
+    },
+    {
+      "check": "no glowing/emissive materials",
+      "ok": true,
+      "detail": 0.0
+    },
+    {
+      "check": "all primitives indexed triangles with POSITION/NORMAL/TEXCOORD_0",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "mesh count in JSON is 20",
+      "ok": true,
+      "detail": 20
+    },
+    {
+      "check": "triangle count is suitable for close-up prop",
+      "ok": true,
+      "detail": 77628
+    },
+    {
+      "check": "fresh import contains all 20 meshes",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "fresh import contains no cameras or lights",
+      "ok": true,
+      "detail": {
+        "cameras": [],
+        "lights": []
+      }
+    },
+    {
+      "check": "fresh import preserves assembly groups",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "root empty present after import",
+      "ok": true,
+      "detail": [
+        "Hydrophone_H28",
+        "Assembly_AcousticSection",
+        "Assembly_Cable",
+        "Assembly_CableGland",
+        "Assembly_EndFittings",
+        "Assembly_Identification",
+        "Assembly_MainHousing"
+      ]
+    },
+    {
+      "check": "imported mesh transforms are applied (no residual rotations/scales)",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "re-imported triangle count matches GLB JSON",
+      "ok": true,
+      "detail": {
+        "blender": 77628,
+        "json": 77628
+      }
+    },
+    {
+      "check": "re-imported vertex count recorded",
+      "ok": true,
+      "detail": {
+        "vertices": 65856,
+        "polygons": 77628
+      }
+    },
+    {
+      "check": "sensor length is 180.0 mm (front face to boot tip)",
+      "ok": true,
+      "detail": 180.0
+    },
+    {
+      "check": "main housing diameter is 28.0 mm",
+      "ok": true,
+      "detail": 28.0
+    },
+    {
+      "check": "body envelope is 28.0 mm high; raised nameplate adds <0.5 mm",
+      "ok": true,
+      "detail": {
+        "height_mm": 28.0,
+        "width_with_plate_mm": 28.285
+      }
+    },
+    {
+      "check": "body end faces are at +/-90 mm on X",
+      "ok": true,
+      "detail": {
+        "min_x_mm": -90.0,
+        "max_x_mm": 90.0
+      }
+    },
+    {
+      "check": "cable diameter is 5.0 mm at the straight exit",
+      "ok": true,
+      "detail": {
+        "diameter_mm": 5.029,
+        "radial_variation_mm": 0.0286,
+        "samples": 100
+      }
+    },
+    {
+      "check": "cable extends cleanly beyond the sensor",
+      "ok": true,
+      "detail": {
+        "max_x_mm": 250.1,
+        "all_bounds_mm": [
+          340.1,
+          121.22,
+          28.0
+        ]
+      }
+    },
+    {
+      "check": "every mesh is closed and manifold after welding split normals/UV seams",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "perforated guard has 216 real radial through-holes (genus minus the sleeve bore)",
+      "ok": true,
+      "detail": {
+        "expected_holes": 216,
+        "holes_measured": 216,
+        "topological_genus": 217.0,
+        "euler": -432,
+        "verts": 7488,
+        "faces": 15840
+      }
+    },
+    {
+      "check": "guard hole geometry is substantial",
+      "ok": true,
+      "detail": 15840
+    },
+    {
+      "check": "all 12 hydrophone materials present after import",
+      "ok": true,
+      "detail": []
+    },
+    {
+      "check": "textures embedded and decoded after import",
+      "ok": true,
+      "detail": [
+        [
+          "T_Hydrophone_Anodized_Normal",
+          [
+            512,
+            512
+          ]
+        ],
+        [
+          "T_Hydrophone_Anodized_Roughness",
+          [
+            512,
+            512
+          ]
+        ],
+        [
+          "T_Hydrophone_Boot_Roughness",
+          [
+            512,
+            512
+          ]
+        ],
+        [
+          "T_Hydrophone_Cable_Roughness",
+          [
+            512,
+            512
+          ]
+        ],
+        [
+          "T_Hydrophone_Guard_Roughness",
+          [
+            1024,
+            1024
+          ]
+        ],
+        [
+          "T_Hydrophone_Rubber_Normal",
+          [
+            512,
+            512
+          ]
+        ],
+        [
+          "T_Hydrophone_Steel_BaseColor",
+          [
+            1024,
+            1024
+          ]
+        ],
+        [
+          "T_Hydrophone_Steel_Normal",
+          [
+            1024,
+            1024
+          ]
+        ],
+        [
+          "T_Hydrophone_Steel_Roughness",
+          [
+            1024,
+            1024
+          ]
+        ]
+      ]
+    },
+    {
+      "check": "imported materials reference real image textures",
+      "ok": true,
+      "detail": [
+        "M_Hydrophone_316L_Brushed",
+        "M_Hydrophone_Anodized_Black",
+        "M_Hydrophone_Rubber_Cable"
+      ]
+    },
+    {
+      "check": "every mesh is parented into a logical assembly group",
+      "ok": true,
+      "detail": [
+        "Assembly_AcousticSection",
+        "Assembly_Cable",
+        "Assembly_CableGland",
+        "Assembly_EndFittings",
+        "Assembly_Identification",
+        "Assembly_MainHousing"
+      ]
+    }
+  ],
+  "summary": {
+    "reimport_meshes": 20,
+    "reimport_vertices": 65856,
+    "reimport_polygons": 77628,
+    "reimport_triangles": 77628,
+    "glb_json_triangles": 77628,
+    "glb_json_primitives": 26,
+    "materials": 12,
+    "embedded_images": 9,
+    "sensor_length_mm": 180.0,
+    "housing_diameter_mm": 28.0,
+    "body_width_with_plate_mm": 28.285,
+    "body_height_mm": 28.0,
+    "cable_diameter_mm": 5.029,
+    "body_bounds_mm": {
+      "min": [
+        -90.0,
+        -14.285,
+        -14.0
+      ],
+      "max": [
+        90.0,
+        14.0,
+        14.0
+      ]
+    },
+    "all_bounds_mm": {
+      "min": [
+        -90.0,
+        -14.285,
+        -14.0
+      ],
+      "max": [
+        250.103,
+        106.94,
+        14.0
+      ]
+    },
+    "guard_through_holes": 216,
+    "guard_triangles": 15840,
+    "guard_topology": {
+      "verts": 7488,
+      "edges": 23760,
+      "faces": 15840,
+      "euler": -432,
+      "boundary_edges": 0,
+      "nonmanifold_edges": 0
+    },
+    "topology": {
+      "Acoustic_Core_Electrodes": {
+        "verts": 3456,
+        "edges": 10368,
+        "faces": 6912,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Acoustic_Core_Isolators": {
+        "verts": 1440,
+        "edges": 4320,
+        "faces": 2880,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Acoustic_Core_Mandrel": {
+        "verts": 482,
+        "edges": 1440,
+        "faces": 960,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Acoustic_Core_PiezoStack": {
+        "verts": 2304,
+        "edges": 6912,
+        "faces": 4608,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Acoustic_Guard_CollarFront": {
+        "verts": 768,
+        "edges": 2304,
+        "faces": 1536,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Acoustic_Guard_CollarRear": {
+        "verts": 768,
+        "edges": 2304,
+        "faces": 1536,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Acoustic_Guard_PerforatedTube": {
+        "verts": 7488,
+        "edges": 23760,
+        "faces": 15840,
+        "euler": -432,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Cable_MarineGrade": {
+        "verts": 4562,
+        "edges": 13680,
+        "faces": 9120,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "EndCap_Front": {
+        "verts": 2050,
+        "edges": 6144,
+        "faces": 4096,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "EndCap_Rear": {
+        "verts": 2818,
+        "edges": 8448,
+        "faces": 5632,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Gland_CompressionNut": {
+        "verts": 72,
+        "edges": 216,
+        "faces": 144,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Gland_Ferrule": {
+        "verts": 386,
+        "edges": 1152,
+        "faces": 768,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Gland_NutCollar": {
+        "verts": 514,
+        "edges": 1536,
+        "faces": 1024,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Gland_ORing_RearCap": {
+        "verts": 512,
+        "edges": 1536,
+        "faces": 1024,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Gland_SealRing": {
+        "verts": 512,
+        "edges": 1536,
+        "faces": 1024,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Gland_StrainReliefBoot": {
+        "verts": 1760,
+        "edges": 5280,
+        "faces": 3520,
+        "euler": 0,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Gland_ThreadedBody": {
+        "verts": 2370,
+        "edges": 7104,
+        "faces": 4736,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "Housing_MainBarrel": {
+        "verts": 3842,
+        "edges": 11520,
+        "faces": 7680,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "ID_Markings_Etched": {
+        "verts": 1786,
+        "edges": 5154,
+        "faces": 3436,
+        "euler": 68,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      },
+      "ID_Plate_EtchedSteel": {
+        "verts": 578,
+        "edges": 1728,
+        "faces": 1152,
+        "euler": 2,
+        "boundary_edges": 0,
+        "nonmanifold_edges": 0
+      }
+    },
+    "glb_bytes": 6664044,
+    "glb_megabytes": 6.36
+  },
+  "passed": true,
+  "failures": []
+}

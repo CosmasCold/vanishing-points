@@ -596,11 +596,14 @@ export function DeskPropAsset({
   position,
   targetHeight,
   rotation = [0, 0, 0],
+  interactable,
 }: {
   path: string;
   position: [number, number, number];
   targetHeight: number;
   rotation?: [number, number, number];
+  /** When set, the prop becomes raycastable and registers as this interactable. */
+  interactable?: string;
 }) {
   const { scene } = useGLTF(path);
 
@@ -617,7 +620,8 @@ export function DeskPropAsset({
       mesh.castShadow = true;
       mesh.receiveShadow = true;
       mesh.visible = true;
-      mesh.raycast = () => {};
+      // Interactive props (e.g. the Schopenhauer portrait) must stay raycastable.
+      if (!interactable) mesh.raycast = () => {};
       mesh.geometry.computeBoundingBox();
       mesh.geometry.computeBoundingSphere();
 
@@ -692,10 +696,10 @@ export function DeskPropAsset({
     );
     flattened.updateMatrixWorld(true);
     return batchStaticArchiveMeshes(flattened, "Carrel7B_BatchedDeskProp_" + path);
-  }, [scene, targetHeight, path]);
+  }, [scene, targetHeight, path, interactable]);
 
   return (
-    <group position={position} rotation={rotation}>
+    <group position={position} rotation={rotation} userData={interactable ? { interactable } : undefined}>
       <primitive object={object} />
     </group>
   );

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore
 import type { ChangeEvent } from "react";
 import { useExpeditionStore } from "@/lib/expedition/store";
 import { useGameStore } from "@/stores/gameStore";
+import { NARRATIVE_FLAGS } from "@/data/narrativeTypes";
 import { terminalNarrativeHoldings, unlockedEvidenceHoldings } from "@/lib/archive/terminals/archiveTerminals";
 import { inputManager } from "@/lib/input/InputManager";
 import {
@@ -211,6 +212,8 @@ export function ArisTerminal({ terminal, onExit }: ArchiveTerminalAppProps) {
   const submit = useCallback(() => {
     const text = session.query.trim();
     if (text) {
+      // Running a query is the Prologue beat behind PR-03.
+      useGameStore.getState().unlockNarrativeFlag(NARRATIVE_FLAGS.arisQueried);
       const history = [text, ...session.history.filter((entry) => entry.toUpperCase() !== text.toUpperCase())].slice(0, ARIS_HISTORY_LIMIT);
       arisSessions.update(terminal.id, { history, resultIndex: 0 });
     }

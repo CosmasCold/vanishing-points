@@ -2556,6 +2556,7 @@ roughnessFactor = clamp(
         position={[-3.27, 1.37, 1.5]}
         targetHeight={1.15}
         rotation={[0, Math.PI / 2, 0]}
+        interactable="carrel-schopenhauer-portrait"
       />
 
       {/* Cabinet Run Warm Practical */}

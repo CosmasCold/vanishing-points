@@ -32,9 +32,12 @@ import { resolvePosture } from "../shared/AdvancedLocomotion";
 import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
 import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
 import { getTraversalManager } from "@/lib/framework/TraversalManager";
+import { playerEyeAnchor, type EyeAnchorPoint } from "@/lib/firstPersonCamera/PlayerEyeAnchor";
 
 /** One reusable frame for the authoritative player record. */
 const _playerFrame = createPlayerFrame();
+/** Reusable eye-anchor world position (head bone + eye-bridge offset). */
+const _eyeAnchorPos: EyeAnchorPoint = { x: 0, y: 0, z: 0 };
 
 /**
  * Exact critically damped spring step. Unlike exponential damp(), this keeps
@@ -1332,9 +1335,21 @@ export default function StElmoCamera({
       const rightZ = -Math.sin(yawRef.current);
       const fwdX = -Math.sin(yawRef.current);
       const fwdZ = -Math.cos(yawRef.current);
-      const desiredX = basePos.x + rightX * fp.offsetX + fwdX * fp.offsetZ;
-      const desiredY = basePos.y + fp.offsetY;
-      const desiredZ = basePos.z + rightZ * fp.offsetX + fwdZ * fp.offsetZ;
+      // State-aware eye anchor: follow the animated head bone plus the
+      // eye-bridge / look-down clearance offset when the first-person body is
+      // live; otherwise fall back to the logical eye position.
+      const anchored = playerEyeAnchor.follow(
+        frameDelta,
+        yawRef.current,
+        pitchRef.current + fp.pitch,
+        _eyeAnchorPos,
+      );
+      const eyeBaseX = anchored ? _eyeAnchorPos.x : basePos.x;
+      const eyeBaseY = anchored ? _eyeAnchorPos.y : basePos.y;
+      const eyeBaseZ = anchored ? _eyeAnchorPos.z : basePos.z;
+      const desiredX = eyeBaseX + rightX * fp.offsetX + fwdX * fp.offsetZ;
+      const desiredY = eyeBaseY + fp.offsetY * (anchored ? 0.35 : 1);
+      const desiredZ = eyeBaseZ + rightZ * fp.offsetX + fwdZ * fp.offsetZ;
 
       // 5. Critically damped lens spring: heavy enough to feel like a body,
       // stiff enough that control never lags behind the reticle.

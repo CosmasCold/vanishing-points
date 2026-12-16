@@ -27,8 +27,12 @@ export const SIDE_WALL_X = ROOM_WIDTH / 2;
 export const DOOR_OPENING_WIDTH = CARREL_DOOR_APERTURE.width;
 export const DOOR_OPENING_HEIGHT = CARREL_DOOR_APERTURE.height;
 export const DOOR_OPENING_CENTER_X = CARREL_DOOR_APERTURE.centerX;
-export const PLAYER_EYE_HEIGHT = 1.9484; // Matches St. Elmo standing eye height
-export const PLAYER_CROUCH_EYE_HEIGHT = 1.2784; // Matches St. Elmo crouched eye height
+// Logical eye heights above the floor, unified with UNIFIED_LOCOMOTION
+// (EYE_HEIGHT_STANDING / EYE_HEIGHT_CROUCHING) and St. Elmo. The legacy
+// 1.9484 m value sat above the 1.80 m investigator's head top and only
+// agreed with the anchored camera by accident when the anchor was inactive.
+export const PLAYER_EYE_HEIGHT = 1.68;
+export const PLAYER_CROUCH_EYE_HEIGHT = 1.12;
 export const WALK_SPEED = 2.4;
 export const CROUCH_SPEED = 1.4;
 

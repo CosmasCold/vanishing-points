@@ -712,6 +712,33 @@ export default function KeeperHouseCellar() {
       {/* Maintenance Shovel leaning near entrance */}
       <CellarBox position={[-2.15, Y_FLOOR + 0.65, -6.80]} size={[0.06, 1.30, 0.06]} rotation={[0.1, 0, 0.15]} color="#503822" isCollider={false} />
       <CellarBox position={[-2.18, Y_FLOOR + 0.15, -6.82]} size={[0.20, 0.28, 0.04]} rotation={[0.1, 0, 0.15]} color="#222" metalness={0.8} roughness={0.4} isCollider={false} />
+
+      {/* Canonical Case 01 examination hitboxes (invisible, following the
+          InvestigationTargets convention; no visible geometry added):
+          SE-02 cellar-breaker on the north wall above the NE workbench
+          (open steel breaker box, ground cable, earth spike);
+          SE-06 sealed-log-tube in the deep rear sump, north-west corner
+          behind the crates (waders required — gated in the modal). */}
+      <group
+        name="target-cellar-breaker"
+        position={[2.40, Y_FLOOR + 1.55, -6.85]}
+        userData={{ interactable: "cellar-breaker" }}
+      >
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[1.6, 1.1, 0.9]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
+      </group>
+      <group
+        name="target-sealed-log-tube"
+        position={[-3.90, Y_FLOOR + 0.55, -6.55]}
+        userData={{ interactable: "sealed-log-tube" }}
+      >
+        <mesh position={[0, 0, 0]}>
+          <boxGeometry args={[1.4, 1.1, 1.2]} />
+          <meshBasicMaterial transparent opacity={0} depthWrite={false} colorWrite={false} />
+        </mesh>
+      </group>
     </group>
   );
 }

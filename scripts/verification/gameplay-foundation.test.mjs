@@ -138,20 +138,22 @@ test('examination discovery is idempotent and separates world identity from play
 
 test('investigator observation is recorded once with discovery', () => {
   resetEvidenceState();
-  useGameStore.getState().setEvidenceState('E-03', 'UNKNOWN');
-  // E-04 is investigator-authored in St Elmo; clear any prior observation for it.
-  useGameStore.setState({ observations: useGameStore.getState().observations.filter((o) => o.evidenceId !== 'E-04') });
-  useGameStore.getState().setEvidenceState('E-04', 'UNKNOWN');
-  // Remove any prior EVIDENCE_OBSERVED for E-04; events=[] in reset handles it.
-  const discovery = recordEvidenceDiscovery('E-04', {
+  useGameStore.getState().setEvidenceState('SE-02', 'UNKNOWN');
+  // SE-05 is investigator-authored in St Elmo (the independent traverse);
+  // legacy E-04 is no longer seeded in fresh games (Slice 1 canonical
+  // seeding) but saved copies still reconcile — see narrative-progression.
+  useGameStore.setState({ observations: useGameStore.getState().observations.filter((o) => o.evidenceId !== 'SE-05') });
+  useGameStore.getState().setEvidenceState('SE-05', 'UNKNOWN');
+  // Remove any prior EVIDENCE_OBSERVED for SE-05; events=[] in reset handles it.
+  const discovery = recordEvidenceDiscovery('SE-05', {
     caseId: 'case-01', targetId: 'case-01-field-observation',
     observationText: 'Mechanical condition does not fully correspond with recorded maintenance history.',
   });
   assert.ok(discovery?.observation);
-  assert.equal(discovery.observation.evidenceId, 'E-04');
-  assert.equal(useGameStore.getState().observations.filter((o) => o.evidenceId === 'E-04').length, 1);
-  assert.equal(recordEvidenceDiscovery('E-04', { caseId: 'case-01', targetId: 'case-01-field-observation', observationText: 'again' }), null);
-  assert.equal(useGameStore.getState().observations.filter((o) => o.evidenceId === 'E-04').length, 1);
+  assert.equal(discovery.observation.evidenceId, 'SE-05');
+  assert.equal(useGameStore.getState().observations.filter((o) => o.evidenceId === 'SE-05').length, 1);
+  assert.equal(recordEvidenceDiscovery('SE-05', { caseId: 'case-01', targetId: 'case-01-field-observation', observationText: 'again' }), null);
+  assert.equal(useGameStore.getState().observations.filter((o) => o.evidenceId === 'SE-05').length, 1);
 });
 
 test('discovery persists and reconciles over seeded definitions', () => {

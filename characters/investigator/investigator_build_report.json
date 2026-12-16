@@ -1,0 +1,194 @@
+{
+  "glb": "public/objects/investigator/investigator-surveyor.glb",
+  "blend": "characters/investigator/blender/Investigator_Master.blend",
+  "rig": "game_engine",
+  "bone_count": 53,
+  "root_bones": [
+    "Root"
+  ],
+  "meshes": [
+    {
+      "name": "Human",
+      "vertices": 13380,
+      "polygons": 13378,
+      "materials": [
+        "Skin"
+      ],
+      "bbox_m": [
+        1.043,
+        0.444,
+        1.75
+      ]
+    },
+    {
+      "name": "Shirt",
+      "vertices": 62,
+      "polygons": 32,
+      "materials": [
+        "ShirtKnitwear"
+      ],
+      "bbox_m": [
+        0.165,
+        0.063,
+        0.033
+      ]
+    },
+    {
+      "name": "Trousers",
+      "vertices": 3557,
+      "polygons": 3359,
+      "materials": [
+        "Trousers"
+      ],
+      "bbox_m": [
+        0.653,
+        0.322,
+        1.149
+      ]
+    },
+    {
+      "name": "FieldJacket",
+      "vertices": 5150,
+      "polygons": 4862,
+      "materials": [
+        "FieldJacket"
+      ],
+      "bbox_m": [
+        0.949,
+        0.339,
+        0.818
+      ]
+    },
+    {
+      "name": "Boots",
+      "vertices": 3695,
+      "polygons": 3522,
+      "materials": [
+        "BootsLeather"
+      ],
+      "bbox_m": [
+        0.663,
+        0.351,
+        0.376
+      ]
+    },
+    {
+      "name": "Hair",
+      "vertices": 605,
+      "polygons": 452,
+      "materials": [
+        "Hair"
+      ],
+      "bbox_m": [
+        0.187,
+        0.223,
+        0.181
+      ]
+    },
+    {
+      "name": "EyeL",
+      "vertices": 262,
+      "polygons": 280,
+      "materials": [
+        "EyeWhite"
+      ],
+      "bbox_m": [
+        0.025,
+        0.02,
+        0.023
+      ]
+    },
+    {
+      "name": "IrisL",
+      "vertices": 262,
+      "polygons": 280,
+      "materials": [
+        "Iris"
+      ],
+      "bbox_m": [
+        0.012,
+        0.005,
+        0.012
+      ]
+    },
+    {
+      "name": "PupilL",
+      "vertices": 262,
+      "polygons": 280,
+      "materials": [
+        "Pupil"
+      ],
+      "bbox_m": [
+        0.005,
+        0.002,
+        0.005
+      ]
+    },
+    {
+      "name": "BrowL",
+      "vertices": 56,
+      "polygons": 54,
+      "materials": [
+        "Brows"
+      ],
+      "bbox_m": [
+        0.032,
+        0.009,
+        0.006
+      ]
+    },
+    {
+      "name": "EyeR",
+      "vertices": 262,
+      "polygons": 280,
+      "materials": [
+        "EyeWhite"
+      ],
+      "bbox_m": [
+        0.025,
+        0.02,
+        0.023
+      ]
+    },
+    {
+      "name": "IrisR",
+      "vertices": 262,
+      "polygons": 280,
+      "materials": [
+        "Iris"
+      ],
+      "bbox_m": [
+        0.012,
+        0.005,
+        0.012
+      ]
+    },
+    {
+      "name": "PupilR",
+      "vertices": 262,
+      "polygons": 280,
+      "materials": [
+        "Pupil"
+      ],
+      "bbox_m": [
+        0.005,
+        0.002,
+        0.005
+      ]
+    },
+    {
+      "name": "BrowR",
+      "vertices": 56,
+      "polygons": 54,
+      "materials": [
+        "Brows"
+      ],
+      "bbox_m": [
+        0.032,
+        0.009,
+        0.006
+      ]
+    }
+  ],
+  "build_seconds": 4.7
+}

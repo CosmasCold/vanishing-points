@@ -723,16 +723,19 @@ export function RepositoryReelStation({
       <group
         position={[recorderX, ROOM_FLOOR_Y + deskHeight, recorderZ]}
         name="repository-reel-recorder"
+        userData={{ interactable: "repository-reel-station" }}
       >
         <primitive object={recorder} />
       </group>
-      <RepositoryShelfPropAsset
-        path="/objects/repository/vintage_radio.glb"
-        position={[radioX, ROOM_FLOOR_Y + deskHeight, radioZ]}
-        targetSize={0.63}
-        rotationY={Math.PI}
-        keepPositiveXOnly
-      />
+      <group userData={{ interactable: "repository-reel-station" }}>
+        <RepositoryShelfPropAsset
+          path="/objects/repository/vintage_radio.glb"
+          position={[radioX, ROOM_FLOOR_Y + deskHeight, radioZ]}
+          targetSize={0.63}
+          rotationY={Math.PI}
+          keepPositiveXOnly
+        />
+      </group>
       <pointLight
         position={[radioX + 0.02, ROOM_FLOOR_Y + deskHeight + 0.18, radioZ + 0.14]}
         color="#ff9d3b"

@@ -6,7 +6,14 @@ import { useFrame, useThree } from "@react-three/fiber";
 import { BatteryFlickerEngine } from "@/lib/case01/flashlightFlickerEngine";
 import FlashlightModel from "./FlashlightModel";
 import { playerWaterState } from "./PlayerWaterState";
-import { flashlightGripFraming, solveFlashlightOptics, flashlightCarryDrop, flashlightViewOrientation } from "@/lib/cinematics/flashlightOptics";
+import {
+  flashlightGripFraming,
+  solveFlashlightOptics,
+  flashlightCarryDrop,
+  flashlightViewOrientation,
+  HAND_FLASHLIGHT_MOUNT_KEY,
+  type InvestigatorHandFlashlightMount,
+} from "@/lib/cinematics/flashlightOptics";
 import { FlashlightMotionSolver, FlashlightTurnInertia, EXTERIOR_MOTION_PROFILE } from "@/lib/cinematics/flashlightMotion";
 import { locomotionState } from "@/components/shared/UnifiedLocomotion";
 import { useFlashlightToggle } from '@/components/shared/useFlashlightToggle';
@@ -486,14 +493,34 @@ export function FlashlightRig({
       );
     }
 
-    solveFlashlightOptics(currentLightPosRef.current, currentTargetPosRef.current, modelRotation, lensPosition);
+    const handMount = (state.scene.userData as Record<string, unknown>)[
+      HAND_FLASHLIGHT_MOUNT_KEY
+    ] as InvestigatorHandFlashlightMount | undefined;
+    const hasHandMount = Boolean(handMount?.active);
+    if (hasHandMount) {
+      handMount!.sync?.(frameDelta);
+    }
+
+    if (hasHandMount && handMount!.carried) {
+      currentLightPosRef.current.copy(handMount!.worldPosition);
+      lensPosition.copy(handMount!.lensWorldPosition);
+      currentTargetPosRef.current.copy(handMount!.targetWorldPosition);
+      modelRotation.copy(handMount!.worldQuaternion);
+      hasInitializedLagRef.current = true;
+    } else {
+      solveFlashlightOptics(currentLightPosRef.current, currentTargetPosRef.current, modelRotation, lensPosition);
+    }
+
     if (torchModelRef.current) {
-      // Hidden while the survey tablet is open so the torch never intrudes
-      // on its framing; the beam itself keeps its existing tablet behavior.
-      torchModelRef.current.visible = carryDrop.current < .995 && inputManager.getContext() !== "SURVEY";
-      torchModelRef.current.position.copy(currentLightPosRef.current);
-      torchModelRef.current.quaternion.copy(modelRotation).multiply(FLASHLIGHT_MODEL_CANT);
-      torchModelRef.current.updateMatrixWorld();
+      // Hidden while PlayerCharacterBody owns the hand_r torch prop or while the
+      // survey tablet is open so the camera-mounted stand-in never duplicates it.
+      torchModelRef.current.visible =
+        !hasHandMount && carryDrop.current < .995 && inputManager.getContext() !== "SURVEY";
+      if (torchModelRef.current.visible) {
+        torchModelRef.current.position.copy(currentLightPosRef.current);
+        torchModelRef.current.quaternion.copy(modelRotation).multiply(FLASHLIGHT_MODEL_CANT);
+        torchModelRef.current.updateMatrixWorld();
+      }
     }
     lightRef.current.position.copy(lensPosition);
     targetRef.current.position.copy(currentTargetPosRef.current);
@@ -502,14 +529,17 @@ export function FlashlightRig({
       lightRef.current.target = targetRef.current;
     }
 
-    // 4. Battery brownout / micro-stutter
-    let effectiveIntensity = enabled ? intensity : 0;
-    let volumetricFactor = enabled ? 1 : 0;
+    // 4. Battery brownout / micro-stutter + crawl holster attenuation
+    const crawlSuppression = hasHandMount
+      ? Math.max(0, 1 - THREE.MathUtils.clamp(handMount!.tuckAmount, 0, 1))
+      : 1;
+    let effectiveIntensity = (enabled ? intensity : 0) * crawlSuppression;
+    let volumetricFactor = (enabled ? 1 : 0) * crawlSuppression;
 
     if (enableFlicker) {
       const flicker = flickerEngineRef.current.update(frameDelta);
-      effectiveIntensity = enabled ? intensity * flicker.intensity : 0;
-      volumetricFactor = enabled ? flicker.volumetricFactor : 0;
+      effectiveIntensity = (enabled ? intensity * flicker.intensity : 0) * crawlSuppression;
+      volumetricFactor = (enabled ? flicker.volumetricFactor : 0) * crawlSuppression;
 
       // Battery voltage changes the lamp, not the camera's shared exposure.
     }
@@ -555,6 +585,10 @@ export function FlashlightRig({
     const emitterLevel = enabled
       ? THREE.MathUtils.clamp(effectiveIntensity / Math.max(1, intensity), 0, 1.2)
       : 0;
+    handMount?.setEmitterOutput?.(
+      emitterLevel,
+      enabled && (!hasHandMount || handMount.tuckAmount < 0.85),
+    );
     if (emitterMaterialRef.current) {
       emitterMaterialRef.current.color.setRGB(
         0.1 + 2.6 * emitterLevel,
@@ -641,7 +675,7 @@ export function FlashlightRig({
         map={useLensCookie ? cookieTexture : null}
         castShadow={castShadow}
         userData={archive ? { archiveDynamicShadow: true } : undefined}
-        shadow-camera-near={0.15}
+        shadow-camera-near={0.18}
         shadow-camera-far={shadowDistance}
         shadow-camera-fov={64}
         shadow-mapSize={[1024, 1024]}

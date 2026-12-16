@@ -12,7 +12,12 @@ import type {
   Observation,
   Relationship,
 } from "@/types/investigation";
-import { ALL_SEEDED_EVIDENCE, ALL_SEEDED_HYPOTHESES, unlockedNarrativeEvidence } from "@/data/evidenceRegistry";
+import { FRESH_SEEDED_EVIDENCE, FRESH_SEEDED_HYPOTHESES, unlockedNarrativeEvidence } from "@/data/evidenceRegistry";
+import {
+  CASE_CONCLUSION_REQUIREMENTS,
+  canConcludeCase,
+  caseConclusionView,
+} from "@/data/caseConclusion";
 import type { NarrativeEvidence } from "@/data/case01Evidence";
 import {
   ENDING_SELECTIONS,
@@ -97,13 +102,34 @@ export function wallMapEdgeState(state: GameStore, edgeId: string): WallMapEdgeS
   return WALL_MAP_EDGES.find((edge) => edge.id === edgeId)?.defaultState ?? null;
 }
 
-const seededEvidence = Object.fromEntries(ALL_SEEDED_EVIDENCE.map((e) => [e.id, e]));
-const seededHypotheses = Object.fromEntries(ALL_SEEDED_HYPOTHESES.map((h) => [h.id, h]));
+// Fresh games seed the canonical Game Bible packets (FRESH_SEEDED_* in
+// data/evidenceRegistry.ts). Legacy Vance-era definitions (E-01–E-06,
+// hyp-physical-record-drift) are no longer seeded, but reconcileInvestigationSave
+// below retains any saved copies verbatim, so older saves keep working.
+const seededEvidence = Object.fromEntries(FRESH_SEEDED_EVIDENCE.map((e) => [e.id, e]));
+const seededHypotheses = Object.fromEntries(FRESH_SEEDED_HYPOTHESES.map((h) => [h.id, h]));
 
-/** A case must supply authored reasoning criteria before it can be concluded. */
-export function canConcludeInvestigation(_caseId: string, _state: Pick<GameStore, "evidence" | "hypotheses">): boolean {
-  // No existing case currently defines a complete resolution criterion.
-  return false;
+/**
+ * Real conclusion gate (Slice 1): evaluates the declarative per-case
+ * criteria in data/caseConclusion.ts — required primary evidence observed,
+ * required narrative flags set, and primary hypotheses verified (or
+ * false hypotheses rejected) — against the store slice. Tool-gated
+ * backtrack items (SE-06, BO-04, AN-04, …) are excluded unless the
+ * gating tool is already held.
+ */
+export function canConcludeInvestigation(
+  caseId: string,
+  state: Pick<GameStore, "evidence" | "hypotheses" | "narrativeUnlocks" | "narrativeTools">,
+): boolean {
+  return canConcludeCase(caseId, caseConclusionView(state));
+}
+
+/** True once the case has been concluded (ARCHIVE lifecycle or CASE_CONCLUDED event). */
+function hasConcludedCase(state: GameStore, caseId: string): boolean {
+  return (
+    state.caseProgress[caseId]?.lifecycle === "ARCHIVE" ||
+    state.events.some((event) => event.type === "CASE_CONCLUDED" && event.caseId === caseId)
+  );
 }
 
 /** Legacy saves may hold a list field as a record keyed by id; coerce it back
@@ -228,9 +254,12 @@ export const useGameStore = create<GameStore>()(
         };
       }),
       completeCase: (caseId) => set((state) => {
-        // No authored resolution criteria exist yet. Viewing CONCLUDE alone is
-        // not evidence that an investigation has been resolved.
+        // Slice 1: conclusion is earned, not viewed — the declarative
+        // criteria in data/caseConclusion.ts must all hold, and a case
+        // concludes exactly once (rewards are granted with the stamp).
+        if (hasConcludedCase(state, caseId)) return state;
         if (!canConcludeInvestigation(caseId, state)) return state;
+        const rewards = CASE_CONCLUSION_REQUIREMENTS[caseId];
         const current = state.caseProgress[caseId] ?? {
           caseId, lifecycle: "CONNECT", opened: true, locationSelected: true, travelInitiated: true,
         };
@@ -242,6 +271,8 @@ export const useGameStore = create<GameStore>()(
           session: { ...state.session, phase: "archive", currentCaseId: null, currentSceneId: null },
           caseProgress: { ...state.caseProgress, [caseId]: { ...current, lifecycle: "ARCHIVE" } },
           events: [...state.events, event],
+          narrativeTools: [...new Set([...state.narrativeTools, ...(rewards?.rewardTools ?? [])])],
+          narrativeUnlocks: [...new Set([...state.narrativeUnlocks, ...(rewards?.rewardFlags ?? [])])],
         };
       }),
       setEvidenceState: (evidenceId, stateValue) => set((state) => {
@@ -303,10 +334,15 @@ export const useGameStore = create<GameStore>()(
           ? state
           : { wallMapEdges: { ...state.wallMapEdges, [edgeId]: edgeState } }
       )),
-      selectEnding: (ending) => set((state) => (
-        // The Register stamp is permanent: first selection wins.
-        state.endingSelection ? state : { endingSelection: ending }
-      )),
+      selectEnding: (ending) => set((state) => {
+        // The Register stamp is permanent: first selection wins. Act V
+        // wiring (Slice 1): the custody choice can only be stamped after
+        // Case 15 (St Kilda) has been concluded — the Vault B.90 release
+        // and Final Comparative Traverse sit behind that stamp (FN-03).
+        if (state.endingSelection) return state;
+        if (!hasConcludedCase(state, "case-15")) return state;
+        return { endingSelection: ending };
+      }),
       revealArchiveReferences: (references) => set((state) => {
         const known = new Set(state.archiveRefsRevealed.map((reference) => reference.toUpperCase()));
         const additions = references

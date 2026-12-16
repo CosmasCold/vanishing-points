@@ -1,5 +1,6 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
+import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { inputManager } from "@/lib/input/InputManager";
@@ -159,7 +160,10 @@ export default function GediShell({ onReady }: { onReady?: () => void }) {
   );
   const dialog = useRef<HTMLDivElement>(null),
     previousFocus = useRef<HTMLElement | null>(null);
-  const returnToArchive = withdrawExpedition;
+  const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-07");
+    withdrawExpedition();
+  }, []);
   const finish = useCallback(() => {
     setReady(true);
     onReady?.();
@@ -176,30 +180,24 @@ export default function GediShell({ onReady }: { onReady?: () => void }) {
       }
       const ev = CASE07_EVIDENCE_PLACEMENTS.find((p) => p.id === id);
       if (ev) {
-        const store = useGameStore.getState();
-        store.setEvidenceState(ev.evidenceId, "OBSERVED");
-        store.revealArchiveSurveyZones(ev.revealsSurveyIds);
-        const alreadyLogged = store.observations.some(
-          (o) => o.caseId === "case-07" && o.sourceInteractionId === ev.id,
-        );
-        if (!alreadyLogged) {
-          store.addObservation({
-            id: `obs-${ev.id}-${Date.now()}`,
-            caseId: "case-07",
-            evidenceId: ev.evidenceId,
-            text: `${ev.code} (${ev.locationName}): ${ev.observation}`,
-            sourceInteractionId: ev.id,
-            createdAt: new Date().toISOString(),
-          });
-          store.recordEvent({
-            id: `evt-${ev.id}-${Date.now()}`,
-            type: "EVIDENCE_OBSERVED",
-            caseId: "case-07",
-            interactionId: ev.id,
-            targetId: ev.evidenceId,
-            createdAt: new Date().toISOString(),
-          });
-        }
+        // Canonical path (data/case07Evidence.ts): unlock the gate flag
+        // before recording the discovery so the item is unlocked only
+        // once its physical operation is done. recordEvidenceDiscovery
+        // handles observation, evidence state and hypothesis deduction;
+        // the survey-zone reveal is Gedi-specific and stays.
+        const gateFlag: Record<string, string | undefined> = {
+          "GE-01": "case07.great-mosque-well-inspected",
+          "GE-02": "case07.palace-wells-surveyed",
+          "GE-03": "case07.first-mosque-gate-survey-complete",
+          "GE-04": "case07.between-walls-logger-complete",
+        };
+        const flag = gateFlag[ev.evidenceId];
+        if (flag) useGameStore.getState().unlockNarrativeFlag(flag);
+        recordEvidenceDiscovery(ev.evidenceId, {
+          caseId: "case-07",
+          targetId: ev.id,
+        });
+        useGameStore.getState().revealArchiveSurveyZones(ev.revealsSurveyIds);
       }
       document.exitPointerLock?.();
       setPanel(id);

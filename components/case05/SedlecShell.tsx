@@ -1,5 +1,5 @@
 "use client";
-import { withdrawExpedition } from "@/lib/expedition/manager";
+import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
 
 import ControlHints from "@/components/shared/ControlHints";
 import { Suspense, useCallback, useEffect, useRef, useState } from "react";
@@ -7,7 +7,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as T from "three";
 import { useGameStore } from "@/stores/gameStore";
 import { deepDisposeScene } from "@/lib/sceneDisposer";
-import { recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
+import { recordEvidenceDiscovery, recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import {
   TerrainLocomotion,
   type TerrainWalkerHandle,
@@ -412,6 +412,17 @@ function Lifecycle({
   }, [scene, gl, camera, walker,context]);
   return null;
 }
+// Anchor id → canonical SD evidence + gate flag (data/case05Evidence.ts).
+const SEDLEC_EVIDENCE_BY_ANCHOR: Record<
+  string,
+  { evidenceId: string; flag: string }
+> = {
+  "anchor-chandelier-log": { evidenceId: "SD-01", flag: "case05.parish-inventory-inspected" },
+  "anchor-geophone-primary": { evidenceId: "SD-02", flag: "case05.vault-floor-pitch-checked" },
+  "anchor-uv-schwarzenberg-shield": { evidenceId: "SD-03", flag: "case05.conservation-ledger-inspected" },
+  "anchor-chandelier-inspect": { evidenceId: "SD-04", flag: "case05.folio-ix-b-recorded" },
+};
+
 export default function SedlecShell({ onReady }: { onReady?: () => void }) {
   const [compiled, setCompiled] = useState(false),
     [ready, setReady] = useState(false),
@@ -420,7 +431,11 @@ export default function SedlecShell({ onReady }: { onReady?: () => void }) {
   const walker = useRef<TerrainWalkerHandle | null>(null),
     target = useRef<string | null>(null),
     dialog = useRef<HTMLElement | null>(null);
-  const returnToArchive = withdrawExpedition;
+  const evidence = useGameStore((state) => state.evidence);
+  const returnToArchive = useCallback(() => {
+    markInvestigationComplete("case-05");
+    withdrawExpedition();
+  }, []);
   const leave = useCallback(() => {
     document.exitPointerLock?.();
     returnToArchive();
@@ -444,6 +459,20 @@ export default function SedlecShell({ onReady }: { onReady?: () => void }) {
     },
     [],
   );
+  // Canonical evidence wiring (data/case05Evidence.ts): the chapel's
+  // reserved anchors carry the SD packet — chandelier log = parish
+  // inventory, primary geophone coupling = vault floor pitch check,
+  // Schwarzenberg shield = conservation ledger, central fitting =
+  // Folio IX.b cross-reference. Flag first, then discovery.
+  const recordSedlecAnchor = useCallback((a: SedlecAnchor) => {
+    const mapped = SEDLEC_EVIDENCE_BY_ANCHOR[a.id];
+    if (!mapped) return;
+    useGameStore.getState().unlockNarrativeFlag(mapped.flag);
+    recordEvidenceDiscovery(mapped.evidenceId, {
+      caseId: "case-05",
+      targetId: a.id,
+    });
+  }, []);
   const interact = useCallback(() => {
     const a = SEDLEC_INVESTIGATION_ANCHORS.find((a) => a.id === target.current);
     if (a) recordPhysicalInteraction(a.id, "case-05");
@@ -552,6 +581,20 @@ export default function SedlecShell({ onReady }: { onReady?: () => void }) {
         >
           <h2>{active.label}</h2>
           <p>{active.description}</p>
+          {SEDLEC_EVIDENCE_BY_ANCHOR[active.id] && (
+            <button
+              disabled={
+                evidence[SEDLEC_EVIDENCE_BY_ANCHOR[active.id].evidenceId]?.epistemicState ===
+                "OBSERVED"
+              }
+              onClick={() => recordSedlecAnchor(active)}
+            >
+              {evidence[SEDLEC_EVIDENCE_BY_ANCHOR[active.id].evidenceId]?.epistemicState ===
+              "OBSERVED"
+                ? "✓ Recorded"
+                : "Record evidence"}
+            </button>
+          )}
           <button autoFocus onClick={() => setActive(null)}>
             Close · Escape
           </button>

@@ -6,23 +6,23 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 2120667,
-    "luma_mean_0_255": 85.47,
+    "file_bytes": 2119154,
+    "luma_mean_0_255": 85.21,
     "luma_p01": 3,
     "luma_p05": 5,
     "luma_p50": 88,
     "luma_p95": 241,
     "luma_p99": 254,
-    "dark_fraction_luma_le_8": 0.03804,
-    "black_fraction_luma_le_2": 0.004062,
-    "any_channel_ge_254_fraction": 0.0197,
-    "any_channel_ge_250_fraction": 0.035486,
+    "dark_fraction_luma_le_8": 0.037895,
+    "black_fraction_luma_le_2": 0.004304,
+    "any_channel_ge_254_fraction": 0.019638,
+    "any_channel_ge_250_fraction": 0.035366,
     "clipped_channel_fractions": {
-      "r_ge_254": 0.019691,
-      "g_ge_254": 0.010961,
+      "r_ge_254": 0.01963,
+      "g_ge_254": 0.010915,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.012283
+    "all_channels_le_2_fraction": 0.012828
   },
   {
     "file": "connector_cable_closeup.png",
@@ -31,23 +31,23 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 1695295,
-    "luma_mean_0_255": 89.91,
+    "file_bytes": 1694109,
+    "luma_mean_0_255": 89.57,
     "luma_p01": 3,
     "luma_p05": 8,
-    "luma_p50": 112,
+    "luma_p50": 111,
     "luma_p95": 133,
-    "luma_p99": 200,
-    "dark_fraction_luma_le_8": 0.000249,
-    "black_fraction_luma_le_2": 0.00459,
-    "any_channel_ge_254_fraction": 7.8e-05,
-    "any_channel_ge_250_fraction": 0.000225,
+    "luma_p99": 199,
+    "dark_fraction_luma_le_8": 0.000246,
+    "black_fraction_luma_le_2": 0.004712,
+    "any_channel_ge_254_fraction": 7.7e-05,
+    "any_channel_ge_250_fraction": 0.000223,
     "clipped_channel_fractions": {
-      "r_ge_254": 7.8e-05,
+      "r_ge_254": 7.7e-05,
       "g_ge_254": 9e-06,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.009508
+    "all_channels_le_2_fraction": 0.009781
   },
   {
     "file": "environment_lighting_hero.png",
@@ -81,15 +81,15 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 1277600,
-    "luma_mean_0_255": 49.08,
+    "file_bytes": 1275255,
+    "luma_mean_0_255": 49.0,
     "luma_p01": 1,
     "luma_p05": 2,
     "luma_p50": 34,
-    "luma_p95": 189,
+    "luma_p95": 188,
     "luma_p99": 199,
     "dark_fraction_luma_le_8": 0.0,
-    "black_fraction_luma_le_2": 0.12989,
+    "black_fraction_luma_le_2": 0.131039,
     "any_channel_ge_254_fraction": 0.0,
     "any_channel_ge_250_fraction": 0.0,
     "clipped_channel_fractions": {
@@ -97,7 +97,7 @@
       "g_ge_254": 0.0,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.174076
+    "all_channels_le_2_fraction": 0.174619
   },
   {
     "file": "flashlight_connector_cable_closeup.png",
@@ -106,15 +106,15 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 997165,
-    "luma_mean_0_255": 32.75,
+    "file_bytes": 995975,
+    "luma_mean_0_255": 32.63,
     "luma_p01": 1,
     "luma_p05": 2,
     "luma_p50": 32,
-    "luma_p95": 60,
-    "luma_p99": 183,
+    "luma_p95": 59,
+    "luma_p99": 182,
     "dark_fraction_luma_le_8": 0.0,
-    "black_fraction_luma_le_2": 0.099462,
+    "black_fraction_luma_le_2": 0.101916,
     "any_channel_ge_254_fraction": 0.0,
     "any_channel_ge_250_fraction": 0.0,
     "clipped_channel_fractions": {
@@ -122,7 +122,7 @@
       "g_ge_254": 0.0,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.172564
+    "all_channels_le_2_fraction": 0.174647
   },
   {
     "file": "flashlight_gameplay_distance_1_5m.png",
@@ -131,23 +131,23 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 1969325,
-    "luma_mean_0_255": 36.11,
+    "file_bytes": 1966689,
+    "luma_mean_0_255": 36.04,
     "luma_p01": 3,
     "luma_p05": 4,
-    "luma_p50": 9,
-    "luma_p95": 181,
+    "luma_p50": 8,
+    "luma_p95": 180,
     "luma_p99": 246,
-    "dark_fraction_luma_le_8": 0.009207,
-    "black_fraction_luma_le_2": 0.001848,
-    "any_channel_ge_254_fraction": 0.001544,
-    "any_channel_ge_250_fraction": 0.006773,
+    "dark_fraction_luma_le_8": 0.009184,
+    "black_fraction_luma_le_2": 0.001889,
+    "any_channel_ge_254_fraction": 0.001543,
+    "any_channel_ge_250_fraction": 0.006739,
     "clipped_channel_fractions": {
-      "r_ge_254": 0.001544,
-      "g_ge_254": 0.000795,
+      "r_ge_254": 0.001543,
+      "g_ge_254": 0.000787,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.004333
+    "all_channels_le_2_fraction": 0.004413
   },
   {
     "file": "flashlight_hero.png",
@@ -156,15 +156,15 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 573596,
-    "luma_mean_0_255": 23.13,
+    "file_bytes": 574061,
+    "luma_mean_0_255": 23.19,
     "luma_p01": 1,
     "luma_p05": 1,
     "luma_p50": 24,
     "luma_p95": 34,
     "luma_p99": 132,
     "dark_fraction_luma_le_8": 0.0,
-    "black_fraction_luma_le_2": 0.224422,
+    "black_fraction_luma_le_2": 0.224073,
     "any_channel_ge_254_fraction": 0.0,
     "any_channel_ge_250_fraction": 0.0,
     "clipped_channel_fractions": {
@@ -172,7 +172,7 @@
       "g_ge_254": 0.0,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.236572
+    "all_channels_le_2_fraction": 0.236507
   },
   {
     "file": "gameplay_distance_1_5m.png",
@@ -181,23 +181,23 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 1632166,
-    "luma_mean_0_255": 24.04,
+    "file_bytes": 1624826,
+    "luma_mean_0_255": 23.95,
     "luma_p01": 3,
     "luma_p05": 4,
     "luma_p50": 6,
     "luma_p95": 126,
-    "luma_p99": 167,
-    "dark_fraction_luma_le_8": 0.000247,
-    "black_fraction_luma_le_2": 0.004391,
+    "luma_p99": 166,
+    "dark_fraction_luma_le_8": 0.000227,
+    "black_fraction_luma_le_2": 0.004516,
     "any_channel_ge_254_fraction": 9e-05,
-    "any_channel_ge_250_fraction": 0.00019,
+    "any_channel_ge_250_fraction": 0.000189,
     "clipped_channel_fractions": {
       "r_ge_254": 9e-05,
-      "g_ge_254": 3.1e-05,
+      "g_ge_254": 3e-05,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.010051
+    "all_channels_le_2_fraction": 0.010543
   },
   {
     "file": "gameplay_distance_1m.png",
@@ -206,15 +206,15 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 1381253,
-    "luma_mean_0_255": 43.29,
+    "file_bytes": 1381403,
+    "luma_mean_0_255": 43.34,
     "luma_p01": 2,
     "luma_p05": 3,
     "luma_p50": 11,
     "luma_p95": 155,
     "luma_p99": 175,
-    "dark_fraction_luma_le_8": 0.000414,
-    "black_fraction_luma_le_2": 0.042186,
+    "dark_fraction_luma_le_8": 0.000415,
+    "black_fraction_luma_le_2": 0.041762,
     "any_channel_ge_254_fraction": 0.000194,
     "any_channel_ge_250_fraction": 0.000385,
     "clipped_channel_fractions": {
@@ -222,7 +222,7 @@
       "g_ge_254": 6.4e-05,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.091452
+    "all_channels_le_2_fraction": 0.090971
   },
   {
     "file": "gameplay_distance_2_5m.png",
@@ -231,23 +231,23 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 1976930,
-    "luma_mean_0_255": 18.37,
+    "file_bytes": 1978831,
+    "luma_mean_0_255": 18.41,
     "luma_p01": 2,
     "luma_p05": 3,
     "luma_p50": 7,
     "luma_p95": 72,
     "luma_p99": 148,
-    "dark_fraction_luma_le_8": 0.000159,
-    "black_fraction_luma_le_2": 0.011415,
-    "any_channel_ge_254_fraction": 3.4e-05,
+    "dark_fraction_luma_le_8": 0.000161,
+    "black_fraction_luma_le_2": 0.011262,
+    "any_channel_ge_254_fraction": 3.5e-05,
     "any_channel_ge_250_fraction": 8.6e-05,
     "clipped_channel_fractions": {
-      "r_ge_254": 3.4e-05,
+      "r_ge_254": 3.5e-05,
       "g_ge_254": 7e-06,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.027515
+    "all_channels_le_2_fraction": 0.027107
   },
   {
     "file": "nameplate_closeup.png",
@@ -256,23 +256,23 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 2547040,
-    "luma_mean_0_255": 98.08,
+    "file_bytes": 2546959,
+    "luma_mean_0_255": 97.88,
     "luma_p01": 5,
     "luma_p05": 21,
-    "luma_p50": 94,
+    "luma_p50": 93,
     "luma_p95": 239,
     "luma_p99": 253,
-    "dark_fraction_luma_le_8": 0.035657,
-    "black_fraction_luma_le_2": 0.005336,
-    "any_channel_ge_254_fraction": 0.018342,
-    "any_channel_ge_250_fraction": 0.033291,
+    "dark_fraction_luma_le_8": 0.035592,
+    "black_fraction_luma_le_2": 0.005357,
+    "any_channel_ge_254_fraction": 0.018297,
+    "any_channel_ge_250_fraction": 0.033242,
     "clipped_channel_fractions": {
-      "r_ge_254": 0.018342,
-      "g_ge_254": 0.009574,
+      "r_ge_254": 0.018297,
+      "g_ge_254": 0.009533,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.005534
+    "all_channels_le_2_fraction": 0.005552
   },
   {
     "file": "orientation_acoustic_end.png",
@@ -281,23 +281,23 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 1560138,
-    "luma_mean_0_255": 90.71,
+    "file_bytes": 1560957,
+    "luma_mean_0_255": 90.79,
     "luma_p01": 3,
     "luma_p05": 4,
-    "luma_p50": 104,
+    "luma_p50": 105,
     "luma_p95": 165,
     "luma_p99": 241,
-    "dark_fraction_luma_le_8": 0.001561,
-    "black_fraction_luma_le_2": 0.003687,
-    "any_channel_ge_254_fraction": 0.000683,
+    "dark_fraction_luma_le_8": 0.001563,
+    "black_fraction_luma_le_2": 0.00361,
+    "any_channel_ge_254_fraction": 0.000684,
     "any_channel_ge_250_fraction": 0.001461,
     "clipped_channel_fractions": {
-      "r_ge_254": 0.000683,
-      "g_ge_254": 0.000215,
+      "r_ge_254": 0.000684,
+      "g_ge_254": 0.000216,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.014427
+    "all_channels_le_2_fraction": 0.01419
   },
   {
     "file": "orientation_connector_end.png",
@@ -306,15 +306,15 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 1434614,
-    "luma_mean_0_255": 94.83,
+    "file_bytes": 1435401,
+    "luma_mean_0_255": 94.59,
     "luma_p01": 2,
     "luma_p05": 4,
-    "luma_p50": 119,
+    "luma_p50": 118,
     "luma_p95": 154,
     "luma_p99": 157,
     "dark_fraction_luma_le_8": 2e-05,
-    "black_fraction_luma_le_2": 0.016124,
+    "black_fraction_luma_le_2": 0.01651,
     "any_channel_ge_254_fraction": 2e-06,
     "any_channel_ge_250_fraction": 1.7e-05,
     "clipped_channel_fractions": {
@@ -322,7 +322,7 @@
       "g_ge_254": 0.0,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.035457
+    "all_channels_le_2_fraction": 0.03584
   },
   {
     "file": "orientation_top_three_quarter.png",
@@ -331,22 +331,22 @@
       1350
     ],
     "source_mode": "RGB",
-    "file_bytes": 695946,
-    "luma_mean_0_255": 114.28,
+    "file_bytes": 695330,
+    "luma_mean_0_255": 114.21,
     "luma_p01": 5,
     "luma_p05": 47,
     "luma_p50": 112,
     "luma_p95": 188,
     "luma_p99": 197,
-    "dark_fraction_luma_le_8": 0.00103,
-    "black_fraction_luma_le_2": 0.003215,
+    "dark_fraction_luma_le_8": 0.001029,
+    "black_fraction_luma_le_2": 0.003227,
     "any_channel_ge_254_fraction": 0.00022,
-    "any_channel_ge_250_fraction": 0.000935,
+    "any_channel_ge_250_fraction": 0.000934,
     "clipped_channel_fractions": {
       "r_ge_254": 0.00022,
       "g_ge_254": 4e-06,
       "b_ge_254": 0.0
     },
-    "all_channels_le_2_fraction": 0.008493
+    "all_channels_le_2_fraction": 0.008507
   }
 ]

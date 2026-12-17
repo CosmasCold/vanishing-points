@@ -159,10 +159,10 @@ export const SEDLEC_WALKER: TerrainWalkerConfig = {
   colliders: SEDLEC_COLLIDERS,
   bounds: { minX: -145, maxX: 145, minZ: -145, maxZ: 145 },
   spawn: { x: -25, z: 0, yaw: -Math.PI / 2, pitch: 0 },
-  maxStep: 0.27,
+  maxStep: 0.38,
   maxDrop: 0.23,
-  standingEyeHeight: 1.7,
-  crouchingEyeHeight: 1.12,
+  standingEyeHeight: 1.70,
+  crouchingEyeHeight: 1.08,
   canOccupy: canOccupySedlec,
 };
 export const SEDLEC_VIEWPOINTS = {

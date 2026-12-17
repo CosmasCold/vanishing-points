@@ -9,6 +9,7 @@ import { PhysicalTraversal } from "../shared/PhysicalTraversal";
 
 import {
   UNIFIED_LOCOMOTION,
+  DampedEyeHeight,
   BiomechanicalLocomotionSolver,
   advanceLocomotionVelocity,
   installLocomotionAbortHandlers,
@@ -17,6 +18,8 @@ import {
 } from "../shared/UnifiedLocomotion";
 
 const _voronVel2 = new THREE.Vector2();
+const VORON_PLAYER_RADIUS = 0.34;
+const VORON_SIDLE_RADIUS = sidleRadiusFor(VORON_PLAYER_RADIUS);
 import { updateCameraWithKeystone } from "../shared/ArchitecturalKeystoneProjection";
 import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCameraModel";
 import { applyFirstPersonCamera } from "../shared/FirstPersonCameraRig";
@@ -25,6 +28,7 @@ import { resolvePosture } from "../shared/AdvancedLocomotion";
 import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
 import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
 import { getTraversalManager } from "@/lib/framework/TraversalManager";
+import { sidleRadiusFor } from "@/lib/physics/playerBodyProfile";
 
 /** One reusable frame for the authoritative player record. */
 const _playerFrame = createPlayerFrame();
@@ -61,7 +65,7 @@ export default function VoronCamera({
   onLookModeChange,
   onPose,
   spawnPoint = {
-    position: [VORON_SPAWN.position[0], 1.7, VORON_SPAWN.position[2]],
+    position: [VORON_SPAWN.position[0], UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING, VORON_SPAWN.position[2]],
     yaw: VORON_SPAWN.yaw,
     pitch: VORON_SPAWN.pitch,
   },
@@ -74,8 +78,10 @@ export default function VoronCamera({
   const keys = useRef<Record<string, boolean>>({});
   const solver = useRef(new BiomechanicalLocomotionSolver());
   const fpCamera = useRef(new FirstPersonCameraModel());
+  const eyeSpring = useRef(new DampedEyeHeight(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING));
+  const isSidlingRef = useRef(false);
 
-  const initPos = spawnPoint?.position ?? [0, 1.7, 238];
+  const initPos = spawnPoint?.position ?? [0, UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING, 238];
   const pos = useRef(new THREE.Vector3(initPos[0], initPos[1], initPos[2]));
   const feetY = useRef(voronFloorHeight(initPos[0], initPos[2], 0.5));
   const yaw = useRef(spawnPoint?.yaw ?? 0);
@@ -122,6 +128,13 @@ export default function VoronCamera({
         yaw.current = yRot;
         pitch.current = pRot;
         velocity.current.set(0, 0, 0);
+        eyeSpring.current.reset(
+          Math.max(
+            UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING,
+            Math.min(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING, y - feetY.current),
+          ),
+        );
+        isSidlingRef.current = false;
       },
       photo: (p: [number, number, number], target: [number, number, number], fov = 55) => {
         const cam = new THREE.PerspectiveCamera(fov, 1440 / 900, 0.08, 1600);
@@ -209,7 +222,7 @@ export default function VoronCamera({
       const pitchSign = inputManager.settings.invertY ? 1 : -1;
       yaw.current -= dx * sens;
       pitch.current += pitchSign * dy * sens;
-      pitch.current = Math.max(-UNIFIED_LOCOMOTION.MAX_PITCH_RAD, Math.min(UNIFIED_LOCOMOTION.MAX_PITCH_RAD, pitch.current));
+      pitch.current = Math.max(UNIFIED_LOCOMOTION.MIN_PITCH_RAD, Math.min(UNIFIED_LOCOMOTION.MAX_PITCH_RAD, pitch.current));
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (inputManager.getContext() === "EXPLORATION") keys.current[e.code] = true;
@@ -313,25 +326,30 @@ export default function VoronCamera({
 
     const prevX = pos.current.x;
     const prevZ = pos.current.z;
+    const sidleRequested = inputManager.settings.bindings.sidle.some(code => keys.current[code]);
+    const sidlingNow = sidleRequested || isSidlingRef.current;
+    const collisionRadius = sidlingNow ? VORON_SIDLE_RADIUS : VORON_PLAYER_RADIUS;
     pos.current.x += velocity.current.x * dt;
     pos.current.z += velocity.current.z * dt;
-    resolveVoronCollision(pos.current, 0.34, feetY.current, wicketOpen, serviceGateOpen);
+    resolveVoronCollision(pos.current, collisionRadius, feetY.current, wicketOpen, serviceGateOpen);
 
     const physicalStep = physical.current.update({
       caseId: "case-14", dt, x: pos.current.x, z: pos.current.z, feetY: feetY.current, yaw: yaw.current,
       velocity: voronVel, target: voronTarget,
       traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keys.current[code]),
-      sidleRequested: inputManager.settings.bindings.sidle.some(code => keys.current[code]),
+      sidleRequested,
       crawling: isCrawling,
       probe: {
         sample: (x, z) => ({ height: voronFloorHeight(x, z, feetY.current), solid: true }),
-        blocked: (x, z) => { const p = new THREE.Vector3(x, 0, z); resolveVoronCollision(p, 0.34, feetY.current, wicketOpen, serviceGateOpen); return Math.hypot(p.x-x, p.z-z) > 0.02; },
+        blocked: (x, z) => { const p = new THREE.Vector3(x, 0, z); resolveVoronCollision(p, collisionRadius, feetY.current, wicketOpen, serviceGateOpen); return Math.hypot(p.x-x, p.z-z) > 0.02; },
       },
     });
     feetY.current = physicalStep.pose.y;
     velocity.current.set(voronVel.x, 0, voronVel.y);
     pos.current.x = physicalStep.pose.x; pos.current.z = physicalStep.pose.z;
     pos.current.y += feetY.current - physicalStep.previousFeetY;
+    const sidlingAfterStep = sidleRequested || physicalStep.state === "sidle" || physicalStep.state === "squeeze";
+    isSidlingRef.current = sidlingAfterStep;
 
     // Shared authoritative player record (Phase 8.1).
     {
@@ -374,16 +392,10 @@ export default function VoronCamera({
       ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
       : isCrouching
         ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING
-        : UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
-    const targetEye = feetY.current + eye;
-    const voronEyeDiff = targetEye - pos.current.y;
-    if (Math.abs(voronEyeDiff) > 0.0001) {
-      const eyeRange = Math.abs(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING - eye);
-      const eyeSpeed = eyeRange / (voronEyeDiff < 0 ? 0.32 : 0.38);
-      pos.current.y += Math.sign(voronEyeDiff) * Math.min(Math.abs(voronEyeDiff), eyeSpeed * dt);
-    } else {
-      pos.current.y = targetEye;
-    }
+        : sidlingAfterStep
+          ? UNIFIED_LOCOMOTION.EYE_HEIGHT_SIDLING
+          : UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
+    pos.current.y = feetY.current + eyeSpring.current.update(eye, dt);
 
     const horizontalSpeed = Math.hypot(velocity.current.x, velocity.current.z);
     // Collision-resolved travel drives gait, bob and footsteps
@@ -443,6 +455,7 @@ export default function VoronCamera({
       localStrafe: voronTarget.localStrafe,
       forwardSpeed: voronTarget.localForward * horizontalSpeed,
       impactVelocity: physicalStep.events.impactSpeed,
+      motionStrength: locomotionState.cameraMotionStrength,
     });
     applyFirstPersonCamera(camera, pos.current.x, pos.current.y, pos.current.z, yaw.current, pitch.current, fp, dt);
 

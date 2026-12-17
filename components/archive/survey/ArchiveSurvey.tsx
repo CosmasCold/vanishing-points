@@ -70,7 +70,7 @@ const PLATE_CARREL: SurveyTabletMedia = {
 const CASE_CONFIG: SurveyTabletCaseConfig = {
   caseId: CASE_ID,
   caseNumber: "CASE 001",
-  caseName: "The Greater Archive",
+  caseName: "Meridian Trust · The Archive",
   location: "Kamenice nad Lipou · Bohemia",
   classification: "Institutional survey file",
   designation: "VP-FSI-2",

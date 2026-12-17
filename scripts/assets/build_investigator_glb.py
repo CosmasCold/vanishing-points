@@ -751,15 +751,28 @@ def _build_inner():
     # 5. Build grounded, non-plastic Principled BSDF materials with packed textures
     suit_dir = os.path.join(data_root, "clothes", "male_casualsuit05")
     jk_img, sh_img = build_derived_suit_textures(suit_dir)
-    skin_img = build_brazilian_skin_image(data_root)
-    boots_img = build_brown_leather_boots_image(data_root)
-
-    mat_skin = make_clean_pbr_material(
-        "Mat_Skin",
-        base_color_image=skin_img,
-        roughness=0.58,
-        specular_ior=0.34,
-    )
+    p2a_dir = os.path.join(REPO_ROOT, "characters", "investigator", "textures", "investigator_skin_p2a")
+    p2a_base = os.path.join(p2a_dir, "Mat_Skin_BaseColor.png")
+    p2a_norm = os.path.join(p2a_dir, "Mat_Skin_Normal.png")
+    p2a_rough = os.path.join(p2a_dir, "Mat_Skin_Roughness.png")
+    if os.path.isfile(p2a_base) and os.path.isfile(p2a_norm) and os.path.isfile(p2a_rough):
+        mat_skin = make_clean_pbr_material(
+            "Mat_Skin",
+            base_color_image=p2a_base,
+            roughness_image=p2a_rough,
+            normal_image=p2a_norm,
+            normal_strength=0.38,
+            roughness=1.0,
+            specular_ior=0.54,
+        )
+    else:
+        skin_img = build_brazilian_skin_image(data_root)
+        mat_skin = make_clean_pbr_material(
+            "Mat_Skin",
+            base_color_image=skin_img,
+            roughness=0.58,
+            specular_ior=0.34,
+        )
     mat_eyes = make_clean_pbr_material(
         "Mat_Eyes",
         base_color_image=os.path.join(data_root, "eyes/materials/brown_eye.png"),

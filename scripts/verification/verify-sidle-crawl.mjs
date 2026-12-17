@@ -133,7 +133,10 @@ function simulate({ fps = 60, seconds, world, start = { x: 0, z: 0, y: 0, vx: 0,
   const midCeiling = S.clearance.standing - 0.2;
   checkRaw("forced crouch under standing-height ceiling", resolvePosture({ headroom: midCeiling }) === "crouch", `hr ${midCeiling}`);
   checkRaw("crawl allowed at crouch-height ceiling when requested", resolvePosture({ crawling: true, headroom: S.clearance.crouch + S.clearance.margin + 0.1 }) === "crawl", "");
-  check("crawl eye matches standard", U.EYE_HEIGHT_CRAWLING, 0.6, 0.001, "m");
+  check("crawl eye matches standard", U.EYE_HEIGHT_CRAWLING, 0.5, 0.001, "m");
+  check("standing eye matches standard", U.EYE_HEIGHT_STANDING, 1.70, 0.001, "m");
+  check("crouch eye matches standard", U.EYE_HEIGHT_CROUCHING, 1.08, 0.001, "m");
+  check("sidle eye matches standard", U.EYE_HEIGHT_SIDLING, 1.66, 0.001, "m");
 }
 
 /* ============================ 2. UNIFIED CRAWL MODE ==================== */
@@ -258,7 +261,7 @@ function simulate({ fps = 60, seconds, world, start = { x: 0, z: 0, y: 0, vx: 0,
 /* ============================ 7. CAPABILITY REGISTRY =================== */
 {
   const envIds = Object.keys(MOVEMENT_CAPABILITIES);
-  checkRaw("15 environments registered (12 cases + Archive)", envIds.length === 15, `${envIds.length} entries`);
+  checkRaw("19 environments registered (15 cases + Archive)", envIds.length === 19, `${envIds.length} entries`);
   for (const caseId of Object.keys(CASE_ROUTES)) {
     const entries = Object.values(MOVEMENT_CAPABILITIES).filter((e) => e.caseId === caseId);
     checkRaw(`capabilities cover ${caseId}`, entries.length >= 1, `${entries.length} entries`);

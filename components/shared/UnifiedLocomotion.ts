@@ -12,76 +12,79 @@ import { getExpeditionSettings } from "../../lib/expedition/settings";
    ========================================================================= */
 
 export const UNIFIED_LOCOMOTION = {
-  // Eye heights (meters above ground/floor)
-  EYE_HEIGHT_STANDING: 1.68,
-  EYE_HEIGHT_CROUCHING: 1.12,
-  EYE_HEIGHT_CRAWLING: 0.6,
-  HEAD_OFFSET: 0.12, // Top of skull clearance above eye level
+  // Eye heights (meters above ground/floor), calibrated to a 1.80 m adult male
+  EYE_HEIGHT_STANDING: 1.70,
+  EYE_HEIGHT_CROUCHING: 1.08,
+  EYE_HEIGHT_CRAWLING: 0.50,
+  EYE_HEIGHT_SIDLING: 1.66,
+  HEAD_OFFSET: 0.10, // Top of skull clearance above eye level
 
   // Directional speeds (m/s)
-  WALK_FORWARD_SPEED: 1.65,
-  WALK_BACKWARD_SPEED: 1.15,
-  WALK_STRAFE_SPEED: 1.0,
-  RUN_FORWARD_SPEED: 3.6,
-  RUN_DIAGONAL_SPEED: 3.05,
-  CROUCH_FORWARD_SPEED: 0.85,
-  CROUCH_BACKWARD_SPEED: 0.65,
-  CROUCH_STRAFE_SPEED: 0.6,
+  WALK_FORWARD_SPEED: 1.45,
+  WALK_BACKWARD_SPEED: 0.94, // ~0.65x forward
+  WALK_STRAFE_SPEED: 1.16, // ~0.80x forward
+  RUN_FORWARD_SPEED: 2.85,
+  RUN_DIAGONAL_SPEED: 2.42,
+  CROUCH_FORWARD_SPEED: 0.95,
+  CROUCH_BACKWARD_SPEED: 0.62,
+  CROUCH_STRAFE_SPEED: 0.76,
+  SIDLE_SPEED: 0.65,
   // Deliberate hands-and-knees crawl; speeds mirror traversalStandard.velocity.crawl.
-  CRAWL_FORWARD_SPEED: 0.5,
-  CRAWL_BACKWARD_SPEED: 0.4,
-  CRAWL_STRAFE_SPEED: 0.35,
+  CRAWL_FORWARD_SPEED: 0.55,
+  CRAWL_BACKWARD_SPEED: 0.36,
+  CRAWL_STRAFE_SPEED: 0.44,
 
   // Backward-compatible aliases used by existing cameras
-  WALK_SPEED: 1.65,
-  RUN_SPEED: 3.6,
-  CROUCH_SPEED: 0.85,
-  CRAWL_SPEED: 0.5,
+  WALK_SPEED: 1.45,
+  RUN_SPEED: 2.85,
+  CROUCH_SPEED: 0.95,
+  CRAWL_SPEED: 0.55,
 
   // Acceleration & deceleration (m/s^2)
-  WALK_ACCELERATION: 8.0,
-  WALK_DECELERATION: 12.0,
-  RUN_ACCELERATION: 8.0,
-  RUN_DECELERATION: 12.0,
+  WALK_ACCELERATION: 7.0,
+  WALK_DECELERATION: 10.0,
+  RUN_ACCELERATION: 6.5,
+  RUN_DECELERATION: 9.5,
   CROUCH_ACCELERATION: 6.0,
-  CROUCH_DECELERATION: 10.0,
-  CRAWL_ACCELERATION: 4.0,
+  CROUCH_DECELERATION: 9.5,
+  CRAWL_ACCELERATION: 4.5,
   CRAWL_DECELERATION: 8.0,
-  REVERSAL_ACCELERATION: 12.0,
+  REVERSAL_ACCELERATION: 10.0,
 
   // Generic aliases (walk defaults) for legacy consumers
-  ACCELERATION: 8.0,
-  DECELERATION: 12.0,
+  ACCELERATION: 7.0,
+  DECELERATION: 10.0,
 
   // Mouse look sensitivity & pitch limits
   MOUSE_SENSITIVITY: 0.0022,
-  MAX_PITCH_RAD: THREE.MathUtils.degToRad(84),
+  MIN_PITCH_RAD: THREE.MathUtils.degToRad(-78),
+  MAX_PITCH_RAD: THREE.MathUtils.degToRad(80),
 
   // Gait: nominal distance per full gait cycle (2 steps). Phase is driven by
   // actual horizontal displacement after collision resolution.
-  STRIDE_LENGTH_METERS: 1.74, // 2 * 0.87m walking step
+  STRIDE_LENGTH_METERS: 1.56, // 2 * 0.78m walking step
 
   // Nominal gait parameters (forward motion). Max starting values.
   GAIT: {
     WALK: {
-      STEP_FREQUENCY_HZ: 1.9,
-      STEP_LENGTH: 0.87,
+      STEP_FREQUENCY_HZ: 1.86,
+      STEP_LENGTH: 0.78,
       VERTICAL_AMPLITUDE: 0.010,
       LATERAL_AMPLITUDE: 0.005,
       MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.25),
       MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.08),
     },
     RUN: {
-      STEP_FREQUENCY_HZ: 2.7,
-      STEP_LENGTH: 1.33,
+      STEP_FREQUENCY_HZ: 2.5,
+      STEP_LENGTH: 1.14,
       VERTICAL_AMPLITUDE: 0.020,
       LATERAL_AMPLITUDE: 0.010,
       MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.45),
       MAX_PITCH_RAD: THREE.MathUtils.degToRad(0.16),
     },
     CROUCH: {
-      STEP_FREQUENCY_HZ: 1.6,
-      STEP_LENGTH: 0.53,
+      STEP_FREQUENCY_HZ: 1.61,
+      STEP_LENGTH: 0.59,
       VERTICAL_AMPLITUDE: 0.005,
       LATERAL_AMPLITUDE: 0.004,
       MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.12),
@@ -89,7 +92,7 @@ export const UNIFIED_LOCOMOTION = {
     },
     CRAWL: {
       STEP_FREQUENCY_HZ: 0.9,
-      STEP_LENGTH: 0.55,
+      STEP_LENGTH: 0.61,
       VERTICAL_AMPLITUDE: 0.004,
       LATERAL_AMPLITUDE: 0.003,
       MAX_ROLL_RAD: THREE.MathUtils.degToRad(0.1),
@@ -111,6 +114,10 @@ export const UNIFIED_LOCOMOTION = {
 
   // Eye height lerp rate during crouch transitions
   CROUCH_LERP_RATE: 10.0,
+  // Damped stance transition settle times: standing <-> crouch 260 ms,
+  // transitions involving crawl 380 ms.
+  STAND_TO_CROUCH_SECONDS: 0.26,
+  CROUCH_TO_CRAWL_SECONDS: 0.38,
 
   // Angular inertia & cervical neck pivot
   YAW_DAMPING: 12.0,
@@ -139,6 +146,66 @@ export const UNIFIED_LOCOMOTION = {
 };
 
 export type LocomotionMode = "walk" | "run" | "crouch" | "crawl";
+
+/** Settle time for a stance eye-height change (seconds). */
+export function stanceEyeTransitionSeconds(from: number, to: number): number {
+  const low = Math.min(from, to);
+  return low < UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING - 0.05
+    ? UNIFIED_LOCOMOTION.CROUCH_TO_CRAWL_SECONDS
+    : UNIFIED_LOCOMOTION.STAND_TO_CROUCH_SECONDS;
+}
+
+/**
+ * Critically damped eye-height spring. Stance changes ease with physical
+ * weight instead of snapping or ramping linearly, while never overshooting.
+ */
+export class DampedEyeHeight {
+  private value: number;
+  private velocity = 0;
+  private target: number;
+  private duration: number;
+
+  constructor(initial = UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING) {
+    this.value = initial;
+    this.target = initial;
+    this.duration = UNIFIED_LOCOMOTION.STAND_TO_CROUCH_SECONDS;
+  }
+
+  get current(): number {
+    return this.value;
+  }
+
+  reset(value: number): void {
+    this.value = value;
+    this.target = value;
+    this.velocity = 0;
+  }
+
+  update(target: number, dt: number): number {
+    if (!Number.isFinite(target)) return this.value;
+    if (Math.abs(target - this.target) > 0.0005) {
+      this.duration = stanceEyeTransitionSeconds(this.value, target);
+      this.target = target;
+    }
+    if (!Number.isFinite(dt) || dt <= 0) return this.value;
+    if (Math.abs(this.target - this.value) < 0.00005 && Math.abs(this.velocity) < 0.0005) {
+      this.value = this.target;
+      this.velocity = 0;
+      return this.value;
+    }
+    const step = Math.min(dt, 0.05);
+    const omega = 4.2 / Math.max(0.05, this.duration);
+    const f = 1 + 2 * step * omega;
+    const oo = omega * omega;
+    const hoo = step * oo;
+    const hhoo = step * hoo;
+    const inv = 1 / (f + hhoo);
+    const next = (this.value * f + this.velocity * step + this.target * hhoo) * inv;
+    this.velocity = (this.velocity + (this.target - this.value) * hoo) * inv;
+    this.value = next;
+    return this.value;
+  }
+}
 
 export interface BiomechanicalOffsets {
   worldOffsetX: number;
@@ -770,7 +837,7 @@ export class BiomechanicalLocomotionSolver {
     // Sprint input requests acceleration; running gait follows actual speed,
     // avoiding a long running stride while the body is still walking slowly.
     const runBlend = mode === "run"
-      ? THREE.MathUtils.smoothstep(currentSpeed, UNIFIED_LOCOMOTION.WALK_FORWARD_SPEED, 2.4)
+      ? THREE.MathUtils.smoothstep(currentSpeed, UNIFIED_LOCOMOTION.WALK_FORWARD_SPEED, UNIFIED_LOCOMOTION.RUN_FORWARD_SPEED * 0.82)
       : 0;
     const gait = mode === "crouch" ? UNIFIED_LOCOMOTION.GAIT.CROUCH : {
       STEP_LENGTH: THREE.MathUtils.lerp(walkGait.STEP_LENGTH, runGait.STEP_LENGTH, runBlend),

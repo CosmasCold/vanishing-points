@@ -284,7 +284,7 @@ export default function BodieInspectionModal({
             </h2>
             <p style={{ fontSize: "14px", lineHeight: 1.7, color: "#d8cebf" }}>
               The survey vehicle is parked at the southern boundary trail. You can pack your field
-              notes and return to the Greater Archive to formalize findings and correlate cross-case evidence.
+              notes and return to the Meridian Trust Archive to formalize findings and correlate cross-case evidence.
             </p>
             <div style={{ display: "flex", gap: 12, marginTop: 24 }}>
               <button

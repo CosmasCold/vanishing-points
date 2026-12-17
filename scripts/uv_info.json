@@ -1,0 +1,287 @@
+{
+ "Bubble_Level": [
+  "UVMap"
+ ],
+ "Bubble_Level_Ring": [
+  "UVMap"
+ ],
+ "Chassis_Screw_(-0.12, -0.09, 0.18)": [
+  "UVMap"
+ ],
+ "Chassis_Screw_(-0.12, 0.09, 0.12)": [
+  "UVMap"
+ ],
+ "Chassis_Screw_(-0.12, 0.09, 0.18)": [
+  "UVMap"
+ ],
+ "Chassis_Screw_(0.12, -0.09, 0.18)": [
+  "UVMap"
+ ],
+ "Chassis_Screw_(0.12, 0.09, 0.12)": [
+  "UVMap"
+ ],
+ "Chassis_Screw_(0.12, 0.09, 0.18)": [
+  "UVMap"
+ ],
+ "Coated_Optic": [
+  "UVMap"
+ ],
+ "Cube": [
+  "UVMap"
+ ],
+ "Display_Button_0": [
+  "UVMap"
+ ],
+ "Display_Button_1": [
+  "UVMap"
+ ],
+ "Display_Button_2": [
+  "UVMap"
+ ],
+ "Display_Recess": [
+  "UVMap"
+ ],
+ "Display_Screen": [
+  "UVMap"
+ ],
+ "Emitter_Housing": [
+  "UVMap"
+ ],
+ "Emitter_Mount_Pad": [
+  "UVMap"
+ ],
+ "Emitter_Window": [
+  "UVMap"
+ ],
+ "Front_Lens": [
+  "UVMap"
+ ],
+ "Grip_L": [
+  "UVMap"
+ ],
+ "Grip_R": [
+  "UVMap"
+ ],
+ "Handle_Mount_L": [
+  "UVMap"
+ ],
+ "Handle_Mount_R": [
+  "UVMap"
+ ],
+ "Horizontal_Knob_Body": [
+  "UVMap"
+ ],
+ "Horizontal_Knob_Cap": [
+  "UVMap"
+ ],
+ "Horizontal_Knob_Knurl": [
+  "UVMap"
+ ],
+ "Horizontal_Knob_Shaft": [
+  "UVMap"
+ ],
+ "Housing_Seam": [
+  "UVMap"
+ ],
+ "Label_Plate": [
+  "UVMap"
+ ],
+ "Leg_Clamp_0": [
+  "UVMap"
+ ],
+ "Leg_Clamp_1": [
+  "UVMap"
+ ],
+ "Leg_Clamp_2": [
+  "UVMap"
+ ],
+ "Lens_Gasket": [
+  "UVMap"
+ ],
+ "Lens_Retaining_Ring": [
+  "UVMap"
+ ],
+ "Level_Screw_0": [
+  "UVMap"
+ ],
+ "Level_Screw_1": [
+  "UVMap"
+ ],
+ "Level_Screw_2": [
+  "UVMap"
+ ],
+ "Level_Screw_3": [
+  "UVMap"
+ ],
+ "Level_Screw_Head_0": [
+  "UVMap"
+ ],
+ "Level_Screw_Head_1": [
+  "UVMap"
+ ],
+ "Level_Screw_Head_2": [
+  "UVMap"
+ ],
+ "Level_Screw_Head_3": [
+  "UVMap"
+ ],
+ "Lock_Lever_H": [
+  "UVMap"
+ ],
+ "Lock_Lever_H_Pivot": [
+  "UVMap"
+ ],
+ "Lock_Lever_V": [
+  "UVMap"
+ ],
+ "Lock_Lever_V_Pivot": [
+  "UVMap"
+ ],
+ "Main_Chassis": [
+  "UVMap"
+ ],
+ "Mount_Base_Plate": [
+  "UVMap"
+ ],
+ "Mounting_Spigot": [
+  "UVMap"
+ ],
+ "Optical_Flange": [
+  "UVMap"
+ ],
+ "Optical_Tube": [
+  "UVMap"
+ ],
+ "Port_0": [
+  "UVMap"
+ ],
+ "Port_1": [
+  "UVMap"
+ ],
+ "Port_Seal_0": [
+  "UVMap"
+ ],
+ "Port_Seal_1": [
+  "UVMap"
+ ],
+ "Rear_Lens": [
+  "UVMap"
+ ],
+ "Receiver_Housing": [
+  "UVMap"
+ ],
+ "Receiver_Mount_Pad": [
+  "UVMap"
+ ],
+ "Receiver_Window": [
+  "UVMap"
+ ],
+ "Rib_-0.135_0": [
+  "UVMap"
+ ],
+ "Rib_-0.135_1": [
+  "UVMap"
+ ],
+ "Rib_-0.135_2": [
+  "UVMap"
+ ],
+ "Rib_-0.135_3": [
+  "UVMap"
+ ],
+ "Rib_-0.135_4": [
+  "UVMap"
+ ],
+ "Rib_-0.135_5": [
+  "UVMap"
+ ],
+ "Rib_0.135_0": [
+  "UVMap"
+ ],
+ "Rib_0.135_1": [
+  "UVMap"
+ ],
+ "Rib_0.135_2": [
+  "UVMap"
+ ],
+ "Rib_0.135_3": [
+  "UVMap"
+ ],
+ "Rib_0.135_4": [
+  "UVMap"
+ ],
+ "Rib_0.135_5": [
+  "UVMap"
+ ],
+ "Spreader": [
+  "UVMap"
+ ],
+ "Thread_Boss": [
+  "UVMap"
+ ],
+ "Top_Cover": [
+  "UVMap"
+ ],
+ "Top_Handle": [
+  "UVMap"
+ ],
+ "Tripod_Column": [
+  "UVMap"
+ ],
+ "Tripod_Foot_0": [
+  "UVMap"
+ ],
+ "Tripod_Foot_1": [
+  "UVMap"
+ ],
+ "Tripod_Foot_2": [
+  "UVMap"
+ ],
+ "Tripod_Head": [
+  "UVMap"
+ ],
+ "Tripod_Leg_Lower_0": [
+  "UVMap"
+ ],
+ "Tripod_Leg_Lower_1": [
+  "UVMap"
+ ],
+ "Tripod_Leg_Lower_2": [
+  "UVMap"
+ ],
+ "Tripod_Leg_Upper_0": [
+  "UVMap"
+ ],
+ "Tripod_Leg_Upper_1": [
+  "UVMap"
+ ],
+ "Tripod_Leg_Upper_2": [
+  "UVMap"
+ ],
+ "Tripod_Level_0": [
+  "UVMap"
+ ],
+ "Tripod_Level_1": [
+  "UVMap"
+ ],
+ "Tripod_Level_2": [
+  "UVMap"
+ ],
+ "Tripod_Level_3": [
+  "UVMap"
+ ],
+ "Vertical_Knob_Body": [
+  "UVMap"
+ ],
+ "Vertical_Knob_Cap": [
+  "UVMap"
+ ],
+ "Vertical_Knob_Knurl": [
+  "UVMap"
+ ],
+ "Vertical_Knob_Shaft": [
+  "UVMap"
+ ],
+ "Yoke_Housing": [
+  "UVMap"
+ ]
+}

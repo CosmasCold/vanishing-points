@@ -186,7 +186,7 @@ const BRIDGE_HALF_WIDTH = 10.6;
 const BRIDGE_ROAD_Y = -4.69;
 const SHALLOW_WATER_TOP = -6.1;
 const SHALLOW_WATER_BOTTOM = -6.6;
-const PLAYER_EYE_HEIGHT = 1.9484;
+const PLAYER_EYE_HEIGHT = 1.70;
 
 interface AudioGraph {
   ctx: AudioContext;

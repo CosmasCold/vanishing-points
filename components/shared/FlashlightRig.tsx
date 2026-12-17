@@ -11,8 +11,6 @@ import {
   solveFlashlightOptics,
   flashlightCarryDrop,
   flashlightViewOrientation,
-  HAND_FLASHLIGHT_MOUNT_KEY,
-  type InvestigatorHandFlashlightMount,
 } from "@/lib/cinematics/flashlightOptics";
 import { FlashlightMotionSolver, FlashlightTurnInertia, EXTERIOR_MOTION_PROFILE } from "@/lib/cinematics/flashlightMotion";
 import { locomotionState } from "@/components/shared/UnifiedLocomotion";
@@ -493,29 +491,14 @@ export function FlashlightRig({
       );
     }
 
-    const handMount = (state.scene.userData as Record<string, unknown>)[
-      HAND_FLASHLIGHT_MOUNT_KEY
-    ] as InvestigatorHandFlashlightMount | undefined;
-    const hasHandMount = Boolean(handMount?.active);
-    if (hasHandMount) {
-      handMount!.sync?.(frameDelta);
-    }
-
-    if (hasHandMount && handMount!.carried) {
-      currentLightPosRef.current.copy(handMount!.worldPosition);
-      lensPosition.copy(handMount!.lensWorldPosition);
-      currentTargetPosRef.current.copy(handMount!.targetWorldPosition);
-      modelRotation.copy(handMount!.worldQuaternion);
-      hasInitializedLagRef.current = true;
-    } else {
-      solveFlashlightOptics(currentLightPosRef.current, currentTargetPosRef.current, modelRotation, lensPosition);
-    }
+    // Camera-space damped mount: the torch sways with footsteps and look
+    // inertia directly, with no character hand socket dependency.
+    solveFlashlightOptics(currentLightPosRef.current, currentTargetPosRef.current, modelRotation, lensPosition);
 
     if (torchModelRef.current) {
-      // Hidden while PlayerCharacterBody owns the hand_r torch prop or while the
-      // survey tablet is open so the camera-mounted stand-in never duplicates it.
+      // Hidden while the survey tablet is open so the stage view stays clean.
       torchModelRef.current.visible =
-        !hasHandMount && carryDrop.current < .995 && inputManager.getContext() !== "SURVEY";
+        carryDrop.current < .995 && inputManager.getContext() !== "SURVEY";
       if (torchModelRef.current.visible) {
         torchModelRef.current.position.copy(currentLightPosRef.current);
         torchModelRef.current.quaternion.copy(modelRotation).multiply(FLASHLIGHT_MODEL_CANT);
@@ -530,9 +513,7 @@ export function FlashlightRig({
     }
 
     // 4. Battery brownout / micro-stutter + crawl holster attenuation
-    const crawlSuppression = hasHandMount
-      ? Math.max(0, 1 - THREE.MathUtils.clamp(handMount!.tuckAmount, 0, 1))
-      : 1;
+    const crawlSuppression = 1;
     let effectiveIntensity = (enabled ? intensity : 0) * crawlSuppression;
     let volumetricFactor = (enabled ? 1 : 0) * crawlSuppression;
 
@@ -585,10 +566,6 @@ export function FlashlightRig({
     const emitterLevel = enabled
       ? THREE.MathUtils.clamp(effectiveIntensity / Math.max(1, intensity), 0, 1.2)
       : 0;
-    handMount?.setEmitterOutput?.(
-      emitterLevel,
-      enabled && (!hasHandMount || handMount.tuckAmount < 0.85),
-    );
     if (emitterMaterialRef.current) {
       emitterMaterialRef.current.color.setRGB(
         0.1 + 2.6 * emitterLevel,

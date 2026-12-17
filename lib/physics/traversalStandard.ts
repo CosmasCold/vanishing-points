@@ -21,10 +21,13 @@ export interface InvestigatorBody {
   height: number;
   /** Horizontal collision radius used by every probe. */
   radius: number;
-  /** Eye height standing / crouching / crawling, matching the camera model. */
+  /** Narrower lateral collision radius while sidling along a wall. */
+  sidleRadius: number;
+  /** Eye height standing / crouching / crawling / sidling, matching the camera model. */
   standingEye: number;
   crouchEye: number;
   crawlEye: number;
+  sidleEye: number;
   /** Highest point of the crouched body. */
   crouchHeight: number;
   /** Highest point of the crawling body (low crawl, hands and knees). */
@@ -40,16 +43,18 @@ export interface InvestigatorBody {
 }
 
 export const INVESTIGATOR_BODY: InvestigatorBody = {
-  height: 1.95,
+  height: 1.80,
   radius: 0.32,
-  standingEye: 1.68,
-  crouchEye: 1.12,
-  crawlEye: 0.6,
+  sidleRadius: 0.26,
+  standingEye: 1.70,
+  crouchEye: 1.08,
+  crawlEye: 0.50,
+  sidleEye: 1.66,
   crouchHeight: 1.18,
-  crawlHeight: 0.85,
-  chestHeight: 1.25,
+  crawlHeight: 0.60,
+  chestHeight: 1.30,
   handReach: 2.05,
-  halfStride: 0.42,
+  halfStride: 0.40,
   worldScale: 1,
 };
 
@@ -184,7 +189,8 @@ const scale = (body: InvestigatorBody) => Math.max(0.2, body.worldScale);
 export function deriveTraversalStandard(body: InvestigatorBody = INVESTIGATOR_BODY): TraversalStandard {
   const s = scale(body);
   const reach = body.handReach * s;
-  const stepRise = round(body.height * 0.144 * s);
+  // Human step-up clearance ~21% of stature (1.80 m -> 0.378 m).
+  const stepRise = round(body.height * 0.21 * s);
   return {
     version: 1,
     step: {
@@ -204,7 +210,7 @@ export function deriveTraversalStandard(body: InvestigatorBody = INVESTIGATOR_BO
       walkWidth: round(body.radius * 2 * s + 0.12),
       sidleWidth: round(body.radius * 2 * s),
       squeezeWidth: round(body.radius * 2 * s * 0.85),
-      sidleSpeed: 0.55,
+      sidleSpeed: 0.65,
     },
     ledge: {
       minHeight: round(body.height * 0.3 * s),
@@ -231,13 +237,13 @@ export function deriveTraversalStandard(body: InvestigatorBody = INVESTIGATOR_BO
       minSuitability: 0.5,
     },
     slope: {
-      walkableRad: round((32 * Math.PI) / 180),
+      walkableRad: round((37 * Math.PI) / 180),
       slipRad: round((42 * Math.PI) / 180),
       stairRad: round((44 * Math.PI) / 180),
-      maxStandingRad: round((50 * Math.PI) / 180),
+      maxStandingRad: round((48 * Math.PI) / 180),
     },
     drop: { hazard: 0.6, fall: 0.45 },
-    velocity: { walk: 1.65, run: 3.6, crouch: 0.85, crawl: 0.45, cautious: 1.1 },
+    velocity: { walk: 1.45, run: 2.85, crouch: 0.95, crawl: 0.55, cautious: 1.0 },
     impact: { step: 1.2, ordinary: 1.2, heavy: 4.0, severe: 7.5 },
     condition: { reachScale: 0.88, wetnessSlip: 0.55, exhaustedSpeedScale: 0.7 },
     probe: {

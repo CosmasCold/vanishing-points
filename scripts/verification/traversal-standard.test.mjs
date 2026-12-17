@@ -85,7 +85,7 @@ const surfaceOf = (id) => () => ({
 
 test("the standard is derived from the investigator's own body", () => {
   const S = getTraversalStandard();
-  assert.ok(S.step.maxRise > 0.15 && S.step.maxRise < 0.35, "step rise suits a human stride");
+  assert.ok(S.step.maxRise >= 0.35 && S.step.maxRise <= 0.40, "step rise suits a human stride");
   assert.ok(S.step.maxRise < INVESTIGATOR_BODY.crouchHeight, "a step is not a crouch height");
   assert.equal(S.clearance.standing, INVESTIGATOR_BODY.height);
   assert.ok(S.clearance.crouch < S.clearance.standing);

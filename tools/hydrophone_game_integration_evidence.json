@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-16T16:51:29.919Z",
+  "generatedAt": "2026-12-16T17:01:36.350Z",
   "route": "http://127.0.0.1:3000/dev/hydrophone",
   "captureMethod": "Headless Chrome via DevTools Protocol (Page.captureScreenshot)",
   "browser": "C:/Program Files/Google/Chrome/Application/chrome.exe",
@@ -207,8 +207,8 @@
     }
   },
   "diagnostics": {
-    "assetUrl": "/dev/hydrophone/hydrophone.glb",
-    "generatedAt": "2026-12-16T16:51:29.914Z",
+    "assetUrl": "/dev/hydrophone/hydrophone-glb",
+    "generatedAt": "2026-12-16T17:01:36.341Z",
     "pass": true,
     "passed": 19,
     "total": 19,
@@ -1710,7 +1710,7 @@
       "file": "flashlight_hero.png",
       "lighting": "flashlight",
       "required": true,
-      "bytes": 573596,
+      "bytes": 574061,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -1848,7 +1848,7 @@
       "file": "gameplay_distance_1_5m.png",
       "lighting": "environment",
       "required": true,
-      "bytes": 1632166,
+      "bytes": 1624826,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -1986,7 +1986,7 @@
       "file": "acoustic_guard_closeup.png",
       "lighting": "environment",
       "required": true,
-      "bytes": 2120667,
+      "bytes": 2119154,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -2124,7 +2124,7 @@
       "file": "connector_cable_closeup.png",
       "lighting": "environment",
       "required": true,
-      "bytes": 1695295,
+      "bytes": 1694109,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -2262,7 +2262,7 @@
       "file": "gameplay_distance_1m.png",
       "lighting": "environment",
       "required": false,
-      "bytes": 1381253,
+      "bytes": 1381403,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -2400,7 +2400,7 @@
       "file": "gameplay_distance_2_5m.png",
       "lighting": "environment",
       "required": false,
-      "bytes": 1976930,
+      "bytes": 1978831,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -2538,7 +2538,7 @@
       "file": "flashlight_gameplay_distance_1_5m.png",
       "lighting": "flashlight",
       "required": false,
-      "bytes": 1969325,
+      "bytes": 1966689,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -2633,7 +2633,7 @@
           {
             "name": "investigator-flashlight-bounce",
             "type": "PointLight",
-            "intensity": 5.0579,
+            "intensity": 5.0609,
             "color": "#221c15",
             "castShadow": false
           }
@@ -2648,7 +2648,7 @@
           "castShadow": true,
           "hasCookie": true,
           "viewmodelPresent": true,
-          "bounceIntensity": 5.0579
+          "bounceIntensity": 5.0609
         },
         "cable": {
           "meshCount": 1,
@@ -2676,7 +2676,7 @@
       "file": "flashlight_acoustic_guard_closeup.png",
       "lighting": "flashlight",
       "required": false,
-      "bytes": 1277600,
+      "bytes": 1275255,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -2814,7 +2814,7 @@
       "file": "flashlight_connector_cable_closeup.png",
       "lighting": "flashlight",
       "required": false,
-      "bytes": 997165,
+      "bytes": 995975,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -2952,7 +2952,7 @@
       "file": "nameplate_closeup.png",
       "lighting": "environment",
       "required": false,
-      "bytes": 2547040,
+      "bytes": 2546959,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -3090,7 +3090,7 @@
       "file": "orientation_acoustic_end.png",
       "lighting": "environment",
       "required": false,
-      "bytes": 1560138,
+      "bytes": 1560957,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -3228,7 +3228,7 @@
       "file": "orientation_top_three_quarter.png",
       "lighting": "environment",
       "required": false,
-      "bytes": 695946,
+      "bytes": 695330,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,
@@ -3366,7 +3366,7 @@
       "file": "orientation_connector_end.png",
       "lighting": "environment",
       "required": false,
-      "bytes": 1434614,
+      "bytes": 1435401,
       "viewport": {
         "innerWidth": 1600,
         "innerHeight": 900,

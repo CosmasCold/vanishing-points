@@ -232,7 +232,7 @@ const corridor = makeWorld(
   const sidleFrames = run.samples.filter((s) => s.state === "sidle");
   checkRaw("sidling engages on request beside a wall", sidleFrames.length > 30, `${sidleFrames.length} frames`);
   const peak = Math.max(...sidleFrames.map((s) => s.speed));
-  check("sidle speed", peak, 0.55, 0.12, "m/s");
+  check("sidle speed", peak, 0.65, 0.12, "m/s");
   const minX = Math.min(...run.samples.map((s) => s.x));
   checkRaw("sidling never penetrates the wall", minX >= 0.3 && Math.max(...run.samples.map((s) => s.x)) <= 0.85, `x range ${minX.toFixed(3)}..${Math.max(...run.samples.map((s) => s.x)).toFixed(3)}`);
   checkRaw("sidling moves along the wall tangent", Math.abs(run.final.z - 2) > 0.3, `dz ${(run.final.z - 2).toFixed(2)} m`);

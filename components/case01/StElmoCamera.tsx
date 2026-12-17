@@ -18,6 +18,7 @@ import { PhysicalTraversal } from "../shared/PhysicalTraversal";
 
 import {
   UNIFIED_LOCOMOTION,
+  DampedEyeHeight,
   BiomechanicalLocomotionSolver,
   advanceLocomotionVelocity,
   locomotionState,
@@ -32,12 +33,11 @@ import { resolvePosture } from "../shared/AdvancedLocomotion";
 import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
 import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
 import { getTraversalManager } from "@/lib/framework/TraversalManager";
-import { playerEyeAnchor, type EyeAnchorPoint } from "@/lib/firstPersonCamera/PlayerEyeAnchor";
+import { getTraversalStandard } from "@/lib/physics/traversalStandard";
+import { sidleRadiusFor } from "@/lib/physics/playerBodyProfile";
 
 /** One reusable frame for the authoritative player record. */
 const _playerFrame = createPlayerFrame();
-/** Reusable eye-anchor world position (head bone + eye-bridge offset). */
-const _eyeAnchorPos: EyeAnchorPoint = { x: 0, y: 0, z: 0 };
 
 /**
  * Exact critically damped spring step. Unlike exponential damp(), this keeps
@@ -75,6 +75,8 @@ interface StElmoCameraProps {
 }
 
 const PLAYER_RADIUS = 0.38;
+const SIDLE_RADIUS = sidleRadiusFor(PLAYER_RADIUS);
+const MAX_STEP_RISE = getTraversalStandard().step.maxRise;
 const PLAYER_EYE_HEIGHT = UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
 const PLAYER_CROUCH_EYE_HEIGHT = UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING;
 const PLAYER_HEAD_OFFSET = UNIFIED_LOCOMOTION.HEAD_OFFSET;
@@ -191,6 +193,7 @@ function resolveGameplayColliders(
   colliders: ColliderMesh[],
   playerFeetY?: number,
   playerHeadY?: number,
+  playerRadius: number = PLAYER_RADIUS,
 ) {
   let px = x;
   let pz = z;
@@ -206,8 +209,8 @@ function resolveGameplayColliders(
     const halfX = collider.userData.stElmoHalfX;
     const halfZ = collider.userData.stElmoHalfZ;
     const rad = collider.userData.stElmoRadius;
-    const reachX = (typeof halfX === "number" ? halfX : (typeof rad === "number" ? rad : 2.0)) + PLAYER_RADIUS;
-    const reachZ = (typeof halfZ === "number" ? halfZ : (typeof rad === "number" ? rad : 2.0)) + PLAYER_RADIUS;
+    const reachX = (typeof halfX === "number" ? halfX : (typeof rad === "number" ? rad : 2.0)) + playerRadius;
+    const reachZ = (typeof halfZ === "number" ? halfZ : (typeof rad === "number" ? rad : 2.0)) + playerRadius;
 
     const dx = px - cx;
     if (dx > reachX || dx < -reachX) continue;
@@ -258,7 +261,7 @@ function resolveGameplayColliders(
       const radius = collider.userData.stElmoRadius ?? 0;
       const dx = px - cx;
       const dz = pz - cz;
-      const minDistance = radius + PLAYER_RADIUS;
+      const minDistance = radius + playerRadius;
       const distanceSq = dx * dx + dz * dz;
 
       if (distanceSq < minDistance * minDistance) {
@@ -276,7 +279,7 @@ function resolveGameplayColliders(
 
     if (shape === "hollow-cylinder") {
       const radius = collider.userData.stElmoRadius ?? 0;
-      const maxDistance = Math.max(0.1, radius - PLAYER_RADIUS);
+      const maxDistance = Math.max(0.1, radius - playerRadius);
       const dx = px - cx;
       const dz = pz - cz;
       const distanceSq = dx * dx + dz * dz;
@@ -298,7 +301,7 @@ function resolveGameplayColliders(
           const distance = Math.sqrt(distanceSq);
           if (distance > 0.0001) {
             if (distance >= radius) {
-              const minExtDistance = radius + PLAYER_RADIUS;
+              const minExtDistance = radius + playerRadius;
               if (distance < minExtDistance) {
                 px = cx + (dx / distance) * minExtDistance;
                 pz = cz + (dz / distance) * minExtDistance;
@@ -348,10 +351,10 @@ function resolveGameplayColliders(
 
       if (Math.abs(rotY) < 0.001) {
         // Fast path: Axis-Aligned Bounding Box
-        const minX = cx - halfX - PLAYER_RADIUS;
-        const maxX = cx + halfX + PLAYER_RADIUS;
-        const minZ = cz - halfZ - PLAYER_RADIUS;
-        const maxZ = cz + halfZ + PLAYER_RADIUS;
+        const minX = cx - halfX - playerRadius;
+        const maxX = cx + halfX + playerRadius;
+        const minZ = cz - halfZ - playerRadius;
+        const maxZ = cz + halfZ + playerRadius;
 
         if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
           const pushLeft = px - minX;
@@ -376,8 +379,8 @@ function resolveGameplayColliders(
         const lx = dx * cos - dz * sin;
         const lz = dx * sin + dz * cos;
 
-        const boundX = halfX + PLAYER_RADIUS;
-        const boundZ = halfZ + PLAYER_RADIUS;
+        const boundX = halfX + playerRadius;
+        const boundZ = halfZ + playerRadius;
 
         if (Math.abs(lx) < boundX && Math.abs(lz) < boundZ) {
           const pushLeft = lx - (-boundX);
@@ -419,6 +422,7 @@ function resolveWalls(
   playerFeetY?: number,
   playerHeadY?: number,
   isInterior: boolean = false,
+  playerRadius: number = PLAYER_RADIUS,
 ) {
   let currentX = originX;
   let currentZ = originZ;
@@ -448,6 +452,7 @@ function resolveWalls(
       colliders,
       playerFeetY,
       playerHeadY,
+      playerRadius,
     );
 
     currentX = xResolved.x;
@@ -462,6 +467,7 @@ function resolveWalls(
       colliders,
       playerFeetY,
       playerHeadY,
+      playerRadius,
     );
 
     currentX = zResolved.x;
@@ -513,8 +519,8 @@ function overheadClearanceAt(
     }
 
     const clearance = hit.point.y - feetY;
-    // Standing head is at feetY + (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET) = 2.17m.
-    // If any ceiling, header, beam, or upper floor underside is below 2.17m, uncrouching is blocked.
+    // Standing head is at feetY + (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET) = 1.80 m.
+    // If any ceiling, header, beam, or upper floor underside is below 1.80 m, uncrouching is blocked.
     if (clearance > 0.4 && clearance < (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET)) {
       clearanceFound = Math.min(clearanceFound, clearance);
     }
@@ -693,7 +699,9 @@ export default function StElmoCamera({
   const crouchToggledRef = useRef(false);
   const isCrawlingRef = useRef(false);
   const crawlToggledRef = useRef(false);
+  const isSidlingRef = useRef(false);
   const currentEyeHeightRef = useRef<number>(PLAYER_EYE_HEIGHT);
+  const eyeSpringRef = useRef(new DampedEyeHeight(PLAYER_EYE_HEIGHT));
 
   // Kinetic lens rig state
   const springPositionRef = useRef(new THREE.Vector3());
@@ -724,6 +732,8 @@ export default function StElmoCamera({
     springReadyRef.current = false;
     biomechanicalSolverRef.current.reset(spawnPoint.yaw);
     currentEyeHeightRef.current = PLAYER_EYE_HEIGHT;
+    eyeSpringRef.current.reset(PLAYER_EYE_HEIGHT);
+    isSidlingRef.current = false;
     crouchToggledRef.current = false;
     isCrouchedRef.current = false;
     crawlToggledRef.current = false;
@@ -1094,14 +1104,19 @@ export default function StElmoCamera({
         pitchRef.current += pitchSign * mouseDelta.y * sens;
         pitchRef.current = THREE.MathUtils.clamp(
           pitchRef.current,
-          -THREE.MathUtils.degToRad(84),
-          THREE.MathUtils.degToRad(84)
+          UNIFIED_LOCOMOTION.MIN_PITCH_RAD,
+          UNIFIED_LOCOMOTION.MAX_PITCH_RAD,
         );
         mouseDelta.x = 0;
         mouseDelta.y = 0;
       }
 
       const keys = keysRef.current;
+      const sidleRequested =
+        inputManager.isDown("sidle") ||
+        inputManager.settings.bindings.sidle.some((code) => keys[code]);
+      const sidlingNow = sidleRequested || isSidlingRef.current;
+      const collisionRadius = sidlingNow ? SIDLE_RADIUS : PLAYER_RADIUS;
       const isShift = inputManager.isDown("run") || Boolean(keys.ShiftLeft || keys.ShiftRight);
       const isHoldingCrouch = inputManager.settings.crouchMode === "hold" && (inputManager.isDown("crouch") || inputManager.isDown("crouchToggle"));
       const wantCrouch = (inputManager.settings.crouchMode === "toggle" && crouchToggledRef.current) || isHoldingCrouch;
@@ -1127,22 +1142,16 @@ export default function StElmoCamera({
       isCrouchedRef.current = isCrouched;
       isCrawlingRef.current = isCrawling;
 
-      // Smoothly interpolate eye height (spec: stand->crouch 0.32s, crouch->stand 0.38s)
+      // Damped stance transition with posture-specific settle time.
       const targetEyeHeight = isCrawling
         ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
         : isCrouched
           ? PLAYER_CROUCH_EYE_HEIGHT
-          : PLAYER_EYE_HEIGHT;
-      const eyeDiff = targetEyeHeight - currentEyeHeightRef.current;
-      if (Math.abs(eyeDiff) > 0.0001) {
-        const crouchDuration = eyeDiff < 0 ? 0.32 : 0.38;
-        const eyeSpeed = Math.abs(PLAYER_EYE_HEIGHT - PLAYER_CROUCH_EYE_HEIGHT) / crouchDuration;
-        const maxStep = eyeSpeed * frameDelta;
-        currentEyeHeightRef.current += Math.sign(eyeDiff) * Math.min(Math.abs(eyeDiff), maxStep);
-      } else {
-        currentEyeHeightRef.current = targetEyeHeight;
-      }
-      const currentEyeH = currentEyeHeightRef.current;
+          : sidlingNow
+            ? UNIFIED_LOCOMOTION.EYE_HEIGHT_SIDLING
+            : PLAYER_EYE_HEIGHT;
+      const currentEyeH = eyeSpringRef.current.update(targetEyeHeight, frameDelta);
+      currentEyeHeightRef.current = currentEyeH;
 
       const forward = (inputManager.isDown("moveForward") || keys.KeyW ? 1 : 0) - (inputManager.isDown("moveBackward") || keys.KeyS ? 1 : 0);
       const strafe = (inputManager.isDown("moveRight") || keys.KeyD ? 1 : 0) - (inputManager.isDown("moveLeft") || keys.KeyA ? 1 : 0);
@@ -1182,7 +1191,7 @@ export default function StElmoCamera({
           coastalApronRef.current,
         );
         const prospectiveFeetY =
-          candidateFloor > playerFeetY && candidateFloor - playerFeetY <= 0.35
+          candidateFloor > playerFeetY && candidateFloor - playerFeetY <= MAX_STEP_RISE
             ? candidateFloor
             : playerFeetY;
 
@@ -1197,6 +1206,7 @@ export default function StElmoCamera({
           prospectiveFeetY,
           prospectiveFeetY + (isCrawling ? (UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING + PLAYER_HEAD_OFFSET) : isCrouched ? (PLAYER_CROUCH_EYE_HEIGHT + PLAYER_HEAD_OFFSET) : (PLAYER_EYE_HEIGHT + PLAYER_HEAD_OFFSET)),
           isInterior,
+          collisionRadius,
         );
         basePos.x = resolved.x;
         basePos.z = resolved.z;
@@ -1223,11 +1233,11 @@ export default function StElmoCamera({
         caseId: "case-01", dt: frameDelta, x: basePos.x, z: basePos.z, feetY: currentFloor, yaw: yawRef.current,
         velocity, target: locomotionTarget,
         traversalRequested: inputManager.isDown("jumpOrAscend") || inputManager.settings.bindings.jumpOrAscend.some(code => keys[code]),
-        sidleRequested: inputManager.isDown("sidle") || inputManager.settings.bindings.sidle.some(code => keys[code]),
+        sidleRequested,
         crawling: isCrawling,
         probe: {
           sample: (x, z) => supportForPosition(x, z, floorsRef.current, resolvedFloor, isInterior, coastalApronRef.current),
-          blocked: (x,z,feetY = resolvedFloor) => { const r = resolveGameplayColliders(x,z,collidersRef.current,feetY,feetY+currentEyeH+PLAYER_HEAD_OFFSET); return Math.hypot(r.x-x,r.z-z) > 0.02; },
+          blocked: (x,z,feetY = resolvedFloor) => { const r = resolveGameplayColliders(x,z,collidersRef.current,feetY,feetY+currentEyeH+PLAYER_HEAD_OFFSET,collisionRadius); return Math.hypot(r.x-x,r.z-z) > 0.02; },
           headroom: (x, z, feetY) => overheadClearanceAt(x, feetY, z, collidersRef.current),
         },
         // The Pacific surface ends a fall: the shared controller recovers the
@@ -1235,6 +1245,7 @@ export default function StElmoCamera({
         escapeFloor: ST_ELMO_WATER_SURFACE_Y - 0.2,
       });
       basePos.set(physicalStep.pose.x, physicalStep.pose.y + currentEyeH, physicalStep.pose.z);
+      isSidlingRef.current = sidleRequested || physicalStep.state === "sidle" || physicalStep.state === "squeeze";
 
       // Shared authoritative player record (Phase 8.1): same frame every
       // environment publishes, resolved by the one traversal state model.
@@ -1330,26 +1341,17 @@ export default function StElmoCamera({
         localStrafe: locomotionTarget.localStrafe,
         forwardSpeed: locomotionTarget.localForward * horizontalSpeed,
         impactVelocity: physicalStep.events.impactSpeed,
+        motionStrength,
       });
       const rightX = Math.cos(yawRef.current);
       const rightZ = -Math.sin(yawRef.current);
       const fwdX = -Math.sin(yawRef.current);
       const fwdZ = -Math.cos(yawRef.current);
-      // State-aware eye anchor: follow the animated head bone plus the
-      // eye-bridge / look-down clearance offset when the first-person body is
-      // live; otherwise fall back to the logical eye position.
-      const anchored = playerEyeAnchor.follow(
-        frameDelta,
-        yawRef.current,
-        pitchRef.current + fp.pitch,
-        _eyeAnchorPos,
-      );
-      const eyeBaseX = anchored ? _eyeAnchorPos.x : basePos.x;
-      const eyeBaseY = anchored ? _eyeAnchorPos.y : basePos.y;
-      const eyeBaseZ = anchored ? _eyeAnchorPos.z : basePos.z;
-      const desiredX = eyeBaseX + rightX * fp.offsetX + fwdX * fp.offsetZ;
-      const desiredY = eyeBaseY + fp.offsetY * (anchored ? 0.35 : 1);
-      const desiredZ = eyeBaseZ + rightZ * fp.offsetX + fwdZ * fp.offsetZ;
+      // Direct camera-space mount at the logical eye position; no character
+      // head-bone anchor is consulted.
+      const desiredX = basePos.x + rightX * fp.offsetX + fwdX * fp.offsetZ;
+      const desiredY = basePos.y + fp.offsetY;
+      const desiredZ = basePos.z + rightZ * fp.offsetX + fwdZ * fp.offsetZ;
 
       // 5. Critically damped lens spring: heavy enough to feel like a body,
       // stiff enough that control never lags behind the reticle.
@@ -1397,9 +1399,9 @@ export default function StElmoCamera({
       );
       const jitterTime = typeof performance !== "undefined" ? performance.now() * 0.001 : 0;
       const rumble = rumbleRef.current;
-      const jitterPitch = (Math.sin(jitterTime * 57.3) + Math.sin(jitterTime * 91.7 + 1.3) * 0.55) * 0.00055 * rumble;
-      const jitterYaw = (Math.sin(jitterTime * 63.1 + 2.1) + Math.cos(jitterTime * 83.9) * 0.5) * 0.00050 * rumble;
-      const jitterRoll = (Math.cos(jitterTime * 71.7 + 0.7) + Math.sin(jitterTime * 103.1) * 0.45) * 0.00045 * rumble;
+      const jitterPitch = (Math.sin(jitterTime * 57.3) + Math.sin(jitterTime * 91.7 + 1.3) * 0.55) * 0.00055 * rumble * motionStrength;
+      const jitterYaw = (Math.sin(jitterTime * 63.1 + 2.1) + Math.cos(jitterTime * 83.9) * 0.5) * 0.00050 * rumble * motionStrength;
+      const jitterRoll = (Math.cos(jitterTime * 71.7 + 0.7) + Math.sin(jitterTime * 103.1) * 0.45) * 0.00045 * rumble * motionStrength;
 
       updateCameraWithKeystone(
         cam,

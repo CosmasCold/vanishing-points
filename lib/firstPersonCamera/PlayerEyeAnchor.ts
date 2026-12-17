@@ -80,10 +80,10 @@ export const EYE_ANCHOR_PROFILES: Readonly<Record<EyeAnchorPose, EyeAnchorProfil
  * water surface, ladder rung or seat is not the traversal floor.
  */
 export const FLOOR_EYE_HEIGHTS: Partial<Record<EyeAnchorPose, number>> = {
-  stand: 1.68,
-  walk: 1.68,
-  crouch: 1.12,
-  crawl: 0.6,
+  stand: 1.70,
+  walk: 1.70,
+  crouch: 1.08,
+  crawl: 0.50,
 };
 
 /** Map a traversal state id + posture onto one of the camera framing profiles. */

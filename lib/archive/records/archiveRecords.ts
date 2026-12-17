@@ -119,8 +119,8 @@ const ZONE_CLASS: Record<RecordsZone["kind"], string> = {
   portal: "Portal / threshold",
 };
 
-const SURVEY = "Greater Archive survey";
-const INSTITUTION = "Greater Archive Registry";
+const SURVEY = "The Archive survey";
+const INSTITUTION = "Meridian Trust Registry";
 
 function zoneArea(zone: RecordsZone): number {
   const [minX, minZ, maxX, maxZ] = zone.bounds;

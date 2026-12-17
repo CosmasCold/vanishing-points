@@ -61,7 +61,7 @@ export const FALKENRUH_ANCHORS: FalkenruhAnchor[] = [
     name: "Victorian Return Lamp",
     position: [8.0, 2.65, 62.0],
     type: "portal",
-    title: "Gateway to the Greater Archive",
+    title: "Gateway to the Meridian Trust Archive",
     dossierSummary: "The brass and cast-iron return lamp burns with steady amber illumination, bridging Falkenruh Sanatorium back to Carrel 7-B.",
   },
 ];

@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { inputManager, type ActionId, DEFAULT_BINDINGS } from "@/lib/input/InputManager";
 import { useGameStore } from "@/stores/gameStore";
+import { playAlert, playTick } from "./investigatorAudio";
+import { vpTheme, vpGlobalStyles } from "./investigatorTheme";
 import { getExpeditionSettings, saveExpeditionSettings } from "@/lib/expedition/settings";
 import { withdrawExpedition } from "@/lib/expedition/manager";
 
@@ -29,6 +31,7 @@ const ACTION_LABELS: Record<ActionId, string> = {
 const ACTION_ORDER = Object.keys(ACTION_LABELS) as ActionId[];
 
 function labelFor(code: string) {
+  if (!code) return "UNBOUND";
   return code
     .replace(/^Key/, "")
     .replace(/^Digit/, "")
@@ -50,68 +53,12 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
         alignItems: "center",
         justifyContent: "space-between",
         gap: 16,
-        padding: "5px 0",
-        borderBottom: "1px solid rgba(220, 205, 170, 0.10)",
+        padding: "8px 0",
       }}
     >
-      <span style={{ color: "rgba(232, 222, 202, 0.82)", fontSize: 11 }}>{label}</span>
+      <span style={{ color: vpTheme.color.textSecondary, fontSize: 12.5 }}>{label}</span>
       <span style={{ display: "flex", alignItems: "center", gap: 8 }}>{children}</span>
     </div>
-  );
-}
-
-function KeyButton({
-  action,
-  code,
-  conflict,
-  armed,
-  onArm,
-  onClear,
-}: {
-  action: ActionId;
-  code: string;
-  conflict: boolean;
-  armed: boolean;
-  onArm: () => void;
-  onClear: () => void;
-}) {
-  return (
-    <span style={{ display: "inline-flex", gap: 6, alignItems: "center" }}>
-      <button
-        type="button"
-        data-action={action}
-        onClick={onArm}
-        style={{
-          minWidth: 46,
-          padding: "3px 8px",
-          fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
-          fontSize: 10,
-          letterSpacing: "0.10em",
-          color: armed ? "rgba(255, 245, 220, 1)" : conflict ? "#e8a07a" : "rgba(232, 222, 202, 0.9)",
-          background: armed ? "rgba(120, 92, 40, 0.45)" : "rgba(28, 24, 19, 0.85)",
-          border: `1px solid ${conflict ? "rgba(232, 160, 122, 0.7)" : "rgba(220, 205, 170, 0.28)"}`,
-          cursor: "pointer",
-        }}
-        title={conflict ? "Conflicts with another action" : "Click, then press a key"}
-      >
-        {armed ? "PRESS…" : labelFor(code)}
-      </button>
-      <button
-        type="button"
-        onClick={onClear}
-        title="Clear binding"
-        style={{
-          padding: "3px 6px",
-          fontSize: 10,
-          color: "rgba(200, 188, 168, 0.7)",
-          background: "transparent",
-          border: "1px solid rgba(220, 205, 170, 0.16)",
-          cursor: "pointer",
-        }}
-      >
-        ×
-      </button>
-    </span>
   );
 }
 
@@ -124,35 +71,6 @@ export default function InputSystemOverlay() {
   useEffect(() => inputManager.subscribe(() => setVersion((v) => v + 1)), []);
   const settings = inputManager.settings;
 
-  // Escape opens/closes Controls only while no other interface owns input.
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.code !== "Escape" || event.repeat) return;
-      if (armed) {
-        event.preventDefault();
-        setArmed(null);
-        return;
-      }
-      const ctx = inputManager.getContext();
-      if (open) {
-        if (ctx === "SETTINGS") {
-          event.preventDefault();
-          setOpen(false);
-          inputManager.setContext("AWAITING_POINTER_LOCK");
-        }
-        return;
-      }
-      if (ctx === "EXPLORATION" || ctx === "AWAITING_POINTER_LOCK") {
-        event.preventDefault();
-        setOpen(true);
-        inputManager.setContext("SETTINGS");
-      }
-    };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
-  }, [open, armed]);
-
-  // Capture the next key while a binding is armed.
   useEffect(() => {
     if (!armed) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -206,172 +124,184 @@ export default function InputSystemOverlay() {
     [settings.bindings],
   );
 
+  if (!open) return null;
+
   return (
     <>
-      {open && (
+      <style>{vpGlobalStyles}</style>
+      <div
+        className="vp-root"
+        role="dialog"
+        aria-label="Controls"
+        style={{
+          position: "fixed",
+          inset: 0,
+          zIndex: 70,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "rgba(8, 10, 12, 0.78)",
+          backdropFilter: "blur(8px)",
+          fontFamily: vpTheme.font.ui,
+        }}
+      >
         <div
-          role="dialog"
-          aria-label="Controls"
+          className="vp-scroll"
           style={{
-            position: "fixed",
-            inset: 0,
-            zIndex: 70,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "center",
-            background: "rgba(6, 5, 4, 0.72)",
-            fontFamily: "ui-monospace, SFMono-Regular, Menlo, monospace",
+            width: "min(640px, 92vw)",
+            maxHeight: "86vh",
+            overflowY: "auto",
+            padding: "28px 32px",
+            background: vpTheme.color.surface,
+            border: "none",
+            borderRadius: 20,
+            color: vpTheme.color.text,
+            boxShadow: "0 28px 80px rgba(0, 0, 0, 0.65)",
           }}
         >
           <div
             style={{
-              width: "min(560px, 92vw)",
-              maxHeight: "84vh",
-              overflowY: "auto",
-              padding: "20px 22px",
-              background: "rgba(16, 13, 10, 0.96)",
-              border: "1px solid rgba(220, 205, 170, 0.22)",
-              color: "rgba(238, 230, 214, 0.94)",
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "flex-end",
+              paddingBottom: 16,
+              marginBottom: 20,
             }}
           >
-            <div
-              style={{
-                display: "flex",
-                justifyContent: "space-between",
-                alignItems: "baseline",
-                marginBottom: 14,
+            <div>
+              <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.24em", color: vpTheme.color.amber }}>
+                INPUT & EXPEDITION
+              </div>
+              <div style={{ fontFamily: vpTheme.font.editorial, fontSize: 30, lineHeight: 1.1, marginTop: 4 }}>
+                Controls
+              </div>
+            </div>
+            <button type="button" className="vp-btn" onClick={close}>
+              CLOSE [ESC]
+            </button>
+          </div>
+
+          <ExpeditionSection onClose={close} />
+
+          <div style={{ fontFamily: vpTheme.font.mono, fontSize: 10, letterSpacing: "0.22em", color: vpTheme.color.amber, marginBottom: 10 }}>
+            KEY BINDINGS
+          </div>
+          {ACTION_ORDER.map((action) => {
+            const code = settings.bindings[action][0] ?? "";
+            const isConflict = settings.bindings[action].some((c) => duplicates.has(c));
+            const isArmed = armed === action;
+            return (
+              <Row key={action} label={ACTION_LABELS[action]}>
+                <button
+                  type="button"
+                  data-action={action}
+                  className={`vp-keycap${isArmed ? " armed" : isConflict ? " conflict" : ""}`}
+                  onClick={() => {
+                    setConflict(null);
+                    setArmed(isArmed ? null : action);
+                    if (!isArmed) playAlert();
+                  }}
+                >
+                  {isArmed ? "PRESS…" : labelFor(code)}
+                </button>
+                <button
+                  type="button"
+                  className="vp-btn"
+                  style={{ padding: "4px 8px" }}
+                  onClick={() => setBinding(action, null)}
+                  title="Clear binding"
+                >
+                  ×
+                </button>
+              </Row>
+            );
+          })}
+
+          {conflict && (
+            <div style={{ marginTop: 12, fontFamily: vpTheme.font.mono, fontSize: 10, color: vpTheme.color.danger }}>
+              {conflict}
+            </div>
+          )}
+
+          <div style={{ marginTop: 22 }}>
+            <Row label={`Mouse sensitivity · ${settings.mouseSensitivity.toFixed(4)}`}>
+              <input
+                type="range"
+                className="vp-slider"
+                min={0.0005}
+                max={0.01}
+                step={0.0005}
+                value={settings.mouseSensitivity}
+                onChange={(e) => inputManager.saveSettings({ mouseSensitivity: Number(e.target.value) })}
+                style={{ width: 150 }}
+              />
+            </Row>
+            <Row label={`Camera motion strength · ${settings.cameraMotionStrength.toFixed(2)}`}>
+              <input
+                type="range"
+                className="vp-slider"
+                min={0}
+                max={1}
+                step={0.05}
+                value={settings.cameraMotionStrength}
+                onChange={(e) => inputManager.saveSettings({ cameraMotionStrength: Number(e.target.value) })}
+                style={{ width: 150 }}
+              />
+            </Row>
+            <Row label="Invert vertical look">
+              <button
+                type="button"
+                className={`vp-btn${settings.invertY ? " vp-btn-primary" : ""}`}
+                onClick={() => inputManager.saveSettings({ invertY: !settings.invertY })}
+              >
+                {settings.invertY ? "ON" : "OFF"}
+              </button>
+            </Row>
+            <Row label="Crouch">
+              <button
+                type="button"
+                className="vp-btn"
+                onClick={() =>
+                  inputManager.saveSettings({
+                    crouchMode: settings.crouchMode === "toggle" ? "hold" : "toggle",
+                  })
+                }
+              >
+                {settings.crouchMode === "toggle" ? "TOGGLE" : "HOLD"}
+              </button>
+            </Row>
+            <Row label="Run">
+              <button
+                type="button"
+                className="vp-btn"
+                onClick={() =>
+                  inputManager.saveSettings({
+                    runMode: settings.runMode === "hold" ? "toggle" : "hold",
+                  })
+                }
+              >
+                {settings.runMode === "hold" ? "HOLD" : "TOGGLE"}
+              </button>
+            </Row>
+          </div>
+
+          <div style={{ display: "flex", gap: 12, marginTop: 22, alignItems: "center" }}>
+            <button
+              type="button"
+              className="vp-btn vp-btn-primary"
+              onClick={() => {
+                inputManager.resetSettings();
+                setConflict(null);
               }}
             >
-              <span style={{ fontSize: 12, letterSpacing: "0.22em", textTransform: "uppercase" }}>
-                Controls
-              </span>
-              <button
-                type="button"
-                onClick={close}
-                style={{
-                  fontSize: 10,
-                  letterSpacing: "0.14em",
-                  color: "rgba(232, 222, 202, 0.8)",
-                  background: "transparent",
-                  border: "1px solid rgba(220, 205, 170, 0.24)",
-                  padding: "4px 9px",
-                  cursor: "pointer",
-                }}
-              >
-                CLOSE [ESC]
-              </button>
-            </div>
-
-            <ExpeditionSection onClose={close} />
-
-            {ACTION_ORDER.map((action) => (
-              <Row key={action} label={ACTION_LABELS[action]}>
-                <KeyButton
-                  action={action}
-                  code={settings.bindings[action][0] ?? ""}
-                  conflict={settings.bindings[action].some((code) => duplicates.has(code))}
-                  armed={armed === action}
-                  onArm={() => {
-                    setConflict(null);
-                    setArmed(armed === action ? null : action);
-                  }}
-                  onClear={() => setBinding(action, null)}
-                />
-              </Row>
-            ))}
-
-            {conflict && (
-              <div style={{ marginTop: 10, fontSize: 10, color: "#e8a07a" }}>{conflict}</div>
-            )}
-            {duplicates.size > 0 && !conflict && (
-              <div style={{ marginTop: 10, fontSize: 10, color: "#e8a07a" }}>
-                Duplicate bindings: {[...duplicates].map(labelFor).join(", ")}
-              </div>
-            )}
-
-            <div style={{ marginTop: 16 }}>
-              <Row label={`Mouse sensitivity · ${settings.mouseSensitivity.toFixed(4)}`}>
-                <input
-                  type="range"
-                  min={0.0005}
-                  max={0.01}
-                  step={0.0005}
-                  value={settings.mouseSensitivity}
-                  onChange={(e) =>
-                    inputManager.saveSettings({ mouseSensitivity: Number(e.target.value) })
-                  }
-                  style={{ width: 150 }}
-                />
-              </Row>
-              <Row label={`Camera motion strength · ${settings.cameraMotionStrength.toFixed(2)}`}>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  value={settings.cameraMotionStrength}
-                  onChange={(e) =>
-                    inputManager.saveSettings({ cameraMotionStrength: Number(e.target.value) })
-                  }
-                  style={{ width: 150 }}
-                />
-              </Row>
-              <Row label="Invert vertical look">
-                <Toggle
-                  on={settings.invertY}
-                  onClick={() => inputManager.saveSettings({ invertY: !settings.invertY })}
-                />
-              </Row>
-              <Row label="Crouch">
-                <Toggle
-                  on={settings.crouchMode === "toggle"}
-                  label={settings.crouchMode === "toggle" ? "TOGGLE" : "HOLD"}
-                  onClick={() =>
-                    inputManager.saveSettings({
-                      crouchMode: settings.crouchMode === "toggle" ? "hold" : "toggle",
-                    })
-                  }
-                />
-              </Row>
-              <Row label="Run">
-                <Toggle
-                  on={settings.runMode === "hold"}
-                  label={settings.runMode === "hold" ? "HOLD" : "TOGGLE"}
-                  onClick={() =>
-                    inputManager.saveSettings({
-                      runMode: settings.runMode === "hold" ? "toggle" : "hold",
-                    })
-                  }
-                />
-              </Row>
-            </div>
-
-            <div style={{ display: "flex", gap: 10, marginTop: 18 }}>
-              <button
-                type="button"
-                onClick={() => {
-                  inputManager.resetSettings();
-                  setConflict(null);
-                }}
-                style={{
-                  fontSize: 10,
-                  letterSpacing: "0.14em",
-                  color: "rgba(240, 232, 214, 0.95)",
-                  background: "rgba(60, 48, 26, 0.6)",
-                  border: "1px solid rgba(220, 205, 170, 0.3)",
-                  padding: "6px 12px",
-                  cursor: "pointer",
-                }}
-              >
-                RESTORE DEFAULTS
-              </button>
-              <span style={{ fontSize: 10, color: "rgba(200, 188, 168, 0.55)", alignSelf: "center" }}>
-                Defaults: {labelFor(DEFAULT_BINDINGS.interact[0])} interact
-              </span>
-            </div>
+              Restore Defaults
+            </button>
+            <span style={{ fontFamily: vpTheme.font.mono, fontSize: 10, color: vpTheme.color.textMuted }}>
+              Default interact: [{labelFor(DEFAULT_BINDINGS.interact[0])}]
+            </span>
           </div>
         </div>
-      )}
+      </div>
     </>
   );
 }
@@ -387,11 +317,9 @@ function ExpeditionSection({ onClose }: { onClose: () => void }) {
     window.dispatchEvent(new CustomEvent("vp:expedition-settings-changed"));
   };
 
-  const inField = phase === "case";
-
   return (
-    <div style={{ marginBottom: 18, paddingBottom: 14, borderBottom: "1px solid rgba(220, 205, 170, 0.14)" }}>
-      <div style={{ fontSize: 10, letterSpacing: "0.2em", color: "rgba(226, 214, 190, 0.72)", marginBottom: 8 }}>
+    <div style={{ marginBottom: 22, paddingBottom: 16 }}>
+      <div style={{ fontFamily: vpTheme.font.mono, fontSize: 10, letterSpacing: "0.22em", color: vpTheme.color.amber, marginBottom: 10 }}>
         EXPEDITION
       </div>
       <Row label="Physical consequence">
@@ -400,17 +328,9 @@ function ExpeditionSection({ onClose }: { onClose: () => void }) {
             <button
               key={preset}
               type="button"
+              className={`vp-btn${settings.preset === preset ? " vp-btn-primary" : ""}`}
+              style={{ padding: "5px 9px" }}
               onClick={() => apply({ preset })}
-              style={{
-                fontSize: 9,
-                letterSpacing: "0.1em",
-                textTransform: "uppercase",
-                padding: "4px 8px",
-                cursor: "pointer",
-                color: settings.preset === preset ? "rgba(255,245,220,1)" : "rgba(232,222,202,0.7)",
-                background: settings.preset === preset ? "rgba(94,76,36,0.55)" : "rgba(28,24,19,0.8)",
-                border: "1px solid rgba(220,205,170,0.26)",
-              }}
             >
               {preset}
             </button>
@@ -418,20 +338,27 @@ function ExpeditionSection({ onClose }: { onClose: () => void }) {
         </span>
       </Row>
       <Row label="Injury camera effects">
-        <Toggle
-          on={settings.injuryCameraEffects}
+        <button
+          type="button"
+          className={`vp-btn${settings.injuryCameraEffects ? " vp-btn-primary" : ""}`}
           onClick={() => apply({ injuryCameraEffects: !settings.injuryCameraEffects })}
-        />
+        >
+          {settings.injuryCameraEffects ? "ON" : "OFF"}
+        </button>
       </Row>
       <Row label="Condition indicator">
-        <Toggle
-          on={settings.showConditionIndicator}
+        <button
+          type="button"
+          className={`vp-btn${settings.showConditionIndicator ? " vp-btn-primary" : ""}`}
           onClick={() => apply({ showConditionIndicator: !settings.showConditionIndicator })}
-        />
+        >
+          {settings.showConditionIndicator ? "ON" : "OFF"}
+        </button>
       </Row>
       <Row label={`Breath hold · ${Math.round(settings.breathHoldSeconds)} s`}>
         <input
           type="range"
+          className="vp-slider"
           min={12}
           max={90}
           step={1}
@@ -443,6 +370,7 @@ function ExpeditionSection({ onClose }: { onClose: () => void }) {
       <Row label="Distress audio">
         <input
           type="range"
+          className="vp-slider"
           min={0}
           max={1}
           step={0.05}
@@ -451,45 +379,26 @@ function ExpeditionSection({ onClose }: { onClose: () => void }) {
           style={{ width: 150 }}
         />
       </Row>
-      {inField && (
-        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 10 }}>
+      {phase === "case" && (
+        <div style={{ display: "flex", gap: 8, alignItems: "center", marginTop: 12 }}>
           {confirming ? (
             <>
-              <span style={{ fontSize: 10, color: "rgba(232, 210, 180, 0.9)" }}>
+              <span style={{ fontFamily: vpTheme.font.mono, fontSize: 10, color: vpTheme.color.textSecondary }}>
                 Conclude this expedition and return to the Archive?
               </span>
               <button
                 type="button"
                 data-testid="withdraw-confirm"
+                className="vp-btn vp-btn-danger"
                 onClick={() => {
                   setConfirming(false);
                   onClose();
                   withdrawExpedition();
                 }}
-                style={{
-                  fontSize: 10,
-                  letterSpacing: "0.12em",
-                  padding: "6px 12px",
-                  cursor: "pointer",
-                  color: "rgba(255,245,220,1)",
-                  background: "rgba(96, 62, 32, 0.7)",
-                  border: "1px solid rgba(220,205,170,0.34)",
-                }}
               >
                 RETURN TO ARCHIVE
               </button>
-              <button
-                type="button"
-                onClick={() => setConfirming(false)}
-                style={{
-                  fontSize: 10,
-                  padding: "6px 10px",
-                  cursor: "pointer",
-                  color: "rgba(232,222,202,0.75)",
-                  background: "transparent",
-                  border: "1px solid rgba(220,205,170,0.2)",
-                }}
-              >
+              <button type="button" className="vp-btn" onClick={() => setConfirming(false)}>
                 STAY
               </button>
             </>
@@ -497,16 +406,8 @@ function ExpeditionSection({ onClose }: { onClose: () => void }) {
             <button
               type="button"
               data-testid="withdraw"
+              className="vp-btn"
               onClick={() => setConfirming(true)}
-              style={{
-                fontSize: 10,
-                letterSpacing: "0.14em",
-                padding: "6px 12px",
-                cursor: "pointer",
-                color: "rgba(240,230,208,0.95)",
-                background: "rgba(42, 34, 22, 0.8)",
-                border: "1px solid rgba(220,205,170,0.26)",
-              }}
             >
               RETURN TO ARCHIVE
             </button>
@@ -514,34 +415,5 @@ function ExpeditionSection({ onClose }: { onClose: () => void }) {
         </div>
       )}
     </div>
-  );
-}
-
-function Toggle({
-  on,
-  onClick,
-  label,
-}: {
-  on: boolean;
-  onClick: () => void;
-  label?: string;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      style={{
-        minWidth: 46,
-        padding: "3px 8px",
-        fontSize: 10,
-        letterSpacing: "0.10em",
-        color: on ? "rgba(255, 245, 220, 1)" : "rgba(232, 222, 202, 0.75)",
-        background: on ? "rgba(94, 76, 36, 0.5)" : "rgba(28, 24, 19, 0.8)",
-        border: "1px solid rgba(220, 205, 170, 0.26)",
-        cursor: "pointer",
-      }}
-    >
-      {label ?? (on ? "ON" : "OFF")}
-    </button>
   );
 }

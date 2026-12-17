@@ -626,7 +626,7 @@ export const FALKENRUH_INVESTIGATION_POINTS: readonly InvestigationSpot[] = [
     z: 62.0,
     y: 1.0,
     type: "lamp",
-    description: "Historic cast-iron gas-converted lamp marking the threshold between the Greater Archive and Falkenruh Sanatorium.",
+    description: "Historic cast-iron gas-converted lamp marking the threshold between the Meridian Trust Archive and Falkenruh Sanatorium.",
   },
 ];
 

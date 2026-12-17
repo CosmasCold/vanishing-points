@@ -79,7 +79,7 @@ public/objects/
 | Asset ID | Target Path (`public/objects/...`) | Linked Tool / Case(s) | Status | Notes (Scale, Pivot, Materials) |
 |---|---|---|---|---|
 | `T-01` | `tools/waders_and_hydrophone.glb` | `waders` (`BO-03`, `SE-06`) | `[ ] Todo` | Pivot at hip/mount; waders + submersible hydrophone probe + cable; clean PBR |
-| `T-02` | `tools/laser_prism_and_rig.glb` | `laser-prism` (`AN-04`, `BO-04`, `VL-04`) | `[ ] Todo` | Pivot at base/grip; prism housing + tribrach/rigging; keep beam lightweight |
+| `T-02` | `tools/laser_prism_and_rig.glb` | `laser-prism` (`AN-04`, `BO-04`, `VL-04`) | `[x] Done` | Refined instrument GLB: PBR textures (flaking painted metal, dull brass, synth rubber), consolidated screws/ribs/level screws, organized tripod/optical/chassis sub-assemblies; standing tripod (feet on origin) and handheld head inspection supported. Beam remains lightweight runtime. |
 | `T-03` | `tools/uv_examination_lamp.glb` | `uv-lamp` (`FK-01`, `AN-04` UV notes) | `[ ] Todo` | Pivot at grip; inspection torch + violet emitter/lens; avoid extra heavy shadow casters |
 | `T-04` | `tools/timing_calibrator.glb` | `timing-calibrator` (`VO-03`) | `[ ] Todo` | Pivot at handle/base; field meter with dials, brass terminals, test leads |
 | `T-05` | `tools/hydrostatic_depth_logger.glb` | `hydrostatic-logger` (`GE-04`) | `[ ] Todo` | Pivot at grip/spool; readout + winch cable + weighted hydrostatic probe |

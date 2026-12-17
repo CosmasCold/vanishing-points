@@ -147,7 +147,7 @@ export interface ExpeditionSettings {
 export const CASE_DISPLAY_NAMES: Record<string, string> = {
   "case-01": "St. Elmo Lighthouse",
   "case-02": "Falkenruh Sanatorium",
-  "case-03": "Borovsko Reservoir",
+  "case-03": "Borovsko",
   "case-04": "Ani",
   "case-05": "Sedlec Ossuary",
   "case-06": "Canfranc Station",
@@ -163,7 +163,7 @@ export const CASE_DISPLAY_NAMES: Record<string, string> = {
 };
 
 export function caseDisplayName(caseId: string | null | undefined): string {
-  if (!caseId) return "Greater Archive";
+  if (!caseId) return "The Archive";
   return CASE_DISPLAY_NAMES[caseId] ?? caseId;
 }
 

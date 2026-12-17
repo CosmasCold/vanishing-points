@@ -57,6 +57,8 @@ export interface FirstPersonCameraInput {
   impactVelocity?: number;
   /** Tablet/inspect/terminal focus: suppress gait, breathing and FOV. */
   focusing?: boolean;
+  /** 0..1 accessibility multiplier: 0 removes every additive camera motion. */
+  motionStrength?: number;
 }
 
 export interface FirstPersonCameraOutput {
@@ -89,9 +91,9 @@ const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
  */
 const GAIT_ANCHORS: ReadonlyArray<readonly [number, number, number, number]> = [
   [0.0, 0.0, 0.0, 0.0],
-  [1.65, 1.94, 0.016, 0.0045], // Walking: 32 mm bob, 0.52 deg roll
-  [2.4, 2.34, 0.024, 0.0065], // Jogging: 48 mm bob, 0.74 deg roll
-  [3.6, 2.86, 0.021, 0.008], // Running: 42 mm bob, 0.92 deg roll
+  [1.45, 1.86, 0.015, 0.0045], // Walking: 30 mm peak-to-peak bob, 0.52 deg roll
+  [2.15, 2.18, 0.021, 0.0058], // Brisk field pace
+  [2.85, 2.5, 0.018, 0.007], // Jog: 36 mm bob, 0.80 deg roll
 ];
 
 function gaitAt(speed: number): { freq: number; ampY: number; ampRoll: number } {
@@ -153,8 +155,9 @@ function stateScale(state: string): {
   }
 }
 
-const LANDING_STIFFNESS = 110;
-const LANDING_DAMPING = 13;
+const LANDING_STIFFNESS = 210;
+const LANDING_DAMPING = 25;
+const LANDING_HOLD_SECONDS = 0.22;
 const WOBBLE_STIFFNESS = 46;
 const WOBBLE_DAMPING = 6.5;
 
@@ -196,6 +199,8 @@ export class FirstPersonCameraModel {
   /** Last moving gait amplitudes: held while the envelope fades out. */
   private holdAmp = { y: 0, x: 0, roll: 0 };
   private landing = new Spring();
+  private landingTarget = 0;
+  private landingHold = 0;
   private wobbleRoll = new Spring();
   private wobblePitch = new Spring();
   private fov = 0;
@@ -229,6 +234,8 @@ export class FirstPersonCameraModel {
     this.holdAmp.x = 0;
     this.holdAmp.roll = 0;
     this.landing.reset();
+    this.landingTarget = 0;
+    this.landingHold = 0;
     this.wobbleRoll.reset();
     this.wobblePitch.reset();
     this.fov = 0;
@@ -243,14 +250,12 @@ export class FirstPersonCameraModel {
 
     // --- Exertion: rises fast, falls slow -------------------------------
     this.smoothSpeed += (input.speed - this.smoothSpeed) * (1 - Math.exp(-dt * (input.speed > this.smoothSpeed ? 3 : 1.2)));
-    const exertTarget = clamp(this.smoothSpeed / 3.6, 0, 1);
+    const exertTarget = clamp(this.smoothSpeed / 2.85, 0, 1);
     out.exertion += (exertTarget - out.exertion) * (1 - Math.exp(-dt * 2));
 
     // --- Events: touchdown, takeoff, stumble ---------------------------
     if (this.prevGrounded && !input.grounded) {
       this.airTime = 0;
-      // Jump launch: small anticipation dip recovering into the rise.
-      if (input.verticalVelocity > 0.4) this.landing.v -= 0.55;
     }
     if (!input.grounded) this.airTime += dt;
     if (!this.prevGrounded && input.grounded) {
@@ -258,12 +263,10 @@ export class FirstPersonCameraModel {
         Math.max(Math.abs(input.verticalVelocity), Math.abs(input.impactVelocity ?? 0)),
         13,
       );
-      // vy at the first grounded frame is already ~0; callers that track
-      // fall velocity pass it via verticalVelocity in the same frame's
-      // snapshot. A state-driven "land" entry without impact falls back
-      // to a modest dip.
-      const impulse = impact > 0.8 ? impact * 0.34 : 0.9;
-      this.landing.v -= impulse;
+      // Soft landing dip of 35-60 mm, scaling with drop impact speed.
+      const dip = impact > 0.8 ? clamp(impact * 0.012, 0.04, 0.06) : 0.04;
+      this.landingTarget = -dip;
+      this.landingHold = LANDING_HOLD_SECONDS;
       if (impact > 6.5) {
         this.wobblePitch.v -= 0.55;
         this.wobbleRoll.v += this.wobbleRoll.v >= 0 ? 0.4 : -0.4;
@@ -277,7 +280,8 @@ export class FirstPersonCameraModel {
         this.wobblePitch.v += 0.7;
         this.landing.v -= 0.7;
       } else if (input.state === "land" && this.prevGrounded) {
-        this.landing.v -= 0.9;
+        this.landingTarget = -0.04;
+        this.landingHold = LANDING_HOLD_SECONDS;
       }
       this.prevState = input.state;
     }
@@ -289,9 +293,13 @@ export class FirstPersonCameraModel {
     if (input.crouched && input.state !== "crouch") {
       freq = gait.freq; // crouch handled by state scale + shorter stride below
     }
-    if (input.crouched && input.grounded && input.speed > 0.05) {
-      // Crouch-walk clip: 1.94 Hz at 0.85 m/s (short stride ~0.44 m).
-      freq = Math.max(freq, input.speed / 0.44);
+    if (input.crouched && input.grounded && input.speed > 0.05 && input.state !== "crawl") {
+      // Crouch-walk stride ~0.59 m (0.95 m/s -> ~1.61 Hz).
+      freq = Math.max(freq, input.speed / 0.59);
+    }
+    if (input.state === "crawl" && input.grounded && input.speed > 0.05) {
+      // Hands-and-knees crawl stride ~0.61 m (0.55 m/s -> ~0.9 Hz).
+      freq = input.speed / 0.61;
     }
     const gaitMoving = input.grounded && input.speed > 0.04 && scale.gait > 0;
     const prevPhase = out.gaitPhase;
@@ -338,12 +346,12 @@ export class FirstPersonCameraModel {
     const surgeZ = Math.sin(out.gaitPhase * 0.5 + 0.6) * ampY * 0.22;
 
     // --- Breathing + idle balance ----------------------------------------
-    const breathFreq = (0.25 + out.exertion * 0.3) * scale.breath;
+    const breathFreq = (0.22 + out.exertion * 0.28) * scale.breath;
     this.breathPhase += 2 * Math.PI * breathFreq * dt;
     this.idlePhase += dt;
     const breathAmp = focusing ? 0.3 : scale.gait === 0 && input.state !== "swim-surface" ? 0.5 : 1;
-    const breathY = Math.sin(this.breathPhase) * 0.0045 * (0.6 + out.exertion * 0.9) * breathAmp;
-    const breathPitch = Math.sin(this.breathPhase) * 0.0035 * breathAmp;
+    const breathY = Math.sin(this.breathPhase) * 0.0028 * (0.6 + out.exertion * 0.9) * breathAmp;
+    const breathPitch = Math.sin(this.breathPhase) * 0.0022 * breathAmp;
     const idleY =
       (Math.sin(this.idlePhase * 0.44) + Math.sin(this.idlePhase * 1.7) * 0.4) * 0.0022;
     const idleRoll =
@@ -358,16 +366,23 @@ export class FirstPersonCameraModel {
       yawRate = d / dt;
     }
     this.prevYaw = input.yaw;
-    // Turn lean: a light inward roll while turning, 0.86 deg at 3 rad/s.
-    // Phase 10.8.2 cut this from 3.2 deg, where it doubled the gait roll.
-    const turnLean = focusing ? 0 : clamp(-yawRate * 0.005, -0.015, 0.015);
+    // Turn/strafe banking: subtle human head roll, bounded to ~0.7 deg turn
+    // and ~0.4 deg strafe so the horizon softly banks without tilting.
+    const turnLean = focusing ? 0 : clamp(-yawRate * 0.0038, -0.012, 0.012);
+    const strafeLean = focusing ? 0 : -strafe * 0.007;
 
     // --- Springs -----------------------------------------------------------
+    if (this.landingHold > 0 && input.grounded) {
+      this.landingHold = Math.max(0, this.landingHold - dt);
+      if (this.landingHold === 0) this.landingTarget = 0;
+    }
     const landTarget = !input.grounded
       ? this.airTime < 0.18 && input.verticalVelocity > 0.5
         ? -0.02
-        : 0.012
-      : 0;
+        : 0.008
+      : this.landingHold > 0
+        ? this.landingTarget
+        : 0;
     const landY = this.landing.update(dt, landTarget, LANDING_STIFFNESS, LANDING_DAMPING);
     const wobbleR = this.wobbleRoll.update(dt, 0, WOBBLE_STIFFNESS, WOBBLE_DAMPING);
     const wobbleP = this.wobblePitch.update(dt, 0, WOBBLE_STIFFNESS, WOBBLE_DAMPING);
@@ -379,7 +394,7 @@ export class FirstPersonCameraModel {
     this.lastBobY = bobY;
 
     let pitch = gaitPitch + breathPitch + wobbleP + stabilise;
-    let roll = gaitRoll + turnLean + wobbleR;
+    let roll = gaitRoll + turnLean + strafeLean + wobbleR;
     if (input.crouched) pitch += 0.021; // head tips slightly forward crouched
     if (input.state === "squeeze") pitch += 0.017;
     if (input.state === "crawl") pitch += 0.03; // head up from hands-and-knees to see ahead
@@ -397,12 +412,13 @@ export class FirstPersonCameraModel {
     }
 
     const damp = focusing ? 0.25 : 1;
-    out.offsetX = swayX * damp;
-    out.offsetY = y * damp + landY * (1 - damp);
-    out.offsetZ = surgeZ * damp;
-    out.pitch = pitch * damp + wobbleP * (1 - damp);
+    const motion = clamp(input.motionStrength ?? 1, 0, 1);
+    out.offsetX = swayX * damp * motion;
+    out.offsetY = (y * damp + landY * (1 - damp)) * motion;
+    out.offsetZ = surgeZ * damp * motion;
+    out.pitch = (pitch * damp + wobbleP * (1 - damp)) * motion;
     out.yaw = 0;
-    out.roll = roll * damp + wobbleR * (1 - damp) + idleRoll * (1 - damp * 0.5);
+    out.roll = (roll * damp + wobbleR * (1 - damp) + idleRoll * (1 - damp * 0.5)) * motion;
 
     // --- FOV ----------------------------------------------------------------
     let fovTarget = 0;

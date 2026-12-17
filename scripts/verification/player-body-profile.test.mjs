@@ -15,18 +15,25 @@ const simModule = await import("../../lib/framework/traversal/PlayerSimulation.t
 
 test("standing profile has expected dimensions", () => {
   const p = getPlayerBodyProfile("standing");
-  assert.equal(p.height, 1.95);
+  assert.equal(p.height, 1.80);
   assert.equal(p.radius, 0.32);
-  assert.equal(p.eyeHeight, 1.68);
-  assert.equal(p.standingClearance, 1.95);
+  assert.equal(p.eyeHeight, 1.70);
+  assert.equal(p.standingClearance, 1.80);
 });
 
 test("crouched profile has expected dimensions", () => {
   const p = getPlayerBodyProfile("crouched");
   assert.equal(p.height, 1.18);
   assert.equal(p.radius, 0.32);
-  assert.equal(p.eyeHeight, 1.12);
-  assert.equal(p.standingClearance, 1.95);
+  assert.equal(p.eyeHeight, 1.08);
+  assert.equal(p.standingClearance, 1.80);
+});
+
+test("sidling profile has narrow radius and realistic eye height", () => {
+  const p = getPlayerBodyProfile("sidling");
+  assert.equal(p.radius, 0.26);
+  assert.equal(p.eyeHeight, 1.66);
+  assert.ok(p.radius < getPlayerBodyProfile("standing").radius);
 });
 
 test("profile switching does not change feet position concept", () => {

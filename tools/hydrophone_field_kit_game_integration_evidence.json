@@ -1,0 +1,4065 @@
+{
+  "generatedAt": "2026-12-16T21:01:12.465Z",
+  "route": "http://127.0.0.1:3000/dev/hydrophone/field-kit",
+  "captureMethod": "Headless Chrome via DevTools Protocol (Page.captureScreenshot)",
+  "browser": "C:/Program Files/Google/Chrome/Application/chrome.exe",
+  "viewport": {
+    "width": 1600,
+    "height": 900,
+    "deviceScaleFactor": 1.5,
+    "imagePixels": [
+      2400,
+      1350
+    ]
+  },
+  "page": {
+    "title": "Create Next App",
+    "href": "http://127.0.0.1:3000/dev/hydrophone/field-kit?shot=env-hero&hud=0",
+    "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36",
+    "visibility": "visible"
+  },
+  "gpu": {
+    "available": true,
+    "version": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "renderer": "ANGLE (NVIDIA, NVIDIA GeForce RTX 4050 Laptop GPU (0x000028E1) Direct3D11 vs_5_0 ps_5_0, D3D11)",
+    "vendor": "Google Inc. (NVIDIA)"
+  },
+  "runtimeChecks": {
+    "pass": true,
+    "passed": 6,
+    "total": 6,
+    "checks": [
+      {
+        "id": "asset-count",
+        "label": "Kit GLB loads the expected node/mesh/primitive count",
+        "pass": true,
+        "detail": "39 glTF mesh nodes (86 runtime primitive meshes); expected 39"
+      },
+      {
+        "id": "asset-clean",
+        "label": "Kit asset contains no embedded lights, cameras or animations",
+        "pass": true,
+        "detail": "0 lights, 0 cameras inside the loaded kit hierarchy"
+      },
+      {
+        "id": "texture-count",
+        "label": "Kit embeds the expected number of textures",
+        "pass": true,
+        "detail": "21 textures; expected 21"
+      },
+      {
+        "id": "material-count",
+        "label": "Kit exposes the expected number of materials",
+        "pass": true,
+        "detail": "28 materials; expected 28"
+      },
+      {
+        "id": "triangle-count",
+        "label": "Kit exposes the expected triangle count",
+        "pass": true,
+        "detail": "170516 triangles; expected 170516"
+      },
+      {
+        "id": "renderer-srgb-output",
+        "label": "Renderer outputs sRGB with no renderer-side tone mapping; shared post owns ACES",
+        "pass": true,
+        "detail": "srgb output, renderer toneMapping=NoToneMapping"
+      }
+    ],
+    "counts": {
+      "assetNodes": 39,
+      "runtimeMeshes": 86,
+      "triangles": 170516,
+      "vertices": 147298,
+      "materials": 28,
+      "textures": 21
+    },
+    "dimensions": {
+      "kitOverallMm": [
+        719.32,
+        455.31,
+        357.38
+      ],
+      "kitOverallM": [
+        0.71932,
+        0.45531,
+        0.35738
+      ],
+      "reelDrumMm": 203,
+      "reelFrameMm": [
+        230,
+        347,
+        101.5
+      ],
+      "recorderMm": [
+        200,
+        126,
+        50
+      ],
+      "headphonesMm": [
+        187,
+        100.4,
+        207.5
+      ],
+      "weightMm": [
+        75,
+        37,
+        102
+      ],
+      "inlineConnectorMm": [
+        90.7,
+        35.29,
+        40.8
+      ],
+      "mainCableLengthM": 5.82,
+      "headphoneCableLengthM": 0.763,
+      "hydrophoneSensorLengthMm": 180,
+      "hydrophoneHousingDiameterMm": 28
+    },
+    "notes": [
+      "Kit loaded once through drei useGLTF. Per-instance hierarchy clone sets only castShadow and receiveShadow; no material, texture, UV or culling properties are changed."
+    ],
+    "renderer": {
+      "toneMapping": "NoToneMapping",
+      "toneMappingExposure": 1.08,
+      "outputColorSpace": "srgb",
+      "shadowMapEnabled": true,
+      "shadowMapType": 1,
+      "sceneEnvironmentPresent": true,
+      "sceneEnvironmentIntensity": 0.32
+    }
+  },
+  "diagnostics": {
+    "assetUrl": "/dev/hydrophone/field-kit-glb",
+    "generatedAt": "2026-12-16T21:01:12.462Z",
+    "pass": true,
+    "passed": 6,
+    "total": 6,
+    "checks": [
+      {
+        "id": "asset-count",
+        "label": "Kit GLB loads the expected node/mesh/primitive count",
+        "pass": true,
+        "detail": "39 glTF mesh nodes (86 runtime primitive meshes); expected 39"
+      },
+      {
+        "id": "asset-clean",
+        "label": "Kit asset contains no embedded lights, cameras or animations",
+        "pass": true,
+        "detail": "0 lights, 0 cameras inside the loaded kit hierarchy"
+      },
+      {
+        "id": "texture-count",
+        "label": "Kit embeds the expected number of textures",
+        "pass": true,
+        "detail": "21 textures; expected 21"
+      },
+      {
+        "id": "material-count",
+        "label": "Kit exposes the expected number of materials",
+        "pass": true,
+        "detail": "28 materials; expected 28"
+      },
+      {
+        "id": "triangle-count",
+        "label": "Kit exposes the expected triangle count",
+        "pass": true,
+        "detail": "170516 triangles; expected 170516"
+      },
+      {
+        "id": "renderer-srgb-output",
+        "label": "Renderer outputs sRGB with no renderer-side tone mapping; shared post owns ACES",
+        "pass": true,
+        "detail": "srgb output, renderer toneMapping=NoToneMapping"
+      }
+    ],
+    "counts": {
+      "assetNodes": 39,
+      "runtimeMeshes": 86,
+      "triangles": 170516,
+      "vertices": 147298,
+      "materials": 28,
+      "textures": 21
+    },
+    "expectedCounts": {
+      "assetNodes": 39,
+      "runtimeMeshes": 86,
+      "triangles": 170516,
+      "vertices": 72077,
+      "materials": 28,
+      "textures": 21
+    },
+    "materials": [
+      {
+        "name": "M_FieldKit_Cable",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "FieldKit_Cable_Main",
+          "Headphones_Cable"
+        ],
+        "colorLinear": [
+          0.012000000104308128,
+          0.013000000268220901,
+          0.014999999664723873
+        ],
+        "colorHex": "#1d1e21",
+        "metalness": 0,
+        "roughness": 0.78,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.28,
+          -0.28
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Rubber_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_FieldKit_Rubber_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_FieldKit_Rubber_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Anodized_Dark",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Body",
+          "Inline_Connector",
+          "Recorder_Body",
+          "Recorder_Connectors",
+          "Reel_Frame"
+        ],
+        "colorLinear": [
+          0.03500000014901161,
+          0.03799999877810478,
+          0.0430000014603138
+        ],
+        "colorHex": "#35373a",
+        "metalness": 0.75,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.1,
+          -0.1
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_FieldKit_Anodized_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_FieldKit_Anodized_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Anodized_Black",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Body",
+          "Inline_Connector",
+          "Recorder_Connectors",
+          "Recorder_Controls",
+          "Reel_CableGuide",
+          "Reel_Crank",
+          "Reel_Drum",
+          "Reel_Labels",
+          "Weight_Body",
+          "Weight_Hardware",
+          "Weight_Labels"
+        ],
+        "colorLinear": [
+          0.017999999225139618,
+          0.019999999552965164,
+          0.023000000044703484
+        ],
+        "colorHex": "#24272a",
+        "metalness": 0.78,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.1,
+          -0.1
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_FieldKit_Anodized_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_FieldKit_Anodized_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Steel_Brushed",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Body",
+          "Inline_Connector",
+          "Recorder_Connectors",
+          "Recorder_Controls",
+          "Reel_CableGuide",
+          "Reel_Crank",
+          "Reel_Drum",
+          "Reel_Frame",
+          "Reel_Hardware",
+          "Weight_Body",
+          "Weight_Hardware"
+        ],
+        "colorLinear": [
+          1,
+          1,
+          1
+        ],
+        "colorHex": "#ffffff",
+        "metalness": 1,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.24,
+          -0.24
+        ],
+        "maps": [
+          {
+            "slot": "map",
+            "name": "T_FieldKit_Steel_BaseColor",
+            "colorSpace": "sRGB",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Steel_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_FieldKit_Steel_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_FieldKit_Steel_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Anodized_Blue",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Body",
+          "Inline_Connector"
+        ],
+        "colorLinear": [
+          0.012000000104308128,
+          0.054999999701976776,
+          0.14000000059604645
+        ],
+        "colorHex": "#1d4269",
+        "metalness": 0.72,
+        "roughness": 0.4,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.08,
+          -0.08
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Anodized_Grey",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Inline_Connector",
+          "Recorder_Body",
+          "Recorder_Controls",
+          "Reel_Crank",
+          "Reel_Drum",
+          "Reel_Frame"
+        ],
+        "colorLinear": [
+          0.07500000298023224,
+          0.07999999821186066,
+          0.08799999952316284
+        ],
+        "colorHex": "#4d5054",
+        "metalness": 0.72,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.1,
+          -0.1
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_FieldKit_Anodized_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_FieldKit_Anodized_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Rubber_Black",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Body",
+          "Inline_Connector",
+          "Recorder_Body",
+          "Recorder_Connectors",
+          "Reel_Crank",
+          "Reel_Frame",
+          "Weight_Body"
+        ],
+        "colorLinear": [
+          0.009999999776482582,
+          0.010999999940395355,
+          0.013000000268220901
+        ],
+        "colorHex": "#191b1e",
+        "metalness": 0,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.3,
+          -0.3
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Rubber_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_FieldKit_Rubber_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_FieldKit_Rubber_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Label_White",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Labels",
+          "Recorder_Controls",
+          "Recorder_Labels",
+          "Reel_Labels",
+          "Weight_Labels"
+        ],
+        "colorLinear": [
+          0.699999988079071,
+          0.7200000286102295,
+          0.7200000286102295
+        ],
+        "colorHex": "#dadddd",
+        "metalness": 0,
+        "roughness": 0.45,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          1,
+          -1
+        ],
+        "maps": []
+      },
+      {
+        "name": "M_FieldKit_Leatherette",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Body"
+        ],
+        "colorLinear": [
+          1,
+          1,
+          1
+        ],
+        "colorHex": "#ffffff",
+        "metalness": 0,
+        "roughness": 0.9,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.42,
+          -0.42
+        ],
+        "maps": [
+          {
+            "slot": "map",
+            "name": "T_FieldKit_Leatherette_BaseColor",
+            "colorSpace": "sRGB",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Leatherette_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_FieldKit_Rubber_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_FieldKit_Rubber_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Driver_Mesh",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Body"
+        ],
+        "colorLinear": [
+          0.00800000037997961,
+          0.008999999612569809,
+          0.009999999776482582
+        ],
+        "colorHex": "#161819",
+        "metalness": 0.15,
+        "roughness": 0.72,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.45,
+          -0.45
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Polymer_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Anodized_Red",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Headphones_Body",
+          "Recorder_Controls"
+        ],
+        "colorLinear": [
+          0.2199999988079071,
+          0.02500000037252903,
+          0.017999999225139618
+        ],
+        "colorHex": "#812c24",
+        "metalness": 0.65,
+        "roughness": 0.4,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.08,
+          -0.08
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_Brass_Electrode",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Acoustic_Core_Electrodes"
+        ],
+        "colorLinear": [
+          0.6000000238418579,
+          0.38999998569488525,
+          0.125
+        ],
+        "colorHex": "#cba863",
+        "metalness": 1,
+        "roughness": 0.3,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          1,
+          -1
+        ],
+        "maps": []
+      },
+      {
+        "name": "M_Hydrophone_Core_Polymer",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Acoustic_Core_Isolators",
+          "Acoustic_Core_Mandrel"
+        ],
+        "colorLinear": [
+          0.01600000075995922,
+          0.017999999225139618,
+          0.019999999552965164
+        ],
+        "colorHex": "#222427",
+        "metalness": 0,
+        "roughness": 0.54,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          1,
+          -1
+        ],
+        "maps": []
+      },
+      {
+        "name": "M_Hydrophone_Piezo_Ceramic",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Acoustic_Core_PiezoStack"
+        ],
+        "colorLinear": [
+          0.46000000834465027,
+          0.4449999928474426,
+          0.4050000011920929
+        ],
+        "colorHex": "#b5b2ab",
+        "metalness": 0,
+        "roughness": 0.33,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.05,
+          -0.05
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_316L_Brushed",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Acoustic_Guard_CollarFront",
+          "Acoustic_Guard_CollarRear",
+          "Housing_MainBarrel"
+        ],
+        "colorLinear": [
+          1,
+          1,
+          1
+        ],
+        "colorHex": "#ffffff",
+        "metalness": 1,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.22,
+          -0.22
+        ],
+        "maps": [
+          {
+            "slot": "map",
+            "name": "T_Hydrophone_Steel_BaseColor",
+            "colorSpace": "sRGB",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Steel_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_Hydrophone_Steel_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_Hydrophone_Steel_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_316L_Perforated",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Acoustic_Guard_PerforatedTube"
+        ],
+        "colorLinear": [
+          1,
+          1,
+          1
+        ],
+        "colorHex": "#ffffff",
+        "metalness": 1,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.2,
+          -0.2
+        ],
+        "maps": [
+          {
+            "slot": "map",
+            "name": "T_Hydrophone_Steel_BaseColor",
+            "colorSpace": "sRGB",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Steel_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_Hydrophone_Guard_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_Hydrophone_Guard_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 1024,
+            "height": 1024,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_Rubber_Cable",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Cable_MarineGrade"
+        ],
+        "colorLinear": [
+          0.012500000186264515,
+          0.013500000350177288,
+          0.014999999664723873
+        ],
+        "colorHex": "#1d1f21",
+        "metalness": 0,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.36,
+          -0.36
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Rubber_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_Hydrophone_Cable_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_Hydrophone_Cable_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_Anodized_Black",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "EndCap_Front",
+          "EndCap_Rear",
+          "Gland_CompressionNut",
+          "Gland_Ferrule",
+          "Gland_NutCollar",
+          "Gland_ThreadedBody"
+        ],
+        "colorLinear": [
+          0.020999999716877937,
+          0.023000000044703484,
+          0.026000000536441803
+        ],
+        "colorHex": "#282a2d",
+        "metalness": 0.78,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.1,
+          -0.1
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_Hydrophone_Anodized_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_Hydrophone_Anodized_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_Anodized_EdgeWear",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "EndCap_Front",
+          "EndCap_Rear",
+          "Gland_CompressionNut",
+          "Gland_Ferrule",
+          "Gland_NutCollar",
+          "Gland_ThreadedBody"
+        ],
+        "colorLinear": [
+          0.06800000369548798,
+          0.07199999690055847,
+          0.07800000160932541
+        ],
+        "colorHex": "#4a4c4f",
+        "metalness": 0.88,
+        "roughness": 0.3,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.07,
+          -0.07
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_Seal_EPDM",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Gland_ORing_RearCap",
+          "Gland_SealRing"
+        ],
+        "colorLinear": [
+          0.009999999776482582,
+          0.010999999940395355,
+          0.012000000104308128
+        ],
+        "colorHex": "#191b1d",
+        "metalness": 0,
+        "roughness": 0.55,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.18,
+          -0.18
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Rubber_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_Rubber_Boot",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Gland_StrainReliefBoot"
+        ],
+        "colorLinear": [
+          0.012500000186264515,
+          0.013500000350177288,
+          0.014999999664723873
+        ],
+        "colorHex": "#1d1f21",
+        "metalness": 0,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.36,
+          -0.36
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Rubber_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_Hydrophone_Boot_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_Hydrophone_Boot_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_Hydrophone_Mark_Etched",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "ID_Markings_Etched"
+        ],
+        "colorLinear": [
+          0.008999999612569809,
+          0.009999999776482582,
+          0.012000000104308128
+        ],
+        "colorHex": "#18191d",
+        "metalness": 0.15,
+        "roughness": 0.48,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          1,
+          -1
+        ],
+        "maps": []
+      },
+      {
+        "name": "M_Hydrophone_316L_Plate",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "ID_Plate_EtchedSteel"
+        ],
+        "colorLinear": [
+          0.5600000023841858,
+          0.574999988079071,
+          0.5899999737739563
+        ],
+        "colorHex": "#c5c8ca",
+        "metalness": 0.92,
+        "roughness": 0.47,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.1,
+          -0.1
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_Hydrophone_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Polymer_Black",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Recorder_Body",
+          "Recorder_Controls",
+          "Reel_CableGuide"
+        ],
+        "colorLinear": [
+          0.012000000104308128,
+          0.013000000268220901,
+          0.014999999664723873
+        ],
+        "colorHex": "#1d1e21",
+        "metalness": 0,
+        "roughness": 1,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.24,
+          -0.24
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Polymer_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "roughnessMap",
+            "name": "T_FieldKit_Polymer_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "metalnessMap",
+            "name": "T_FieldKit_Polymer_Roughness",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_LED_Green",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Recorder_Controls"
+        ],
+        "colorLinear": [
+          0.019999999552965164,
+          0.25,
+          0.05999999865889549
+        ],
+        "colorHex": "#278945",
+        "metalness": 0,
+        "roughness": 0.25,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0.043999999970197656,
+          0.550000011920929,
+          0.12100000196695326
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          1,
+          -1
+        ],
+        "maps": []
+      },
+      {
+        "name": "M_FieldKit_Display",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Recorder_Display"
+        ],
+        "colorLinear": [
+          1,
+          1,
+          1
+        ],
+        "colorHex": "#ffffff",
+        "metalness": 0,
+        "roughness": 0.16,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0.3499999940395355,
+          0.3499999940395355,
+          0.3499999940395355
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          1,
+          -1
+        ],
+        "maps": [
+          {
+            "slot": "map",
+            "name": "T_FieldKit_Display",
+            "colorSpace": "sRGB",
+            "width": 1024,
+            "height": 640,
+            "loaded": true,
+            "flipY": false
+          },
+          {
+            "slot": "emissiveMap",
+            "name": "T_FieldKit_Display",
+            "colorSpace": "sRGB",
+            "width": 1024,
+            "height": 640,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      },
+      {
+        "name": "M_FieldKit_Label_Red",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Recorder_Labels"
+        ],
+        "colorLinear": [
+          0.550000011920929,
+          0.05000000074505806,
+          0.03500000014901161
+        ],
+        "colorHex": "#c43f35",
+        "metalness": 0,
+        "roughness": 0.45,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          1,
+          -1
+        ],
+        "maps": []
+      },
+      {
+        "name": "M_FieldKit_Steel_Dark",
+        "type": "MeshStandardMaterial",
+        "users": [
+          "Reel_Frame"
+        ],
+        "colorLinear": [
+          0.18000000715255737,
+          0.1899999976158142,
+          0.20000000298023224
+        ],
+        "colorHex": "#76797c",
+        "metalness": 1,
+        "roughness": 0.36,
+        "envMapIntensity": 1,
+        "transparent": false,
+        "opacity": 1,
+        "depthWrite": true,
+        "side": "DoubleSide",
+        "alphaTest": 0,
+        "emissiveLinear": [
+          0,
+          0,
+          0
+        ],
+        "emissiveIntensity": 1,
+        "normalMapType": "TangentSpaceNormalMap",
+        "normalScale": [
+          0.1,
+          -0.1
+        ],
+        "maps": [
+          {
+            "slot": "normalMap",
+            "name": "T_FieldKit_Anodized_Normal",
+            "colorSpace": "NoColorSpace",
+            "width": 512,
+            "height": 512,
+            "loaded": true,
+            "flipY": false
+          }
+        ]
+      }
+    ],
+    "textures": [
+      {
+        "name": "T_FieldKit_Rubber_Normal",
+        "usages": [
+          "M_FieldKit_Cable",
+          "M_FieldKit_Rubber_Black"
+        ],
+        "slots": [
+          "normalMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Rubber_Roughness",
+        "usages": [
+          "M_FieldKit_Cable",
+          "M_FieldKit_Leatherette",
+          "M_FieldKit_Rubber_Black"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Anodized_Normal",
+        "usages": [
+          "M_FieldKit_Anodized_Black",
+          "M_FieldKit_Anodized_Blue",
+          "M_FieldKit_Anodized_Dark",
+          "M_FieldKit_Anodized_Grey",
+          "M_FieldKit_Anodized_Red",
+          "M_FieldKit_Steel_Dark"
+        ],
+        "slots": [
+          "normalMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Anodized_Roughness",
+        "usages": [
+          "M_FieldKit_Anodized_Black",
+          "M_FieldKit_Anodized_Dark",
+          "M_FieldKit_Anodized_Grey"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Steel_BaseColor",
+        "usages": [
+          "M_FieldKit_Steel_Brushed"
+        ],
+        "slots": [
+          "map"
+        ],
+        "sizes": [
+          "1024x1024"
+        ],
+        "colorSpaces": [
+          "sRGB"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Steel_Normal",
+        "usages": [
+          "M_FieldKit_Steel_Brushed"
+        ],
+        "slots": [
+          "normalMap"
+        ],
+        "sizes": [
+          "1024x1024"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Steel_Roughness",
+        "usages": [
+          "M_FieldKit_Steel_Brushed"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "1024x1024"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Leatherette_BaseColor",
+        "usages": [
+          "M_FieldKit_Leatherette"
+        ],
+        "slots": [
+          "map"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "sRGB"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Leatherette_Normal",
+        "usages": [
+          "M_FieldKit_Leatherette"
+        ],
+        "slots": [
+          "normalMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Polymer_Normal",
+        "usages": [
+          "M_FieldKit_Driver_Mesh",
+          "M_FieldKit_Polymer_Black"
+        ],
+        "slots": [
+          "normalMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Anodized_Normal",
+        "usages": [
+          "M_Hydrophone_316L_Plate",
+          "M_Hydrophone_Anodized_Black",
+          "M_Hydrophone_Anodized_EdgeWear",
+          "M_Hydrophone_Piezo_Ceramic"
+        ],
+        "slots": [
+          "normalMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Steel_BaseColor",
+        "usages": [
+          "M_Hydrophone_316L_Brushed",
+          "M_Hydrophone_316L_Perforated"
+        ],
+        "slots": [
+          "map"
+        ],
+        "sizes": [
+          "1024x1024"
+        ],
+        "colorSpaces": [
+          "sRGB"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Steel_Normal",
+        "usages": [
+          "M_Hydrophone_316L_Brushed",
+          "M_Hydrophone_316L_Perforated"
+        ],
+        "slots": [
+          "normalMap"
+        ],
+        "sizes": [
+          "1024x1024"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Steel_Roughness",
+        "usages": [
+          "M_Hydrophone_316L_Brushed"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "1024x1024"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Guard_Roughness",
+        "usages": [
+          "M_Hydrophone_316L_Perforated"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "1024x1024"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Rubber_Normal",
+        "usages": [
+          "M_Hydrophone_Rubber_Boot",
+          "M_Hydrophone_Rubber_Cable",
+          "M_Hydrophone_Seal_EPDM"
+        ],
+        "slots": [
+          "normalMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Cable_Roughness",
+        "usages": [
+          "M_Hydrophone_Rubber_Cable"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Anodized_Roughness",
+        "usages": [
+          "M_Hydrophone_Anodized_Black"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_Hydrophone_Boot_Roughness",
+        "usages": [
+          "M_Hydrophone_Rubber_Boot"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Polymer_Roughness",
+        "usages": [
+          "M_FieldKit_Polymer_Black"
+        ],
+        "slots": [
+          "metalnessMap",
+          "roughnessMap"
+        ],
+        "sizes": [
+          "512x512"
+        ],
+        "colorSpaces": [
+          "NoColorSpace"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      },
+      {
+        "name": "T_FieldKit_Display",
+        "usages": [
+          "M_FieldKit_Display"
+        ],
+        "slots": [
+          "emissiveMap",
+          "map"
+        ],
+        "sizes": [
+          "1024x640"
+        ],
+        "colorSpaces": [
+          "sRGB"
+        ],
+        "loaded": true,
+        "flipY": false,
+        "minFilter": 1008,
+        "magFilter": 1006
+      }
+    ],
+    "dimensions": {
+      "kitOverallMm": [
+        719.32,
+        455.31,
+        357.38
+      ],
+      "kitOverallM": [
+        0.71932,
+        0.45531,
+        0.35738
+      ],
+      "reelDrumMm": 203,
+      "reelFrameMm": [
+        230,
+        347,
+        101.5
+      ],
+      "recorderMm": [
+        200,
+        126,
+        50
+      ],
+      "headphonesMm": [
+        187,
+        100.4,
+        207.5
+      ],
+      "weightMm": [
+        75,
+        37,
+        102
+      ],
+      "inlineConnectorMm": [
+        90.7,
+        35.29,
+        40.8
+      ],
+      "mainCableLengthM": 5.82,
+      "headphoneCableLengthM": 0.763,
+      "hydrophoneSensorLengthMm": 180,
+      "hydrophoneHousingDiameterMm": 28
+    },
+    "assetCamerasAndLights": {
+      "cameras": 0,
+      "lights": 0
+    },
+    "renderer": {
+      "toneMapping": "NoToneMapping",
+      "toneMappingExposure": 1.08,
+      "outputColorSpace": "srgb",
+      "shadowMapEnabled": true,
+      "shadowMapType": 1,
+      "sceneEnvironmentPresent": true,
+      "sceneEnvironmentIntensity": 0.32
+    },
+    "notes": [
+      "Kit loaded once through drei useGLTF. Per-instance hierarchy clone sets only castShadow and receiveShadow; no material, texture, UV or culling properties are changed."
+    ]
+  },
+  "renderer": {
+    "toneMapping": "NoToneMapping",
+    "toneMappingExposure": 1.08,
+    "outputColorSpace": "srgb",
+    "shadowMapEnabled": true,
+    "shadowMapType": "PCFShadowMap",
+    "shadowAutoUpdate": true,
+    "pixelRatio": 1.5,
+    "drawingBuffer": [
+      2400,
+      1350
+    ],
+    "programs": 35,
+    "geometries": 112,
+    "textures": 81,
+    "lastFrameCalls": 1
+  },
+  "framework": {
+    "caseId": "dev-hydrophone-field-kit",
+    "passes": [
+      "scene:shadow:dev-hydrophone-field-kit [shadow]",
+      "scene:render:dev-hydrophone-field-kit [scene]",
+      "post:borovsko:ao [post]",
+      "post:borovsko:bloom [post]",
+      "post:borovsko:grade [post]",
+      "post:borovsko:smaa [post]"
+    ],
+    "toneMapping": "NoToneMapping",
+    "shadowAutoUpdate": false
+  },
+  "console": {
+    "errors": [],
+    "warnings": [
+      {
+        "type": "warning",
+        "text": "THREE.Clock: This module has been deprecated. Please use THREE.Timer instead."
+      },
+      {
+        "type": "warning",
+        "text": "THREE.WebGLProgram: Program Info Log: (85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value\n(85,12-86): warning X3595: gradient instruction used in a loop with varying iteration; partial derivatives may have undefined value"
+      },
+      {
+        "type": "warning",
+        "text": "THREE.WebGLProgram: Program Info Log: (241,1): warning X4000: use of potentially uninitialized variable (f_e0SampleMotionBlur)"
+      },
+      {
+        "type": "warning",
+        "text": "THREE.WebGLProgram: Program Info Log: (210,91-147): warning X4122: sum of 0.996094 and -2.98545e-017 cannot be represented accurately in double precision\n(209,41-69): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision\n(210,92-120): warning X4122: sum of 1 and -1.49272e-017 cannot be represented accurately in double precision\n(209,41-69): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision\n(210,92-120): warning X4122: sum of 1 and -1.66644e-018 cannot be represented accurately in double precision"
+      }
+    ],
+    "notableLogs": []
+  },
+  "shots": [
+    {
+      "id": "env-hero",
+      "file": "environment_lighting_hero.png",
+      "lighting": "environment",
+      "required": true,
+      "bytes": 3397647,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "env-hero",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            0.28,
+            1.22,
+            0.56
+          ],
+          "direction": [
+            -0.4369,
+            -0.4369,
+            -0.7863
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 104,
+          "textures": 72,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "flashlight-hero",
+      "file": "flashlight_hero.png",
+      "lighting": "flashlight",
+      "required": true,
+      "bytes": 2478016,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "flashlight-hero",
+        "lighting": "flashlight",
+        "camera": {
+          "position": [
+            0.28,
+            1.22,
+            0.56
+          ],
+          "direction": [
+            -0.4369,
+            -0.4369,
+            -0.7863
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 35,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 650,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 5.76,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 650,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 5.76
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "gameplay-1.5m",
+      "file": "gameplay_distance_1_5m.png",
+      "lighting": "environment",
+      "required": true,
+      "bytes": 2655448,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "gameplay-1.5m",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            0.35,
+            1.55,
+            1.42
+          ],
+          "direction": [
+            -0.2343,
+            -0.3989,
+            -0.8865
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "reel-env",
+      "file": "reel_closeup.png",
+      "lighting": "environment",
+      "required": true,
+      "bytes": 2431170,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "reel-env",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            -0.25,
+            1.02,
+            0.36
+          ],
+          "direction": [
+            -0.022,
+            -0.1537,
+            -0.9879
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "recorder-env",
+      "file": "recorder_closeup.png",
+      "lighting": "environment",
+      "required": true,
+      "bytes": 3918981,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "recorder-env",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            0.18,
+            1.02,
+            0.34
+          ],
+          "direction": [
+            0,
+            -0.6585,
+            -0.7526
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "headphones-env",
+      "file": "headphones_closeup.png",
+      "lighting": "environment",
+      "required": true,
+      "bytes": 2887827,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "headphones-env",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            0.24,
+            1,
+            0.26
+          ],
+          "direction": [
+            0,
+            -0.3162,
+            -0.9487
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "connector-env",
+      "file": "connector_cable_closeup.png",
+      "lighting": "environment",
+      "required": true,
+      "bytes": 3468645,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "connector-env",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            -0.03,
+            0.94,
+            0.24
+          ],
+          "direction": [
+            0,
+            -0.5199,
+            -0.8542
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "weight-env",
+      "file": "weight_closeup.png",
+      "lighting": "environment",
+      "required": false,
+      "bytes": 3518687,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "weight-env",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            -0.14,
+            0.96,
+            0.34
+          ],
+          "direction": [
+            0,
+            -0.5087,
+            -0.8609
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "gameplay-1m",
+      "file": "gameplay_distance_1m.png",
+      "lighting": "environment",
+      "required": false,
+      "bytes": 3019656,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "gameplay-1m",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            0.3,
+            1.32,
+            0.92
+          ],
+          "direction": [
+            -0.309,
+            -0.3863,
+            -0.8691
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "gameplay-2.5m",
+      "file": "gameplay_distance_2_5m.png",
+      "lighting": "environment",
+      "required": false,
+      "bytes": 1788852,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "gameplay-2.5m",
+        "lighting": "environment",
+        "camera": {
+          "position": [
+            0.35,
+            1.6,
+            2.42
+          ],
+          "direction": [
+            -0.1467,
+            -0.2697,
+            -0.9517
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 31,
+          "geometries": 110,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 36,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 0,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 0,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 0
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "gameplay-1.5m-torch",
+      "file": "flashlight_gameplay_distance_1_5m.png",
+      "lighting": "flashlight",
+      "required": false,
+      "bytes": 2259801,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "gameplay-1.5m-torch",
+        "lighting": "flashlight",
+        "camera": {
+          "position": [
+            0.35,
+            1.55,
+            1.42
+          ],
+          "direction": [
+            -0.2343,
+            -0.3989,
+            -0.8865
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 35,
+          "geometries": 112,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 650,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 4.4209,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 650,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 4.4209
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "reel-torch",
+      "file": "flashlight_reel_closeup.png",
+      "lighting": "flashlight",
+      "required": false,
+      "bytes": 1680575,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "reel-torch",
+        "lighting": "flashlight",
+        "camera": {
+          "position": [
+            -0.25,
+            1.02,
+            0.36
+          ],
+          "direction": [
+            -0.022,
+            -0.1537,
+            -0.9879
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 35,
+          "geometries": 112,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 650,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 2.7562,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 650,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 2.7562
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "connector-torch",
+      "file": "flashlight_connector_cable_closeup.png",
+      "lighting": "flashlight",
+      "required": false,
+      "bytes": 2327633,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "connector-torch",
+        "lighting": "flashlight",
+        "camera": {
+          "position": [
+            -0.03,
+            0.94,
+            0.24
+          ],
+          "direction": [
+            0,
+            -0.5199,
+            -0.8542
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 35,
+          "geometries": 112,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 650,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 5.76,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 650,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 5.76
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    },
+    {
+      "id": "recorder-torch",
+      "file": "flashlight_recorder_closeup.png",
+      "lighting": "flashlight",
+      "required": false,
+      "bytes": 2525161,
+      "viewport": {
+        "innerWidth": 1600,
+        "innerHeight": 900,
+        "dpr": 1.5
+      },
+      "liveState": {
+        "shotId": "recorder-torch",
+        "lighting": "flashlight",
+        "camera": {
+          "position": [
+            0.18,
+            1.02,
+            0.34
+          ],
+          "direction": [
+            0,
+            -0.6585,
+            -0.7526
+          ],
+          "fov": 55,
+          "near": 0.02,
+          "far": 60,
+          "aspect": 1.7778,
+          "worldUnitsPerPixelAt3m": 0.002313631335785539
+        },
+        "renderer": {
+          "toneMapping": "NoToneMapping",
+          "toneMappingExposure": 1.08,
+          "outputColorSpace": "srgb",
+          "shadowMapEnabled": true,
+          "shadowMapType": "PCFShadowMap",
+          "shadowAutoUpdate": true,
+          "pixelRatio": 1.5,
+          "drawingBuffer": [
+            2400,
+            1350
+          ],
+          "programs": 35,
+          "geometries": 112,
+          "textures": 81,
+          "lastFrameCalls": 1
+        },
+        "scene": {
+          "environmentPresent": true,
+          "environmentIntensity": 0.32,
+          "environmentMapping": 303,
+          "fog": "070c0e 4/11.5"
+        },
+        "postPreset": "borovsko",
+        "framework": {
+          "caseId": "dev-hydrophone-field-kit",
+          "passes": [
+            "scene:shadow:dev-hydrophone-field-kit [shadow]",
+            "scene:render:dev-hydrophone-field-kit [scene]",
+            "post:borovsko:ao [post]",
+            "post:borovsko:bloom [post]",
+            "post:borovsko:grade [post]",
+            "post:borovsko:smaa [post]"
+          ],
+          "toneMapping": "NoToneMapping",
+          "shadowAutoUpdate": false
+        },
+        "lights": [
+          {
+            "name": "(unnamed light)",
+            "type": "HemisphereLight",
+            "intensity": 0.22,
+            "color": "#93a6b5",
+            "castShadow": false
+          },
+          {
+            "name": "(unnamed light)",
+            "type": "AmbientLight",
+            "intensity": 0.05,
+            "color": "#93a4ae",
+            "castShadow": false
+          },
+          {
+            "name": "test-bay-practical",
+            "type": "SpotLight",
+            "intensity": 0,
+            "color": "#ffe1bf",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-spot",
+            "type": "SpotLight",
+            "intensity": 650,
+            "color": "#ffe8cd",
+            "castShadow": true
+          },
+          {
+            "name": "investigator-flashlight-bounce",
+            "type": "PointLight",
+            "intensity": 5.76,
+            "color": "#221c15",
+            "castShadow": false
+          }
+        ],
+        "flashlight": {
+          "spotName": "investigator-flashlight-spot",
+          "intensity": 650,
+          "angleDeg": 35,
+          "penumbra": 0.95,
+          "decay": 2,
+          "distance": 65,
+          "castShadow": true,
+          "hasCookie": true,
+          "viewmodelPresent": true,
+          "bounceIntensity": 5.76
+        },
+        "diagnostics": {
+          "pass": true,
+          "passed": 6,
+          "total": 6,
+          "counts": {
+            "assetNodes": 39,
+            "runtimeMeshes": 86,
+            "triangles": 170516,
+            "vertices": 147298,
+            "materials": 28,
+            "textures": 21
+          }
+        }
+      }
+    }
+  ]
+}

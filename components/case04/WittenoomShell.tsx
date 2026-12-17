@@ -22,6 +22,7 @@ import StreamingDiagnostics, {
 } from "../shared/StreamingDiagnostics";
 import { useWittenoomStreaming } from "./WittenoomStreamingRuntime";
 import WittenoomCamera from "./WittenoomCamera";
+import { AniLaserPrism3D, AniLaserPrismHUD } from "./AniLaserPrism";
 import WittenoomLoadingOverlay from "./WittenoomLoadingOverlay";
 import { LANDMARKS, ROADS, STRUCTURES, groundHeight } from "./wittenoomLayout";
 import {
@@ -309,6 +310,7 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
           waterInteraction={false}
           obstacleRootName="wittenoom-static-structures"
         />
+        <AniLaserPrism3D />
         <InvestigatorSurfaceAudio scene="wittenoom" volume={0.65} />
         <ScenePrecompileWarmup
           environmentKey="case-04"
@@ -396,6 +398,7 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
           </div>
         </div>
       )}
+      <AniLaserPrismHUD />
       {streaming && streamingDiagnosticsEnabled() && (
         <StreamingDiagnostics snapshot={streaming.snapshot} />
       )}

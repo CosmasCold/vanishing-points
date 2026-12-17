@@ -127,7 +127,7 @@ export default function ExpeditionRegister() {
       <div ref={dialogRef} className={styles.ledger} role="dialog" aria-modal="true" aria-labelledby="expedition-register-title" tabIndex={-1}>
         <header className={styles.header}>
           <div>
-            <p className={styles.eyebrow}>The Greater Archive · Records Room</p>
+            <p className={styles.eyebrow}>Meridian Trust · The Archive · Records Room</p>
             <h2 id="expedition-register-title">Register of Field Expeditions</h2>
             <p>Permanent collection · {records.length} entries</p>
           </div>

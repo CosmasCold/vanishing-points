@@ -8,7 +8,7 @@ import { INVESTIGATOR_BODY } from "./traversalStandard";
  * collision height, radius, and eye anchor.
  */
 
-export type PlayerPosture = "standing" | "crouched";
+export type PlayerPosture = "standing" | "crouched" | "sidling";
 
 export interface PlayerBodyProfile {
   id: PlayerPosture;
@@ -28,6 +28,7 @@ export interface PlayerBodyProfileContract {
   origin: "feet";
   standing: PlayerBodyProfile;
   crouched: PlayerBodyProfile;
+  sidling: PlayerBodyProfile;
 }
 
 export const PLAYER_BODY_PROFILE_CONTRACT: PlayerBodyProfileContract = {
@@ -48,6 +49,14 @@ export const PLAYER_BODY_PROFILE_CONTRACT: PlayerBodyProfileContract = {
     eyeHeight: INVESTIGATOR_BODY.crouchEye,
     standingClearance: INVESTIGATOR_BODY.height,
   },
+  sidling: {
+    id: "sidling",
+    posture: "sidling",
+    height: INVESTIGATOR_BODY.height,
+    radius: INVESTIGATOR_BODY.sidleRadius,
+    eyeHeight: INVESTIGATOR_BODY.sidleEye,
+    standingClearance: INVESTIGATOR_BODY.height,
+  },
 };
 
 export function getPlayerBodyProfile(posture: PlayerPosture): PlayerBodyProfile {
@@ -58,11 +67,16 @@ export function getPlayerBodyProfileForCrouch(crouched: boolean): PlayerBodyProf
   return getPlayerBodyProfile(crouched ? "crouched" : "standing");
 }
 
+/** Scale any environment collision radius to the narrower sidling envelope. */
+export function sidleRadiusFor(radius: number): number {
+  return radius * (INVESTIGATOR_BODY.sidleRadius / INVESTIGATOR_BODY.radius);
+}
+
 export function isValidPlayerBodyProfile(profile: unknown): profile is PlayerBodyProfile {
   if (!profile || typeof profile !== "object") return false;
   const p = profile as Partial<PlayerBodyProfile>;
   return (
-    (p.posture === "standing" || p.posture === "crouched") &&
+    (p.posture === "standing" || p.posture === "crouched" || p.posture === "sidling") &&
     p.id === p.posture &&
     typeof p.height === "number" &&
     Number.isFinite(p.height) &&

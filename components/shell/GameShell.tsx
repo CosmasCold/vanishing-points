@@ -4,8 +4,10 @@ import { useCallback, useEffect } from "react";
 
 import dynamic from "next/dynamic";
 import BootSequence from "@/components/boot/BootSequence";
+import type { BootExit } from "@/components/boot/LoadingScreen";
 import SceneTransition from "@/components/shell/SceneTransition";
 import InputSystemOverlay from "@/components/shared/InputSystemOverlay";
+import InvestigatorPauseMenu from "@/components/shared/InvestigatorPauseMenu";
 import ExpeditionOverlay from "@/components/shared/ExpeditionOverlay";
 import TabletOverlayHost from "@/components/shared/survey/tablet/TabletOverlayHost";
 import {
@@ -51,9 +53,15 @@ export default function GameShell() {
   const currentCaseId = useGameStore((state) => state.session.currentCaseId);
   const setPhase = useGameStore((state) => state.setPhase);
 
-  const handleBootComplete = useCallback(() => {
-    setPhase("archive");
-  }, [setPhase]);
+  const handleBootComplete = useCallback(
+    (exit: BootExit) => {
+      // Investigation progress is already restored by the persisted store.
+      // The active scene is not persisted, so both Enter and Continue enter the Archive.
+      void exit;
+      setPhase("archive");
+    },
+    [setPhase],
+  );
 
   useEffect(() => {
     (window as unknown as { __gameStore: typeof useGameStore }).__gameStore = useGameStore;
@@ -112,6 +120,7 @@ export default function GameShell() {
       }}
     </SceneTransition>
     <InputSystemOverlay />
+    <InvestigatorPauseMenu />
     <ExpeditionOverlay />
     <TabletOverlayHost />
     </>

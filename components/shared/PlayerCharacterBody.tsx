@@ -1596,4 +1596,6 @@ export function PlayerCharacterBody(props: {
   );
 }
 
-useGLTF.preload(INVESTIGATOR_MODEL_URL);
+// The active gameplay cameras mount equipment directly in camera space and no
+// longer preload or render this preview rig. `/dev/character` loads it on
+// demand through InvestigatorRig.

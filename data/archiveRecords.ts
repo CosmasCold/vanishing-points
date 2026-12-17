@@ -178,7 +178,7 @@ export const ARCHIVE_RECORDS: readonly NarrativeRecord[] = [
     title: "A.R.I.S. provenance records — Callaghan & the 1942 closure",
     designation: "REC-1994-0811 · CIV-2004-1019 · SIT-1942-0314",
     caseId: "case-01",
-    author: "Greater Archive Registry (A.R.I.S. index)",
+    author: "Meridian Trust Registry (A.R.I.S. index)",
     date: "1942–2004",
     summary:
       "Three registry holdings establish the human chain: Callaghan's November 1994 contract and his refusal to smooth the closure error; his October 2004 death in Astoria; and St. Elmo's 14 March 1942 closure under Thomas Hale.",

@@ -796,7 +796,7 @@ export const WALKER_CONFIG = {
   colliders: [] as readonly Collider[],
   bounds: { minX: -100, maxX: 125, minZ: -260, maxZ: 260 },
   spawn: SPAWN,
-  maxStep: 0.46,
+  maxStep: 0.38,
   maxDrop: 0.58,
   canOccupy: (x: number, z: number, feetY = 4) =>
     !interiorCollision(x, z, feetY) &&

@@ -22,7 +22,6 @@ import { StElmoShadowToggle } from "./StElmoShadowToggle";
 import { StElmoVegetationToggle } from "./StElmoVegetationToggle";
 import { StElmoPostProcessToggle } from "./StElmoPostProcessToggle";
 import FlashlightTyndallMotes from "@/components/shared/FlashlightTyndallMotes";
-import { PlayerCharacterBody } from "@/components/shared/PlayerCharacterBody";
 import StElmoInitialRenderGate from "./lifecycle/StElmoInitialRenderGate";
 import StElmoPrecompileWarmup from "./lifecycle/StElmoPrecompileWarmup";
 import { stElmoLifecycle } from "./lifecycle/StElmoLifecycleStore";
@@ -831,7 +830,6 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
               activeSubScene={subScene}
             />
             <FlashlightTyndallMotes preset="st-elmo" />
-            <PlayerCharacterBody />
             <SubsceneManager subScene={subScene} />
           </Suspense>
             <StElmoShadowToggle />

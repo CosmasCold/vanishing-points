@@ -8,6 +8,7 @@ import { PhysicalTraversal } from "../shared/PhysicalTraversal";
 
 import {
   UNIFIED_LOCOMOTION,
+  DampedEyeHeight,
   BiomechanicalLocomotionSolver,
   advanceLocomotionVelocity,
   locomotionState,
@@ -21,6 +22,7 @@ import { resolvePosture } from "../shared/AdvancedLocomotion";
 import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
 import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
 import { getTraversalManager } from "@/lib/framework/TraversalManager";
+import { sidleRadiusFor } from "@/lib/physics/playerBodyProfile";
 
 /** One reusable frame for the authoritative player record. */
 const _playerFrame = createPlayerFrame();
@@ -191,16 +193,16 @@ function _touchesBackgroundBuilding(x: number, z: number, previousX: number, pre
   });
 }
 
-function canOccupyPosition(x: number, z: number, previousX: number, previousZ: number) {
+function canOccupyPosition(x: number, z: number, previousX: number, previousZ: number, radius = PLAYER_RADIUS) {
   if (x < BOUNDARY_MIN_X || x > BOUNDARY_MAX_X || z < BOUNDARY_MIN_Z || z > BOUNDARY_MAX_Z) return false;
 
   const wasInsideSchool = isInsideFootprintCore(previousX, previousZ, SCHOOL_COLLISION);
-  if (blocksFootprint(x, z, previousX, previousZ, SCHOOL_COLLISION) && !wasInsideSchool && !isAtSchoolhouseDoor(x, z)) return false;
+  if (blocksFootprint(x, z, previousX, previousZ, SCHOOL_COLLISION, radius) && !wasInsideSchool && !isAtSchoolhouseDoor(x, z)) return false;
 
   const wasInsideResidence = isInsideFootprintCore(previousX, previousZ, RESIDENCE_COLLISION);
   const atResidenceDoor = isAtResidenceDoor(x, z);
-  if (blocksFootprint(x, z, previousX, previousZ, RESIDENCE_COLLISION) && !wasInsideResidence && !atResidenceDoor) return false;
-  if (blocksFootprint(x, z, previousX, previousZ, RESIDENCE_PORCH_COLLISION) && !wasInsideResidence && !atResidenceDoor) return false;
+  if (blocksFootprint(x, z, previousX, previousZ, RESIDENCE_COLLISION, radius) && !wasInsideResidence && !atResidenceDoor) return false;
+  if (blocksFootprint(x, z, previousX, previousZ, RESIDENCE_PORCH_COLLISION, radius) && !wasInsideResidence && !atResidenceDoor) return false;
 
   // Background building bounds are currently broad axis-aligned approximations of rotated
   // buildings. Do not let those approximate boxes block the player while the town is laid out;
@@ -233,6 +235,8 @@ export default function BodieCamera({
     )
   );
   const currentEyeHeightRef = useRef<number>(PLAYER_EYE_HEIGHT);
+  const eyeSpringRef = useRef(new DampedEyeHeight(PLAYER_EYE_HEIGHT));
+  const isSidlingRef = useRef(false);
   const isCrouchedRef = useRef(false);
   const crouchRequestedRef = useRef(false);
   const isCrawlingRef = useRef(false);
@@ -289,6 +293,9 @@ export default function BodieCamera({
         yawRef.current = yaw;
         pitchRef.current = pitch;
         velocityRef.current.set(0, 0);
+        eyeSpringRef.current.reset(PLAYER_EYE_HEIGHT);
+        currentEyeHeightRef.current = PLAYER_EYE_HEIGHT;
+        isSidlingRef.current = false;
         biomechanicalSolverRef.current.reset(yaw);
       },
     };
@@ -332,7 +339,7 @@ export default function BodieCamera({
       targetPitchRef.current += pitchSign * e.movementY * sens;
 
       targetPitchRef.current = Math.max(
-        -UNIFIED_LOCOMOTION.MAX_PITCH_RAD,
+        UNIFIED_LOCOMOTION.MIN_PITCH_RAD,
         Math.min(UNIFIED_LOCOMOTION.MAX_PITCH_RAD, targetPitchRef.current)
       );
     };
@@ -432,8 +439,11 @@ export default function BodieCamera({
 
     const oldX = basePositionRef.current.x;
     const oldZ = basePositionRef.current.z;
+    const sidleRequested = inputManager.settings.bindings.sidle.some(code => keysRef.current[code]);
+    const sidlingNow = sidleRequested || isSidlingRef.current;
+    const collisionRadius = sidlingNow ? sidleRadiusFor(PLAYER_RADIUS) : PLAYER_RADIUS;
 
-    const canOccupyFull = canOccupyPosition(nextPos.x, nextPos.z, oldX, oldZ);
+    const canOccupyFull = canOccupyPosition(nextPos.x, nextPos.z, oldX, oldZ, collisionRadius);
 
     // First try the full displacement. If it hits a wall, resolve each axis separately
     // so the player slides around visible corners instead of sticking to invisible AABBs.
@@ -441,9 +451,9 @@ export default function BodieCamera({
       basePositionRef.current.x = nextPos.x;
       basePositionRef.current.z = nextPos.z;
     } else {
-      const canMoveX = canOccupyPosition(nextPos.x, oldZ, oldX, oldZ);
+      const canMoveX = canOccupyPosition(nextPos.x, oldZ, oldX, oldZ, collisionRadius);
       const resolvedX = canMoveX ? nextPos.x : oldX;
-      const canMoveZ = canOccupyPosition(resolvedX, nextPos.z, oldX, oldZ);
+      const canMoveZ = canOccupyPosition(resolvedX, nextPos.z, oldX, oldZ, collisionRadius);
       basePositionRef.current.x = resolvedX;
       basePositionRef.current.z = canMoveZ ? nextPos.z : oldZ;
       // Collision is authoritative: drop velocity into the blocked axis so the
@@ -458,13 +468,15 @@ export default function BodieCamera({
       feetY: basePositionRef.current.y - currentEyeHeightRef.current, yaw: yawRef.current,
       velocity: worldVelocity, target: locomotionTarget,
       traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keysRef.current[code]),
-      sidleRequested: inputManager.settings.bindings.sidle.some(code => keysRef.current[code]),
+      sidleRequested,
       crawling: isCrawlingRef.current,
       probe: { sample: (x,z) => ({ height: getBodieGroundHeight(x,z), solid: true }),
-        blocked: (x,z) => !canOccupyPosition(x,z,basePositionRef.current.x,basePositionRef.current.z) },
+        blocked: (x,z) => !canOccupyPosition(x,z,basePositionRef.current.x,basePositionRef.current.z,collisionRadius) },
     });
     const groundY = physicalStep.pose.y;
     basePositionRef.current.x = physicalStep.pose.x; basePositionRef.current.z = physicalStep.pose.z;
+    const sidlingAfterStep = sidleRequested || physicalStep.state === "sidle" || physicalStep.state === "squeeze";
+    isSidlingRef.current = sidlingAfterStep;
 
     // Shared authoritative player record (Phase 8.1).
     {
@@ -503,21 +515,15 @@ export default function BodieCamera({
       getTraversalManager().applyFrame(frame);
     }
 
-    // Eye height transition (spec: stand->crouch 0.32s, crouch->stand 0.38s)
+    // Damped stance transition with posture-specific settle time.
     const targetEyeHeight = isCrawlingRef.current
       ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
       : isCrouchedRef.current
         ? PLAYER_CROUCH_EYE_HEIGHT
-        : PLAYER_EYE_HEIGHT;
-    const bodieEyeDiff = targetEyeHeight - currentEyeHeightRef.current;
-    if (Math.abs(bodieEyeDiff) > 0.0001) {
-      const eyeRange = Math.abs(PLAYER_EYE_HEIGHT - PLAYER_CROUCH_EYE_HEIGHT);
-      const eyeSpeed = eyeRange / (bodieEyeDiff < 0 ? 0.32 : 0.38);
-      currentEyeHeightRef.current +=
-        Math.sign(bodieEyeDiff) * Math.min(Math.abs(bodieEyeDiff), eyeSpeed * dt);
-    } else {
-      currentEyeHeightRef.current = targetEyeHeight;
-    }
+        : sidlingAfterStep
+          ? UNIFIED_LOCOMOTION.EYE_HEIGHT_SIDLING
+          : PLAYER_EYE_HEIGHT;
+    currentEyeHeightRef.current = eyeSpringRef.current.update(targetEyeHeight, dt);
 
     basePositionRef.current.y = groundY + currentEyeHeightRef.current;
 
@@ -575,6 +581,7 @@ export default function BodieCamera({
       localStrafe: locomotionTarget.localStrafe,
       forwardSpeed: locomotionTarget.localForward * horizontalSpeed,
       impactVelocity: physicalStep.events.impactSpeed,
+      motionStrength: locomotionState.cameraMotionStrength,
     });
     applyFirstPersonCamera(
       camera,

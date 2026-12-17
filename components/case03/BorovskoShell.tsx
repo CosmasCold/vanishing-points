@@ -27,6 +27,8 @@ import StreamingDiagnostics, {
   streamingDiagnosticsEnabled,
 } from "@/components/shared/StreamingDiagnostics";
 import BorovskoCamera from "./BorovskoCamera";
+import BorovskoHydrophoneKit from "./BorovskoHydrophoneKit";
+import { FieldEquipment3D } from "@/components/shared/equipment/HydrophoneKitModel";
 import BorovskoPerfOverlay from "./BorovskoPerfOverlay";
 import { BorovskoPerfCollector } from "./BorovskoPerfCollector";
 import { playerWaterState } from "@/components/shared/PlayerWaterState";
@@ -343,6 +345,11 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
   const [reduceMotion, setReduceMotion] = React.useState(false);
   const [overlayOpacity, setOverlayOpacity] = React.useState(1);
 
+  React.useEffect(() => {
+    (window as unknown as { __borovskoNearLandmark?: string | null }).__borovskoNearLandmark =
+      nearLandmark;
+  }, [nearLandmark]);
+
   // Detect reduced-motion preference
   React.useEffect(() => {
     if (typeof window === "undefined") return;
@@ -482,6 +489,7 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
             <InvestigatorSurfaceAudio scene="borovsko" />
             <BorovskoUnderwaterAudio />
             <BorovskoDrowningBubbles />
+            <FieldEquipment3D />
             <SharedPostProcessing preset="borovsko" />
           </Suspense>
         </Canvas>
@@ -556,6 +564,7 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
               </div>
             );
           })()}
+        <BorovskoHydrophoneKit />
         <BorovskoOxygenHud />
         <BorovskoDrowning />
 

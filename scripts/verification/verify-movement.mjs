@@ -140,13 +140,13 @@ function steadyStateDistance({ fps, forward, strafe, sprint, crouchState }) {
 
 const fpsList = [30, 60, 120];
 const scenarios = [
-  { key: "walk forward", forward: 1, strafe: 0, sprint: false, crouch: false, expected: 8.25 },
-  { key: "walk backward", forward: -1, strafe: 0, sprint: false, crouch: false, expected: 5.75 },
-  { key: "walk sideways", forward: 0, strafe: 1, sprint: false, crouch: false, expected: 5.0 },
-  { key: "run forward", forward: 1, strafe: 0, sprint: true, crouch: false, expected: 18.0 },
-  { key: "run diagonal", forward: 1, strafe: 1, sprint: true, crouch: false, expected: 15.25 },
-  { key: "crouch forward", forward: 1, strafe: 0, sprint: false, crouch: true, expected: 4.25 },
-  { key: "crouch sideways", forward: 0, strafe: 1, sprint: false, crouch: true, expected: 3.0 },
+  { key: "walk forward", forward: 1, strafe: 0, sprint: false, crouch: false, expected: 7.25 },
+  { key: "walk backward", forward: -1, strafe: 0, sprint: false, crouch: false, expected: 4.70 },
+  { key: "walk sideways", forward: 0, strafe: 1, sprint: false, crouch: false, expected: 5.80 },
+  { key: "run forward", forward: 1, strafe: 0, sprint: true, crouch: false, expected: 14.25 },
+  { key: "run diagonal", forward: 1, strafe: 1, sprint: true, crouch: false, expected: 12.125 },
+  { key: "crouch forward", forward: 1, strafe: 0, sprint: false, crouch: true, expected: 4.75 },
+  { key: "crouch sideways", forward: 0, strafe: 1, sprint: false, crouch: true, expected: 3.80 },
 ];
 
 console.log("=== Steady-state displacement over 5 s (after acceleration) ===");
@@ -183,14 +183,14 @@ function instantSpeed(input) {
   return t.targetVelocity.length();
 }
 const caps = [
-  ["walk forward", { forward: 1, strafe: 0, sprint: false, crouch: false }, 1.65],
-  ["walk backward", { forward: -1, strafe: 0, sprint: false, crouch: false }, 1.15],
-  ["walk sideways", { forward: 0, strafe: 1, sprint: false, crouch: false }, 1.0],
-  ["run forward", { forward: 1, strafe: 0, sprint: true, crouch: false }, 3.6],
-  ["run diagonal", { forward: 1, strafe: 1, sprint: true, crouch: false }, 3.05],
-  ["run backward (no sprint)", { forward: -1, strafe: 0, sprint: true, crouch: false }, 1.15],
-  ["run sideways (no sprint)", { forward: 0, strafe: 1, sprint: true, crouch: false }, 1.0],
-  ["crouch overrides sprint", { forward: 1, strafe: 0, sprint: true, crouch: true }, 0.85],
+  ["walk forward", { forward: 1, strafe: 0, sprint: false, crouch: false }, 1.45],
+  ["walk backward", { forward: -1, strafe: 0, sprint: false, crouch: false }, 0.94],
+  ["walk sideways", { forward: 0, strafe: 1, sprint: false, crouch: false }, 1.16],
+  ["run forward", { forward: 1, strafe: 0, sprint: true, crouch: false }, 2.85],
+  ["run diagonal", { forward: 1, strafe: 1, sprint: true, crouch: false }, 2.42],
+  ["run backward (no sprint)", { forward: -1, strafe: 0, sprint: true, crouch: false }, 0.94],
+  ["run sideways (no sprint)", { forward: 0, strafe: 1, sprint: true, crouch: false }, 1.16],
+  ["crouch overrides sprint", { forward: 1, strafe: 0, sprint: true, crouch: true }, 0.95],
   ["W+S cancels", { forward: 0, strafe: 0, sprint: true, crouch: false }, 0],
 ];
 for (const [label, input, expected] of caps) {
@@ -288,7 +288,7 @@ for (const fps of [60, 120]) {
   }
   off();
   checkRaw("reversal passes through zero and continues backward", crossed, `min forward ${minForward.toFixed(3)} m/s`);
-  check("reversal settles at backward walk speed (1.15 m/s)", velocity.length(), 1.15, 0.02, "m/s");
+  check("reversal settles at backward walk speed (0.94 m/s)", velocity.length(), 0.94, 0.02, "m/s");
 }
 
 // Sprint release must decelerate to walk speed, never below.
@@ -306,8 +306,8 @@ for (const fps of [60, 120]) {
     advanceLocomotionVelocity(velocity, target.targetVelocity, target.mode, dt, velocity);
     if (i > 5) minDuring = Math.min(minDuring, velocity.length());
   }
-  check("sprint release settles at walk speed", velocity.length(), 1.65, 0.02, "m/s");
-  checkRaw("sprint release never undershoots walk speed", minDuring >= 1.6, `min ${minDuring.toFixed(3)} m/s`);
+  check("sprint release settles at walk speed", velocity.length(), 1.45, 0.02, "m/s");
+  checkRaw("sprint release never undershoots walk speed", minDuring >= 1.40, `min ${minDuring.toFixed(3)} m/s`);
 }
 
 // Walk -> crouch transition distance: crouch cap must apply smoothly.
@@ -321,26 +321,26 @@ for (const fps of [60, 120]) {
   }
   let minSpeed = Infinity;
   let t = 0;
-  while (velocity.length() > 0.86 && t < 2) {
+  while (velocity.length() > 0.96 && t < 2) {
     const target = resolveLocomotionTarget({ forward: 1, strafe: 0, sprint: false, crouch: true }, YAW);
     advanceLocomotionVelocity(velocity, target.targetVelocity, target.mode, dt, velocity);
     minSpeed = Math.min(minSpeed, velocity.length());
     t += dt;
   }
-  check("walk-to-crouch settles at 0.85 m/s", velocity.length(), 0.85, 0.02, "m/s");
+  check("walk-to-crouch settles at 0.95 m/s", velocity.length(), 0.95, 0.02, "m/s");
   checkRaw("walk-to-crouch decelerates without stalling", t < 0.6, `reached crouch speed in ${t.toFixed(2)} s`);
 }
 
 console.log("\n=== Gait, footsteps and camera offsets ===");
-// Step cadence from measured travel: walking 1.65 m/s with 0.87 m steps => 1.9 steps/s.
+// Step cadence from measured travel: walking 1.45 m/s with 0.78 m steps => ~1.86 steps/s.
 {
   const m = simulate({ fps: 120, seconds: 10, forward: 1 });
   const cadence = m.steps / 10;
-  check("walk step cadence", cadence, 1.9, 0.08, "steps/s");
+  check("walk step cadence", cadence, 1.86, 0.08, "steps/s");
   const run = simulate({ fps: 120, seconds: 10, forward: 1, sprint: true });
-  check("run step cadence", run.steps / 10, 2.7, 0.08, "steps/s");
+  check("run step cadence", run.steps / 10, 2.5, 0.08, "steps/s");
   const crouch = simulate({ fps: 120, seconds: 10, forward: 1, crouchState: true });
-  check("crouch step cadence", crouch.steps / 10, 1.6, 0.08, "steps/s");
+  check("crouch step cadence", crouch.steps / 10, 1.61, 0.08, "steps/s");
 }
 // Gait amplitude ceilings per locomotion state (spec nominal maxima).
 {
@@ -473,14 +473,14 @@ console.log("\n=== Gait, footsteps and camera offsets ===");
   const solver = new BiomechanicalLocomotionSolver(YAW);
   const m = simulate({ fps: 120, seconds: 3, forward: 1, solver, motionStrength: 0 });
   checkRaw("camera motion strength 0 removes additive bob", m.maxBob < 1e-9, `max ${m.maxBob.toExponential(2)} m`);
-  check("movement unaffected at motion strength 0", m.travelled, 1.65 * 3, 0.1, "m");
+  check("movement unaffected at motion strength 0", m.travelled, 1.45 * 3, 0.1, "m");
 }
 // Camera pitch must not change horizontal speed.
 {
   for (const pitch of [0, 0.6, -0.6, 1.2]) {
     const solver = new BiomechanicalLocomotionSolver(YAW);
     const m = simulate({ fps: 60, seconds: 5, forward: 1, solver, pitch });
-    check(`pitch ${pitch.toFixed(2)} rad keeps horizontal speed`, m.travelled, 1.65 * 5, 0.06, "m");
+    check(`pitch ${pitch.toFixed(2)} rad keeps horizontal speed`, m.travelled, 1.45 * 5, 0.06, "m");
   }
 }
 // Flashlight / held-torch sway must ride the same gait phase as the camera.
@@ -559,7 +559,7 @@ console.log("\n=== Gait, footsteps and camera offsets ===");
   const phaseBefore = locomotionState.gaitPhase;
   let steps = 0;
   const off = subscribeLocomotionSteps(() => steps++);
-  solver.update(4.0, 1.65, YAW, 0, false, 1 / 120);
+  solver.update(4.0, 1.45, YAW, 0, false, 1 / 120);
   off();
   checkRaw(
     "teleport frame excluded from gait and footsteps",

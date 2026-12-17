@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { usePhysicalPresentation } from "./PhysicalPresentation";
 import {
   BiomechanicalLocomotionSolver,
+  DampedEyeHeight,
   UNIFIED_LOCOMOTION as U,
   advanceLocomotionVelocity,
   emitLocomotionScrape,
@@ -69,7 +70,7 @@ import {
   type TerrainClimbConfig,
   type TerrainWalkerConfig,
 } from "./terrainCollision";
-import { INVESTIGATOR_BODY, ladderDecision } from "@/lib/physics/traversalStandard";
+import { INVESTIGATOR_BODY, getTraversalStandard, ladderDecision } from "@/lib/physics/traversalStandard";
 import { getPlayerBodyProfile, getPlayerBodyProfileForCrouch } from "@/lib/physics/playerBodyProfile";
 import type { PlayerPosture } from "@/lib/physics/playerBodyProfile";
 import { traversalSurfaces } from "@/lib/physics/surfaceClassification";
@@ -85,7 +86,6 @@ import {
   type TraversalWaterPhase,
 } from "@/lib/framework/traversal/TraversalStateModel";
 import { TraversalDebugOverlay } from "./traversal/TraversalDebugOverlay";
-import { PlayerCharacterBody } from "./PlayerCharacterBody";
 
 /** Shared terrain adapter for the existing unified gait / camera architecture.
  * Axis sliding + 20cm substeps prevent tunnelling at low frame rates. */
@@ -209,6 +209,9 @@ export function TerrainLocomotion({
   const solver = useRef(new BiomechanicalLocomotionSolver(config.spawn.yaw));
   // Phase 8 shared first-person camera model (all branches below).
   const fpCamera = useRef(new FirstPersonCameraModel());
+  const eyeSpring = useRef(
+    new DampedEyeHeight(config.standingEyeHeight ?? U.EYE_HEIGHT_STANDING),
+  );
   const lastAirVy = useRef(0);
   const lastClimbY = useRef(0);
   const advanced = useRef(new AdvancedLocomotionController());
@@ -285,7 +288,7 @@ export function TerrainLocomotion({
       const d = probeData.current;
       // Waist-height body test by default; the shared probe may ask at another
       // feet height (verifying a standable top or a blocked landing).
-      const profile = d.crouched ? getPlayerBodyProfile("crouched") : getPlayerBodyProfile("standing");
+      const profile = d.bodyProfile;
       return terrainPositionBlocked(x, z, d.config, profile.radius, feetY ?? d.feetY + 0.6, profile.height);
     },
     surface: (x, z, feetY) => surfaceSampler(x, z, feetY),
@@ -384,7 +387,7 @@ export function TerrainLocomotion({
       body.current.targetYaw -= e.movementX * sens;
       body.current.targetPitch = THREE.MathUtils.clamp(
         body.current.targetPitch + pitchSign * e.movementY * sens,
-        -U.MAX_PITCH_RAD,
+        U.MIN_PITCH_RAD,
         U.MAX_PITCH_RAD,
       );
     };
@@ -426,7 +429,10 @@ export function TerrainLocomotion({
             floor: floorH,
             y: floorH,
           });
-          camera.position.set(x, floorH + 1.7, z);
+          const standEye = config.standingEyeHeight ?? U.EYE_HEIGHT_STANDING;
+          body.current.eye = standEye;
+          eyeSpring.current.reset(standEye);
+          camera.position.set(x, floorH + standEye, z);
           solver.current.reset(yaw);
           advanced.current.reset(x, z, floorH, yaw);
           swim.current.active = false;
@@ -589,8 +595,9 @@ export function TerrainLocomotion({
         crouched: false,
         state: "ladder",
         yaw: p.yaw,
+        motionStrength: locomotionState.cameraMotionStrength,
       });
-      applyFirstPersonCamera(camera, p.x, p.y + 1.35, p.z, p.yaw, p.pitch, fp, d);
+      applyFirstPersonCamera(camera, p.x, p.y + U.EYE_HEIGHT_STANDING, p.z, p.yaw, p.pitch, fp, d);
       onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
       updateCondition(d, { speed: rate });
       publishPlayerFrame({
@@ -757,6 +764,7 @@ export function TerrainLocomotion({
         yaw: p.yaw,
         localStrafe: s,
         forwardSpeed: f * Math.hypot(p.vx, p.vz),
+        motionStrength: locomotionState.cameraMotionStrength,
       });
       applyFirstPersonCamera(camera, p.x, p.y + p.eye + p.elevation, p.z, p.yaw, p.pitch, fp, d);
       onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
@@ -789,7 +797,13 @@ export function TerrainLocomotion({
     probeData.current.feetY = p.y;
     probeData.current.floor = p.floor;
     probeData.current.crouched = crouch;
-    probeData.current.bodyProfile = crouch ? getPlayerBodyProfile("crouched") : getPlayerBodyProfile("standing");
+    const sidleRequested = anyDown("sidle");
+    const sidlingBeforeStep = sidleRequested || advanced.current.state === "sidle" || advanced.current.state === "squeeze";
+    probeData.current.bodyProfile = crouch
+      ? getPlayerBodyProfile("crouched")
+      : sidlingBeforeStep
+        ? getPlayerBodyProfile("sidling")
+        : getPlayerBodyProfile("standing");
     const wadeScale = depth > 0.02 ? wadingSpeedScale(depth) : 1;
     if (wadeScale !== 1) target.targetVelocity.multiplyScalar(wadeScale);
     const adv = advanced.current.update({
@@ -805,7 +819,7 @@ export function TerrainLocomotion({
       crouched: crouch,
       crawling: crawlingNow,
       sprinting: sprintKey,
-      sidleRequested: anyDown("sidle"),
+      sidleRequested,
       traversalRequested: anyDown("jumpOrAscend"),
       jumpRequested: anyDown("jumpOrAscend"),
       probe: probe.current,
@@ -941,7 +955,9 @@ export function TerrainLocomotion({
     const totalDx = p.vx * d + adv.correction.x;
     const totalDz = p.vz * d + adv.correction.y;
     const n = Math.max(1, Math.ceil(Math.hypot(totalDx, totalDz) / 0.2));
-    const maxStep = cfg.maxStep ?? Infinity;
+    const sharedLimits = getTraversalStandard();
+    const maxStep = Math.min(cfg.maxStep ?? sharedLimits.step.maxRise, sharedLimits.step.maxRise);
+    const sidlingNow = adv.state === "sidle" || adv.state === "squeeze";
     for (let i = 0; i < n; i++) {
       const x = p.x + totalDx / n,
         z = p.z + totalDz / n;
@@ -949,17 +965,22 @@ export function TerrainLocomotion({
         xRise = xHeight - p.y;
       // Up-steps are capped; walking off a ledge is always allowed (falling is
       // handled by the advanced controller, not by an invisible barrier).
-      const bodyProfile = crouch ? getPlayerBodyProfile("crouched") : getPlayerBodyProfile("standing");
+      const bodyProfile = crouch
+        ? getPlayerBodyProfile("crouched")
+        : sidlingNow
+          ? getPlayerBodyProfile("sidling")
+          : getPlayerBodyProfile("standing");
       // A crawling body collides at crawl height, so genuinely crawl-sized
       // gaps are passable exactly when the shared posture is crawl.
       const bodyHeight = crawlingNow ? INVESTIGATOR_BODY.crawlHeight : bodyProfile.height;
-      if (xRise <= maxStep && !terrainPositionBlocked(x, p.z, cfg, bodyProfile.radius, xHeight, bodyHeight)) {
+      const collisionRadius = bodyProfile.radius;
+      if (xRise <= maxStep && !terrainPositionBlocked(x, p.z, cfg, collisionRadius, xHeight, bodyHeight)) {
         p.x = x;
         p.floor = xHeight;
       }
       const zHeight = cfg.height(p.x, z, p.floor),
         zRise = zHeight - p.y;
-      if (zRise <= maxStep && !terrainPositionBlocked(p.x, z, cfg, bodyProfile.radius, zHeight, bodyHeight)) {
+      if (zRise <= maxStep && !terrainPositionBlocked(p.x, z, cfg, collisionRadius, zHeight, bodyHeight)) {
         p.z = z;
         p.floor = zHeight;
       }
@@ -1017,8 +1038,9 @@ export function TerrainLocomotion({
           crouched: false,
           state: "ladder",
           yaw: c.faceYaw,
+          motionStrength: locomotionState.cameraMotionStrength,
         });
-        applyFirstPersonCamera(camera, c.x, climbState.current.y + 1.35, c.z, c.faceYaw, p.pitch, fp, d);
+        applyFirstPersonCamera(camera, c.x, climbState.current.y + U.EYE_HEIGHT_STANDING, c.z, c.faceYaw, p.pitch, fp, d);
         onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
         // Attaching to the ladder is a traversal state change this frame, not
         // only on the next one: otherwise the record lags one frame behind.
@@ -1051,23 +1073,15 @@ export function TerrainLocomotion({
     }
     const ground = p.y;
     const verticalVelocity = (ground - startY) / Math.max(d, 0.001);
+    const sidlingState = adv.state === "sidle" || adv.state === "squeeze";
     const targetEye = crawlingNow
       ? U.EYE_HEIGHT_CRAWLING
       : crouch
         ? (cfg.crouchingEyeHeight ?? U.EYE_HEIGHT_CROUCHING)
-        : (cfg.standingEyeHeight ?? U.EYE_HEIGHT_STANDING);
-    const eyeDiff = targetEye - p.eye;
-    if (Math.abs(eyeDiff) > 0.0001) {
-      const standEye = cfg.standingEyeHeight ?? U.EYE_HEIGHT_STANDING;
-      const crouchEye = cfg.crouchingEyeHeight ?? U.EYE_HEIGHT_CROUCHING;
-      const eyeRange = Math.abs(standEye - crouchEye);
-      const duration = eyeDiff < 0 ? 0.32 : 0.38; // stand->crouch 0.32s, crouch->stand 0.38s
-      const eyeSpeed = eyeRange / Math.max(0.001, duration);
-      const step = eyeSpeed * d;
-      p.eye += Math.sign(eyeDiff) * Math.min(Math.abs(eyeDiff), step);
-    } else {
-      p.eye = targetEye;
-    }
+        : sidlingState
+          ? U.EYE_HEIGHT_SIDLING
+          : (cfg.standingEyeHeight ?? U.EYE_HEIGHT_STANDING);
+    p.eye = eyeSpring.current.update(targetEye, d);
     const _localSpeed = gaitActive ? Math.hypot(p.vx, p.vz) : 0;
     solver.current.update(
       displacement,
@@ -1108,6 +1122,7 @@ export function TerrainLocomotion({
       forwardSpeed: p.vx * Math.sin(p.yaw) - p.vz * Math.cos(p.yaw),
       impactVelocity: adv.events.impactSpeed > 0 ? adv.events.impactSpeed : lastAirVy.current,
       focusing: interacting,
+      motionStrength: locomotionState.cameraMotionStrength,
     });
     applyFirstPersonCamera(camera, p.x, p.y + p.eye + p.elevation, p.z, p.yaw, p.pitch, fp, d);
     onPoseRef.current?.(p.x, p.z, p.yaw, p.pitch, p.floor);
@@ -1149,7 +1164,6 @@ export function TerrainLocomotion({
   // of production builds and does no work until enabled.
   return (
     <>
-      <PlayerCharacterBody />
       {process.env.NODE_ENV !== "production" && (
         <TraversalDebugOverlay
           probe={probe.current}

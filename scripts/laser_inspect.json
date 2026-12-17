@@ -1,0 +1,4041 @@
+{
+ "objects": [
+  {
+   "name": "Bubble_Level",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.08,
+    0.06,
+    0.216
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Glass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.018,
+    -0.018,
+    -0.003,
+    0.018,
+    0.018,
+    0.003
+   ]
+  },
+  {
+   "name": "Bubble_Level_Ring",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.08,
+    0.06,
+    0.216
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 4096,
+   "bb": [
+    -0.02,
+    -0.02,
+    -0.002,
+    0.02,
+    0.02,
+    0.002
+   ]
+  },
+  {
+   "name": "Camera",
+   "type": "CAMERA",
+   "parent": null,
+   "loc": [
+    7.358891,
+    -6.925791,
+    4.958309
+   ],
+   "rot": [
+    1.109319,
+    0.0,
+    0.814928
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [],
+   "verts": 0,
+   "bb": null
+  },
+  {
+   "name": "Chassis_Screw_(-0.12, -0.09, 0.18)",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.12,
+    -0.09,
+    0.18
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.0035,
+    -0.0035,
+    -0.003,
+    0.0035,
+    0.0035,
+    0.003
+   ]
+  },
+  {
+   "name": "Chassis_Screw_(-0.12, 0.09, 0.12)",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.12,
+    0.09,
+    0.12
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.0035,
+    -0.0035,
+    -0.003,
+    0.0035,
+    0.0035,
+    0.003
+   ]
+  },
+  {
+   "name": "Chassis_Screw_(-0.12, 0.09, 0.18)",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.12,
+    0.09,
+    0.18
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.0035,
+    -0.0035,
+    -0.003,
+    0.0035,
+    0.0035,
+    0.003
+   ]
+  },
+  {
+   "name": "Chassis_Screw_(0.12, -0.09, 0.18)",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.12,
+    -0.09,
+    0.18
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.0035,
+    -0.0035,
+    -0.003,
+    0.0035,
+    0.0035,
+    0.003
+   ]
+  },
+  {
+   "name": "Chassis_Screw_(0.12, 0.09, 0.12)",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.12,
+    0.09,
+    0.12
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.0035,
+    -0.0035,
+    -0.003,
+    0.0035,
+    0.0035,
+    0.003
+   ]
+  },
+  {
+   "name": "Chassis_Screw_(0.12, 0.09, 0.18)",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.12,
+    0.09,
+    0.18
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.0035,
+    -0.0035,
+    -0.003,
+    0.0035,
+    0.0035,
+    0.003
+   ]
+  },
+  {
+   "name": "Coated_Optic",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.17,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Coated_Optic"
+   ],
+   "verts": 576,
+   "bb": [
+    -0.048,
+    -0.048,
+    -0.005,
+    0.048,
+    0.048,
+    0.005
+   ]
+  },
+  {
+   "name": "Cube",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "Material"
+   ],
+   "verts": 8,
+   "bb": [
+    -1.0,
+    -1.0,
+    -1.0,
+    1.0,
+    1.0,
+    1.0
+   ]
+  },
+  {
+   "name": "Display_Button_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.03,
+    0.096,
+    0.165
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 96,
+   "bb": [
+    -0.004,
+    -0.004,
+    -0.003,
+    0.004,
+    0.004,
+    0.003
+   ]
+  },
+  {
+   "name": "Display_Button_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.096,
+    0.165
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 96,
+   "bb": [
+    -0.004,
+    -0.004,
+    -0.003,
+    0.004,
+    0.004,
+    0.003
+   ]
+  },
+  {
+   "name": "Display_Button_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.03,
+    0.096,
+    0.165
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 96,
+   "bb": [
+    -0.004,
+    -0.004,
+    -0.003,
+    0.004,
+    0.004,
+    0.003
+   ]
+  },
+  {
+   "name": "Display_Recess",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.096,
+    0.195
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.05,
+    -0.01,
+    -0.03,
+    0.05,
+    0.01,
+    0.03
+   ]
+  },
+  {
+   "name": "Display_Screen",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.108,
+    0.195
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Glass"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.0425,
+    -0.0015,
+    -0.0225,
+    0.0425,
+    0.0015,
+    0.0225
+   ]
+  },
+  {
+   "name": "Emitter_Housing",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.075,
+    0.12,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Optical_Barrel"
+   ],
+   "verts": 288,
+   "bb": [
+    -0.016,
+    -0.016,
+    -0.015,
+    0.016,
+    0.016,
+    0.015
+   ]
+  },
+  {
+   "name": "Emitter_Mount_Pad",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.075,
+    0.1,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.015,
+    -0.006,
+    -0.015,
+    0.015,
+    0.006,
+    0.015
+   ]
+  },
+  {
+   "name": "Emitter_Window",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.075,
+    0.135,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Coated_Optic"
+   ],
+   "verts": 288,
+   "bb": [
+    -0.012,
+    -0.012,
+    -0.002,
+    0.012,
+    0.012,
+    0.002
+   ]
+  },
+  {
+   "name": "Front_Lens",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.182,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Glass"
+   ],
+   "verts": 576,
+   "bb": [
+    -0.052,
+    -0.052,
+    -0.004,
+    0.052,
+    0.052,
+    0.004
+   ]
+  },
+  {
+   "name": "Grip_L",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.135,
+    -0.0,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.009,
+    -0.06,
+    -0.045,
+    0.009,
+    0.06,
+    0.045
+   ]
+  },
+  {
+   "name": "Grip_R",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.135,
+    0.0,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.009,
+    -0.06,
+    -0.045,
+    0.009,
+    0.06,
+    0.045
+   ]
+  },
+  {
+   "name": "Handle_Mount_L",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.06,
+    -0.0,
+    0.214
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.006,
+    0.006,
+    0.006,
+    0.006
+   ]
+  },
+  {
+   "name": "Handle_Mount_R",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.06,
+    0.0,
+    0.214
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.006,
+    0.006,
+    0.006,
+    0.006
+   ]
+  },
+  {
+   "name": "Horizontal_Knob_Body",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.145,
+    0.0,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 288,
+   "bb": [
+    -0.02,
+    -0.02,
+    -0.015,
+    0.02,
+    0.02,
+    0.015
+   ]
+  },
+  {
+   "name": "Horizontal_Knob_Cap",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.145,
+    0.018,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.008,
+    -0.008,
+    -0.002,
+    0.008,
+    0.008,
+    0.002
+   ]
+  },
+  {
+   "name": "Horizontal_Knob_Knurl",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.145,
+    0.0,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 3072,
+   "bb": [
+    -0.023,
+    -0.023,
+    -0.003,
+    0.023,
+    0.023,
+    0.003
+   ]
+  },
+  {
+   "name": "Horizontal_Knob_Shaft",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.145,
+    0.012,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.0125,
+    0.006,
+    0.006,
+    0.0125
+   ]
+  },
+  {
+   "name": "Housing_Seam",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    0.165
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.131,
+    -0.096,
+    -0.001,
+    0.131,
+    0.096,
+    0.001
+   ]
+  },
+  {
+   "name": "Label_Plate",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    -0.098,
+    0.19
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Label"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.035,
+    -0.001,
+    -0.0125,
+    0.035,
+    0.001,
+    0.0125
+   ]
+  },
+  {
+   "name": "Leg_Clamp_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0855,
+    0.0,
+    -0.12
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.014,
+    -0.014,
+    -0.01,
+    0.014,
+    0.014,
+    0.01
+   ]
+  },
+  {
+   "name": "Leg_Clamp_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.04275,
+    0.074045,
+    -0.12
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.014,
+    -0.014,
+    -0.01,
+    0.014,
+    0.014,
+    0.01
+   ]
+  },
+  {
+   "name": "Leg_Clamp_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.04275,
+    -0.074045,
+    -0.12
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.014,
+    -0.014,
+    -0.01,
+    0.014,
+    0.014,
+    0.01
+   ]
+  },
+  {
+   "name": "Lens_Gasket",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.18,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 6144,
+   "bb": [
+    -0.058,
+    -0.058,
+    -0.003,
+    0.058,
+    0.058,
+    0.003
+   ]
+  },
+  {
+   "name": "Lens_Retaining_Ring",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.18,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 6144,
+   "bb": [
+    -0.062,
+    -0.062,
+    -0.004,
+    0.062,
+    0.062,
+    0.004
+   ]
+  },
+  {
+   "name": "Level_Screw_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.055,
+    0.055,
+    -0.009
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.009,
+    0.006,
+    0.006,
+    0.009
+   ]
+  },
+  {
+   "name": "Level_Screw_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.055,
+    0.055,
+    -0.009
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.009,
+    0.006,
+    0.006,
+    0.009
+   ]
+  },
+  {
+   "name": "Level_Screw_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.055,
+    -0.055,
+    -0.009
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.009,
+    0.006,
+    0.006,
+    0.009
+   ]
+  },
+  {
+   "name": "Level_Screw_3",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.055,
+    -0.055,
+    -0.009
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.009,
+    0.006,
+    0.006,
+    0.009
+   ]
+  },
+  {
+   "name": "Level_Screw_Head_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.055,
+    0.055,
+    0.002
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.0015,
+    0.006,
+    0.006,
+    0.0015
+   ]
+  },
+  {
+   "name": "Level_Screw_Head_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.055,
+    0.055,
+    0.002
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.0015,
+    0.006,
+    0.006,
+    0.0015
+   ]
+  },
+  {
+   "name": "Level_Screw_Head_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.055,
+    -0.055,
+    0.002
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.0015,
+    0.006,
+    0.006,
+    0.0015
+   ]
+  },
+  {
+   "name": "Level_Screw_Head_3",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.055,
+    -0.055,
+    0.002
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.0015,
+    0.006,
+    0.006,
+    0.0015
+   ]
+  },
+  {
+   "name": "Light",
+   "type": "LIGHT",
+   "parent": null,
+   "loc": [
+    4.076245,
+    1.005454,
+    5.903862
+   ],
+   "rot": [
+    0.650328,
+    0.055217,
+    1.866391
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [],
+   "verts": 0,
+   "bb": null
+  },
+  {
+   "name": "Lock_Lever_H",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.13,
+    0.085,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.02,
+    -0.005,
+    -0.004,
+    0.02,
+    0.005,
+    0.004
+   ]
+  },
+  {
+   "name": "Lock_Lever_H_Pivot",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.13,
+    0.085,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 96,
+   "bb": [
+    -0.005,
+    -0.005,
+    -0.006,
+    0.005,
+    0.005,
+    0.006
+   ]
+  },
+  {
+   "name": "Lock_Lever_V",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.13,
+    0.085,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.02,
+    -0.005,
+    -0.004,
+    0.02,
+    0.005,
+    0.004
+   ]
+  },
+  {
+   "name": "Lock_Lever_V_Pivot",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.13,
+    0.085,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 96,
+   "bb": [
+    -0.005,
+    -0.005,
+    -0.006,
+    0.005,
+    0.005,
+    0.006
+   ]
+  },
+  {
+   "name": "Main_Chassis",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    0.12
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Housing_Painted"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.13,
+    -0.095,
+    -0.045,
+    0.13,
+    0.095,
+    0.045
+   ]
+  },
+  {
+   "name": "Mount_Base_Plate",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    0.007
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.075,
+    -0.075,
+    -0.007,
+    0.075,
+    0.075,
+    0.007
+   ]
+  },
+  {
+   "name": "Mounting_Spigot",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    -0.03
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.018,
+    -0.018,
+    -0.0225,
+    0.018,
+    0.018,
+    0.0225
+   ]
+  },
+  {
+   "name": "Optical_Flange",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.095,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Optical_Barrel"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.07,
+    -0.07,
+    -0.004,
+    0.07,
+    0.07,
+    0.004
+   ]
+  },
+  {
+   "name": "Optical_Tube",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.115,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Optical_Barrel"
+   ],
+   "verts": 2880,
+   "bb": [
+    -0.058,
+    -0.058,
+    -0.065,
+    0.058,
+    0.058,
+    0.065
+   ]
+  },
+  {
+   "name": "Port_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.09,
+    -0.1,
+    0.13
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.009,
+    -0.009,
+    -0.009,
+    0.009,
+    0.009,
+    0.009
+   ]
+  },
+  {
+   "name": "Port_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.09,
+    -0.1,
+    0.13
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.009,
+    -0.009,
+    -0.009,
+    0.009,
+    0.009,
+    0.009
+   ]
+  },
+  {
+   "name": "Port_Seal_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.09,
+    -0.092,
+    0.13
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 1536,
+   "bb": [
+    -0.011,
+    -0.011,
+    -0.002,
+    0.011,
+    0.011,
+    0.002
+   ]
+  },
+  {
+   "name": "Port_Seal_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.09,
+    -0.092,
+    0.13
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 1536,
+   "bb": [
+    -0.011,
+    -0.011,
+    -0.002,
+    0.011,
+    0.011,
+    0.002
+   ]
+  },
+  {
+   "name": "Rear_Lens",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.16,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Glass"
+   ],
+   "verts": 576,
+   "bb": [
+    -0.046,
+    -0.046,
+    -0.003,
+    0.046,
+    0.046,
+    0.003
+   ]
+  },
+  {
+   "name": "Receiver_Housing",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.075,
+    0.12,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Optical_Barrel"
+   ],
+   "verts": 288,
+   "bb": [
+    -0.02,
+    -0.02,
+    -0.015,
+    0.02,
+    0.02,
+    0.015
+   ]
+  },
+  {
+   "name": "Receiver_Mount_Pad",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.075,
+    0.1,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.0175,
+    -0.006,
+    -0.0175,
+    0.0175,
+    0.006,
+    0.0175
+   ]
+  },
+  {
+   "name": "Receiver_Window",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.075,
+    0.135,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Glass"
+   ],
+   "verts": 288,
+   "bb": [
+    -0.016,
+    -0.016,
+    -0.002,
+    0.016,
+    0.016,
+    0.002
+   ]
+  },
+  {
+   "name": "Rib_-0.135_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.135,
+    -0.05,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_-0.135_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.135,
+    -0.03,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_-0.135_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.135,
+    -0.01,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_-0.135_3",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.135,
+    0.01,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_-0.135_4",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.135,
+    0.03,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_-0.135_5",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.135,
+    0.05,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_0.135_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.135,
+    -0.05,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_0.135_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.135,
+    -0.03,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_0.135_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.135,
+    -0.01,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_0.135_3",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.135,
+    0.01,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_0.135_4",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.135,
+    0.03,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Rib_0.135_5",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.135,
+    0.05,
+    0.155
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.01,
+    -0.0015,
+    -0.035,
+    0.01,
+    0.0015,
+    0.035
+   ]
+  },
+  {
+   "name": "Spreader",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    -0.35
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.12,
+    -0.12,
+    -0.003,
+    0.12,
+    0.12,
+    0.003
+   ]
+  },
+  {
+   "name": "Thread_Boss",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    -0.001
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.012,
+    -0.012,
+    -0.008,
+    0.012,
+    0.012,
+    0.008
+   ]
+  },
+  {
+   "name": "Top_Cover",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    0.19
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Housing_Painted"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.13,
+    -0.095,
+    -0.025,
+    0.13,
+    0.095,
+    0.025
+   ]
+  },
+  {
+   "name": "Top_Handle",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    0.22
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.06,
+    -0.0075,
+    -0.006,
+    0.06,
+    0.0075,
+    0.006
+   ]
+  },
+  {
+   "name": "Tripod_Column",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    -0.16
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.022,
+    -0.022,
+    -0.06,
+    0.022,
+    0.022,
+    0.06
+   ]
+  },
+  {
+   "name": "Tripod_Foot_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.1862,
+    0.0,
+    -0.56
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.02,
+    -0.02,
+    -0.0125,
+    0.02,
+    0.02,
+    0.0125
+   ]
+  },
+  {
+   "name": "Tripod_Foot_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.0931,
+    0.161254,
+    -0.56
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.02,
+    -0.02,
+    -0.0125,
+    0.02,
+    0.02,
+    0.0125
+   ]
+  },
+  {
+   "name": "Tripod_Foot_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.0931,
+    -0.161254,
+    -0.56
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.02,
+    -0.02,
+    -0.0125,
+    0.02,
+    0.02,
+    0.0125
+   ]
+  },
+  {
+   "name": "Tripod_Head",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    -0.09
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.08,
+    -0.08,
+    -0.009,
+    0.08,
+    0.08,
+    0.009
+   ]
+  },
+  {
+   "name": "Tripod_Leg_Lower_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.1615,
+    0.0,
+    -0.42
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.011,
+    -0.011,
+    -0.14,
+    0.011,
+    0.011,
+    0.14
+   ]
+  },
+  {
+   "name": "Tripod_Leg_Lower_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.08075,
+    0.139863,
+    -0.42
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.011,
+    -0.011,
+    -0.14,
+    0.011,
+    0.011,
+    0.14
+   ]
+  },
+  {
+   "name": "Tripod_Leg_Lower_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.08075,
+    -0.139863,
+    -0.42
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.011,
+    -0.011,
+    -0.14,
+    0.011,
+    0.011,
+    0.14
+   ]
+  },
+  {
+   "name": "Tripod_Leg_Upper_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0855,
+    0.0,
+    -0.26
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.013,
+    -0.013,
+    -0.16,
+    0.013,
+    0.013,
+    0.16
+   ]
+  },
+  {
+   "name": "Tripod_Leg_Upper_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.04275,
+    0.074045,
+    -0.26
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.013,
+    -0.013,
+    -0.16,
+    0.013,
+    0.013,
+    0.16
+   ]
+  },
+  {
+   "name": "Tripod_Leg_Upper_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.04275,
+    -0.074045,
+    -0.26
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.013,
+    -0.013,
+    -0.16,
+    0.013,
+    0.013,
+    0.16
+   ]
+  },
+  {
+   "name": "Tripod_Level_0",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.06,
+    0.06,
+    -0.105
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.01,
+    0.006,
+    0.006,
+    0.01
+   ]
+  },
+  {
+   "name": "Tripod_Level_1",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.06,
+    0.06,
+    -0.105
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.01,
+    0.006,
+    0.006,
+    0.01
+   ]
+  },
+  {
+   "name": "Tripod_Level_2",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.06,
+    -0.06,
+    -0.105
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.01,
+    0.006,
+    0.006,
+    0.01
+   ]
+  },
+  {
+   "name": "Tripod_Level_3",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.06,
+    -0.06,
+    -0.105
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Brass"
+   ],
+   "verts": 384,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.01,
+    0.006,
+    0.006,
+    0.01
+   ]
+  },
+  {
+   "name": "Vertical_Knob_Body",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.145,
+    -0.0,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 288,
+   "bb": [
+    -0.02,
+    -0.02,
+    -0.015,
+    0.02,
+    0.02,
+    0.015
+   ]
+  },
+  {
+   "name": "Vertical_Knob_Cap",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.145,
+    0.018,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Polymer"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.008,
+    -0.008,
+    -0.002,
+    0.008,
+    0.008,
+    0.002
+   ]
+  },
+  {
+   "name": "Vertical_Knob_Knurl",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.145,
+    -0.0,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Rubber"
+   ],
+   "verts": 3072,
+   "bb": [
+    -0.023,
+    -0.023,
+    -0.003,
+    0.023,
+    0.023,
+    0.003
+   ]
+  },
+  {
+   "name": "Vertical_Knob_Shaft",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    -0.145,
+    0.012,
+    0.15
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Stainless_Steel"
+   ],
+   "verts": 144,
+   "bb": [
+    -0.006,
+    -0.006,
+    -0.0125,
+    0.006,
+    0.006,
+    0.0125
+   ]
+  },
+  {
+   "name": "Yoke_Housing",
+   "type": "MESH",
+   "parent": null,
+   "loc": [
+    0.0,
+    0.0,
+    0.045
+   ],
+   "rot": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "scale": [
+    1.0,
+    1.0,
+    1.0
+   ],
+   "materials": [
+    "M_Structural_Aluminium"
+   ],
+   "verts": 600,
+   "bb": [
+    -0.1,
+    -0.09,
+    -0.03,
+    0.1,
+    0.09,
+    0.03
+   ]
+  }
+ ],
+ "materials": [
+  {
+   "name": "Dots Stroke",
+   "users": 0,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Brass",
+   "users": 10,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Coated_Optic",
+   "users": 2,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.7200000286102295,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Glass",
+   "users": 5,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.4500000476837158,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.9399999976158142,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Housing_Painted",
+   "users": 2,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Label",
+   "users": 1,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Optical_Barrel",
+   "users": 4,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Polymer",
+   "users": 9,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Rubber",
+   "users": 24,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Stainless_Steel",
+   "users": 23,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "M_Structural_Aluminium",
+   "users": 14,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  },
+  {
+   "name": "Material",
+   "users": 1,
+   "principled": {
+    "Base Color": [
+     0.800000011920929,
+     0.800000011920929,
+     0.800000011920929,
+     1.0
+    ],
+    "Metallic": 0.0,
+    "Roughness": 0.5,
+    "IOR": 1.5,
+    "Alpha": 1.0,
+    "Thin Wall": false,
+    "Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Weight": 0.0,
+    "Diffuse Roughness": 0.0,
+    "Subsurface Weight": 0.0,
+    "Subsurface Radius": [
+     1.0,
+     0.20000000298023224,
+     0.10000000149011612
+    ],
+    "Subsurface Scale": 0.004999999888241291,
+    "Subsurface IOR": 1.399999976158142,
+    "Subsurface Anisotropy": 0.0,
+    "Specular IOR Level": 0.5,
+    "Specular Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Anisotropic": 0.0,
+    "Anisotropic Rotation": 0.0,
+    "Tangent": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Transmission Weight": 0.0,
+    "Coat Weight": 0.0,
+    "Coat Roughness": 0.029999999329447746,
+    "Coat IOR": 1.5,
+    "Coat Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Coat Normal": [
+     0.0,
+     0.0,
+     0.0
+    ],
+    "Sheen Weight": 0.0,
+    "Sheen Roughness": 0.5,
+    "Sheen Tint": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Color": [
+     1.0,
+     1.0,
+     1.0,
+     1.0
+    ],
+    "Emission Strength": 0.0,
+    "Thin Film Thickness": 0.0,
+    "Thin Film IOR": 1.3300000429153442
+   }
+  }
+ ],
+ "mesh_count": 95
+}

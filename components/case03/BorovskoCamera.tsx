@@ -7,6 +7,7 @@ import { useThree, useFrame } from "@react-three/fiber";
 import { PerspectiveCamera } from "@react-three/drei";
 import {
   BiomechanicalLocomotionSolver,
+  DampedEyeHeight,
   advanceLocomotionVelocity,
   installLocomotionAbortHandlers,
   locomotionState,
@@ -51,6 +52,7 @@ import { PhysicalTraversal } from "../shared/PhysicalTraversal";
 import { getCondition, setBreathForDiagnostics } from "@/lib/expedition/condition";
 import { getExpeditionSettings } from "@/lib/expedition/settings";
 import { updateWaterCondition, recordTravel } from "@/lib/expedition/manager";
+import { sidleRadiusFor } from "@/lib/physics/playerBodyProfile";
 
 /** One reusable frame for the authoritative player record. */
 const _playerFrame = createPlayerFrame();
@@ -59,6 +61,7 @@ const BRIDGE_START_Z = 50.0;
 const BRIDGE_LENGTH = 213.2;
 const BRIDGE_END_Z = BRIDGE_START_Z - BRIDGE_LENGTH; // -163.2
 const PLAYER_RADIUS = 0.40;
+const SIDLE_RADIUS = sidleRadiusFor(PLAYER_RADIUS);
 const BRIDGE_DECK_HALF_WIDTH = 10.60;
 const BRIDGE_ROAD_Y = ROAD_DECK_Y; // -4.69m (-4.8 + 0.11)
 const WORLD_MIN_Z = -280;
@@ -69,6 +72,7 @@ function resolveStaticCollision(
   playerFeetY: number,
   isSupportedByBridge: boolean,
   swimming: boolean,
+  playerRadius: number = PLAYER_RADIUS,
 ) {
   // 1. Bridge Supports: solid cylinder columns when player is beneath bridge deck elevation
   if (playerFeetY < BRIDGE_ROAD_Y) {
@@ -79,7 +83,7 @@ function resolveStaticCollision(
         const dx = candidate.x - supportX;
         const dz = candidate.z - supportZ;
         const distance = Math.hypot(dx, dz);
-        const minimumDistance = PLAYER_RADIUS + 0.65;
+        const minimumDistance = playerRadius + 0.65;
         if (distance < minimumDistance && distance > 0.0001) {
           candidate.x = supportX + (dx / distance) * minimumDistance;
           candidate.z = supportZ + (dz / distance) * minimumDistance;
@@ -98,8 +102,8 @@ function resolveStaticCollision(
   ) {
     candidate.x = THREE.MathUtils.clamp(
       candidate.x,
-      -BRIDGE_DECK_HALF_WIDTH + PLAYER_RADIUS,
-      BRIDGE_DECK_HALF_WIDTH - PLAYER_RADIUS,
+      -BRIDGE_DECK_HALF_WIDTH + playerRadius,
+      BRIDGE_DECK_HALF_WIDTH - playerRadius,
     );
   }
 
@@ -108,7 +112,7 @@ function resolveStaticCollision(
     const dx = candidate.x - tree.x;
     const dz = candidate.z - tree.z;
     if (Math.abs(dx) > 3.0 || Math.abs(dz) > 3.0) continue;
-    const minimumDistance = PLAYER_RADIUS + tree.radius;
+    const minimumDistance = playerRadius + tree.radius;
     const distanceSquared = dx * dx + dz * dz;
     if (distanceSquared >= minimumDistance * minimumDistance) continue;
     const distance = Math.sqrt(distanceSquared);
@@ -152,7 +156,7 @@ export default function BorovskoCamera() {
   const pitch = useRef(0);
   const mouseDelta = useRef({ x: 0, y: 0 });
 
-  const basePos = useRef(new THREE.Vector3(-4, 1.75 + BRIDGE_ROAD_Y, 55));
+  const basePos = useRef(new THREE.Vector3(-4, UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING + BRIDGE_ROAD_Y, 55));
   const velocity = useRef(new THREE.Vector2());
 
   // Focus / pointer-lock loss must not leave stored movement input running.
@@ -179,7 +183,9 @@ export default function BorovskoCamera() {
   const wasUnderwaterRef = useRef(false);
   const swimVerticalVelocity = useRef(0);
   const swimPhase = useRef(0);
-  const bodyEyeHeight = useRef(1.75);
+  const bodyEyeHeight = useRef(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING);
+  const eyeSpring = useRef(new DampedEyeHeight(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING));
+  const isSidlingRef = useRef(false);
   const crawlToggledRef = useRef(false);
   const lastLandState = useRef("");
   const submersionDuration = useRef(0);
@@ -216,6 +222,9 @@ export default function BorovskoCamera() {
       teleport: (x: number, y: number, z: number, nextYaw = 0, nextPitch = 0) => {
         basePos.current.set(x, y, z); yaw.current = nextYaw; pitch.current = nextPitch;
         velocity.current.set(0, 0); mouseDelta.current.x = mouseDelta.current.y = 0;
+        eyeSpring.current.reset(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING);
+        bodyEyeHeight.current = UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
+        isSidlingRef.current = false;
         solver.current.reset(nextYaw);
         physical.current.reset();
       },
@@ -320,11 +329,18 @@ export default function BorovskoCamera() {
     const pitchSign = inputManager.settings.invertY ? 1 : -1;
     yaw.current -= mouseDelta.current.x * lookSensitivity * currentProfile.turnScale * drowning.control;
     pitch.current += pitchSign * mouseDelta.current.y * lookSensitivity * drowning.control;
-    pitch.current = THREE.MathUtils.clamp(pitch.current, -Math.PI / 2.2, Math.PI / 2.2);
+    pitch.current = THREE.MathUtils.clamp(
+      pitch.current,
+      UNIFIED_LOCOMOTION.MIN_PITCH_RAD,
+      UNIFIED_LOCOMOTION.MAX_PITCH_RAD,
+    );
     mouseDelta.current.x = 0;
     mouseDelta.current.y = 0;
 
     const action = (name: keyof typeof inputManager.settings.bindings) => inputManager.settings.bindings[name].some(code => keys.current[code]);
+    const sidleRequested = action("sidle");
+    const sidlingNow = sidleRequested || isSidlingRef.current;
+    const collisionRadius = sidlingNow ? SIDLE_RADIUS : PLAYER_RADIUS;
     const forward = Number(action("moveForward")) - Number(action("moveBackward"));
     const strafe = Number(action("moveRight")) - Number(action("moveLeft"));
     const crouchRequested = action("crouch") || action("crouchToggle");
@@ -337,10 +353,15 @@ export default function BorovskoCamera() {
     const wantsRise = action("jumpOrAscend");
 
     const currentFeetY = basePos.current.y - bodyEyeHeight.current;
-    // Case eye anchors preserved (stand 1.75 / crouch 1.0); the crawl anchor
-    // keeps this case's stand height minus the shared stand->crawl delta.
-    const crawlEyeHeight = 1.75 - (UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING - UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING);
-    bodyEyeHeight.current = THREE.MathUtils.damp(bodyEyeHeight.current, isCrawling ? crawlEyeHeight : isCrouched ? 1.0 : 1.75, 10, dt);
+    // Shared human eye heights across standing, crouch, crawl and sidle.
+    const targetEyeHeight = isCrawling
+      ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
+      : isCrouched
+        ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING
+        : sidlingNow
+          ? UNIFIED_LOCOMOTION.EYE_HEIGHT_SIDLING
+          : UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
+    bodyEyeHeight.current = eyeSpring.current.update(targetEyeHeight, dt);
     const eyeHeight = bodyEyeHeight.current;
     basePos.current.y = currentFeetY + eyeHeight;
 
@@ -386,22 +407,17 @@ export default function BorovskoCamera() {
       ? { ...getWadingProfile(WADING_DEPTHS.maximum), speedScale: 0.22, acceleration: 2.5 }
       : currentProfile;
 
-    // Preserve this case's tuned valley traversal paces (3.8 m/s open terrain,
-    // 1.5 m/s careful/crouched) and wading scale, but derive direction from the
-    // shared model so backward/lateral movement is slower and diagonals never boost.
+    // Shared human ground speeds; wading/drowning remain a scalar reduction.
     const caseSpeedScale = movementProfile.speedScale * drowning.control;
     const landTarget = shouldSwim
       ? null
       : resolveLocomotionTarget(
           { forward: forward / (Math.hypot(forward, strafe) || 1), strafe: strafe / (Math.hypot(forward, strafe) || 1), sprint: false, crouch: isCrouched, crawl: isCrawling },
           0,
-          undefined,
-          {
-            forwardSpeed: 3.8 * caseSpeedScale,
-            crouchForwardSpeed: 1.5 * caseSpeedScale,
-            crawlForwardSpeed: 0.88 * caseSpeedScale,
-          },
         );
+    if (landTarget && caseSpeedScale !== 1) {
+      landTarget.targetVelocity.multiplyScalar(caseSpeedScale);
+    }
     const speed = shouldSwim ? WATER_LOCOMOTION.swimSpeed * caseSpeedScale * condition.speedScale : 0;
     const len = Math.hypot(forward, strafe) || 1;
     if (landTarget) {
@@ -452,6 +468,7 @@ export default function BorovskoCamera() {
       currentFeetY,
       candidateSupportedByBridge,
       shouldSwim,
+      collisionRadius,
     );
     nextX = resolvedPosition.current.x;
     nextZ = resolvedPosition.current.z;
@@ -506,16 +523,20 @@ export default function BorovskoCamera() {
       lastLandState.current = "";
       physical.current.reset();
     } else {
+      const physicalTarget = resolveLocomotionTarget(
+        { forward, strafe, sprint: false, crouch: isCrouched, crawl: isCrawling },
+        yaw.current,
+      );
+      if (caseSpeedScale !== 1) physicalTarget.targetVelocity.multiplyScalar(caseSpeedScale);
       const landStep = physical.current.update({
         caseId: "case-03", dt, x: nextX, z: nextZ, feetY: currentFeetY, yaw: yaw.current,
         velocity: new THREE.Vector2(
           -Math.sin(yaw.current)*velocity.current.y + Math.cos(yaw.current)*velocity.current.x,
           -Math.cos(yaw.current)*velocity.current.y - Math.sin(yaw.current)*velocity.current.x),
-        target: resolveLocomotionTarget({ forward, strafe, sprint: false, crouch: isCrouched, crawl: isCrawling }, yaw.current,
-          undefined, { forwardSpeed: 3.8 * caseSpeedScale, crouchForwardSpeed: 1.5 * caseSpeedScale, crawlForwardSpeed: 0.88 * caseSpeedScale }), tick: false,
+        target: physicalTarget, tick: false,
         surface: isWater && !onBridgeDeck ? "water" : "ground",
         waterDepth: isWater && !onBridgeDeck ? depthAtNext : undefined,
-        traversalRequested: wantsRise, sidleRequested: action("sidle"), crawling: isCrawling,
+        traversalRequested: wantsRise, sidleRequested, crawling: isCrawling,
         probe: {
           sample: (x,z) => {
             const bed = getValleyElevation(x,z);
@@ -525,7 +546,7 @@ export default function BorovskoCamera() {
           },
           blocked: (x,z) => {
             const candidate = new THREE.Vector3(x,basePos.current.y,z);
-            resolveStaticCollision(basePos.current,candidate,currentFeetY,currentOnBridge,false);
+            resolveStaticCollision(basePos.current,candidate,currentFeetY,currentOnBridge,false,collisionRadius);
             return Math.hypot(candidate.x-x,candidate.z-z) > 0.02;
           },
         },
@@ -534,6 +555,7 @@ export default function BorovskoCamera() {
       verticalVelocity.current = landStep.verticalVelocity;
       isGrounded.current = landStep.grounded;
       lastLandState.current = landStep.state;
+      isSidlingRef.current = sidleRequested || landStep.state === "sidle" || landStep.state === "squeeze";
     }
 
     const supportedDepth = onBridgeDeck ? 0 : depthAtNext;
@@ -601,6 +623,7 @@ export default function BorovskoCamera() {
       localStrafe: landTarget?.localStrafe ?? strafe / (Math.hypot(forward, strafe) || 1),
       forwardSpeed: landTarget?.localForward ?? forward / (Math.hypot(forward, strafe) || 1),
       impactVelocity: isGrounded.current ? Math.abs(verticalVelocity.current) : 0,
+      motionStrength: locomotionState.cameraMotionStrength,
     });
     applyFirstPersonCamera(
       camera,

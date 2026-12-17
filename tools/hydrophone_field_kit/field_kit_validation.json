@@ -1,0 +1,510 @@
+{
+  "glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\tools\\hydrophone_field_kit\\hydrophone_field_kit.glb",
+  "original_hydrophone_glb": "C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\tools\\hydrophone.glb",
+  "original_hydrophone_sha256": "9ec92fc9ae3676902ab1c54a574db52d9dfacb6eeed50dae0bc4f1d3a08d1d8f",
+  "blender_version": "5.2.1 LTS",
+  "checks": [
+    {
+      "check": "original_hydrophone_sha256",
+      "ok": true,
+      "detail": "9ec92fc9ae3676902ab1c54a574db52d9dfacb6eeed50dae0bc4f1d3a08d1d8f matches expected"
+    },
+    {
+      "check": "new_glb_exists",
+      "ok": true,
+      "detail": "14476344 bytes"
+    },
+    {
+      "check": "new_glb_magic",
+      "ok": true,
+      "detail": "0x46546c67"
+    },
+    {
+      "check": "new_glb_version_2",
+      "ok": true,
+      "detail": 2
+    },
+    {
+      "check": "new_glb_declared_length",
+      "ok": true,
+      "detail": "14476344 vs 14476344"
+    },
+    {
+      "check": "new_glb_json_bin",
+      "ok": true,
+      "detail": "GLTF chunk present"
+    },
+    {
+      "check": "new_glb_single_embedded_buffer",
+      "ok": true,
+      "detail": "[{'byteLength': 14394480}]"
+    },
+    {
+      "check": "new_glb_no_external_uris",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_images_embedded",
+      "ok": true,
+      "detail": [
+        [
+          "T_FieldKit_Rubber_Normal",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Rubber_Roughness",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Anodized_Normal",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Anodized_Roughness",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Steel_Normal",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Steel_BaseColor",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Steel_Roughness",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Leatherette_Normal",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Leatherette_BaseColor",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Polymer_Normal",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Anodized_Normal",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Steel_Normal",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Steel_BaseColor",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Steel_Roughness",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Guard_Roughness",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Rubber_Normal",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Cable_Roughness",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Anodized_Roughness",
+          "image/png"
+        ],
+        [
+          "T_Hydrophone_Boot_Roughness",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Polymer_Roughness",
+          "image/png"
+        ],
+        [
+          "T_FieldKit_Display",
+          "image/png"
+        ]
+      ]
+    },
+    {
+      "check": "new_glb_no_cameras",
+      "ok": true,
+      "detail": "None"
+    },
+    {
+      "check": "new_glb_no_lights_extension",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_no_animations_skins",
+      "ok": true,
+      "detail": {
+        "animations": 0,
+        "skins": 0
+      }
+    },
+    {
+      "check": "new_glb_no_draco_meshopt",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_mesh_count",
+      "ok": true,
+      "detail": 39
+    },
+    {
+      "check": "new_glb_primitives_are_meshes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_all_hydrophone_materials",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_original_textures_embedded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_new_kit_textures_embedded",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_new_kit_materials",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_materials_total",
+      "ok": true,
+      "detail": 28
+    },
+    {
+      "check": "new_glb_display_base_color_and_emissive_same_texture",
+      "ok": true,
+      "detail": "display_base=T_FieldKit_Display, display_emissive=T_FieldKit_Display, led_base=None, led_emissive=None"
+    },
+    {
+      "check": "new_glb_led_green_emissive_texture_exists",
+      "ok": true,
+      "detail": "led_emissive_texture=None, led_emissiveFactor=[0.043999999970197656, 0.550000011920929, 0.12100000196695326]"
+    },
+    {
+      "check": "new_glb_led_green_emissive_note",
+      "ok": true,
+      "detail": "LED green: emissiveFactor=[0.043999999970197656, 0.550000011920929, 0.12100000196695326], emissiveTexture=None"
+    },
+    {
+      "check": "new_glb_emissive_only_in_expected",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_rubber_polymer_metalness_zero",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_color_texture_binding_srgb",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_roughness_normal_texture_binding_noncolor",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "new_glb_display_texture_srgb",
+      "ok": true,
+      "detail": "display colorSpace=None"
+    },
+    {
+      "check": "reimport_no_cameras_lights",
+      "ok": true,
+      "detail": {
+        "cameras": [],
+        "lights": []
+      }
+    },
+    {
+      "check": "reimport_39_meshes",
+      "ok": true,
+      "detail": 39
+    },
+    {
+      "check": "reimport_kit_meshes_present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "reimport_hydro_meshes_present",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "reimport_no_unexpected_meshes",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "reimport_hydrophone_root_present",
+      "ok": true,
+      "detail": [
+        "Assembly_AcousticSection",
+        "Assembly_Cable",
+        "Assembly_CableGland",
+        "Assembly_Connections",
+        "Assembly_DeploymentWeight",
+        "Assembly_EndFittings",
+        "Assembly_Headphones",
+        "Assembly_Hydrophone",
+        "Assembly_Identification",
+        "Assembly_MainHousing",
+        "Assembly_Recorder",
+        "Assembly_Reel",
+        "Hydrophone_Field_Kit",
+        "Hydrophone_H28"
+      ]
+    },
+    {
+      "check": "reimport_kit_assembly_groups",
+      "ok": true,
+      "detail": "assembly groups expected; reimport uses group empties named in build"
+    },
+    {
+      "check": "hydrosensor_length_local",
+      "ok": true,
+      "detail": 180.0
+    },
+    {
+      "check": "hydrohousing_diameter_local",
+      "ok": true,
+      "detail": 28.285
+    },
+    {
+      "check": "hydrobody_height_local",
+      "ok": true,
+      "detail": 28.0
+    },
+    {
+      "check": "hypowidth_plate_local",
+      "ok": true,
+      "detail": 28.285
+    },
+    {
+      "check": "hydrocable_diameter_local",
+      "ok": true,
+      "detail": 5.029
+    },
+    {
+      "check": "hydrocable_dia_from_root",
+      "ok": true,
+      "detail": "100 samples"
+    },
+    {
+      "check": "hydrocable_dia_nominal_range",
+      "ok": true,
+      "detail": "min=0.00249 max=0.00251"
+    },
+    {
+      "check": "hydrooriginal_texture_count_local",
+      "ok": true,
+      "detail": true
+    },
+    {
+      "check": "hydrooriginal_materials_local",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "hydrooriginal_texture_names_local",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "hydrooriginal_cable_triangles_local",
+      "ok": true,
+      "detail": "expected 9120, got 9120"
+    },
+    {
+      "check": "kit_overall_footprint_fit",
+      "ok": true,
+      "detail": [
+        719.32,
+        455.31,
+        357.38
+      ]
+    },
+    {
+      "check": "kit_overall_height_not_tall",
+      "ok": true,
+      "detail": [
+        719.32,
+        455.31,
+        357.38
+      ]
+    },
+    {
+      "check": "reel_flange_radial_range",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "studio_camera_winding_present",
+      "ok": true,
+      "detail": "build_field_kit.py creates Studio_Camera_Winding"
+    },
+    {
+      "check": "main_cable_one_component",
+      "ok": true,
+      "detail": {
+        "components": 1,
+        "boundary": 0,
+        "nonmanifold": 0
+      }
+    },
+    {
+      "check": "main_cable_closed_manifold",
+      "ok": true,
+      "detail": {
+        "components": 1,
+        "boundary": 0,
+        "nonmanifold": 0
+      }
+    },
+    {
+      "check": "main_cable_start_at_inline_boot",
+      "ok": true,
+      "detail": "0.0000 m"
+    },
+    {
+      "check": "main_cable_end_at_xlr_boot",
+      "ok": true,
+      "detail": "0.0000 m"
+    },
+    {
+      "check": "hp_cable_one_component",
+      "ok": true,
+      "detail": {
+        "components": 1,
+        "boundary": 0,
+        "nonmanifold": 0
+      }
+    },
+    {
+      "check": "hp_cable_closed_manifold",
+      "ok": true,
+      "detail": {
+        "components": 1,
+        "boundary": 0,
+        "nonmanifold": 0
+      }
+    },
+    {
+      "check": "hp_cable_start_at_earcup_boot",
+      "ok": true,
+      "detail": "0.0000 m"
+    },
+    {
+      "check": "hp_cable_end_at_phone_boot",
+      "ok": true,
+      "detail": "0.0000 m"
+    },
+    {
+      "check": "orig_cable_free_end_at_inline_connector",
+      "ok": true,
+      "detail": "0.0010 m (expected free end <Vector (0.0070, -0.0155, 0.0345)>)"
+    },
+    {
+      "check": "orig_cable_tangent_points_reelward",
+      "ok": true,
+      "detail": "-0.9744"
+    },
+    {
+      "check": "main_cable_end_at_recorder_xlr",
+      "ok": true,
+      "detail": "0.0000 m"
+    },
+    {
+      "check": "orig_cable_meets_inline",
+      "ok": true,
+      "detail": "0.0010 m"
+    },
+    {
+      "check": "main_cable_starts_at_inline_front_boot",
+      "ok": true,
+      "detail": "0.0000 m"
+    },
+    {
+      "check": "hp_cable_starts_at_headphones",
+      "ok": true,
+      "detail": "0.0030 m"
+    },
+    {
+      "check": "hp_cable_ends_at_recorder_phone",
+      "ok": true,
+      "detail": "0.0000 m"
+    },
+    {
+      "check": "main_cable_passes_guide_roller",
+      "ok": true,
+      "detail": "0.0021 m"
+    },
+    {
+      "check": "main_cable_diameter_5mm",
+      "ok": true,
+      "detail": 4.978
+    },
+    {
+      "check": "main_cable_radius_centreline",
+      "ok": true,
+      "detail": 0.0025
+    },
+    {
+      "check": "hp_cable_diameter_3mm",
+      "ok": true,
+      "detail": 3.092
+    },
+    {
+      "check": "inline_connector_footprint_portable",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "headphones_tabletop_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "recorder_tabletop_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "weight_tabletop_size",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "check": "kit_meshes_topology_closed",
+      "ok": true,
+      "detail": ""
+    }
+  ],
+  "passed": true,
+  "failures": []
+}

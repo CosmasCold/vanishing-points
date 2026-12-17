@@ -37,7 +37,7 @@ export const ADVANCED_LOCOMOTION = {
   /** Lateral probe offsets used to measure the walkable width under the body. */
   WIDTH_PROBES: [0.18, 0.34, 0.52, 0.72] as readonly number[],
   /** Height difference treated as the same walkable level (stairs/thresholds). */
-  STEP_TOLERANCE: 0.28,
+  STEP_TOLERANCE: 0.38,
   /** Longitudinal probe distance (meters) for the ground in front/behind. */
   NEAR_PROBE: 0.35,
   /** Predictive edge probe distance for a walker at rest. */
@@ -55,8 +55,8 @@ export const ADVANCED_LOCOMOTION = {
   /** Wall probe distances used for sidling (body center to wall face). */
   WALL_PROBES: [0.38, 0.48, 0.58] as readonly number[],
   /** Body offset kept from the wall while sidling. */
-  SIDLE_OFFSET: 0.34,
-  SIDLE_SPEED: 0.55,
+  SIDLE_OFFSET: 0.30,
+  SIDLE_SPEED: 0.65,
   SIDLE_EXIT_SPACE: 0.95,
 
   BALANCE_SPEED: 0.75,
@@ -73,7 +73,8 @@ export const ADVANCED_LOCOMOTION = {
 
   GRAVITY: 9.81,
   JUMP_VELOCITY: 4.2,
-  AIR_CONTROL_SCALE: 0.15,
+  JUMP_COOLDOWN: 0.25,
+  AIR_CONTROL_SCALE: 0,
   MAX_SUBSTEP: 1 / 120,
   /** Below this the player has escaped the world and is restored to safe ground. */
   /** Fallen far below the last safe support: recover rather than fall forever. */
@@ -82,9 +83,9 @@ export const ADVANCED_LOCOMOTION = {
   LANDING_ORDINARY_SPEED: 1.2,
   LANDING_HEAVY_SPEED: 4.0,
   LANDING_SEVERE_SPEED: 7.5,
-  LANDING_DIP_ORDINARY: 0.06,
-  LANDING_DIP_HEAVY: 0.12,
-  LANDING_DIP_SEVERE: 0.16,
+  LANDING_DIP_ORDINARY: 0.03,
+  LANDING_DIP_HEAVY: 0.045,
+  LANDING_DIP_SEVERE: 0.06,
   LANDING_SLOW_ORDINARY: 0.55,
   LANDING_SLOW_HEAVY: 0.3,
   LANDING_SLOW_SEVERE: 0.0,
@@ -413,6 +414,7 @@ export class AdvancedLocomotionController {
   private stumbleCooldown = 0;
   private jumpPressed = false;
   private canJump = true;
+  private jumpCooldown = 0;
   /** Accumulated instability from sustained hazard exposure (0..1.4). */
   private footingDebt = 0;
   private landingTime = 0;
@@ -565,6 +567,7 @@ export class AdvancedLocomotionController {
     this.landingDuration = 0;
     this.landingDip = 0;
     this.landingSpeedScale = 1;
+    this.jumpCooldown = 0;
     this.lastGrounded = { x, z, feetY };
     this.prevVelocity.set(0, 0);
     this.prevWidth = 0;
@@ -673,6 +676,8 @@ export class AdvancedLocomotionController {
       this.state = "landing";
       this.stumbleCorrectionLeft = 0;
     }
+    // No immediate re-jump after touchdown (prevents bunny-hopping).
+    this.jumpCooldown = A.JUMP_COOLDOWN;
     this.lastGrounded = { x, z, feetY: this.feetY };
   }
 
@@ -857,6 +862,7 @@ export class AdvancedLocomotionController {
     r.recovery = null;
     r.grab = null;
     r.correction.set(0, 0);
+    if (this.jumpCooldown > 0) this.jumpCooldown = Math.max(0, this.jumpCooldown - dt);
     r.events.slip = false;
     r.events.trip = false;
     r.events.softness = 0;
@@ -937,6 +943,7 @@ export class AdvancedLocomotionController {
     if (
       jumpHeld &&
       this.canJump &&
+      this.jumpCooldown <= 0 &&
       this.grounded &&
       posture !== "crawl" &&
       this.state !== "squeeze" &&
@@ -1055,6 +1062,26 @@ export class AdvancedLocomotionController {
     );
     this.lastSupport = support;
     r.support = support;
+
+    // Walkable slope enforcement: a surface steeper than the shared standard
+    // cannot be climbed or traversed across; only dropping downhill is allowed
+    // so steep rock faces never become runnable ramps.
+    let slopeBlocked = false;
+    if (support.centerSupported && posture !== "crawl") {
+      const slopeLimitRad = getTraversalStandard().slope.walkableRad;
+      if (Math.atan(support.slope) > slopeLimitRad) {
+        const wantLen = Math.hypot(this.targetVelocity.x, this.targetVelocity.y);
+        const ux = wantLen > 0.05 ? this.targetVelocity.x / wantLen : dirX;
+        const uz = wantLen > 0.05 ? this.targetVelocity.y / wantLen : dirZ;
+        const ahead = input.probe.sample(
+          input.x + ux * A.NEAR_PROBE,
+          input.z + uz * A.NEAR_PROBE,
+        );
+        if (!ahead.solid || ahead.height >= support.centerHeight - 0.02) {
+          slopeBlocked = true;
+        }
+      }
+    }
 
     // Step-off detection: the ground is meaningfully below the feet.
     if (this.grounded && (!support.centerSupported || this.feetY - support.centerHeight > A.FALL_DROP)) {
@@ -1330,6 +1357,8 @@ export class AdvancedLocomotionController {
       const tractionCap = Math.max(S.velocity.cautious, S.velocity.run * (1.05 - this.slip * 0.6));
       speedCap = Math.min(speedCap, tractionCap);
     }
+
+    if (slopeBlocked) speedCap = 0;
 
     // Speed cap applied to the resolved target (direction preserved).
     const targetLen = this.targetVelocity.length();

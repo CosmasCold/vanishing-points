@@ -31,12 +31,12 @@ export const DOOR_OPENING_CENTER_X = CARREL_DOOR_APERTURE.centerX;
 // (EYE_HEIGHT_STANDING / EYE_HEIGHT_CROUCHING) and St. Elmo. The legacy
 // 1.9484 m value sat above the 1.80 m investigator's head top and only
 // agreed with the anchored camera by accident when the anchor was inactive.
-export const PLAYER_EYE_HEIGHT = 1.68;
-export const PLAYER_CROUCH_EYE_HEIGHT = 1.12;
-export const WALK_SPEED = 2.4;
-export const CROUCH_SPEED = 1.4;
+export const PLAYER_EYE_HEIGHT = 1.70;
+export const PLAYER_CROUCH_EYE_HEIGHT = 1.08;
+export const WALK_SPEED = 1.45;
+export const CROUCH_SPEED = 0.95;
 
-export const WALK_CYCLE_SPEED = 1.65;
+export const WALK_CYCLE_SPEED = 1.45;
 export const WALK_BOB_VERTICAL = 0.014;
 export const WALK_BOB_LATERAL = 0.0045;
 export const WALK_BOB_FORWARD = 0.003;

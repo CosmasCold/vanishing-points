@@ -9,6 +9,7 @@ import { PhysicalTraversal } from "../shared/PhysicalTraversal";
 
 import {
   BiomechanicalLocomotionSolver,
+  DampedEyeHeight,
   UNIFIED_LOCOMOTION,
   advanceLocomotionVelocity,
   locomotionState,
@@ -35,6 +36,7 @@ import { resolvePosture } from "../shared/AdvancedLocomotion";
 import { createPlayerFrame } from "@/lib/framework/traversal/PlayerSimulation";
 import { resolveTraversalState } from "@/lib/framework/traversal/TraversalStateModel";
 import { getTraversalManager } from "@/lib/framework/TraversalManager";
+import { sidleRadiusFor } from "@/lib/physics/playerBodyProfile";
 
 /** One reusable frame for the authoritative player record. */
 const _playerFrame = createPlayerFrame();
@@ -74,6 +76,8 @@ export default function VallencourtCamera({
   const keys = useRef<Record<string, boolean>>({});
   const solver = useRef(new BiomechanicalLocomotionSolver());
   const fpCamera = useRef(new FirstPersonCameraModel());
+  const eyeSpring = useRef(new DampedEyeHeight(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING));
+  const isSidlingRef = useRef(false);
 
   const initX = VALLENCOURT_SPAWN.position[0];
   const initZ = VALLENCOURT_SPAWN.position[2];
@@ -119,6 +123,8 @@ export default function VallencourtCamera({
         yaw.current = yRot;
         pitch.current = pRot;
         velocity.current.set(0, 0, 0);
+        eyeSpring.current.reset(UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING);
+        isSidlingRef.current = false;
         playerPoseRef.current = { x, y: pos.current.y, z, feetY: FY, yaw: yRot };
       },
       /** Render one frame off the animation loop and return it as a PNG data URL. */
@@ -221,8 +227,8 @@ export default function VallencourtCamera({
       const pitchSign = inputManager.settings.invertY ? 1 : -1;
       yaw.current -= dx * sens;
       pitch.current = Math.max(
-        -Math.PI / 2.25,
-        Math.min(Math.PI / 2.25, pitch.current + pitchSign * dy * sens),
+        UNIFIED_LOCOMOTION.MIN_PITCH_RAD,
+        Math.min(UNIFIED_LOCOMOTION.MAX_PITCH_RAD, pitch.current + pitchSign * dy * sens),
       );
     };
 
@@ -337,10 +343,15 @@ export default function VallencourtCamera({
     const nextX = prevX + velocity.current.x * dt;
     const nextZ = prevZ + velocity.current.z * dt;
 
+    const sidleRequested = inputManager.settings.bindings.sidle.some(code => keys.current[code]);
+    const sidlingNow = sidleRequested || isSidlingRef.current;
+    const collisionRadius = sidlingNow
+      ? sidleRadiusFor(VALLENCOURT_LOCOMOTION.radius)
+      : VALLENCOURT_LOCOMOTION.radius;
     const [colX, colZ] = resolveVallencourtCollision(
       nextX,
       nextZ,
-      VALLENCOURT_LOCOMOTION.radius,
+      collisionRadius,
       feetY.current,
       openSecretsRef.current,
     );
@@ -352,17 +363,19 @@ export default function VallencourtCamera({
       caseId: "case-08", dt, x: colX, z: colZ, feetY: feetY.current, yaw: yaw.current,
       velocity: vallVel, target: vallTarget,
       traversalRequested: inputManager.settings.bindings.jumpOrAscend.some(code => keys.current[code]),
-      sidleRequested: inputManager.settings.bindings.sidle.some(code => keys.current[code]),
+      sidleRequested,
       crawling: isCrawling,
       probe: {
         sample: (x, z) => ({ height: vallencourtFloorHeight(x, z, feetY.current, openSecretsRef.current), solid: true }),
-        blocked: (x, z) => { const [rx, rz] = resolveVallencourtCollision(x, z, VALLENCOURT_LOCOMOTION.radius, feetY.current, openSecretsRef.current); return Math.hypot(rx-x, rz-z) > 0.02; },
+        blocked: (x, z) => { const [rx, rz] = resolveVallencourtCollision(x, z, collisionRadius, feetY.current, openSecretsRef.current); return Math.hypot(rx-x, rz-z) > 0.02; },
       },
     });
     feetY.current = physicalStep.pose.y;
     velocity.current.set(vallVel.x, 0, vallVel.y);
     pos.current.x = physicalStep.pose.x; pos.current.z = physicalStep.pose.z;
     pos.current.y += feetY.current - physicalStep.previousFeetY;
+    const sidlingAfterStep = sidleRequested || physicalStep.state === "sidle" || physicalStep.state === "squeeze";
+    isSidlingRef.current = sidlingAfterStep;
 
     // Shared authoritative player record (Phase 8.1).
     {
@@ -401,18 +414,14 @@ export default function VallencourtCamera({
       getTraversalManager().applyFrame(frame);
     }
 
-    const standEye = feetY.current + UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
-    const crouchEye = feetY.current + UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING;
-    const crawlEye = feetY.current + UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING;
-    const eyeTarget = isCrawling ? crawlEye : crouch ? crouchEye : standEye;
-    const eyeDiff = eyeTarget - pos.current.y;
-    if (Math.abs(eyeDiff) > 0.0001) {
-      const eyeRange = Math.abs(standEye - eyeTarget);
-      const eyeSpeed = eyeRange / (eyeDiff < 0 ? 0.32 : 0.38);
-      pos.current.y += Math.sign(eyeDiff) * Math.min(Math.abs(eyeDiff), eyeSpeed * dt);
-    } else {
-      pos.current.y = eyeTarget;
-    }
+    const eyeTarget = isCrawling
+      ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
+      : crouch
+        ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CROUCHING
+        : sidlingAfterStep
+          ? UNIFIED_LOCOMOTION.EYE_HEIGHT_SIDLING
+          : UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING;
+    pos.current.y = feetY.current + eyeSpring.current.update(eyeTarget, dt);
 
     const actualDisp = Math.hypot(colX - prevX, colZ - prevZ);
     // Collision is authoritative: strip velocity pushed into a wall so the
@@ -467,6 +476,7 @@ export default function VallencourtCamera({
       localStrafe: vallTarget.localStrafe,
       forwardSpeed: vallTarget.localForward * hSpeed,
       impactVelocity: physicalStep.events.impactSpeed,
+      motionStrength: locomotionState.cameraMotionStrength,
     });
     applyFirstPersonCamera(camera, pos.current.x, pos.current.y, pos.current.z, yaw.current, pitch.current, fp, dt);
 

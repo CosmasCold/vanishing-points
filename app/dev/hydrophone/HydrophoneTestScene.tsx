@@ -41,7 +41,7 @@ import { getRenderingFramework } from "@/lib/rendering/RenderingFramework";
 /* Route constants and shot list                                       */
 /* ------------------------------------------------------------------ */
 
-export const HYDROPHONE_TEST_GLB_URL = "/dev/hydrophone/hydrophone.glb";
+export const HYDROPHONE_TEST_GLB_URL = "/dev/hydrophone/hydrophone-glb";
 export const DEFAULT_HYDROPHONE_SHOT_ID = "env-hero";
 
 const BENCH_TOP_Y = 0.78;

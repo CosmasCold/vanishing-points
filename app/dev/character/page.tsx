@@ -49,7 +49,7 @@ const CLIP_ORDER = [
   "ReachingOut",
   "SittingIdle",
 ] as const;
-type ViewName = "front" | "side" | "close" | "hand";
+type ViewName = "front" | "side" | "close" | "face" | "hand";
 
 function StudioLights() {
   return (
@@ -74,7 +74,7 @@ function OrbitControlsRef({ controlsRef }: { controlsRef: React.MutableRefObject
       ref={controlsRef}
       makeDefault
       target={[0, 1.05, 0]}
-      minDistance={0.5}
+      minDistance={0.28}
       maxDistance={6}
       maxPolarAngle={Math.PI / 2 + 0.08}
     />
@@ -286,6 +286,12 @@ function Scene({
   useEffect(() => {
     const controls = controlsRef.current;
     if (!controls) return;
+    if (view === "face") {
+      controls.target.set(0.0, 1.56, 0.04);
+      camera.position.set(0.22, 1.60, 0.56);
+      controls.update();
+      return;
+    }
     if (view === "hand") {
       const mount = (scene.userData as Record<string, unknown>)[
         HAND_FLASHLIGHT_MOUNT_KEY
@@ -507,7 +513,7 @@ function CharacterPreviewInner() {
             <span style={{ color: "#c9d1d9", minWidth: 34 }}>{fadeDuration.toFixed(2)}s</span>
           </label>
           <span style={{ color: "#8b949e" }}>VIEW</span>
-          {(["front", "side", "close", "hand"] as ViewName[]).map((v) => (
+          {(["front", "side", "close", "face", "hand"] as ViewName[]).map((v) => (
             <button
               key={v}
               type="button"

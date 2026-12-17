@@ -2,12 +2,12 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import LoadingScreen from "@/components/boot/LoadingScreen";
+import LoadingScreen, { type BootExit } from "@/components/boot/LoadingScreen";
 import { bootTasks } from "@/lib/boot/bootTasks";
 import { createWarmupLifetime } from "@/lib/engine/engineLifecycle";
 
 type BootSequenceProps = {
-  onComplete: () => void;
+  onComplete: (exit: BootExit) => void;
 };
 
 /**
@@ -71,13 +71,16 @@ export default function BootSequence({ onComplete }: BootSequenceProps) {
     };
   }, []);
 
-  const handleEnter = useCallback(() => {
-    if (!ready) {
-      return;
-    }
+  const handleEnter = useCallback(
+    (exit: BootExit) => {
+      if (!ready) {
+        return;
+      }
 
-    onComplete();
-  }, [ready, onComplete]);
+      onComplete(exit);
+    },
+    [ready, onComplete],
+  );
 
   return (
     <LoadingScreen

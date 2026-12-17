@@ -279,8 +279,10 @@ export const SLAB_T = 0.6;
 
 export const VALLENCOURT_LOCOMOTION = {
   radius: 0.36,
+  // Continuous ramp tolerance for the circulation plan checks; live traversal
+  // still enforces the shared step/slope standard.
   maxStep: 0.48,
-  bodyHeight: 1.7,
+  bodyHeight: 1.8,
 } as const;
 
 /* ------------------------------------------------------------------ */

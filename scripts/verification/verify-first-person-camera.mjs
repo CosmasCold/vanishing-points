@@ -54,40 +54,40 @@ function drive(model, seconds, input, collect) {
   check("idle finite", finite(out));
 }
 
-// 2. Walk cadence (clip anchor: 1.65 m/s -> 1.94 Hz).
+// 2. Walk cadence (clip anchor: 1.45 m/s -> 1.86 Hz).
 {
   const m = new FirstPersonCameraModel();
-  drive(m, 1, { speed: 1.65, state: "walk" });
-  const phase0 = m.update({ dt: DT, yaw: 0, speed: 1.65, verticalVelocity: 0, grounded: true, crouched: false, state: "walk" }).gaitPhase;
+  drive(m, 1, { speed: 1.45, state: "walk" });
+  const phase0 = m.update({ dt: DT, yaw: 0, speed: 1.45, verticalVelocity: 0, grounded: true, crouched: false, state: "walk" }).gaitPhase;
   let minY = Infinity, maxY = -Infinity, freq = 0;
-  const out = drive(m, 10, { speed: 1.65, state: "walk" }, (o) => {
+  const out = drive(m, 10, { speed: 1.45, state: "walk" }, (o) => {
     minY = Math.min(minY, o.offsetY);
     maxY = Math.max(maxY, o.offsetY);
     freq = o.stepFrequency;
   });
   const measured = (out.gaitPhase - phase0) / (2 * Math.PI * 10);
-  check("walk step frequency ~1.94 Hz", approx(measured, 1.94, 0.12) && approx(freq, 1.94, 0.12), { measured: +measured.toFixed(3), freq: +freq.toFixed(3) });
+  check("walk step frequency ~1.86 Hz", approx(measured, 1.86, 0.12) && approx(freq, 1.86, 0.12), { measured: +measured.toFixed(3), freq: +freq.toFixed(3) });
   check("walk bob visible but subtle", maxY - minY > 0.03 && maxY - minY < 0.09, { peakToPeak: +(maxY - minY).toFixed(4) });
 }
 
-// 3. Run: cadence 2.86 Hz, exertion + FOV widening.
+// 3. Jog: cadence 2.50 Hz at 2.85 m/s, exertion + FOV widening.
 {
   const m = new FirstPersonCameraModel();
-  const out = drive(m, 8, { speed: 3.6, state: "run" });
-  check("run step frequency ~2.86 Hz", approx(out.stepFrequency, 2.86, 0.15), { freq: +out.stepFrequency.toFixed(3) });
+  const out = drive(m, 8, { speed: 2.85, state: "run" });
+  check("run step frequency ~2.5 Hz", approx(out.stepFrequency, 2.5, 0.15), { freq: +out.stepFrequency.toFixed(3) });
   check("run exertion saturates", out.exertion > 0.9, { exertion: +out.exertion.toFixed(3) });
   check("run fov widens", out.fovDelta > 2.2 && out.fovDelta < 4.2, { fovDelta: +out.fovDelta.toFixed(3) });
 }
 
-// 4. Crouch-walk: short stride cadence ~1.93 Hz at 0.85 m/s, reduced bob.
+// 4. Crouch-walk: short stride cadence ~1.61 Hz at 0.95 m/s, reduced bob.
 {
   const m = new FirstPersonCameraModel();
   let minY = Infinity, maxY = -Infinity;
-  const out = drive(m, 6, { speed: 0.85, state: "crouch", crouched: true }, (o) => {
+  const out = drive(m, 6, { speed: 0.95, state: "crouch", crouched: true }, (o) => {
     minY = Math.min(minY, o.offsetY);
     maxY = Math.max(maxY, o.offsetY);
   });
-  check("crouch-walk frequency ~1.93 Hz", approx(out.stepFrequency, 1.93, 0.25), { freq: +out.stepFrequency.toFixed(3) });
+  check("crouch-walk frequency ~1.61 Hz", approx(out.stepFrequency, 1.61, 0.25), { freq: +out.stepFrequency.toFixed(3) });
   check("crouch bob reduced", maxY - minY < 0.05, { peakToPeak: +(maxY - minY).toFixed(4) });
 }
 
@@ -101,7 +101,7 @@ function drive(model, seconds, input, collect) {
     const o = m.update({ dt: DT, yaw: 0, speed: 0, verticalVelocity: 0, grounded: true, crouched: false, state: "land", impactVelocity: 8 });
     minY = Math.min(minY, o.offsetY);
   }
-  check("landing dip depth scales with impact", minY < -0.08 && minY > -0.45, { minY: +minY.toFixed(3) });
+  check("landing dip is a soft 3-6 cm weight shift", minY <= -0.03 && minY >= -0.065, { minY: +minY.toFixed(3) });
   const settled = drive(m, 2.5, { state: "idle" });
   check("landing decays to rest", Math.abs(settled.offsetY) < 0.015, { offsetY: +settled.offsetY.toFixed(4) });
 }
@@ -115,7 +115,7 @@ function drive(model, seconds, input, collect) {
     const o = m.update({ dt: DT, yaw: 0, speed: 0, verticalVelocity: -7, grounded: true, crouched: false, state: "land" });
     minY = Math.min(minY, o.offsetY);
   }
-  check("landing dip from vy alone", minY < -0.06, { minY: +minY.toFixed(3) });
+  check("landing dip from vy alone", minY <= -0.03 && minY >= -0.065, { minY: +minY.toFixed(3) });
 }
 
 // 6. Stumble: impulse on state entry, then decay.
@@ -196,6 +196,16 @@ function drive(model, seconds, input, collect) {
     }
   }
   check("fuzz bounded + finite (3600 frames)", ok, worst || undefined);
+}
+
+// 9b. cameraMotionStrength 0 removes every additive camera offset/rotation.
+{
+  const m = new FirstPersonCameraModel();
+  let maxMotion = 0;
+  drive(m, 4, { speed: 1.45, state: "walk", localStrafe: 0.8, motionStrength: 0 }, (o) => {
+    maxMotion = Math.max(maxMotion, Math.abs(o.offsetX), Math.abs(o.offsetY), Math.abs(o.offsetZ), Math.abs(o.pitch), Math.abs(o.roll));
+  });
+  check("motion strength 0 zeros additive camera motion", maxMotion < 1e-9, { maxMotion: +maxMotion.toExponential(2) });
 }
 
 // 10. Reset returns to neutral.

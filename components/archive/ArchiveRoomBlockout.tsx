@@ -13,7 +13,6 @@ import { useGameStore } from "@/stores/gameStore";
 import { NARRATIVE_FLAGS } from "@/data/narrativeTypes";
 import ArchiveCorridorNetwork from "./corridor/ArchiveCorridorNetwork";
 import { FlashlightRig } from '../shared/FlashlightRig';
-import { PlayerCharacterBody } from "../shared/PlayerCharacterBody";
 import { ArchiveTerminalCamera, archiveChairMotion, type ArchiveTerminalFocus } from './room/ArchiveInteractionMotion';
 import ArchivePostProcessing from "./ArchivePostProcessing";
 import ArchiveEnvironmentProbe from "./ArchiveEnvironmentProbe";
@@ -31,6 +30,7 @@ import { FirstPersonCameraModel } from "@/lib/firstPersonCamera/FirstPersonCamer
 import { applyFirstPersonCamera } from "@/components/shared/FirstPersonCameraRig";
 import {
   BiomechanicalLocomotionSolver,
+  DampedEyeHeight,
   advanceLocomotionVelocity,
   emitLocomotionScrape,
   installLocomotionAbortHandlers,
@@ -500,6 +500,7 @@ function ArchiveCamera({
   const crawlToggledRef = useRef(false);
   const biomechanicalSolverRef = useRef(new BiomechanicalLocomotionSolver(0.211));
   const fpCameraRef = useRef(new FirstPersonCameraModel());
+  const eyeSpringRef = useRef(new DampedEyeHeight(PLAYER_EYE_HEIGHT));
   // Shared physical traversal: the Archive supplies support/wall answers from
   // its own surveyed floor and the controller decides about footing. Vertical
   // integration stays with the Archive's floor resolver (see the probe module).
@@ -1082,11 +1083,10 @@ function ArchiveCamera({
         mouseDelta.x = 0;
         mouseDelta.y = 0;
 
-        const pitchLimit = THREE.MathUtils.degToRad(84);
         pitchRef.current = THREE.MathUtils.clamp(
           pitchRef.current,
-          -pitchLimit,
-          pitchLimit,
+          UNIFIED_LOCOMOTION.MIN_PITCH_RAD,
+          UNIFIED_LOCOMOTION.MAX_PITCH_RAD,
         );
       }
 
@@ -1108,21 +1108,19 @@ function ArchiveCamera({
       isHoldingCrouch = posture !== "stand";
       isCrouchedRef.current = isHoldingCrouch;
       isCrawlingRef.current = isCrawling;
+      const sidleRequested = inputManager.isDown("sidle");
+      const sidlingNow =
+        sidleRequested ||
+        advancedLocomotionRef.current.state === "sidle" ||
+        advancedLocomotionRef.current.state === "squeeze";
       const targetEyeHeight = isCrawling
-        ? PLAYER_EYE_HEIGHT - (UNIFIED_LOCOMOTION.EYE_HEIGHT_STANDING - UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING)
+        ? UNIFIED_LOCOMOTION.EYE_HEIGHT_CRAWLING
         : isHoldingCrouch
           ? PLAYER_CROUCH_EYE_HEIGHT
-          : PLAYER_EYE_HEIGHT;
-      // Spec: stand->crouch 0.32s, crouch->stand 0.38s, smooth time-based ramp
-      const eyeDiff = targetEyeHeight - currentEyeHeightRef.current;
-      if (Math.abs(eyeDiff) > 0.0001) {
-        const eyeRange = Math.abs(PLAYER_EYE_HEIGHT - PLAYER_CROUCH_EYE_HEIGHT);
-        const eyeSpeed = eyeRange / (eyeDiff < 0 ? 0.32 : 0.38);
-        currentEyeHeightRef.current +=
-          Math.sign(eyeDiff) * Math.min(Math.abs(eyeDiff), eyeSpeed * frameDelta);
-      } else {
-        currentEyeHeightRef.current = targetEyeHeight;
-      }
+          : sidlingNow
+            ? UNIFIED_LOCOMOTION.EYE_HEIGHT_SIDLING
+            : PLAYER_EYE_HEIGHT;
+      currentEyeHeightRef.current = eyeSpringRef.current.update(targetEyeHeight, frameDelta);
       basePos.y = currentEyeHeightRef.current;
 
       const forward = Number(inputManager.isDown("moveForward")) - Number(inputManager.isDown("moveBackward"));
@@ -1157,7 +1155,7 @@ function ArchiveCamera({
         crouched: isHoldingCrouch,
         crawling: isCrawling,
         sprinting: locomotionTarget.mode === "run",
-        sidleRequested: inputManager.isDown("sidle"),
+        sidleRequested,
         traversalRequested: false,
         probe: archiveProbeRef.current,
         surface: archiveSurfaceRef.current,
@@ -1694,6 +1692,7 @@ function ArchiveCamera({
         localStrafe: locomotionTarget.localStrafe,
         forwardSpeed: locomotionTarget.localForward * horizontalSpeed,
         impactVelocity: advanced.events.impactSpeed,
+        motionStrength: locomotionState.cameraMotionStrength,
       });
       applyFirstPersonCamera(
         camera,
@@ -1704,7 +1703,7 @@ function ArchiveCamera({
         pitchRef.current,
         fp,
         frameDelta,
-        { pitch: stairPitchBiasRef.current },
+        { pitch: stairPitchBiasRef.current * locomotionState.cameraMotionStrength },
       );
 
       // Shared authoritative player record (Phase 8.1): same frame every
@@ -3424,7 +3423,6 @@ export default function ArchiveRoomBlockout() {
           <ArchiveStoreyLoader openDoorsRef={openDoorsRef} />
 
           <FlashlightRig enabled={false} intensity={480} bounceIntensity={2.4} waterInteraction={false} archive />
-          <PlayerCharacterBody visible={!isSeated} />
           <ArchivePrecompileWarmup />
         </Suspense>
       </Canvas>

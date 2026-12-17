@@ -1,0 +1,41 @@
+00:04.781  blend            | Read blend: "C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\laser_prism_master.blend"
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\render_mechanical.py:20: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\render_mechanical.py:28: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  gm.use_nodes=True
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\render_mechanical.py:65: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  m.use_nodes=True
+00:46.297  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\breakdown_components.png'
+00:46.297  blend            | Read blend: "C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\laser_prism_master.blend"
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\render_mechanical.py:84: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world=bpy.data.worlds.new("World"); scene.world=world; world.use_nodes=True
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\render_mechanical.py:101: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  mat.use_nodes=True
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\render_mechanical.py:111: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  gm=bpy.data.materials.new("GroundMat"); gm.use_nodes=True
+01:29.672  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\material_identification.png'
+01:29.672  blend            | Read blend: "C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\laser_prism_master.blend"
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\render_mechanical.py:132: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world=bpy.data.worlds.new("World"); scene.world=world; world.use_nodes=True
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\render_mechanical.py:136: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  gm=bpy.data.materials.new("GroundMat"); gm.use_nodes=True
+02:13.313  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\final_front_three_quarter.png'
+02:57.953  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\final_rear_three_quarter.png'
+03:36.563  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\interface_optical.png'
+04:32.953  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\interface_knobs.png'
+05:00.719  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\interface_tripod.png'
+05:23.875  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\interface_target_reflector.png'
+06:02.688  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\laser_prism\renders\final_together.png'
+rendered breakdown_components
+rendered material_identification
+rendered final_front_three_quarter
+rendered final_rear_three_quarter
+rendered interface_optical
+rendered interface_knobs
+rendered interface_tripod
+rendered interface_target_reflector
+rendered final_together
+MECHANICAL RENDERS DONE
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

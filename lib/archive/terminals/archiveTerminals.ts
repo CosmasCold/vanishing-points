@@ -2,7 +2,7 @@ import type { RecordCategoryId } from "../records/recordSchema";
 import { createTerminalSessionStore } from "@/lib/crt/terminalSession";
 
 /**
- * The physical terminals of the Greater Archive.
+ * The physical terminals of the Meridian Trust Archive.
  *
  * Identity lives here, not in the screens: the casing in the scene carries an
  * interaction id, that id resolves to one terminal, and that terminal owns one
@@ -53,20 +53,20 @@ export const ARCHIVE_TERMINALS: readonly ArchiveTerminalDefinition[] = [
     prompt: "CARREL 7-B WORKSTATION [CLICK]",
     systemName: "CARREL 7-B",
     systemSubtitle: "Institutional repository · investigator workstation",
-    designation: "C7B-1174",
-    station: "Reading room · carrel 7-B",
+    designation: "CARREL 7-B",
+    station: "Floor 3 · Carrel 7-B",
     phosphor: {
-      background: "#0a0703",
-      surface: "#1a1005",
-      text: "#f2b25c",
-      dim: "rgba(242, 178, 92, 0.66)",
-      faint: "rgba(242, 178, 92, 0.34)",
-      line: "rgba(255, 186, 96, 0.18)",
-      accent: "#ffd9a2",
-      alarm: "#e07a52",
-      glow: "rgba(255, 168, 62, 0.55)",
+      background: "#090704",
+      surface: "#171006",
+      text: "#efc98a",
+      dim: "rgba(239, 201, 138, 0.70)",
+      faint: "rgba(239, 201, 138, 0.36)",
+      line: "rgba(255, 214, 158, 0.18)",
+      accent: "#ffe6bd",
+      alarm: "#dc8d6e",
+      glow: "rgba(255, 187, 102, 0.34)",
     },
-    standby: ["CARREL 7-B", "INVESTIGATOR WORKSTATION", "AWAITING OPERATOR"],
+    standby: ["CARREL 7-B", "INVESTIGATOR WORKSTATION", "LOCAL INDEX · FLOOR 3 · ONLINE"],
   },
   {
     id: "archive-records-room",
@@ -75,18 +75,18 @@ export const ARCHIVE_TERMINALS: readonly ArchiveTerminalDefinition[] = [
     prompt: "A.R.I.S. RECORDS TERMINAL [CLICK]",
     systemName: "A.R.I.S.",
     systemSubtitle: "Archival Records Information System",
-    designation: "ARIS-STN-02",
-    station: "Records room · intake bay",
+    designation: "A.R.I.S.",
+    station: "Floor 3 · Records Room",
     phosphor: {
-      background: "#030805",
-      surface: "#08130c",
-      text: "#a6c9a0",
-      dim: "rgba(166, 201, 160, 0.62)",
-      faint: "rgba(166, 201, 160, 0.32)",
-      line: "rgba(146, 196, 148, 0.17)",
-      accent: "#d6e8c8",
+      background: "#060807",
+      surface: "#101510",
+      text: "#b5c6aa",
+      dim: "rgba(181, 198, 170, 0.68)",
+      faint: "rgba(181, 198, 170, 0.34)",
+      line: "rgba(182, 203, 172, 0.16)",
+      accent: "#e0ead2",
       alarm: "#cf8f66",
-      glow: "rgba(130, 196, 126, 0.42)",
+      glow: "rgba(164, 194, 148, 0.30)",
     },
     standby: ["A.R.I.S.", "ARCHIVAL RECORDS", "INFORMATION SYSTEM · READY"],
   },
@@ -104,29 +104,43 @@ export function archiveTerminalForInteractable(interactableId: string | null | u
 
 /* ── Carrel 7-B session ───────────────────────────────────────────────── */
 
-export type CarrelRoute = "dossier" | "condition" | "expeditions" | "incidents" | "cases" | "notes" | "correspondence";
+export type CarrelRoute =
+  | "dossier"
+  | "folders"
+  | "scans"
+  | "queue"
+  | "ledger"
+  | "records"
+  | "expeditions"
+  | "incidents"
+  | "condition";
 
 export interface CarrelSession {
   route: CarrelRoute;
   /** Row index inside the active section. */
   focusIndex: number;
+  /** Open canonical document inside the active section, if any. */
+  selectedId: string | null;
   /** Newest expedition the investigator has already acknowledged. */
   lastSeenExpeditionId: string | null;
 }
 
 export const CARREL_ROUTES: readonly { id: CarrelRoute; label: string; hint: string }[] = [
   { id: "dossier", label: "Dossier", hint: "Investigator record" },
-  { id: "condition", label: "Condition", hint: "Physical state" },
+  { id: "folders", label: "Case folders", hint: "Canonical files" },
+  { id: "scans", label: "Site scans", hint: "Pulled overlays" },
+  { id: "queue", label: "Print queue", hint: "Power-event spool" },
+  { id: "ledger", label: "Provenance", hint: "Registry ledger" },
+  { id: "records", label: "Field records", hint: "Unindexed & observed" },
   { id: "expeditions", label: "Expeditions", hint: "Field history" },
-  { id: "incidents", label: "Incident reports", hint: "Physical events" },
-  { id: "cases", label: "Case progress", hint: "Files in hand" },
-  { id: "notes", label: "Field notes", hint: "Personal annotations" },
-  { id: "correspondence", label: "Correspondence", hint: "Institutional messages" },
+  { id: "incidents", label: "Incidents", hint: "Physical events" },
+  { id: "condition", label: "Condition", hint: "Physical state" },
 ];
 
 export const carrelSessions = createTerminalSessionStore<CarrelSession>(() => ({
   route: "dossier",
   focusIndex: 0,
+  selectedId: null,
   lastSeenExpeditionId: null,
 }));
 

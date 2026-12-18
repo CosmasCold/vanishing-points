@@ -848,7 +848,7 @@ function ArchiveFloor4Content({
           [Math.PI * 1.5 + 0.16, Math.PI / 2 - 0.32],
         ].map(([start, length], index) => (
           <mesh
-            key={index}
+            key={`groups-${index}`}
             position={[0, DOME_EAVE_Y / 2, OBSERVATORY_CENTER_Z]}
             material={materials.plaster}
             castShadow
@@ -865,7 +865,7 @@ function ArchiveFloor4Content({
         <mesh geometry={domeShells[1]} material={materials.iron} castShadow receiveShadow />
         <mesh geometry={domeShells[2]} material={materials.glass} />
         {domeRibs.map((geometry, index) => (
-          <mesh key={index} geometry={geometry} material={index === 0 ? materials.timber : materials.brass} castShadow receiveShadow />
+          <mesh key={`domeribs-${index}`} geometry={geometry} material={index === 0 ? materials.timber : materials.brass} castShadow receiveShadow />
         ))}
         {[0.46, 0.85, 1.22].map((theta) => {
           const ringRadius = DOME_RADIUS * Math.sin(theta);
@@ -883,14 +883,14 @@ function ArchiveFloor4Content({
           );
         })}
         {shutterGuides.map((geometry, index) => (
-          <mesh key={index} geometry={geometry} material={materials.brass} castShadow />
+          <mesh key={`shutterguide-${index}`} geometry={geometry} material={materials.brass} castShadow />
         ))}
         {Array.from({ length: 13 }, (_, index) => {
           const theta = 0.22 + index * 0.095;
           const radius = (DOME_RADIUS + 0.075) * Math.sin(theta);
           return (
             <mesh
-              key={index}
+              key={`arr-${index}`}
               position={[0, (DOME_RADIUS + 0.075) * Math.cos(theta), 0]}
               rotation={[Math.PI / 2, 0, 0]}
               material={materials.iron}
@@ -1027,10 +1027,10 @@ function ArchiveFloor4Content({
         </mesh>
       </group>
 
-      {FLOOR4_DESK_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={index} path={FLOOR4_DESK_PATH} {...placement} />)}
-      {FLOOR4_CHAIR_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={index} path={FLOOR4_CHAIR_PATH} {...placement} />)}
-      {FLOOR4_CABINET_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={index} path={FLOOR4_CABINET_PATH} {...placement} />)}
-      {FLOOR4_BOOKSHELF_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={index} path={FLOOR4_BOOKSHELF_PATH} {...placement} />)}
+      {FLOOR4_DESK_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={`floor4-desk--${index}`} path={FLOOR4_DESK_PATH} {...placement} />)}
+      {FLOOR4_CHAIR_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={`floor4-chair-${index}`} path={FLOOR4_CHAIR_PATH} {...placement} />)}
+      {FLOOR4_CABINET_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={`floor4-cabin-${index}`} path={FLOOR4_CABINET_PATH} {...placement} />)}
+      {FLOOR4_BOOKSHELF_PLACEMENTS.map((placement, index) => <ArchiveFloor4Prop key={`floor4-books-${index}`} path={FLOOR4_BOOKSHELF_PATH} {...placement} />)}
 
       <group name="floor4-research-office">
         <CelestialGlobe position={[7.1, 0.82, -5.05]} texture={materials.globe} brass={materials.brass} />
@@ -1143,7 +1143,7 @@ function ArchiveFloor4Content({
           const angle = (index / 12) * Math.PI * 2;
           return (
             <mesh
-              key={index}
+              key={`arr-${index}`}
               position={[8.4 + Math.cos(angle) * 0.55, 1.9 + Math.sin(angle) * 0.55, -12.2]}
               material={materials.brass}
               castShadow
@@ -1156,7 +1156,7 @@ function ArchiveFloor4Content({
           <torusGeometry args={[0.17, 0.022, 8, 24]} />
         </mesh>
         {[0, 1, 2].map((index) => (
-          <mesh key={index} position={[8.4, 1.9, -12.2]} rotation={[0, 0, (index * Math.PI) / 3]} material={materials.brass}>
+          <mesh key={`arr-${index}`} position={[8.4, 1.9, -12.2]} rotation={[0, 0, (index * Math.PI) / 3]} material={materials.brass}>
             <boxGeometry args={[0.95, 0.045, 0.045]} />
           </mesh>
         ))}

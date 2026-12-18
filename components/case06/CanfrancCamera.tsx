@@ -76,7 +76,7 @@ export default function CanfrancCamera({
         gl.render(scene, camera);
         return gl.domElement.toDataURL("image/png");
       },
-      photo: (position: [number, number, number], target: [number, number, number], fov = 55) => {
+      photo: (position: [number, number, number], target: [number, number, number], fov = 58) => {
         const inspection = new THREE.PerspectiveCamera(
           fov,
           gl.domElement.width / gl.domElement.height,
@@ -98,10 +98,11 @@ export default function CanfrancCamera({
 
   return (
     <>
-      <PerspectiveCamera makeDefault fov={55} near={0.08} far={240} />
+      <PerspectiveCamera makeDefault fov={58} near={0.08} far={240} />
       <TerrainLocomotion config={config} blocked={inputBlocked} diagnosticRef={walker} />
       <FlashlightRig
         enabled={true}
+        waterInteraction={false}
         color={0xffeedd}
         intensity={720}
         distance={55}

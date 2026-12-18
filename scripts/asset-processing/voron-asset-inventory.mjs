@@ -152,8 +152,8 @@ const report = {
   textures,
 };
 
-fs.mkdirSync(path.join(ROOT, "docs/cases/case14"), { recursive: true });
-fs.writeFileSync(path.join(ROOT, "docs/cases/case14/asset-inventory.json"), JSON.stringify(report, null, 2));
+fs.mkdirSync(path.join(ROOT, "docs/environments/case14"), { recursive: true });
+fs.writeFileSync(path.join(ROOT, "docs/environments/case14/asset-inventory.json"), JSON.stringify(report, null, 2));
 console.log(JSON.stringify({
   glbCount: report.glbCount,
   textureCount: report.textureCount,

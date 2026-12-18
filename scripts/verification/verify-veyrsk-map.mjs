@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import { ChromeMcpClient } from "../performance/chrome-mcp.mjs";
 
 const root = process.cwd().replaceAll("\\", "/");
-const outDir = `${root}/docs/cases/case13/map`;
+const outDir = `${root}/docs/environments/case13/map`;
 await fs.mkdir(outDir, { recursive: true });
 
 const client = new ChromeMcpClient([

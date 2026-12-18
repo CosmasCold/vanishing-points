@@ -75,7 +75,7 @@ export default function NaraDreamlandCamera({
     <>
       <PerspectiveCamera
         makeDefault
-        fov={55}
+        fov={58}
         near={0.08}
         far={1200}
         position={[NARA_SPAWN.position[0], NARA_SPAWN.position[1] + EYE, NARA_SPAWN.position[2]]}
@@ -86,7 +86,7 @@ export default function NaraDreamlandCamera({
         diagnosticRef={walker}
         onPose={(x, z, yaw, _pitch, floor) => onPose?.({ x, y: floor + EYE, z, feetY: floor, yaw })}
       />
-      <FlashlightRig />
+      <FlashlightRig waterInteraction={false} />
     </>
   );
 }

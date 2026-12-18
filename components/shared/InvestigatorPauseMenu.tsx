@@ -6,6 +6,15 @@ import { useGameStore } from "@/stores/gameStore";
 import { useInventoryStore, type InventoryCategory } from "@/stores/inventoryStore";
 import { FIELD_EQUIPMENT_REGISTRY, FIELD_EQUIPMENT_IDS } from "@/lib/equipment/equipmentRegistry";
 import { useEquipmentStore } from "@/lib/equipment/equipmentStore";
+import {
+  ownedEquipmentIds,
+  stowActiveEquipment,
+  switchToEquipment,
+  equipmentStorageState,
+  setEquipmentStorage,
+  activeEquipmentStatus,
+} from "@/lib/equipment/equipmentSwitching";
+import { syncEquipmentInventory } from "@/lib/equipment/equipmentCustody";
 import { getExpeditionSettings, saveExpeditionSettings } from "@/lib/expedition/settings";
 import { InstrumentSchematic } from "./InstrumentSchematics";
 import { InstrumentStudioViewer } from "./InstrumentStudioViewer";
@@ -58,6 +67,14 @@ const ACTION_GROUPS: Array<{ title: string; actions: Array<{ id: ActionId; label
       { id: "journal", label: "Journal / dossier" },
       { id: "inventory", label: "Inventory" },
       { id: "equipment", label: "Equipment" },
+      { id: "equipmentWheel", label: "Equipment quick-select wheel (hold)" },
+      { id: "equipmentNext", label: "Next equipment" },
+      { id: "equipmentPrev", label: "Previous equipment" },
+      { id: "equipmentSelect1", label: "Select hydrophone" },
+      { id: "equipmentSelect2", label: "Select laser prism" },
+      { id: "equipmentSelect3", label: "Select UV lamp" },
+      { id: "equipmentSelect4", label: "Select timing calibrator" },
+      { id: "equipmentMode", label: "Toggle active instrument mode" },
       { id: "escape", label: "Close / pause" },
     ],
   },
@@ -73,6 +90,8 @@ function formatKeyCode(code: string) {
     .replace("Left", "")
     .replace("Right", "")
     .replace("Control", "Ctrl")
+    .replace("BracketLeft", "[")
+    .replace("BracketRight", "]")
     .replace("Escape", "Esc")
     .replace("ArrowUp", "↑")
     .replace("ArrowDown", "↓")
@@ -552,7 +571,7 @@ export default function InvestigatorPauseMenu() {
                 <TelemetryStat label="OBSERVATIONS" value={String(observationCount).padStart(2, "0")} />
                 <TelemetryStat
                   label="ACTIVE INSTRUMENT"
-                  value={activeToolId ? FIELD_EQUIPMENT_REGISTRY[activeToolId]?.shortLabel.toUpperCase() ?? "EQUIPPED" : "NONE"}
+                  value={activeToolId && activeToolId in FIELD_EQUIPMENT_REGISTRY ? FIELD_EQUIPMENT_REGISTRY[activeToolId]?.shortLabel.toUpperCase() ?? "EQUIPPED" : "NONE"}
                   highlight={!!activeToolId}
                 />
               </div>
@@ -700,12 +719,19 @@ function InventoryWorkspace() {
   const examineItem = useInventoryStore((state) => state.examineItem);
   const setStorage = useInventoryStore((state) => state.setStorage);
   const activeToolId = useEquipmentStore((state) => state.activeToolId);
+  const narrativeTools = useGameStore((state) => state.narrativeTools);
+  const ownedIds = useMemo(() => ownedEquipmentIds(), [narrativeTools, items]);
+
+  // Make sure narrative tool grants exist as real equipment inventory records.
+  useEffect(() => {
+    syncEquipmentInventory();
+  }, [narrativeTools]);
 
   const [filter, setFilter] = useState<InventoryFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(items[0]?.instanceId ?? null);
 
   const filteredItems = useMemo(() => {
-    if (filter === "equipment") return [];
+    if (filter === "equipment") return items.filter((item) => item.category === "equipment");
     if (filter === "all") return items;
     return items.filter((item) => item.category === filter);
   }, [items, filter]);
@@ -750,7 +776,7 @@ function InventoryWorkspace() {
             tab.id === "all"
               ? items.length
               : tab.id === "equipment"
-                ? FIELD_EQUIPMENT_IDS.length
+                ? items.filter((i) => i.category === "equipment").length
                 : items.filter((i) => i.category === tab.id).length;
           return (
             <button
@@ -771,7 +797,8 @@ function InventoryWorkspace() {
         <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))", gap: 14 }}>
           {FIELD_EQUIPMENT_IDS.map((id) => {
             const def = FIELD_EQUIPMENT_REGISTRY[id];
-            const isEquipped = activeToolId === id;
+            const isOwned = ownedIds.includes(id);
+            const isEquipped = activeToolId === id && isOwned;
             return (
               <div
                 key={id}
@@ -785,7 +812,7 @@ function InventoryWorkspace() {
               >
                 <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12 }}>
                 <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.18em", color: isEquipped ? vpTheme.color.amber : vpTheme.color.textMuted }}>
-                  {isEquipped ? "EQUIPPED · FIELD" : "FIELD INSTRUMENT"}
+                  {isEquipped ? "EQUIPPED · FIELD" : isOwned ? "ACQUIRED · FIELD" : "NOT ACQUIRED"}
                 </div>
                 <InstrumentSchematic id={id} active={isEquipped} size="compact" />
               </div>
@@ -1014,7 +1041,15 @@ function InventoryWorkspace() {
 function EquipmentWorkspace() {
   const activeToolId = useEquipmentStore((state) => state.activeToolId);
   const stage = useEquipmentStore((state) => state.stage);
+  const narrativeTools = useGameStore((state) => state.narrativeTools);
+  const invItems = useInventoryStore((state) => state.items);
+  const ownedIds = useMemo(() => ownedEquipmentIds(), [narrativeTools, invItems]);
   const [inspectedId, setInspectedId] = useState<string>(activeToolId ?? FIELD_EQUIPMENT_IDS[0]);
+
+  // Reconcile narrative tool grants into real equipment inventory records.
+  useEffect(() => {
+    syncEquipmentInventory();
+  }, [narrativeTools]);
 
   useEffect(() => {
     if (activeToolId) setInspectedId(activeToolId);
@@ -1041,14 +1076,27 @@ function EquipmentWorkspace() {
   }, [inspectedId]);
 
   const inspected = FIELD_EQUIPMENT_REGISTRY[inspectedId as keyof typeof FIELD_EQUIPMENT_REGISTRY];
-  const isActive = activeToolId === inspectedId;
+  const inspectedEqId = inspectedId as (typeof FIELD_EQUIPMENT_IDS)[number];
+  const inspectedOwned = ownedIds.includes(inspectedEqId);
+  const isActive = activeToolId === inspectedId && inspectedOwned;
+  const activeOwned = activeToolId ? ownedIds.includes(activeToolId) : false;
+  const inspectedStorage = inspectedOwned ? equipmentStorageState(inspectedEqId) : null;
+  const inspectedStoredAtArchive = inspectedStorage === "archive";
+  const inspectedInField = inspectedOwned && !inspectedStoredAtArchive;
+  const inspectedUsage = inspectedOwned
+    ? isActive
+      ? `${activeEquipmentStatus(inspectedEqId).status.toUpperCase()} · EQUIPPED`
+      : inspectedStoredAtArchive
+        ? "IN RESERVE · ARCHIVE"
+        : "STOWED · FIELD PACK"
+    : "UNAVAILABLE";
 
   return (
     <div>
       <WorkspaceHeader
         index="02"
         title="Equipment Loadout"
-        subtitle={activeToolId ? `Active: ${FIELD_EQUIPMENT_REGISTRY[activeToolId]?.shortLabel}` : "No Instrument Deployed"}
+        subtitle={activeToolId && activeOwned ? `Active: ${FIELD_EQUIPMENT_REGISTRY[activeToolId]?.shortLabel}` : "No Instrument Equipped"}
       />
 
       {/* Calibration Bench Stage */}
@@ -1070,7 +1118,15 @@ function EquipmentWorkspace() {
           </div>
           <div style={{ position: "relative" }}>
             <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.22em", color: isActive ? vpTheme.color.amber : vpTheme.color.textMuted }}>
-              {isActive ? `EQUIPPED · ${stage.toUpperCase()}` : "AVAILABLE · FIELD PACK"}
+              {isActive
+                ? activeToolId === "hydrophone-kit"
+                  ? `EQUIPPED · ${stage.toUpperCase()}`
+                  : "EQUIPPED"
+                : inspectedOwned
+                  ? inspectedStoredAtArchive
+                    ? "OWNED · ARCHIVE STORAGE"
+                    : "OWNED · FIELD PACK"
+                  : "NOT ACQUIRED"}
             </div>
             <div style={{ fontFamily: vpTheme.font.editorial, fontSize: 30, marginTop: 6, lineHeight: 1.1 }}>
               {inspected?.name}
@@ -1080,12 +1136,22 @@ function EquipmentWorkspace() {
             </div>
             <div style={{ marginTop: 18, display: "grid", gridTemplateColumns: "1fr 1fr", gap: 12 }}>
               <div>
-                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.18em", color: vpTheme.color.textMuted }}>NARRATIVE ID</div>
-                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 11, marginTop: 4 }}>{inspected?.narrativeToolId ? inspected.narrativeToolId.toUpperCase() : "STANDARD"}</div>
+                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.18em", color: vpTheme.color.textMuted }}>OWNERSHIP</div>
+                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 11, marginTop: 4 }}>{inspectedOwned ? "OWNED" : "NOT ACQUIRED"}</div>
               </div>
               <div>
-                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.18em", color: vpTheme.color.textMuted }}>STATUS</div>
-                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 11, marginTop: 4, color: isActive ? vpTheme.color.amber : vpTheme.color.textMuted }}>{isActive ? "EQUIPPED" : "AVAILABLE"}</div>
+                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.18em", color: vpTheme.color.textMuted }}>STORAGE</div>
+                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 11, marginTop: 4 }}>
+                  {!inspectedOwned ? "—" : inspectedStoredAtArchive ? "ARCHIVE STORAGE" : "FIELD PACK (CARRIED)"}
+                </div>
+              </div>
+              <div>
+                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.18em", color: vpTheme.color.textMuted }}>USAGE</div>
+                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 11, marginTop: 4, color: isActive ? vpTheme.color.amber : vpTheme.color.textMuted }}>{inspectedUsage}</div>
+              </div>
+              <div>
+                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, letterSpacing: "0.18em", color: vpTheme.color.textMuted }}>NARRATIVE ID</div>
+                <div style={{ fontFamily: vpTheme.font.mono, fontSize: 11, marginTop: 4 }}>{inspected?.narrativeToolId ? inspected.narrativeToolId.toUpperCase() : "STANDARD"}</div>
               </div>
             </div>
             {/* Curved callout leader arcs */}
@@ -1103,16 +1169,21 @@ function EquipmentWorkspace() {
       <div style={{ display: "flex", gap: 10, overflowX: "auto", paddingBottom: 8 }} className="vp-stagger">
         {FIELD_EQUIPMENT_IDS.map((id) => {
           const def = FIELD_EQUIPMENT_REGISTRY[id];
-          const active = activeToolId === id;
+          const owned = ownedIds.includes(id);
+          const active = activeToolId === id && owned;
           const selected = inspectedId === id;
+          const storedAtArchive = owned && equipmentStorageState(id) === "archive";
           return (
             <button
               key={id}
               type="button"
               onClick={() => { setInspectedId(id); playTick(); }}
+              data-owned={owned ? "true" : "false"}
+              data-storage={owned ? (storedAtArchive ? "archive" : "carried") : "none"}
               style={{
                 flex: "0 0 120px",
                 padding: 12,
+                opacity: owned ? 1 : 0.55,
                 borderRadius: 16,
                 background: selected ? vpTheme.color.surfaceActive : vpTheme.color.surfaceElevated,
                 border: "none",
@@ -1124,7 +1195,7 @@ function EquipmentWorkspace() {
               <InstrumentSchematic id={id} active={active} size="compact" />
               {selected && <div style={{ height: 3, marginTop: 6, borderRadius: 999, background: vpTheme.color.amber, boxShadow: "0 0 8px rgba(201,154,69,0.6)" }} />}
               <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, marginTop: 6, color: active ? vpTheme.color.amber : vpTheme.color.textMuted }}>
-                {active ? "EQUIPPED" : "AVAILABLE"}
+                {active ? "EQUIPPED" : owned ? (storedAtArchive ? "ARCHIVE" : "IN FIELD") : "NOT ACQUIRED"}
               </div>
               <div style={{ fontFamily: vpTheme.font.mono, fontSize: 9, color: vpTheme.color.textMuted, marginTop: 2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
                 {def.shortLabel}
@@ -1137,6 +1208,10 @@ function EquipmentWorkspace() {
       <div
         style={{
           marginTop: 20,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          gap: 16,
           padding: "14px 18px",
           borderRadius: 14,
           background: vpTheme.color.surfaceSubtle,
@@ -1145,7 +1220,44 @@ function EquipmentWorkspace() {
           color: vpTheme.color.textSecondary,
         }}
       >
-        Use ArrowLeft / ArrowRight to switch instruments. Equip, deploy, and stow via bound field equipment controls.
+        <span>
+          {!inspectedOwned
+            ? "This instrument has not been acquired. It cannot be equipped or selected in the field."
+            : inspectedStoredAtArchive
+              ? "Stored at the Archive. Take it into the field pack to carry and equip it."
+              : "Carried in the field pack. Equip or stow here; the field quick-select stays in sync."}
+        </span>
+        {inspectedOwned && (
+          <div style={{ display: "flex", gap: 8, flexShrink: 0 }}>
+            <button
+              type="button"
+              data-testid="equipment-storage-toggle"
+              className="vp-btn"
+              onClick={() => {
+                setEquipmentStorage(inspectedEqId, inspectedStoredAtArchive ? "carried" : "archive");
+                playStamp();
+              }}
+              disabled={!inspectedStoredAtArchive && isActive}
+              style={{ opacity: !inspectedStoredAtArchive && isActive ? 0.5 : 1 }}
+            >
+              {inspectedStoredAtArchive ? "TAKE INTO FIELD" : "RETURN TO ARCHIVE"}
+            </button>
+            {inspectedInField && (
+              <button
+                type="button"
+                data-testid="equipment-workspace-toggle"
+                className={isActive ? "vp-btn" : "vp-btn vp-btn-primary"}
+                onClick={() => {
+                  if (isActive) stowActiveEquipment();
+                  else switchToEquipment(inspectedEqId);
+                  playStamp();
+                }}
+              >
+                {isActive ? "STOW INSTRUMENT" : "EQUIP INSTRUMENT"}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

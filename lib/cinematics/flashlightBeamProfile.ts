@@ -29,7 +29,7 @@ export function createPhotometricFlashlightCookie(
   const {
     size = 512,
     hotspotRadius = 0.22,
-    hotspotPeak = 1.0,
+    hotspotPeak = 0.92,
     spillLevel = 0.24,
     spillRadius = 0.82,
     featherWidth = 0.16,

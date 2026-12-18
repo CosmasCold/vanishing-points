@@ -2,7 +2,7 @@ import {SEDLEC_SITE} from './sedlecSurveyData';
 
 /** Exterior: registered cadastral footprint. Interior ratios: published lower-chapel plan.
  * The plan has no survey scale: registration establishes proportions, not centimetre accuracy.
- * Sources and unresolved heights are recorded in docs/cases/case05/evidence-register.md.
+ * Sources and unresolved heights are recorded in docs/environments/case05/evidence-register.md.
  */
 const outline=SEDLEC_SITE.churchOutline;
 const outerWidth=(Math.abs(outline[1][0]-outline[2][0])+Math.abs(outline[0][0]-outline[7][0]))/2;

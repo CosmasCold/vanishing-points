@@ -1412,7 +1412,7 @@ export default function StElmoCamera({
         frameDelta,
       );
       const persp = cam as THREE.PerspectiveCamera;
-      const fov = 55 + fp.fovDelta;
+      const fov = Math.min(64, 58 + fp.fovDelta);
       if (Math.abs(persp.fov - fov) > 0.01) {
         persp.fov = fov;
         persp.updateProjectionMatrix();
@@ -1508,7 +1508,7 @@ export default function StElmoCamera({
       <PerspectiveCamera
         ref={cameraRef}
         makeDefault
-        fov={55}
+        fov={58}
         near={0.1}
         far={300}
         position={[0, PLAYER_EYE_HEIGHT, -29.5]}

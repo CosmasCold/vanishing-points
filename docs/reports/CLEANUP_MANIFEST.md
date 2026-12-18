@@ -47,7 +47,7 @@
 | `.screenshots/` (54 PNGs) | 36.56 | Untracked local browser captures | Low | Delete |
 | `screenshots/` (empty dir) | 0.00 | Empty untracked directory | Low | Delete |
 | `logs/dev-canfranc.log`, `voron-*.log` (6 files) | 0.01 | Untracked dev/probe logs | Low | Delete |
-| `docs/cases/case14/{textures,textures2..7,v2,v3-vegetation,v4}/` | 568.09 | Untracked old Voron probe screenshot dumps | Low | Delete |
+| `docs/environments/case14/{textures,textures2..7,v2,v3-vegetation,v4}/` | 568.09 | Untracked old Voron probe screenshot dumps | Low | Delete |
 
 **Total Expected Recoverable Space (Safe to Delete):** **~703.22 MB**
 
@@ -56,7 +56,7 @@
 | File or Directory | Size (MB) | Reason | Risk | Action |
 | :--- | ---: | :--- | :--- | :--- |
 | `stashed/` | 3,599.20 | 759 Git-tracked archived assets/files | Medium | Review |
-| `docs/cases/case09/`, `docs/cases/case05/`, `docs/performance/results/` | 2,466.84 | Git-tracked & visual comparison screenshots | Medium | Review |
+| `docs/environments/case09/`, `docs/environments/case05/`, `docs/performance/results/` | 2,466.84 | Git-tracked & visual comparison screenshots | Medium | Review |
 | `raw_assets/`, `blender/` | 1,232.17 | Git-tracked source Blend/raw files | Medium | Review |
 | `migration-export/` | 217.54 | Local export output (`/api/dev/migration-export`) | Low | Review |
 | `project-snapshot.txt`, `next-dev.log`, `scratch_*.{jpg,png}` | 21.58 | Tracked in Git history | Medium | Review (`git rm` if desired) |
@@ -64,5 +64,5 @@
 ### C. Must Keep
 
 - `app/`, `components/`, `data/`, `hooks/`, `lib/`, `stores/`, `types/`, `public/`, `scripts/`
-- `docs/MASTER_CONTEXT.md`, `docs/VANISHING_POINTS_FOUNDATION_SPEC_v1.0.md`, `docs/cases/case14/PERFORMANCE_BASELINE.md`, `docs/cases/case14/asset-inventory.json`
+- `docs/MASTER_CONTEXT.md`, `docs/VANISHING_POINTS_FOUNDATION_SPEC_v1.0.md`, `docs/environments/case14/PERFORMANCE_BASELINE.md`, `docs/environments/case14/asset-inventory.json`
 - `package.json`, `package-lock.json`, `tsconfig.json`, `next.config.ts`, `.gitignore`, `.git/`

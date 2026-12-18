@@ -37,11 +37,11 @@ node --import ./scripts/verification/resolve-ts.mjs scripts/verification/verify-
 | --- | --- |
 | [`AGENTS.md`](AGENTS.md) | Rules for coding agents: authoritative systems, boundaries, checks |
 | [`docs/architecture/`](docs/architecture/README.md) | Repository layout, gameplay systems, rendering, assets, verification |
-| [`docs/cases/`](docs/cases/) | Per-case architectural research, plans and reports |
+| [`docs/environments/`](docs/environments/) | Per-case architectural research, plans and reports |
 | [`docs/performance/`](docs/performance/README.md) | Performance baseline and recovery history |
-| [`docs/reports/`](docs/reports/) | Audits and cleanup manifests |
+| [`docs/development/reports/`](docs/development/reports/) | Audits and cleanup manifests |
 | [`docs/references/`](docs/references/) | Source imagery used to author environments |
-| [`docs/ASSET_ATTRIBUTIONS.txt`](docs/ASSET_ATTRIBUTIONS.txt) | Third-party asset licensing |
+| [`docs/assets/ASSET_ATTRIBUTIONS.txt`](docs/assets/ASSET_ATTRIBUTIONS.txt) | Third-party asset licensing |
 
 ## Repository map
 

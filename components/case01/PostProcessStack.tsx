@@ -4,6 +4,7 @@ import React, { useMemo, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import SharedPostProcessing, { ScenePostProfile, ScenePostPreset } from "@/components/shared/SharedPostProcessing";
 import CameraScreenRain from "@/components/shared/CameraScreenRain";
+import OutdoorLensRain from "@/components/shared/OutdoorLensRainEffect";
 import { type EffectComposer as PostprocessingComposer } from "postprocessing";
 import { setStElmoRenderTarget, getStElmoRenderTarget } from "./lifecycle/StElmoShaderWarmup";
 
@@ -98,13 +99,19 @@ export default function PostProcessStack({
       overrides={overrides}
       prePasses={
         enableDroplets ? (
-          <CameraScreenRain
-            intensity={dropletIntensity}
-            refraction={1}
-            speed={1}
-            wind={[-1.8, 0, -0.75]}
-            getExposure={getRainExposure}
-          />
+          <>
+            <CameraScreenRain
+              intensity={dropletIntensity}
+              refraction={1}
+              speed={1}
+              wind={[-1.8, 0, -0.75]}
+              getExposure={getRainExposure}
+            />
+            <OutdoorLensRain
+              intensity={1.0}
+              getExposure={getRainExposure}
+            />
+          </>
         ) : null
       }
       autofocus

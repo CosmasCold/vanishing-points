@@ -503,7 +503,7 @@ export default function SedlecShell({ onReady }: { onReady?: () => void }) {
         <Canvas
           shadows={{ type: T.PCFShadowMap }}
           dpr={[1, 1.5]}
-          camera={{ position: [-18, 4.59, 0], fov: 55, near: 0.06, far: 2200 }}
+          camera={{ position: [-18, 4.59, 0], fov: 58, near: 0.06, far: 2200 }}
           gl={{ antialias: true, powerPreference: "high-performance" }}
           onCreated={({ gl }) => {
             gl.toneMapping = T.NoToneMapping;

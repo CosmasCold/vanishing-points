@@ -13,6 +13,9 @@ import { useGameStore } from "@/stores/gameStore";
 import { NARRATIVE_FLAGS } from "@/data/narrativeTypes";
 import ArchiveCorridorNetwork from "./corridor/ArchiveCorridorNetwork";
 import { FlashlightRig } from '../shared/FlashlightRig';
+import { UvLampModel } from '../shared/equipment/UvLampModel';
+import { TimingCalibratorModel } from '../shared/equipment/TimingCalibratorModel';
+import { FieldEquipment3D } from '../shared/equipment/HydrophoneKitModel';
 import { ArchiveTerminalCamera, archiveChairMotion, type ArchiveTerminalFocus } from './room/ArchiveInteractionMotion';
 import ArchivePostProcessing from "./ArchivePostProcessing";
 import ArchiveEnvironmentProbe from "./ArchiveEnvironmentProbe";
@@ -941,9 +944,9 @@ function ArchiveCamera({
 
     // 2. Velocity-Driven Micro-FOV & Focus Breathing. Phase 8: the
     // standing/walking branch owns FOV via the shared FP model (target =
-    // current there); seated/transition branches keep the 55-degree base.
+    // current there); seated/transition branches keep the 58-degree base.
     const targetFov =
-      transitionPhaseRef.current === "none" && !isSeatedRef.current ? camera.fov : 55.0;
+      transitionPhaseRef.current === "none" && !isSeatedRef.current ? camera.fov : 58.0;
 
     if (Math.abs(camera.fov - targetFov) > 0.01) {
       camera.fov = THREE.MathUtils.damp(camera.fov, targetFov, 6.0, frameDelta);
@@ -1782,7 +1785,7 @@ function ArchiveCamera({
         yawRef.current,
       );
       camera.position.set(pose.x, pose.y, pose.z);
-      camera.fov = 55;
+      camera.fov = 58;
       if (!isFinite(camera.aspect) || camera.aspect <= 0) {
         camera.aspect = pose.aspect > 0 ? pose.aspect : 16 / 9;
       }
@@ -1868,7 +1871,7 @@ function ArchiveCamera({
     <PerspectiveCamera
       ref={cameraRef}
       makeDefault
-      fov={55}
+      fov={58}
       near={0.01}
       far={30}
       position={[0.9, PLAYER_EYE_HEIGHT, 4.2]}
@@ -3251,7 +3254,7 @@ export default function ArchiveRoomBlockout() {
       <ArchiveSteadyStateRecorderOverlay />
 
       <Canvas
-        camera={{ fov: 55, near: 0.01, far: 30 }}
+        camera={{ fov: 58, near: 0.01, far: 30 }}
         shadows={{ enabled: true, type: THREE.PCFShadowMap }}
         className={styles.archiveRoomCanvas}
         gl={{
@@ -3423,6 +3426,9 @@ export default function ArchiveRoomBlockout() {
           <ArchiveStoreyLoader openDoorsRef={openDoorsRef} />
 
           <FlashlightRig enabled={false} intensity={480} bounceIntensity={2.4} waterInteraction={false} archive />
+          <UvLampModel />
+          <TimingCalibratorModel />
+          <FieldEquipment3D />
           <ArchivePrecompileWarmup />
         </Suspense>
       </Canvas>

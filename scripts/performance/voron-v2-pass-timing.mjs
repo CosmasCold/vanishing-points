@@ -31,5 +31,5 @@ try{
     })};
   }`,2));
   console.log(JSON.stringify(result));
-  await fs.writeFile("docs/cases/case14/v2/final-source/pass-timing.json",JSON.stringify(result,null,2));
+  await fs.writeFile("docs/environments/case14/v2/final-source/pass-timing.json",JSON.stringify(result,null,2));
 }finally{client.close()}

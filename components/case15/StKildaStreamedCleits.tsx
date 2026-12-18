@@ -38,6 +38,7 @@ function Instances({
       <meshStandardMaterial
         color={color}
         roughness={0.97}
+        envMapIntensity={0.30}
         map={goliFinishTexture(texture) ?? undefined}
       />
     </instancedMesh>

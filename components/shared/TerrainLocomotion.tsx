@@ -296,8 +296,8 @@ export function TerrainLocomotion({
 
   useEffect(() => {
     const persp = camera as THREE.PerspectiveCamera;
-    if (persp.isPerspectiveCamera && persp.fov !== 55) {
-      persp.fov = 55;
+    if (persp.isPerspectiveCamera && persp.fov !== 58) {
+      persp.fov = 58;
       persp.updateProjectionMatrix();
     }
     // Dropping input must also drop residual velocity and gait state, otherwise

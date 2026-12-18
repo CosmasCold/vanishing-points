@@ -42,6 +42,6 @@ The `npm run verify:*` scripts already include it.
   Chrome with `--isolated` so no profile is left behind. Always `close()` the
   client; a script that throws must still close it (`try/finally`).
 - Output belongs in `artifacts/` (captures, logs, benchmark JSON) or
-  `docs/cases/<case>/` for case documentation captures — never in the repo root.
+  `docs/environments/<case>/` for case documentation captures — never in the repo root.
 - Keep reproducible verification scripts separate from throwaway probes:
   `verification/` is gated, `diagnostics/` is not.

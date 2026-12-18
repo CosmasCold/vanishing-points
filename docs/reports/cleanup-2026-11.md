@@ -37,11 +37,11 @@ progression constants.
 ### Documentation
 
 `docs/{case04,case05,case06,case08,case09,case13,case14,case15,hashima,nara-dreamland,sedlec}`
-→ `docs/cases/…`; `BODIE_SPATIAL_PLAN.md` → `docs/cases/case02/`;
+→ `docs/environments/…`; `BODIE_SPATIAL_PLAN.md` → `docs/environments/case02/`;
 `MASTER_CONTEXT.md`, `VANISHING_POINTS_FOUNDATION_SPEC_v1.0.md` → `docs/specs/`;
-cleanup manifests and the cohesion audit → `docs/reports/`; loose doc captures →
+cleanup manifests and the cohesion audit → `docs/development/reports/`; loose doc captures →
 `artifacts/captures/archive/docs/`. References inside scripts, comments and docs
-were rewritten (`docs/caseNN` → `docs/cases/caseNN`).
+were rewritten (`docs/caseNN` → `docs/environments/caseNN`).
 
 ### Scripts
 
@@ -105,7 +105,7 @@ Deliberately *not* consolidated, and reported here:
 ## Generated files and ignores
 
 `.gitignore` now ignores `/artifacts/diagnostics/logs/*.log`, `/artifacts/tmp/`,
-`/.cloud-attachments/`, `*.webm` and the relocated `docs/cases/case14/v*` probe
+`/.cloud-attachments/`, `*.webm` and the relocated `docs/environments/case14/v*` probe
 dumps. Build output (`.next/`, `.next-voron-perf/`), `migration-export/`,
 compiled type info and `.env*` remain ignored. Generated captures stay under
 `artifacts/` (evidence), never at the root.
@@ -167,5 +167,5 @@ See [verification.md](../architecture/verification.md) for the suite list.
   place.
 - `.next-voron-perf/` (113 MB, ignored) is the opt-in benchmark build directory
   and was left in place.
-- Case 14's `docs/cases/case14/` still holds large probe dumps tracked as
+- Case 14's `docs/environments/case14/` still holds large probe dumps tracked as
   evidence; pruning them needs a decision about which historical runs matter.

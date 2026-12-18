@@ -6,33 +6,174 @@ import * as THREE from "three";
 
 type RainLayerProps = {
   className?: string;
+  exiting?: boolean;
+  onReady?: () => void;
   "aria-hidden"?: boolean | "true" | "false";
 };
 
+function drawTitleCanvas(canvas: HTMLCanvasElement, cssW: number, cssH: number, dpr: number) {
+  const w = Math.max(1, Math.round(cssW * dpr));
+  const h = Math.max(1, Math.round(cssH * dpr));
+  if (canvas.width !== w || canvas.height !== h) {
+    canvas.width = w;
+    canvas.height = h;
+  }
+
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+
+  ctx.save();
+  ctx.clearRect(0, 0, w, h);
+  ctx.scale(dpr, dpr);
+
+  const leftPad = Math.max(32, Math.min(96, cssW * 0.065));
+  const baseY = Math.max(150, Math.min(cssH * 0.44, cssH - 320));
+  const size1 = Math.max(54, Math.min(118, cssW * 0.078));
+  const size2 = Math.max(44, Math.min(96, cssW * 0.063));
+
+  // Eyebrow micro-label
+  ctx.font = `400 10px "JetBrains Mono", ui-monospace, monospace`;
+  ctx.fillStyle = "rgba(218, 174, 92, 0.92)";
+  drawTrackedText(ctx, "MERIDIAN TRUST · ARCHIVAL FIELD SURVEY", leftPad, baseY - size1 * 0.98, 3.4);
+
+  // Subtle converging perspective sightlines behind the title
+  const focalX = leftPad + Math.min(cssW * 0.16, 210);
+  const focalY = baseY + 14;
+  ctx.strokeStyle = "rgba(234, 228, 215, 0.14)";
+  ctx.lineWidth = 0.75;
+  ctx.beginPath();
+  ctx.moveTo(leftPad - 12, focalY - 14);
+  ctx.lineTo(focalX, focalY);
+  ctx.lineTo(leftPad + Math.min(cssW * 0.48, 560), focalY - 18);
+  ctx.moveTo(leftPad - 12, focalY + 14);
+  ctx.lineTo(focalX, focalY);
+  ctx.lineTo(leftPad + Math.min(cssW * 0.48, 560), focalY + 18);
+  ctx.stroke();
+
+  // Primary word: VANISHING
+  const grad1 = ctx.createLinearGradient(0, baseY - size1, 0, baseY);
+  grad1.addColorStop(0, "#fdf9ef");
+  grad1.addColorStop(0.55, "#ede5d2");
+  grad1.addColorStop(1, "#c4baa4");
+  ctx.font = `300 ${size1}px "Cormorant Garamond", Georgia, serif`;
+  ctx.fillStyle = grad1;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = 24;
+  ctx.shadowOffsetY = 8;
+  drawTrackedText(ctx, "VANISHING", leftPad, baseY - 6, size1 * 0.11);
+
+  // Brass meridian axis + vanishing point reticle
+  ctx.shadowBlur = 0;
+  ctx.shadowOffsetY = 0;
+  const lineGradL = ctx.createLinearGradient(leftPad, 0, focalX - 10, 0);
+  lineGradL.addColorStop(0, "rgba(201, 154, 69, 0.08)");
+  lineGradL.addColorStop(1, "rgba(232, 188, 104, 0.92)");
+  ctx.strokeStyle = lineGradL;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.moveTo(leftPad, focalY);
+  ctx.lineTo(focalX - 10, focalY);
+  ctx.stroke();
+
+  const lineGradR = ctx.createLinearGradient(focalX + 10, 0, leftPad + Math.min(cssW * 0.46, 540), 0);
+  lineGradR.addColorStop(0, "rgba(232, 188, 104, 0.92)");
+  lineGradR.addColorStop(0.7, "rgba(201, 154, 69, 0.22)");
+  lineGradR.addColorStop(1, "rgba(201, 154, 69, 0)");
+  ctx.strokeStyle = lineGradR;
+  ctx.beginPath();
+  ctx.moveTo(focalX + 10, focalY);
+  ctx.lineTo(leftPad + Math.min(cssW * 0.46, 540), focalY);
+  ctx.stroke();
+
+  // Reticle rings + focal brass point
+  ctx.strokeStyle = "rgba(223, 180, 98, 0.55)";
+  ctx.lineWidth = 0.85;
+  ctx.beginPath();
+  ctx.arc(focalX, focalY, 9.5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.fillStyle = "#f2cb7e";
+  ctx.beginPath();
+  ctx.arc(focalX, focalY, 2.4, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Secondary word: POINTS
+  const grad2 = ctx.createLinearGradient(0, focalY + 12, 0, focalY + size2 + 12);
+  grad2.addColorStop(0, "#f2ead9");
+  grad2.addColorStop(1, "#b8ae99");
+  ctx.font = `italic 300 ${size2}px "Cormorant Garamond", Georgia, serif`;
+  ctx.fillStyle = grad2;
+  ctx.shadowColor = "rgba(0, 0, 0, 0.85)";
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetY = 8;
+  drawTrackedText(ctx, "POINTS", leftPad + Math.min(cssW * 0.055, 84), focalY + size2 * 0.92, size2 * 0.28);
+
+  ctx.restore();
+}
+
+function drawTrackedText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  tracking: number,
+) {
+  let cursor = x;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    ctx.fillText(ch, cursor, y);
+    cursor += ctx.measureText(ch).width + tracking;
+  }
+}
+
 export default function RainLayer({
   className = "",
+  exiting = false,
+  onReady,
   "aria-hidden": ariaHidden = true,
 }: RainLayerProps) {
   const mountRef = useRef<HTMLDivElement>(null);
+  const exitingRef = useRef(exiting);
+  const onReadyRef = useRef(onReady);
+
+  useEffect(() => {
+    exitingRef.current = exiting;
+  }, [exiting]);
+
+  useEffect(() => {
+    onReadyRef.current = onReady;
+  }, [onReady]);
 
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
+    let notifiedReady = false;
+    const notifyReady = () => {
+      if (notifiedReady) return;
+      notifiedReady = true;
+      onReadyRef.current?.();
+    };
+
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      notifyReady();
       return;
     }
+
+    const safetyTimer = window.setTimeout(notifyReady, 700);
 
     const scene = new THREE.Scene();
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
     let renderer: THREE.WebGLRenderer;
     try {
       renderer = new THREE.WebGLRenderer({
-        alpha: true,
+        alpha: false,
         antialias: true,
         powerPreference: "high-performance",
       });
     } catch {
+      window.clearTimeout(safetyTimer);
+      notifyReady();
       return;
     }
 
@@ -41,8 +182,36 @@ export default function RainLayer({
     renderer.setSize(container.clientWidth, container.clientHeight);
     container.appendChild(renderer.domElement);
 
+    const titleCanvas = document.createElement("canvas");
+    drawTitleCanvas(titleCanvas, container.clientWidth, container.clientHeight, dpr);
+    const titleTexture = new THREE.CanvasTexture(titleCanvas);
+    titleTexture.colorSpace = THREE.SRGBColorSpace;
+    titleTexture.minFilter = THREE.LinearFilter;
+    titleTexture.magFilter = THREE.LinearFilter;
+    titleTexture.generateMipmaps = false;
+
+    if (typeof document !== "undefined" && document.fonts?.ready) {
+      document.fonts.ready.then(() => {
+        if (!container) return;
+        drawTitleCanvas(titleCanvas, container.clientWidth, container.clientHeight, dpr);
+        titleTexture.needsUpdate = true;
+      });
+    }
+
     const textureLoader = new THREE.TextureLoader();
-    const bgTexture = textureLoader.load("/assets/boot/archive-night.png");
+    const bgTexture = textureLoader.load(
+      "/assets/boot/archive-night.png",
+      () => {
+        renderer.render(scene, camera);
+        window.clearTimeout(safetyTimer);
+        requestAnimationFrame(notifyReady);
+      },
+      undefined,
+      () => {
+        window.clearTimeout(safetyTimer);
+        notifyReady();
+      },
+    );
     bgTexture.colorSpace = THREE.SRGBColorSpace;
     bgTexture.minFilter = THREE.LinearMipmapLinearFilter;
     bgTexture.magFilter = THREE.LinearFilter;
@@ -59,13 +228,17 @@ export default function RainLayer({
         value: new THREE.Vector2(container.clientWidth, container.clientHeight),
       },
       uTexture: { value: bgTexture },
+      uTitleTex: { value: titleTexture },
       uPointerTrail: { value: pointerHistory },
       uPointerCount: { value: 0 },
+      uParallax: { value: new THREE.Vector2(0, 0) },
+      uReveal: { value: 0 },
+      uExit: { value: 0 },
     };
 
     const material = new THREE.ShaderMaterial({
       uniforms,
-      transparent: true,
+      transparent: false,
       vertexShader: `
         varying vec2 vUv;
         void main() {
@@ -77,8 +250,12 @@ export default function RainLayer({
         uniform float uTime;
         uniform vec2 uResolution;
         uniform sampler2D uTexture;
+        uniform sampler2D uTitleTex;
         uniform vec3 uPointerTrail[16];
         uniform int uPointerCount;
+        uniform vec2 uParallax;
+        uniform float uReveal;
+        uniform float uExit;
         varying vec2 vUv;
 
         float hash11(float p) {
@@ -121,7 +298,6 @@ export default function RainLayer({
           return v;
         }
 
-        // Thermodynamic condensation mist with organic edge dissipation
         float getCondensationFog(vec2 uv, vec2 aspect, float t) {
           vec2 centered = uv - 0.5;
           float dCenter = length(centered * vec2(aspect.x * 0.85, 1.0));
@@ -137,88 +313,102 @@ export default function RainLayer({
           return clamp(condensation * 0.65, 0.0, 0.46);
         }
 
-        // Continuous rivulet simulation with stick-slip pauses
+        float trackPathX(float y, float baseTrackX, float seed) {
+          return baseTrackX
+            + sin(y * 8.5 + seed * 23.0) * 0.0018
+            + sin(y * 27.0 + seed * 47.0) * 0.00055
+            + sin(y * 58.0 + seed * 11.0) * 0.00018;
+        }
+
+        // Realistic falling raindrop: clears a persistent condensation channel and
+        // leaves detached two-tier micro-beads behind (zero tadpole tail).
         vec4 computeRivulet(vec2 uv, vec2 aspect, float t, float trackX, float seed, float delay, float speedMult) {
           float localTime = max(0.0, t - delay) + hash11(seed * 31.7) * 8.0;
-          
           float cyclePeriod = mix(2.8, 6.0, hash11(seed * 43.1));
           float rawCycle = localTime / cyclePeriod;
           float cycleIdx = floor(rawCycle);
           float cycleFrac = fract(rawCycle);
-          
+
           float slip = mix(cycleFrac, smoothstep(0.12, 0.88, cycleFrac), 0.72);
           float fallDistance = (cycleIdx + slip) * mix(0.18, 0.32, hash11(seed * 27.9)) * speedMult;
-          
-          // Continuous looping down the window
+
           float yHead = 1.06 - mod(fallDistance, 1.35);
           float headActive = step(-0.15, yHead) * step(yHead, 1.08);
+          float passIdx = floor(fallDistance / 1.35);
 
-          // Track changes on each pass; a fixed, gravity-aligned path remains
-          // behind each moving bead instead of waving sideways with time.
-          trackX += (hash11(seed * 92.3 + floor(fallDistance / 1.35)) - 0.5) * 0.045;
+          float baseTrackX = trackX + (hash11(seed * 92.3 + passIdx) - 0.5) * 0.045;
+          float headRadius = mix(0.0058, 0.0102, hash11(seed * 11.3 + passIdx * 3.7));
+          float headX = trackPathX(yHead, baseTrackX, seed);
 
-          float headRadius = mix(0.006, 0.0105, hash11(seed * 11.3));
-          float headX = trackX + sin(yHead * 9.0 + seed * 23.0) * 0.0014
-                      + sin(yHead * 31.0 + seed * 47.0) * 0.00035;
-          vec2 headDelta = vec2((uv.x - headX) * aspect.x,
-                                (uv.y - yHead) * aspect.y);
-
-          // A sliding film of water stretches along gravity, not into a round
-          // bulb with a pointed tail. Keep the two ends softly rounded.
-          float shapeY = headDelta.y * 0.55;
+          vec2 headDelta = vec2((uv.x - headX) * aspect.x, (uv.y - yHead) * aspect.y);
+          // Slightly gravity-flattened droplet (rounded top & bottom, no pointed tail)
+          float shapeY = headDelta.y * 0.72;
           float headDist = length(vec2(headDelta.x, shapeY));
-          float headMask = (1.0 - smoothstep(headRadius * 0.62, headRadius, headDist)) * headActive;
+          float headMask = (1.0 - smoothstep(headRadius * 0.64, headRadius, headDist)) * headActive;
 
-          // Water wake trail
+          // Persistent cleared condensation channel behind the drop
           float trailAge = uv.y - yHead;
-          float maxTrail = mix(0.10, 0.24, hash11(seed * 9.7));
-          float trailCenter = trackX + sin(uv.y * 9.0 + seed * 23.0) * 0.0014
-                            + sin(uv.y * 31.0 + seed * 47.0) * 0.00035;
+          float trailCenter = trackPathX(uv.y, baseTrackX, seed);
           float trailDist = abs(uv.x - trailCenter) * aspect.x;
 
-          float trailVariation = noise(vec2(uv.y * 65.0, seed * 13.7));
-          // Residual film is thin and broken, not a solid tapered appendage.
-          float trailWidth = mix(0.00035, 0.00075, trailVariation);
-          float filmBreakup = smoothstep(0.42, 0.72, noise(vec2(uv.y * 185.0, seed * 39.1)));
-          float trailMask = (1.0 - smoothstep(trailWidth * 0.45, trailWidth, trailDist))
-                          * smoothstep(headRadius * 1.8, headRadius * 3.2, trailAge)
-                          * (1.0 - smoothstep(maxTrail * 0.4, maxTrail, trailAge))
-                          * filmBreakup * 0.22
-                          * headActive;
+          float edgeWobble = (noise(vec2(uv.y * 42.0, seed * 17.3 + passIdx)) - 0.5) * headRadius * 0.28;
+          float clearWidth = headRadius * 0.82 + edgeWobble;
+          float channelAgeFade = smoothstep(-headRadius * 0.2, headRadius * 0.6, trailAge)
+                               * (1.0 - smoothstep(0.42, 0.98, trailAge));
+          float clearChannel = (1.0 - smoothstep(clearWidth * 0.55, clearWidth, trailDist))
+                             * channelAgeFade * headActive;
 
-          // Droplets left behind in track
-          float cellH = mix(0.018, 0.032, hash11(seed * 61.4));
-          float cellIdx = floor(uv.y / cellH);
-          float cellSeed = hash11(cellIdx * 19.3 + seed * 53.0);
-          float beadY = (cellIdx + 0.3 + cellSeed * 0.4) * cellH;
-          float beadAge = beadY - yHead;
-          // Deposited beads stay fixed on the glass well after the drop passes.
-          // Their spacing and size vary independently of the moving drop.
-          float beadEligible = smoothstep(headRadius * 2.0, headRadius * 3.0, beadAge)
-                             * (1.0 - smoothstep(0.55, 1.1, beadAge))
-                             * step(0.25, cellSeed) * headActive;
+          // Tier 1: Detached pinch-off beads left along the cleared track
+          float cellH1 = mix(0.020, 0.036, hash11(seed * 61.4));
+          float cellIdx1 = floor(uv.y / cellH1);
+          float cellSeed1 = hash11(cellIdx1 * 19.3 + seed * 53.0 + passIdx * 7.1);
+          float beadY1 = (cellIdx1 + 0.22 + cellSeed1 * 0.56) * cellH1;
+          float beadAge1 = beadY1 - yHead;
+          // Clean surface-tension gap behind the head so beads never fuse into a tadpole tail
+          float beadEligible1 = smoothstep(headRadius * 2.2, headRadius * 3.4, beadAge1)
+                              * (1.0 - smoothstep(0.48, 0.95, beadAge1))
+                              * step(0.30, cellSeed1) * headActive;
 
-          float beadX = trackX + sin(beadY * 9.0 + seed * 23.0) * 0.0014
-                      + sin(beadY * 31.0 + seed * 47.0) * 0.00035
-                      + (hash11(cellSeed * 81.7) - 0.5) * headRadius * 0.6 / aspect.x;
-          vec2 beadDelta = vec2((uv.x - beadX) * aspect.x, (uv.y - beadY) * aspect.y);
-          float beadRadius = mix(0.0009, 0.0028, hash11(cellSeed * 24.8));
-          float beadDist = length(beadDelta);
-          float beadMask = (1.0 - smoothstep(beadRadius * 0.5, beadRadius, beadDist)) * beadEligible;
+          float beadX1 = trackPathX(beadY1, baseTrackX, seed)
+                       + (hash11(cellSeed1 * 81.7) - 0.5) * headRadius * 0.72 / aspect.x;
+          vec2 beadDelta1 = vec2((uv.x - beadX1) * aspect.x, (uv.y - beadY1) * aspect.y);
+          float beadRadius1 = mix(0.0010, 0.0029, hash11(cellSeed1 * 24.8));
+          float beadDist1 = length(beadDelta1);
+          float beadMask1 = (1.0 - smoothstep(beadRadius1 * 0.5, beadRadius1, beadDist1)) * beadEligible1;
+
+          // Tier 2: Fine micro-droplets scattered inside the cleared channel
+          float cellH2 = mix(0.009, 0.015, hash11(seed * 29.1));
+          float cellIdx2 = floor(uv.y / cellH2);
+          float cellSeed2 = hash11(cellIdx2 * 37.9 + seed * 71.3 + passIdx * 11.3);
+          float beadY2 = (cellIdx2 + 0.18 + cellSeed2 * 0.64) * cellH2;
+          float beadAge2 = beadY2 - yHead;
+          float beadEligible2 = smoothstep(headRadius * 1.9, headRadius * 3.0, beadAge2)
+                              * (1.0 - smoothstep(0.38, 0.85, beadAge2))
+                              * step(0.56, cellSeed2) * headActive;
+
+          float beadX2 = trackPathX(beadY2, baseTrackX, seed)
+                       + (hash11(cellSeed2 * 63.1) - 0.5) * headRadius * 0.95 / aspect.x;
+          vec2 beadDelta2 = vec2((uv.x - beadX2) * aspect.x, (uv.y - beadY2) * aspect.y);
+          float beadRadius2 = mix(0.0005, 0.00135, hash11(cellSeed2 * 41.2));
+          float beadDist2 = length(beadDelta2);
+          float beadMask2 = (1.0 - smoothstep(beadRadius2 * 0.45, beadRadius2, beadDist2)) * beadEligible2;
 
           vec2 norm = vec2(0.0);
           if (headDist < headRadius && headDist > 0.0001) {
-            norm += (vec2(headDelta.x, shapeY) / headRadius) * sqrt(clamp(1.0 - headDist / headRadius, 0.0, 1.0)) * headActive;
+            norm += (vec2(headDelta.x, shapeY) / headRadius)
+                  * sqrt(clamp(1.0 - headDist / headRadius, 0.0, 1.0)) * headActive;
           }
-          if (trailDist < trailWidth) {
-            norm.x += ((uv.x - trailCenter) * aspect.x / max(trailWidth, 0.0001)) * trailMask * 0.18;
+          if (beadDist1 < beadRadius1 && beadDist1 > 0.0001) {
+            norm += (beadDelta1 / beadRadius1)
+                  * sqrt(clamp(1.0 - beadDist1 / beadRadius1, 0.0, 1.0)) * beadMask1 * 0.65;
           }
-          if (beadDist < beadRadius && beadDist > 0.0001) {
-            norm += (beadDelta / beadRadius) * sqrt(clamp(1.0 - beadDist / beadRadius, 0.0, 1.0)) * beadMask * 0.55;
+          if (beadDist2 < beadRadius2 && beadDist2 > 0.0001) {
+            norm += (beadDelta2 / beadRadius2)
+                  * sqrt(clamp(1.0 - beadDist2 / beadRadius2, 0.0, 1.0)) * beadMask2 * 0.48;
           }
 
-          float totalWater = clamp(headMask * 0.8 + trailMask * 0.15 + beadMask, 0.0, 1.0);
-          float wipeField = clamp(headMask + trailMask * 0.3, 0.0, 1.0);
+          float totalWater = clamp(headMask * 0.88 + beadMask1 * 0.85 + beadMask2 * 0.65, 0.0, 1.0);
+          float wipeField = clamp(headMask + clearChannel * 0.92, 0.0, 1.0);
 
           return vec4(norm, totalWater, wipeField);
         }
@@ -259,25 +449,35 @@ export default function RainLayer({
         vec2 computePointerWipe(vec2 uv, vec2 aspect) {
           float wipe = 0.0;
           vec2 pushNorm = vec2(0.0);
-
           for (int i = 0; i < 16; i++) {
             if (i >= uPointerCount) break;
             vec3 pt = uPointerTrail[i];
             if (pt.z <= 0.005) continue;
-
             vec2 delta = (uv - pt.xy) * aspect;
             float dist = length(delta);
             float radius = 0.082;
             float w = smoothstep(radius, 0.005, dist) * pt.z;
             wipe = max(wipe, w);
-
             float ridge = smoothstep(0.02, 0.0, abs(dist - radius * 0.9)) * pt.z;
-            if (dist > 0.001) {
-              pushNorm += (delta / dist) * ridge * 0.32;
-            }
+            if (dist > 0.001) pushNorm += (delta / dist) * ridge * 0.32;
           }
-
           return vec2(wipe, length(pushNorm) > 0.0 ? pushNorm.x : 0.0);
+        }
+
+        vec4 sampleOpticalTitle(vec2 uv, float blurRadius) {
+          if (blurRadius < 0.0004) {
+            return texture2D(uTitleTex, uv);
+          }
+          vec4 acc = texture2D(uTitleTex, uv) * 0.24;
+          acc += texture2D(uTitleTex, uv + vec2(blurRadius, 0.0)) * 0.11;
+          acc += texture2D(uTitleTex, uv - vec2(blurRadius, 0.0)) * 0.11;
+          acc += texture2D(uTitleTex, uv + vec2(0.0, blurRadius * 1.4)) * 0.11;
+          acc += texture2D(uTitleTex, uv - vec2(0.0, blurRadius * 1.4)) * 0.11;
+          acc += texture2D(uTitleTex, uv + vec2(blurRadius * 0.7, blurRadius * 0.9)) * 0.08;
+          acc += texture2D(uTitleTex, uv + vec2(-blurRadius * 0.7, blurRadius * 0.9)) * 0.08;
+          acc += texture2D(uTitleTex, uv + vec2(blurRadius * 0.7, -blurRadius * 0.9)) * 0.08;
+          acc += texture2D(uTitleTex, uv + vec2(-blurRadius * 0.7, -blurRadius * 0.9)) * 0.08;
+          return acc;
         }
 
         void main() {
@@ -286,7 +486,10 @@ export default function RainLayer({
           vec2 aspect = vec2(aspectVal, 1.0);
           float t = uTime;
 
-          // 12 Dense Streaking Rivulets spanning across the whole glass pane
+          float zoom = 1.025 + uExit * 0.095;
+          vec2 bgUv = (uv - 0.5) / zoom + 0.5 + uParallax * 0.012;
+
+          // 12 Streaking Rivulets
           vec4 r1  = computeRivulet(uv, aspect, t, 0.06, 0.12, 0.2, 1.15);
           vec4 r2  = computeRivulet(uv, aspect, t, 0.14, 0.78, 1.8, 0.95);
           vec4 r3  = computeRivulet(uv, aspect, t, 0.22, 0.34, 0.5, 1.25);
@@ -315,33 +518,102 @@ export default function RainLayer({
           float totalWipe = clamp(rivWipe + pointerData.x, 0.0, 1.0);
 
           vec3 beads = computeStaticBeads(uv, aspect);
-          vec2 waterNorm = rivNorm + beads.xy * (1.0 - totalWipe * 0.9);
-          float totalWater = clamp(rivWater + beads.z * (1.0 - totalWipe * 0.9), 0.0, 1.0);
+          vec2 waterNorm = rivNorm + beads.xy * (1.0 - totalWipe * 0.92);
+          float totalWater = clamp(rivWater + beads.z * (1.0 - totalWipe * 0.92), 0.0, 1.0);
 
-          vec2 refractOffset = waterNorm * 0.012;
-          vec2 refractedUv = clamp(uv - refractOffset, vec2(0.002), vec2(0.998));
-          vec3 sceneColor = texture2D(uTexture, refractedUv).rgb;
+          // Background Archive scene with edge CA + rain refraction
+          vec2 centered = uv - 0.5;
+          float radial = dot(centered, centered);
+          vec2 refractOffset = waterNorm * 0.013;
+          vec2 caOffset = centered * radial * 0.006;
 
+          vec2 uvR = clamp(bgUv - refractOffset + caOffset, vec2(0.002), vec2(0.998));
+          vec2 uvG = clamp(bgUv - refractOffset, vec2(0.002), vec2(0.998));
+          vec2 uvB = clamp(bgUv - refractOffset - caOffset, vec2(0.002), vec2(0.998));
+
+          vec3 sceneColor = vec3(
+            texture2D(uTexture, uvR).r,
+            texture2D(uTexture, uvG).g,
+            texture2D(uTexture, uvB).b
+          );
+
+          // Asymmetric dark editorial scrim baked beneath the wet glass
+          float leftScrim = smoothstep(0.68, 0.04, uv.x) * 0.62;
+          sceneColor *= (1.0 - leftScrim);
+
+          // === IN-GLASS OPTICAL TITLE COMPOSITE ===
+          float titleZoom = 1.0 + uExit * 0.16;
+          vec2 titleUv = (uv - 0.5) / titleZoom + 0.5 + uParallax * 0.0045 - waterNorm * 0.014;
+
+          // Occasional restrained idle optical glitch (fires briefly every ~6-10s)
+          float idleBucket = floor(t / 6.2);
+          float bucketPhase = fract(t / 6.2);
+          float bucketTrigger = step(0.36, hash11(idleBucket * 19.7 + 3.1));
+          float burstStart = 0.22 + hash11(idleBucket * 41.3) * 0.55;
+          float burstDur = 0.032 + hash11(idleBucket * 7.9) * 0.024;
+          float inBurst = step(burstStart, bucketPhase) * step(bucketPhase, burstStart + burstDur);
+          float burstFlicker = step(0.30, hash11(floor(t * 32.0) + idleBucket * 5.7));
+          float idleGlitch = bucketTrigger * inBurst * burstFlicker
+                           * smoothstep(0.96, 1.0, uReveal)
+                           * (1.0 - smoothstep(0.0, 0.08, uExit));
+
+          // Sparse horizontal slice tear during idle glitch, full fracture on exit
+          float idleSlice = step(0.76, hash11(floor(uv.y * 28.0) + floor(t * 24.0)));
+          float idleShift = (hash11(floor(uv.y * 28.0) + floor(t * 30.0)) - 0.5) * 0.026 * idleGlitch * idleSlice;
+
+          float exitBand = step(0.62, hash11(floor(uv.y * 42.0) + floor(t * 28.0)));
+          float exitShift = (hash11(floor(uv.y * 24.0) + floor(t * 36.0)) - 0.5) * 0.065 * uExit * (0.4 + exitBand);
+          titleUv.x += idleShift + exitShift;
+
+          float focusBlur = pow(1.0 - clamp(uReveal, 0.0, 1.0), 2.2) * 0.011 + uExit * 0.006;
+          float split = uExit * 0.014 + idleGlitch * (0.0028 + 0.0042 * idleSlice);
+
+          vec4 tR = sampleOpticalTitle(clamp(titleUv + vec2(split, 0.0), 0.0, 1.0), focusBlur);
+          vec4 tG = sampleOpticalTitle(clamp(titleUv, 0.0, 1.0), focusBlur);
+          vec4 tB = sampleOpticalTitle(clamp(titleUv - vec2(split, 0.0), 0.0, 1.0), focusBlur);
+
+          vec3 titleRgb = vec3(tR.r, tG.g, tB.b);
+          float titleAlpha = clamp(max(tG.a, max(tR.a, tB.a) * 0.8), 0.0, 1.0);
+
+          // Subtle signal flash on the glitched slice
+          titleRgb += vec3(0.95, 0.78, 0.45) * idleGlitch * idleSlice * 0.16;
+
+          // Anamorphic brass light sweep across the wordmark during reveal
+          float sweepPos = mix(-0.15, 0.85, clamp(uReveal * 1.15, 0.0, 1.0));
+          float sweepBand = exp(-pow((uv.x - sweepPos) * 7.5, 2.0)) * sin(clamp(uReveal, 0.0, 1.0) * 3.14159);
+          titleRgb += vec3(1.0, 0.82, 0.48) * sweepBand * 0.65;
+
+          // Subtle wet-glass magnification shimmer where rain crosses the letters
+          titleRgb += vec3(0.98, 0.94, 0.86) * totalWater * 0.22;
+
+          float revealAlpha = smoothstep(0.04, 0.72, uReveal) * (1.0 - smoothstep(0.55, 0.98, uExit));
+          sceneColor = mix(sceneColor, titleRgb, titleAlpha * revealAlpha);
+
+          // Condensation fog sits *in front* of both Archive and title (rain tracks & cursor wipe it clear)
           float baseFog = getCondensationFog(uv, aspect, t);
           float activeFog = baseFog * (1.0 - smoothstep(0.04, 0.92, totalWipe));
-
-          vec3 directView = texture2D(uTexture, uv).rgb;
+          vec3 directView = texture2D(uTexture, clamp(bgUv, vec2(0.002), vec2(0.998))).rgb;
           vec3 fogScattering = mix(vec3(0.50, 0.62, 0.78), directView * 1.6, 0.45);
-          sceneColor = mix(sceneColor, sceneColor * 0.62 + fogScattering * 0.44, activeFog);
+          sceneColor = mix(sceneColor, sceneColor * 0.66 + fogScattering * 0.38, activeFog * 0.85);
 
+          // Specular moonlight & streetlamp glints on the rain droplets and trail beads
           vec3 moonLight = normalize(vec3(-0.4, 0.85, 0.7));
           vec3 streetLight = normalize(vec3(0.5, -0.4, 0.6));
           vec3 surfaceN = normalize(vec3(-waterNorm * 5.2, 1.0));
 
           float spec1 = pow(max(dot(surfaceN, moonLight), 0.0), 110.0);
           float spec2 = pow(max(dot(surfaceN, streetLight), 0.0), 45.0) * 0.6;
-          float highlight = (spec1 + spec2) * totalWater * 0.28;
-          float hotspot = pow(max(dot(surfaceN, moonLight), 0.0), 260.0) * totalWater * 0.32;
+          float highlight = (spec1 + spec2) * totalWater * 0.30;
+          float hotspot = pow(max(dot(surfaceN, moonLight), 0.0), 260.0) * totalWater * 0.34;
           float meniscusShadow = smoothstep(0.05, 0.6, length(waterNorm)) * totalWater * 0.14;
 
           vec3 finalColor = sceneColor * (1.0 - meniscusShadow)
                           + vec3(0.92, 0.96, 1.0) * highlight
                           + vec3(1.0) * hotspot;
+
+          float grain = (hash12(uv * uResolution + fract(t) * 100.0) - 0.5) * 0.018;
+          finalColor += grain;
+          finalColor *= (1.0 - uExit * 0.65);
 
           gl_FragColor = vec4(finalColor, 1.0);
         }
@@ -352,6 +624,7 @@ export default function RainLayer({
     scene.add(mesh);
 
     const points: Array<{ x: number; y: number; life: number }> = [];
+    const targetParallax = new THREE.Vector2(0, 0);
 
     const handlePointerMove = (e: MouseEvent | TouchEvent) => {
       const clientX = "touches" in e ? e.touches[0].clientX : e.clientX;
@@ -359,6 +632,8 @@ export default function RainLayer({
       const rect = container.getBoundingClientRect();
       const x = (clientX - rect.left) / rect.width;
       const y = 1.0 - (clientY - rect.top) / rect.height;
+
+      targetParallax.set((x - 0.5) * 2.0, (y - 0.5) * 2.0);
 
       if (points.length >= MAX_POINTER_TRAIL) {
         points.shift();
@@ -371,11 +646,22 @@ export default function RainLayer({
 
     let animId = 0;
     let lastTime = performance.now();
+    let revealElapsed = 0;
 
     const render = (time: number) => {
-      const delta = (time - lastTime) / 1000;
+      const delta = Math.min((time - lastTime) / 1000, 0.05);
       lastTime = time;
       uniforms.uTime.value += delta;
+
+      if (notifiedReady && revealElapsed < 2.6) {
+        revealElapsed += delta;
+        const p = Math.min(revealElapsed / 2.4, 1.0);
+        uniforms.uReveal.value = 1.0 - Math.pow(1.0 - p, 3.0);
+      }
+
+      uniforms.uParallax.value.lerp(targetParallax, 1.0 - Math.exp(-delta * 4.0));
+      const exitTarget = exitingRef.current ? 1.0 : 0.0;
+      uniforms.uExit.value += (exitTarget - uniforms.uExit.value) * (1.0 - Math.exp(-delta * 3.4));
 
       for (let i = points.length - 1; i >= 0; i--) {
         points[i].life -= delta * 0.26;
@@ -404,11 +690,14 @@ export default function RainLayer({
       const h = container.clientHeight;
       renderer.setSize(w, h);
       uniforms.uResolution.value.set(w, h);
+      drawTitleCanvas(titleCanvas, w, h, dpr);
+      titleTexture.needsUpdate = true;
     };
 
     window.addEventListener("resize", onResize);
 
     return () => {
+      window.clearTimeout(safetyTimer);
       cancelAnimationFrame(animId);
       window.removeEventListener("mousemove", handlePointerMove);
       window.removeEventListener("touchmove", handlePointerMove);
@@ -417,6 +706,7 @@ export default function RainLayer({
       mesh.geometry.dispose();
       material.dispose();
       bgTexture.dispose();
+      titleTexture.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }

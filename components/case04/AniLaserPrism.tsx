@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
@@ -344,17 +344,7 @@ export function AniLaserPrism3D() {
     return () => { unsub(); window.removeEventListener("keydown", onKey); window.removeEventListener("keydown", onPickup); };
   }, [scene]);
 
-  // toggle equip
-  useEffect(() => {
-    const unsub = inputManager.subscribeAction("equipment", () => {
-      const ctx = inputManager.getContext();
-      if (ctx !== "EXPLORATION" && ctx !== "AWAITING_POINTER_LOCK") return;
-      if (useGameStore.getState().session.currentCaseId !== "case-04") return;
-      useLaserPrismStore.getState().toggle("case-04");
-    });
-    return () => unsub();
-  }, []);
-
+  // Equip and world sync are owned by EquipmentSwitchingHost.
   // world sync
   useEffect(() => {
     useLaserPrismStore.getState().syncWorld("case-04");
@@ -519,49 +509,16 @@ export function AniLaserPrism3D() {
   );
 }
 
+/** Sightline measurement readout. Equipment equip/mode HUD is owned by EquipmentSwitchingHUD. */
 export function AniLaserPrismHUD() {
-  const stage = useLaserPrismStore((s) => s.stage);
-  const aimInstrument = useLaserPrismStore((s) => s.aimInstrument);
   const measurement = useLaserPrismStore((s) => s.measurement);
-  const lastStatus = useLaserPrismStore((s) => s.lastStatus);
-  const [toast, setToast] = useState<string | null>(null);
-  useEffect(() => {
-    if (!lastStatus) { setToast(null); return; }
-    setToast(lastStatus);
-    const t = window.setTimeout(() => setToast(null), 4000);
-    return () => window.clearTimeout(t);
-  }, [lastStatus]);
-  if (stage === "stowed") return null;
-  let status: string | null = null;
-  if (stage === "carried") {
-    status = aimInstrument?.valid ? `[E] Place station (${aimInstrument.surfaceLabel})` : (aimInstrument?.reason ?? "Find level ground");
-  } else if (stage === "placed") {
-    status = "Positioning prism...";
-  } else if (stage === "targeted") {
-    status = "Arrows adjust aim · [E] Measure sightline";
-  }
+  if (!measurement) return null;
   return (
-    <>
-      <div style={{ position: "fixed", bottom: 64, left: "50%", transform: "translateX(-50%)", zIndex: 42, pointerEvents: "none", padding: "8px 14px", borderRadius: 6, background: "rgba(9,14,16,.88)", color: "#cad8d6", fontFamily: "monospace", fontSize: 12, lineHeight: 1.5 }}>
-        <div>[Tab] Equip / Stow Laser Prism</div>
-        <div>[E] Place Station on Ground (aim at valid ground)</div>
-        <div>[E] Fire Sightline Measurement (once placed and aimed)</div>
-        <div>[R] Pick Up Instrument</div>
-        {status && <div style={{ marginTop: 4, color: "#9fd6cf" }}>{status}</div>}
-      </div>
-      {toast && (
-        <div style={{ position: "fixed", bottom: 96, left: "50%", transform: "translateX(-50%)", zIndex: 43, pointerEvents: "none", padding: "7px 14px", borderRadius: 6, background: "rgba(9,14,16,.84)", color: "#cad8d6", fontFamily: "monospace", fontSize: 12, whiteSpace: "nowrap" }}>
-          {toast}
-        </div>
-      )}
-      {measurement && (
-        <div style={{ position: "fixed", top: 80, right: 24, zIndex: 43, pointerEvents: "none", padding: 12, borderRadius: 6, background: "rgba(9,14,16,.84)", color: "#cad8d6", fontFamily: "monospace", fontSize: 12 }}>
-          <div>VP-T02 SIGHTLINE</div>
-          <div>Horizontal: {measurement.horizontalM.toFixed(2)} m</div>
-          <div>Vertical: {measurement.verticalM.toFixed(2)} m</div>
-          <div>{measurement.blocked ? `Blocked at ${measurement.distanceM.toFixed(2)} m` : "Clear to target"}</div>
-        </div>
-      )}
-    </>
+    <div data-testid="vp-laser-measurement" style={{ position: "fixed", top: 80, right: 24, zIndex: 43, pointerEvents: "none", padding: 12, borderRadius: 6, background: "rgba(9,14,16,.84)", color: "#cad8d6", fontFamily: "monospace", fontSize: 12 }}>
+      <div>VP-T02 SIGHTLINE</div>
+      <div>Horizontal: {measurement.horizontalM.toFixed(2)} m</div>
+      <div>Vertical: {measurement.verticalM.toFixed(2)} m</div>
+      <div>{measurement.blocked ? `Blocked at ${measurement.distanceM.toFixed(2)} m` : "Clear to target"}</div>
+    </div>
   );
 }

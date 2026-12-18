@@ -23,6 +23,9 @@ import StreamingDiagnostics, {
 import { useWittenoomStreaming } from "./WittenoomStreamingRuntime";
 import WittenoomCamera from "./WittenoomCamera";
 import { AniLaserPrism3D, AniLaserPrismHUD } from "./AniLaserPrism";
+import { UvLampModel } from "@/components/shared/equipment/UvLampModel";
+import { FieldEquipment3D } from "@/components/shared/equipment/HydrophoneKitModel";
+import { TimingCalibratorModel } from "@/components/shared/equipment/TimingCalibratorModel";
 import WittenoomLoadingOverlay from "./WittenoomLoadingOverlay";
 import { LANDMARKS, ROADS, STRUCTURES, groundHeight } from "./wittenoomLayout";
 import {
@@ -277,7 +280,7 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
       <Canvas
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 1.5]}
-        camera={{ position: [-180, 2, -70], fov: 55, near: 0.1, far: 18000 }}
+        camera={{ position: [-180, 2, -70], fov: 58, near: 0.1, far: 18000 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -311,6 +314,9 @@ export default function WittenoomShell({ onReady }: { onReady?: () => void }) {
           obstacleRootName="wittenoom-static-structures"
         />
         <AniLaserPrism3D />
+        <UvLampModel />
+        <FieldEquipment3D />
+        <TimingCalibratorModel />
         <InvestigatorSurfaceAudio scene="wittenoom" volume={0.65} />
         <ScenePrecompileWarmup
           environmentKey="case-04"

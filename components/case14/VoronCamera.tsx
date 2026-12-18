@@ -136,7 +136,7 @@ export default function VoronCamera({
         );
         isSidlingRef.current = false;
       },
-      photo: (p: [number, number, number], target: [number, number, number], fov = 55) => {
+      photo: (p: [number, number, number], target: [number, number, number], fov = 58) => {
         const cam = new THREE.PerspectiveCamera(fov, 1440 / 900, 0.08, 1600);
         cam.position.set(p[0], p[1], p[2]);
         if (Math.abs(p[0] - target[0]) < 0.01 && Math.abs(p[2] - target[2]) < 0.01) cam.up.set(0, 0, -1);
@@ -477,8 +477,8 @@ export default function VoronCamera({
 
   return (
     <>
-      <PerspectiveCamera makeDefault fov={55} near={0.08} far={1600} position={initPos} />
-      <FlashlightRig />
+      <PerspectiveCamera makeDefault fov={58} near={0.08} far={1600} position={initPos} />
+      <FlashlightRig waterInteraction={false} />
     </>
   );
 }

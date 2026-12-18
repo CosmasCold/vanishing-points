@@ -123,15 +123,15 @@ try{
     const step=await ev(`async()=>window.__v6Verification.next()`);
     if(step.done){verification=step.value;break;}
     progress.push(step.value);
-    await fs.mkdir('docs/cases/case14/v6',{recursive:true});
-    await fs.writeFile('docs/cases/case14/v6/'+(adjacentOnly?'adjacent-progress.json':'verification-progress.json'),JSON.stringify(progress,null,2));
+    await fs.mkdir('docs/environments/case14/v6',{recursive:true});
+    await fs.writeFile('docs/environments/case14/v6/'+(adjacentOnly?'adjacent-progress.json':'verification-progress.json'),JSON.stringify(progress,null,2));
     console.log(JSON.stringify({pose:step.value.pose,image:step.value.image,beforeMainMs:step.value.gpu.before?.passes[0].gpuMs,afterMainMs:step.value.gpu.after?.passes[0].gpuMs,adjacent:step.value.gpu.adjacent}));
   }
   verification.archive=await ev(`async()=>{
     document.querySelector('button[aria-label="Return to the Archive"]').click();await new Promise(r=>setTimeout(r,1000));const returned=!window.__voronCamera&&window.__gameStore.getState().session.phase==='archive';
     window.__gameStore.getState().setCase('case-14','case-14-arrival');for(let i=0;i<900&&!window.__voronCamera;i++)await new Promise(r=>setTimeout(r,100));return{returned,reentered:!!window.__voronCamera};
   }`);
-  await fs.mkdir('docs/cases/case14/v6',{recursive:true});await fs.writeFile('docs/cases/case14/v6/'+(adjacentOnly?'adjacent-gpu-verification.json':'verification.json'),JSON.stringify(verification,null,2));console.log(JSON.stringify({population:verification.population,initialFingerprint:verification.initialFingerprint,finalFingerprint:verification.finalFingerprint,flashlight:verification.flashlight,survey:verification.survey,movement:verification.movement,archive:verification.archive}));
+  await fs.mkdir('docs/environments/case14/v6',{recursive:true});await fs.writeFile('docs/environments/case14/v6/'+(adjacentOnly?'adjacent-gpu-verification.json':'verification.json'),JSON.stringify(verification,null,2));console.log(JSON.stringify({population:verification.population,initialFingerprint:verification.initialFingerprint,finalFingerprint:verification.finalFingerprint,flashlight:verification.flashlight,survey:verification.survey,movement:verification.movement,archive:verification.archive}));
   // Exact attributes are required by unit tests. At raster output, allow at
   // most one LSB in at most one channel per million for GPU rounding, recording
   // every difference rather than hiding it behind a perceptual score.

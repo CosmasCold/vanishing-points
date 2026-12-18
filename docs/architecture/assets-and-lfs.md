@@ -52,7 +52,7 @@ per-path *.png / *.jpg rules under public/, assets/, characters/, raw_assets/
 ## Storage notes
 
 `public/objects` dominates repository size. Exact duplicates were removed during
-the 2026-11 cleanup (see `docs/reports/cleanup-2026-11.md`); remaining look-alike
+the 2026-11 cleanup (see `docs/development/reports/cleanup-2026-11.md`); remaining look-alike
 textures (e.g. shared bark/ground maps copied into several case folders) are
 kept because each is an independent runtime URL whose consolidation would
 require touching many material definitions with no visual benefit.

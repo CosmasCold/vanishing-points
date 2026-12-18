@@ -29,6 +29,8 @@ import StreamingDiagnostics, {
 import BorovskoCamera from "./BorovskoCamera";
 import BorovskoHydrophoneKit from "./BorovskoHydrophoneKit";
 import { FieldEquipment3D } from "@/components/shared/equipment/HydrophoneKitModel";
+import { UvLampModel } from "@/components/shared/equipment/UvLampModel";
+import { TimingCalibratorModel } from "@/components/shared/equipment/TimingCalibratorModel";
 import BorovskoPerfOverlay from "./BorovskoPerfOverlay";
 import { BorovskoPerfCollector } from "./BorovskoPerfCollector";
 import { playerWaterState } from "@/components/shared/PlayerWaterState";
@@ -445,7 +447,7 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
         )}
         
         <Canvas
-          camera={{ fov: 55, near: 0.1, far: 500 }}
+          camera={{ fov: 58, near: 0.1, far: 500 }}
           shadows={{ enabled: true, type: THREE.PCFSoftShadowMap }}
           gl={{
             antialias: true,
@@ -490,6 +492,8 @@ export default function BorovskoShell({ onReady }: BorovskoShellProps) {
             <BorovskoUnderwaterAudio />
             <BorovskoDrowningBubbles />
             <FieldEquipment3D />
+            <UvLampModel />
+            <TimingCalibratorModel />
             <SharedPostProcessing preset="borovsko" />
           </Suspense>
         </Canvas>

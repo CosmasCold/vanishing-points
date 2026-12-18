@@ -257,11 +257,11 @@ export default function BodieCamera({
     });
   }, []);
 
-  // Ensure strict 55° vertical FOV on mount
+  // Ensure strict 58° vertical FOV on mount
   useEffect(() => {
     const persp = camera as THREE.PerspectiveCamera;
-    if (persp.isPerspectiveCamera && persp.fov !== 55) {
-      persp.fov = 55;
+    if (persp.isPerspectiveCamera && persp.fov !== 58) {
+      persp.fov = 58;
       persp.updateProjectionMatrix();
     }
   }, [camera]);

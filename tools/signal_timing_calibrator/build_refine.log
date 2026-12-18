@@ -1,0 +1,171 @@
+[T04] objects=19 joined=11 tris=56852
+[T04] bounds min (-0.1777, -0.1062, 0.0) max (0.1777, 0.0888, 0.3168) size (0.3555, 0.1949, 0.3168)
+Info: Packed 21 file(s)
+Info: Saved as "signal_timing_calibrator_master.blend"
+[T04] saved blend C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\signal_timing_calibrator_master.blend
+INFO Draco is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_draco_bridge.dll
+INFO MeshOptimizer is available, use library at C:\Program Files\Blender Foundation\Blender 5.3\blender.shared\bf_intern_meshopt_bridge.dll
+16:29:00 | INFO: Starting glTF 2.0 export
+16:29:00 | INFO: Extracting primitive: T04_Connectors
+16:29:03 | INFO: Primitives created: 8
+16:29:03 | INFO: Extracting primitive: T04_Controls
+16:29:04 | INFO: Primitives created: 9
+16:29:04 | INFO: Extracting primitive: T04_Display_Module
+16:29:04 | INFO: Primitives created: 2
+16:29:04 | INFO: Extracting primitive: T04_Enclosure
+16:29:06 | INFO: Primitives created: 2
+16:29:06 | INFO: Extracting primitive: T04_FaceFrame
+16:29:06 | INFO: Primitives created: 2
+16:29:06 | INFO: Extracting primitive: T04_Fasteners
+16:29:06 | INFO: Primitives created: 2
+16:29:06 | INFO: Extracting primitive: T04_FrontPanel
+16:29:07 | WARNING: More than one shader node tex image used for a texture. The resulting glTF sampler will behave like the first shader node tex image.
+16:29:07 | INFO: Primitives created: 1
+16:29:07 | INFO: Extracting primitive: T04_Handle
+16:29:07 | INFO: Primitives created: 2
+16:29:07 | INFO: Extracting primitive: T04_Labels
+16:29:07 | INFO: Primitives created: 1
+16:29:07 | INFO: Extracting primitive: T04_Rear_Service
+16:29:08 | INFO: Primitives created: 7
+16:29:08 | INFO: Extracting primitive: T04_Rubber_Protection
+16:29:08 | INFO: Primitives created: 1
+16:29:08 | INFO: Extracting primitive: vp_t04_led_0
+16:29:08 | INFO: Primitives created: 1
+16:29:08 | INFO: Extracting primitive: vp_t04_led_1
+16:29:08 | INFO: Primitives created: 1
+16:29:08 | INFO: Extracting primitive: vp_t04_led_2
+16:29:08 | INFO: Primitives created: 1
+16:29:08 | INFO: Extracting primitive: vp_t04_led_3
+16:29:08 | INFO: Primitives created: 1
+16:29:08 | INFO: Extracting primitive: vp_t04_led_4
+16:29:08 | INFO: Primitives created: 1
+16:29:08 | INFO: Extracting primitive: vp_t04_mode_knob
+16:29:08 | INFO: Primitives created: 3
+16:29:08 | INFO: Extracting primitive: vp_t04_screen
+16:29:08 | INFO: Primitives created: 1
+16:29:08 | INFO: Extracting primitive: vp_t04_screen_glass
+16:29:08 | INFO: Primitives created: 1
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_Connectors.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_Controls.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_Display_Module.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_Enclosure.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_FaceFrame.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_Fasteners.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_FrontPanel.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_Handle.
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 6088 vertices, 19548 indices, raw size: 233912, encoded size: 22281, compression ratio: 10.50
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1920 vertices, 6912 indices, raw size: 75264, encoded size: 7021, compression ratio: 10.72
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 784 vertices, 2304 indices, raw size: 29696, encoded size: 3582, compression ratio: 8.29
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 956 vertices, 2736 indices, raw size: 36064, encoded size: 4213, compression ratio: 8.56
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 392 vertices, 1152 indices, raw size: 14848, encoded size: 2440, compression ratio: 6.09
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 792 vertices, 2304 indices, raw size: 29952, encoded size: 3484, compression ratio: 8.60
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 392 vertices, 1152 indices, raw size: 14848, encoded size: 2440, compression ratio: 6.09
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 556 vertices, 1632 indices, raw size: 21056, encoded size: 2816, compression ratio: 7.48
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 4008 vertices, 11808 indices, raw size: 151872, encoded size: 15230, compression ratio: 9.97
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1092 vertices, 3360 indices, raw size: 41664, encoded size: 6041, compression ratio: 6.90
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 380 vertices, 1104 indices, raw size: 14368, encoded size: 1867, compression ratio: 7.70
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 614 vertices, 1860 indices, raw size: 23368, encoded size: 3837, compression ratio: 6.09
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 174 vertices, 564 indices, raw size: 6696, encoded size: 1585, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 174 vertices, 564 indices, raw size: 6696, encoded size: 1585, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 174 vertices, 564 indices, raw size: 6696, encoded size: 1585, compression ratio: 4.22
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 284 vertices, 720 indices, raw size: 9920, encoded size: 2061, compression ratio: 4.81
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 24 vertices, 36 indices, raw size: 840, encoded size: 327, compression ratio: 2.57
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 216 vertices, 672 indices, raw size: 8256, encoded size: 2023, compression ratio: 4.08
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 48 vertices, 96 indices, raw size: 1728, encoded size: 588, compression ratio: 2.94
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 318 vertices, 1284 indices, raw size: 12744, encoded size: 2664, compression ratio: 4.78
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 318 vertices, 1284 indices, raw size: 12744, encoded size: 2084, compression ratio: 6.12
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 216 vertices, 672 indices, raw size: 8256, encoded size: 2097, compression ratio: 3.94
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 48 vertices, 96 indices, raw size: 1728, encoded size: 571, compression ratio: 3.03
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 6912 vertices, 20160 indices, raw size: 261504, encoded size: 25758, compression ratio: 10.15
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1008 vertices, 2304 indices, raw size: 35584, encoded size: 4558, compression ratio: 7.81
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 48 vertices, 132 indices, raw size: 1800, encoded size: 457, compression ratio: 3.94
+DracoEncoder | Prese16:29:08 | INFO: Draco encoder: Encoding mesh T04_Labels.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_Rear_Service.
+16:29:08 | INFO: Draco encoder: Encoding mesh T04_Rubber_Protection.
+16:29:08 | INFO: Draco encoder: Encoding mesh vp_t04_led_0.
+16:29:08 | INFO: Draco encoder: Encoding mesh vp_t04_led_1.
+16:29:08 | INFO: Draco encoder: Encoding mesh vp_t04_led_2.
+16:29:08 | INFO: Draco encoder: Encoding mesh vp_t04_led_3.
+16:29:08 | INFO: Draco encoder: Encoding mesh vp_t04_led_4.
+16:29:08 | INFO: Draco encoder: Encoding mesh vp_t04_mode_knob.
+16:29:08 | INFO: Draco encoder: Encoding mesh vp_t04_screen.
+16:29:08 | INFO: Draco encoder: Encoding mesh vp_t04_screen_glass.
+16:29:09 | INFO: Finished glTF 2.0 export in 8.149681091308594 s
+
+[T04] exported GLB C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\signal_timing_calibrator.glb 93983 KB
+
+FBX export starting... 'C:\\Users\\gfrei\\OneDrive\\Desktop\\vanishing-points\\tools\\signal_timing_calibrator\\signal_timing_calibrator.fbx'
+export finished in 0.1465 sec.
+[T04] exported FBX C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\signal_timing_calibrator.fbx
+[T04] manifest written C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\t04_manifest.json
+rve triangle order: no
+DracoEncoder | Encoded 588 vertices, 1776 indices, raw size: 22368, encoded size: 3717, compression ratio: 6.02
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1889 vertices, 8172 indices, raw size: 76792, encoded size: 9114, compression ratio: 8.43
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 17340 vertices, 28392 indices, raw size: 729544, encoded size: 76976, compression ratio: 9.48
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 76 vertices, 132 indices, raw size: 2504, encoded size: 656, compression ratio: 3.82
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 174 vertices, 564 indices, raw size: 6696, encoded size: 1425, compression ratio: 4.70
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 1588 vertices, 4056 indices, raw size: 56816, encoded size: 8359, compression ratio: 6.80
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 2040 vertices, 5808 indices, raw size: 76896, encoded size: 8015, compression ratio: 9.59
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 688 vertices, 2016 indices, raw size: 26048, encoded size: 3376, compression ratio: 7.72
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 48 vertices, 132 indices, raw size: 1800, encoded size: 460, compression ratio: 3.91
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 380 vertices, 660 indices, raw size: 12520, encoded size: 1586, compression ratio: 7.89
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 8144 vertices, 25488 indices, raw size: 311584, encoded size: 40246, compression ratio: 7.74
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 182 vertices, 1080 indices, raw size: 7984, encoded size: 1291, compression ratio: 6.18
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 182 vertices, 1080 indices, raw size: 7984, encoded size: 1291, compression ratio: 6.18
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 182 vertices, 1080 indices, raw size: 7984, encoded size: 1291, compression ratio: 6.18
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 182 vertices, 1080 indices, raw size: 7984, encoded size: 1291, compression ratio: 6.18
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 182 vertices, 1080 indices, raw size: 7984, encoded size: 1291, compression ratio: 6.18
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 396 vertices, 1008 indices, raw size: 13824, encoded size: 2696, compression ratio: 5.13
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 584 vertices, 1728 indices, raw size: 22144, encoded size: 3331, compression ratio: 6.65
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 24 vertices, 36 indices, raw size: 840, encoded size: 326, compression ratio: 2.58
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 24 vertices, 36 indices, raw size: 840, encoded size: 263, compression ratio: 3.19
+DracoEncoder | Preserve triangle order: no
+DracoEncoder | Encoded 76 vertices, 132 indices, raw size: 2504, encoded size: 653, compression ratio: 3.83
+
+Blender quit

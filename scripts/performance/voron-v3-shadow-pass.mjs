@@ -58,8 +58,8 @@ try {
       shadowGpuMsPerFrame: available && !disjoint ? gpuMs / 20 : null,
       timerAvailable: Boolean(ext) && available && !disjoint, programs: renderer.info.programs?.length };
   }`, 2));
-  const target = `docs/cases/case14/v3-vegetation/${phase}/shadow-pass.json`;
-  await fs.mkdir(`docs/cases/case14/v3-vegetation/${phase}`, { recursive: true });
+  const target = `docs/environments/case14/v3-vegetation/${phase}/shadow-pass.json`;
+  await fs.mkdir(`docs/environments/case14/v3-vegetation/${phase}`, { recursive: true });
   await fs.writeFile(target, JSON.stringify(result, null, 2));
   console.log(JSON.stringify(result));
 } finally {

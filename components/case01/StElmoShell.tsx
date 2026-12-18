@@ -799,7 +799,7 @@ export default function StElmoShell({ onReady }: StElmoShellProps) {
       <PerfProvider>
       <div style={{ position: "relative", width: "100vw", height: "100vh", backgroundColor: "#05080c", overflow: "hidden", userSelect: "none" }}>
         <Canvas
-          camera={{ fov: 55, near: 0.1, far: 300 }}
+          camera={{ fov: 58, near: 0.1, far: 300 }}
           shadows={{ enabled: true, type: THREE.PCFSoftShadowMap }}
   dpr={[1, 1.5]}
   gl={{

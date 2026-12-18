@@ -175,7 +175,7 @@ export default function VillaEpecuenShell({ onReady }: { onReady?: () => void })
       <Canvas
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 1.5]}
-        camera={{ position: [-4, 2.5, 0], fov: 55, near: 0.1, far: 16000 }}
+        camera={{ position: [-4, 2.5, 0], fov: 58, near: 0.1, far: 16000 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;

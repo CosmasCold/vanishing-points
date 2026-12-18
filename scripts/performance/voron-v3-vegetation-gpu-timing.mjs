@@ -61,7 +61,7 @@ try {
     return {supported:true,disjoint,available,frames:20,renderCalls,cpuRenderMsPerFrame:cpuMs/20,gpuRenderMsPerFrame:available&&!disjoint?gpuMs/20:null,programs:renderer.info.programs?.length};
   }`);
   console.log(JSON.stringify(result));
-  const target = `docs/cases/case14/v3-vegetation/${phase}/${poseName}-gpu-timing.json`;
-  await fs.mkdir(`docs/cases/case14/v3-vegetation/${phase}`, { recursive: true });
+  const target = `docs/environments/case14/v3-vegetation/${phase}/${poseName}-gpu-timing.json`;
+  await fs.mkdir(`docs/environments/case14/v3-vegetation/${phase}`, { recursive: true });
   await fs.writeFile(target, JSON.stringify(result,null,2));
 } finally { client.close(); }

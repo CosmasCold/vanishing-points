@@ -18,12 +18,12 @@ are newer single-site environments.
 
 ## Canonical roster (Phase 9.2)
 
-The definitive fifteen-case campaign roster is recorded in `docs/game-bible.md`
+The definitive fifteen-case campaign roster is recorded in `docs/narrative/game-bible.md`
 §0. In short: 01 St. Elmo, 02 Falkenruh, 03 Borovsko, 04 Ani (replaces
 Wittenoom), 05 Sedlec, 06 Canfranc, 07 Gedi, 08 Vallencourt, 09 Hashima,
 10 Goli Otok, 11 Villa Epecuén, 12 Kamen-12, 13 Veyrsk, 14 Voron,
 15 St Kilda (replaces Kalyra). Research foundations live in
-`docs/cases/caseNN/*_RESEARCH.md`.
+`docs/environments/caseNN/*_RESEARCH.md`.
 
 Canonical identities, internal implementation names, and serialized technical
 identifiers are three different things. Routing/save mismatches were

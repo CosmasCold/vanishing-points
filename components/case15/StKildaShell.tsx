@@ -24,6 +24,7 @@ import StKildaStreamedEnvironment, {
   isStKildaCameraSheltered,
 } from "./StKildaStreamedEnvironment";
 import CameraScreenRain from "@/components/shared/CameraScreenRain";
+import OutdoorLensRain from "@/components/shared/OutdoorLensRainEffect";
 import { TraversalSurface } from "../shared/traversal/TraversalAuthoring";
 import { useStKildaStreaming } from "./StKildaStreamingRuntime";
 import { createStKildaWorld } from "./stKildaWorld";
@@ -75,6 +76,33 @@ function StKildaScreenRain() {
       getPitch={getPitch}
       isInterior={isInterior}
       getExposure={getExposure}
+    />
+  );
+}
+
+function StKildaOutdoorLensRain() {
+  const camera = useThree((state) => state.camera);
+  const timeRef = useRef(0);
+  useFrame(({ clock }) => {
+    timeRef.current = clock.elapsedTime;
+  });
+  const isInterior = useCallback(
+    () => isStKildaCameraSheltered(camera.position, timeRef.current),
+    [camera],
+  );
+  const getExposure = useCallback(() => {
+    const w = window as unknown as {
+      __stkildaPanelOpen?: boolean;
+      __tabletOverlayOpen?: boolean;
+    };
+    if (w.__stkildaPanelOpen || w.__tabletOverlayOpen) return 0;
+    return isStKildaCameraSheltered(camera.position, timeRef.current) ? 0 : 1;
+  }, [camera]);
+  return (
+    <OutdoorLensRain
+      intensity={1.0}
+      getExposure={getExposure}
+      isInterior={isInterior}
     />
   );
 }
@@ -233,7 +261,7 @@ export default function StKildaShell({ onReady }: { onReady?: () => void }) {
       <Canvas
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 1.5]}
-        camera={{ position: [SPAWN.x, 2.5, SPAWN.z], fov: 55, near: 0.1, far: 16000 }}
+        camera={{ position: [SPAWN.x, 2.5, SPAWN.z], fov: 58, near: 0.1, far: 16000 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;
@@ -295,7 +323,12 @@ export default function StKildaShell({ onReady }: { onReady?: () => void }) {
         <SharedPostProcessing
           preset="st-kilda"
           enabled={true}
-          prePasses={<StKildaScreenRain />}
+          prePasses={
+            <>
+              <StKildaScreenRain />
+              <StKildaOutdoorLensRain />
+            </>
+          }
         />
       </Canvas>
       <header className={styles.header}>

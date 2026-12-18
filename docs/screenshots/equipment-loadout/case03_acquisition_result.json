@@ -1,0 +1,45 @@
+{
+  "before": {
+    "phase": "case",
+    "caseId": "case-03",
+    "tools": [],
+    "evidence": {
+      "BO01": "OBSERVED",
+      "BO02": "OBSERVED",
+      "BO04": "OBSERVED"
+    },
+    "hypotheses": {
+      "mundane": "SUPPORTED",
+      "residual": "UNKNOWN"
+    },
+    "inventoryCount": 0,
+    "equipmentInventoryCount": 0
+  },
+  "afterConclusion": {
+    "phase": "archive",
+    "caseId": null,
+    "tools": [
+      "waders"
+    ],
+    "flags": [
+      "case03.engineering-drawings-inspected",
+      "case03.drawdown-log-read",
+      "case03.traverse-loop-complete",
+      "case03.pier2-rivet-read",
+      "case03.concluded"
+    ],
+    "completed": "ARCHIVE",
+    "inventoryCount": 1,
+    "equipmentItems": [
+      {
+        "id": "equipment:hydrophone-kit",
+        "storage": "carried",
+        "metadata": {
+          "kind": "equipment",
+          "equipmentId": "hydrophone-kit",
+          "narrativeToolId": "waders"
+        }
+      }
+    ]
+  }
+}

@@ -7,7 +7,8 @@ export type InventoryCategory =
   | "physical"
   | "sample"
   | "document"
-  | "access";
+  | "access"
+  | "equipment";
 
 export type InventoryStorage = "carried" | "archive" | "unavailable";
 

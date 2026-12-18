@@ -64,8 +64,8 @@ try {
       }
     }
     report.poses[name] = samples;
-    await fs.mkdir("docs/cases/case14/v3-vegetation", { recursive: true });
-    await fs.writeFile("docs/cases/case14/v3-vegetation/bounds-ab.json", JSON.stringify(report, null, 2));
+    await fs.mkdir("docs/environments/case14/v3-vegetation", { recursive: true });
+    await fs.writeFile("docs/environments/case14/v3-vegetation/bounds-ab.json", JSON.stringify(report, null, 2));
   }
 } finally {
   client.close();

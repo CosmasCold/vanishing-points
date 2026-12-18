@@ -322,7 +322,7 @@ export function ArisTerminal({ terminal, onExit }: ArchiveTerminalAppProps) {
           </div>
         </div>
         <div className={styles.registry}>
-          <span className={styles.registryLine}>The Greater Archive · registry computing</span>
+          <span className={styles.registryLine}>The Archive · registry computing</span>
           <span className={styles.registryLine}>Station {terminal.designation}</span>
         </div>
         <div className={styles.status}>

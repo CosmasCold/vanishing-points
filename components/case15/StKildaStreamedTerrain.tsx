@@ -92,7 +92,7 @@ function useStKildaGroundMaterials() {
       roughnessMap: mat0Rough,
       roughness: 0.96,
       metalness: 0.0,
-      envMapIntensity: 0.22,
+      envMapIntensity: 0.35,
     });
     mat.customProgramCacheKey = () => "stkilda-st-elmo-terrain-v4";
     mat.onBeforeCompile = (shader) => {
@@ -223,7 +223,7 @@ function useStKildaGroundMaterials() {
       roughnessMap: pathRough,
       roughness: 0.94,
       metalness: 0.0,
-      envMapIntensity: 0.22,
+      envMapIntensity: 0.35,
       polygonOffset: true,
       polygonOffsetFactor: -1,
       polygonOffsetUnits: -1,

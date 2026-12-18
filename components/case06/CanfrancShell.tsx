@@ -2,7 +2,7 @@
 import { markInvestigationComplete, withdrawExpedition } from "@/lib/expedition/manager";
 import { recordEvidenceDiscovery } from "@/lib/investigation/physicalInteraction";
 
-import React, { useState, useCallback, useRef } from "react";
+import React, { Suspense, useState, useCallback, useRef } from "react";
 import { Canvas, useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { useGameStore } from "@/stores/gameStore";
@@ -11,6 +11,9 @@ import { CanfrancEnvironment } from "./CanfrancEnvironment";
 import { CanfrancAnchor } from "./CanfrancInvestigationAnchors";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
 import { ScenePrecompileWarmup } from "../shared/ScenePrecompileWarmup";
+import { TimingCalibratorModel } from "@/components/shared/equipment/TimingCalibratorModel";
+import { FieldEquipment3D } from "@/components/shared/equipment/HydrophoneKitModel";
+import { UvLampModel } from "@/components/shared/equipment/UvLampModel";
 import styles from "./CanfrancShell.module.css";
 
 interface CanfrancShellProps {
@@ -115,7 +118,7 @@ export default function CanfrancShell({ onReady }: CanfrancShellProps) {
 
       {/* 3D Scene Viewport with Shared Unified Camera, Flashlight Rig & Shared Post-Processing */}
       <Canvas
-        camera={{ fov: 55, near: 0.08, far: 240 }}
+        camera={{ fov: 58, near: 0.08, far: 240 }}
         shadows
         gl={{
           antialias: true,
@@ -131,6 +134,11 @@ export default function CanfrancShell({ onReady }: CanfrancShellProps) {
           onReady={onReady}
         />
         <CanfrancEnvironment onSelectAnchor={handleSelectAnchor} />
+        <TimingCalibratorModel />
+        <FieldEquipment3D />
+        <Suspense fallback={null}>
+          <UvLampModel />
+        </Suspense>
         <SharedPostProcessing preset="canfranc" enabled={true} />
       </Canvas>
     </div>

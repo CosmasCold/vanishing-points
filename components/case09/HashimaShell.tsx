@@ -46,8 +46,8 @@ function HashimaSpatialCameraAdapter() {
     const persp = camera as THREE.PerspectiveCamera;
     if (!persp.isPerspectiveCamera) return;
 
-    if (persp.fov !== 55) {
-      persp.fov = 55;
+    if (persp.fov !== 58) {
+      persp.fov = 58;
       persp.updateProjectionMatrix();
     }
 
@@ -404,7 +404,7 @@ export default function HashimaShell({ onReady }: { onReady?: () => void }) {
           dpr={[1, 1.5]}
           camera={{
             position: [54, 5.95, 137],
-            fov: 55,
+            fov: 58,
             near: 0.08,
             far: 16000,
           }}

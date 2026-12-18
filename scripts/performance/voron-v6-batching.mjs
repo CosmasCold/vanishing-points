@@ -55,6 +55,6 @@ try{
       const gpuMs=valid?queries.reduce((s,q)=>s+ctx.getQueryParameter(q,ctx.QUERY_RESULT)/1e6,0)/30:null;queries.forEach(q=>ctx.deleteQuery(q));times.sort((a,b)=>a-b);
       const p=window.__voronGetPerfSnapshot();return {pose:${JSON.stringify(pose)},mode:'${mode}',actual:window.__voronCamera.stats().position,median:times[15],p95:times[28],gpuMs,calls:p.drawCalls,triangles:p.triangles};
     }`);
-    report.results.push(result);console.log(JSON.stringify(result));await fs.mkdir('docs/cases/case14/v6',{recursive:true});await fs.writeFile('docs/cases/case14/v6/batching.json',JSON.stringify(report,null,2));
+    report.results.push(result);console.log(JSON.stringify(result));await fs.mkdir('docs/environments/case14/v6',{recursive:true});await fs.writeFile('docs/environments/case14/v6/batching.json',JSON.stringify(report,null,2));
   }
 }catch(error){console.log(JSON.stringify(await client.callTool('list_console_messages',{pageSize:20})));throw error;}finally{client.close();}

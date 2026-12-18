@@ -245,7 +245,7 @@ export default function GediShell({ onReady }: { onReady?: () => void }) {
       <Canvas
         shadows={{ type: THREE.PCFShadowMap }}
         dpr={[1, 1.5]}
-        camera={{ position: [285, 3, 70], fov: 55, near: 0.1, far: 18000 }}
+        camera={{ position: [285, 3, 70], fov: 58, near: 0.1, far: 18000 }}
         gl={{ antialias: true, powerPreference: "high-performance" }}
         onCreated={({ gl }) => {
           gl.toneMapping = THREE.ACESFilmicToneMapping;

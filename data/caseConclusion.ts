@@ -2,7 +2,7 @@
  * Per-case conclusion criteria (Slice 1 of the progression engine).
  *
  * Declarative requirements for concluding each of the fifteen cases,
- * authored against the Game Bible case packets (docs/game-bible.md
+ * authored against the Game Bible case packets (docs/narrative/game-bible.md
  * PASS 1–5) and the evidence data that mirrors them
  * (data/case01–15Evidence.ts, aggregated by data/evidenceRegistry.ts).
  * `stores/gameStore.ts` evaluates these in `canConcludeInvestigation()`

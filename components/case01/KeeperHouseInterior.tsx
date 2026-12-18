@@ -3,7 +3,8 @@ import "@/lib/case01/assetUrlResolver";
 import React, { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { Environment } from "@react-three/drei";
-import { ST_ELMO_HDRI_CONFIG, InvestigatorFlashlight } from "./StElmoEnvironment";
+import { ST_ELMO_HDRI_CONFIG } from "./StElmoEnvironment";
+import { InvestigatorFlashlight } from "@/components/shared/FlashlightRig";
 import { KeeperAcoustics, KEEPER_CEILING_LEAKS } from "./KeeperWaterlogging";
 import {
   PALETTE,
@@ -158,7 +159,7 @@ function KeeperHouseInterior() {
       {/* Environmental Acoustics, Waterlogged Foley & Visual Ceiling Drip Leaks */}
       <KeeperAcoustics leaks={KEEPER_CEILING_LEAKS} floorElevation={0.60} />
 
-      <InvestigatorFlashlight />
+      <InvestigatorFlashlight waterInteraction={false} />
 
       {/* ========================================================
           A. FLOOR SURFACES & SLABS

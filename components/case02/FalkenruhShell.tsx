@@ -7,6 +7,9 @@ import { useGameStore } from "@/stores/gameStore";
 import { recordEvidenceDiscovery, recordPhysicalInteraction } from "@/lib/investigation/physicalInteraction";
 import { getSharedInteractionManager } from "@/lib/framework/InteractionManager";
 import FalkenruhCamera from "./FalkenruhCamera";
+import { UvLampModel } from "@/components/shared/equipment/UvLampModel";
+import { FieldEquipment3D } from "@/components/shared/equipment/HydrophoneKitModel";
+import { TimingCalibratorModel } from "@/components/shared/equipment/TimingCalibratorModel";
 import { FalkenruhEnvironment } from "./FalkenruhEnvironment";
 import { FALKENRUH_ANCHORS, FalkenruhAnchor } from "./FalkenruhInvestigationAnchors";
 import SharedPostProcessing from "../shared/SharedPostProcessing";
@@ -253,6 +256,9 @@ export default function FalkenruhShell({ onReady }: FalkenruhShellProps) {
             onPose={handlePoseUpdate}
           />
           <FalkenruhEnvironment onSelectAnchor={handleSelectAnchor} />
+          <UvLampModel />
+          <FieldEquipment3D />
+          <TimingCalibratorModel />
           <SharedPostProcessing preset="falkenruh" />
         </Canvas>
       </div>

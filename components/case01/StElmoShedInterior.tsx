@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useRef } from "react";
 import { useGLTF } from "@react-three/drei";
 import * as THREE from "three";
 import IvyGrowth, { type IvyPatch } from "./IvyGrowth";
-import { InvestigatorFlashlight } from "./StElmoEnvironment";
+import { InvestigatorFlashlight } from "@/components/shared/FlashlightRig";
 
 const SHED_GLB_PATH = "/objects/case01/worn_shed_pbr_game-ready.glb";
 const CART_GLB_PATH = "/objects/case01/maintenance_cart/wooden_cart_01.glb";
@@ -1500,7 +1500,7 @@ export default function StElmoShedInterior() {
       />
 
       {/* 2. Investigator Flashlight */}
-      <InvestigatorFlashlight />
+      <InvestigatorFlashlight waterInteraction={false} />
 
       {/* 3. Shed Exterior Cloned GLB Shell Backing */}
       <ShedExteriorShell />

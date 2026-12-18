@@ -4,7 +4,7 @@ import { ChromeMcpClient } from './chrome-mcp.mjs';
 
 // One production build, one browser, same shaders and instances: expand only
 // prototype indices for the before control. No density/resolution switches.
-const out = 'docs/cases/case14/v6/paired';
+const out = 'docs/environments/case14/v6/paired';
 await fs.mkdir(out, {recursive:true});
 const client = new ChromeMcpClient(['--isolated','--headless','--viewport=1920x1080','--no-usage-statistics','--no-performance-crux']);
 function parse(result) {

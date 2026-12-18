@@ -7,9 +7,11 @@ import BootSequence from "@/components/boot/BootSequence";
 import type { BootExit } from "@/components/boot/LoadingScreen";
 import SceneTransition from "@/components/shell/SceneTransition";
 import InputSystemOverlay from "@/components/shared/InputSystemOverlay";
+import FieldCameraOverlay from "@/components/shared/FieldCameraOverlay";
 import InvestigatorPauseMenu from "@/components/shared/InvestigatorPauseMenu";
 import ExpeditionOverlay from "@/components/shared/ExpeditionOverlay";
 import TabletOverlayHost from "@/components/shared/survey/tablet/TabletOverlayHost";
+import EquipmentSwitchingHost from "@/components/shared/equipment/EquipmentSwitchingHost";
 import {
   beginExpedition,
   installExpeditionRuntime,
@@ -119,6 +121,8 @@ export default function GameShell() {
         return null;
       }}
     </SceneTransition>
+    <FieldCameraOverlay />
+    <EquipmentSwitchingHost />
     <InputSystemOverlay />
     <InvestigatorPauseMenu />
     <ExpeditionOverlay />

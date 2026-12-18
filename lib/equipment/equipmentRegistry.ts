@@ -8,7 +8,7 @@
 
 import type { NarrativeToolId } from "@/data/narrativeTypes";
 
-export type EquipmentId = "hydrophone-kit" | "laser-prism-kit";
+export type EquipmentId = "hydrophone-kit" | "laser-prism-kit" | "uv-lamp" | "timing-calibrator";
 
 export type EquipmentLifecycleStage = "stowed" | "carried" | "placed" | "deployed";
 
@@ -16,7 +16,8 @@ export interface FieldEquipmentDefinition {
   id: EquipmentId;
   name: string;
   shortLabel: string;
-  modelUrl: string;
+  /** Optional runtime GLB for the pause-menu inspector. Procedural instruments omit this. */
+  modelUrl?: string;
   /** Optional companion asset for multi-part equipment such as the prism target. */
   targetModelUrl?: string;
   /** Optional narrative tool link; omitted when standard expedition kit. */
@@ -47,6 +48,28 @@ export const FIELD_EQUIPMENT_REGISTRY: Record<EquipmentId, FieldEquipmentDefinit
     targetModelUrl: "/objects/tools/laser_prism_target.glb",
     narrativeToolId: "laser-prism",
     supportsSurfacePlacement: true,
+    supportsWaterDeployment: false,
+    maxCableReachM: 0,
+    minWaterDepthM: 0,
+  },
+  "uv-lamp": {
+    id: "uv-lamp",
+    name: "VP-T03 UV Examination Lamp",
+    shortLabel: "VP-T03 / UV Lamp",
+    modelUrl: "/objects/tools/uv_examination_lamp.glb",
+    narrativeToolId: "uv-lamp",
+    supportsSurfacePlacement: false,
+    supportsWaterDeployment: false,
+    maxCableReachM: 0,
+    minWaterDepthM: 0,
+  },
+  "timing-calibrator": {
+    id: "timing-calibrator",
+    name: "VP-T07 Signal-Box Timing Calibrator",
+    shortLabel: "VP-T07 / Timing Calibrator",
+    modelUrl: "/objects/tools/timing_calibrator.glb",
+    narrativeToolId: "timing-calibrator",
+    supportsSurfacePlacement: false,
     supportsWaterDeployment: false,
     maxCableReachM: 0,
     minWaterDepthM: 0,

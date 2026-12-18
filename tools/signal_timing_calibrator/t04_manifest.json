@@ -1,0 +1,69 @@
+{
+  "assetId": "T-04",
+  "product": "VORON VP-T04 Signal Timing Calibrator",
+  "units": "metres",
+  "axes": "Blender: X width, -Y front, Z up; origin bottom centre",
+  "dimensions": {
+    "width": 0.3555,
+    "depth": 0.1898,
+    "height": 0.3168,
+    "body": {
+      "width": 0.32,
+      "depth": 0.142,
+      "height": 0.244
+    }
+  },
+  "boundsMin": [
+    -0.1777,
+    -0.101,
+    0.0
+  ],
+  "boundsMax": [
+    0.1777,
+    0.0888,
+    0.3168
+  ],
+  "objects": 19,
+  "triangles": 56852,
+  "materials": [
+    "M_T04_Anodised_Black",
+    "M_T04_Anodised_Red",
+    "M_T04_Anodised_Yellow",
+    "M_T04_Brass_Gold",
+    "M_T04_Cover_Glass",
+    "M_T04_DarkAnodised_Bezel",
+    "M_T04_FrontPanel_Printed",
+    "M_T04_Key_Amber",
+    "M_T04_Key_Blue",
+    "M_T04_Key_Green",
+    "M_T04_LCD_Active",
+    "M_T04_LED_Amber",
+    "M_T04_LED_Blue",
+    "M_T04_LED_Green",
+    "M_T04_LED_Off",
+    "M_T04_Label_Polyester",
+    "M_T04_PTFE_White",
+    "M_T04_Polymer_Black",
+    "M_T04_PowderCoat_Graphite",
+    "M_T04_Print_White",
+    "M_T04_Rear_SerialPlate",
+    "M_T04_Rubber",
+    "M_T04_SatinMachined_Aluminium",
+    "M_T04_Stainless"
+  ],
+  "groups": [
+    "T04_Connectors",
+    "T04_Controls",
+    "T04_Display_Module",
+    "T04_Enclosure",
+    "T04_FaceFrame",
+    "T04_Fasteners",
+    "T04_FrontPanel",
+    "T04_Handle",
+    "T04_Labels",
+    "T04_Rear_Service",
+    "T04_Rubber_Protection"
+  ],
+  "buildScript": "tools/signal_timing_calibrator/build_calibrator.py",
+  "designSpec": "docs/equipment/T-04-signal-timing-calibrator-design.md"
+}

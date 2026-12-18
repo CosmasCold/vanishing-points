@@ -16,6 +16,7 @@ import { FlashlightMotionSolver, FlashlightTurnInertia, EXTERIOR_MOTION_PROFILE 
 import { locomotionState } from "@/components/shared/UnifiedLocomotion";
 import { useFlashlightToggle } from '@/components/shared/useFlashlightToggle';
 import { inputManager } from '@/lib/input/InputManager';
+import { isAnyEquipmentCarried } from '@/lib/equipment/equipmentSwitching';
 
 const underwaterBeamColor = new THREE.Color("#d6a94f");
 const THERMAL_SAG_COLOR = new THREE.Color("#ffbe78");
@@ -88,7 +89,7 @@ export const DEFAULT_FLASHLIGHT_CONFIG = {
   springLagStiffness: 18.5, // Responsive hand inertia
   // Subtle warm dark ground bounce fill
   bounceColor: "#221c15",
-  bounceIntensity: 3.2,
+  bounceIntensity: 2.4,
   bounceDistance: 2.5,
 };
 
@@ -101,8 +102,7 @@ export const DEFAULT_FLASHLIGHT_CONFIG = {
 // solver, so the spotlight origin stays locked to the modeled lens.
 // (The legacy -0.08 depth hid the torch below frame; -0.58 read as detached
 // at arm's length.) Cases with their own gripOffset carry the same framing.
-const FLASHLIGHT_BASE_OFFSET = new THREE.Vector3(0.19, -0.165, -0.46);
-const FLASHLIGHT_BASE_TARGET_OFFSET = new THREE.Vector3(0, 0, -12);
+const FLASHLIGHT_BASE_OFFSET = new THREE.Vector3(0.205, -0.175, -0.36);const FLASHLIGHT_BASE_TARGET_OFFSET = new THREE.Vector3(0, 0, -12);
 const BOUNCE_LIGHT_OFFSET = new THREE.Vector3(0.1, -0.65, -0.85);
 
 // The held torch is canted a few degrees inward/up from the beam axis, the
@@ -118,6 +118,8 @@ const desiredLightPosScratch = new THREE.Vector3();
 const desiredTargetPosScratch = new THREE.Vector3();
 const flashlightObstacleRay = new THREE.Raycaster();
 const flashlightCamForward = new THREE.Vector3();
+const nearFieldRaycaster = new THREE.Raycaster();
+const nearFieldDirection = new THREE.Vector3();
 
 export function FlashlightRig({
   enabled: initialEnabled = true,
@@ -147,6 +149,14 @@ export function FlashlightRig({
   archive = false,
 }: FlashlightRigProps) {
   const enabled = useFlashlightToggle(initialEnabled, archive);
+
+  // Cap physical decay at 1.05 and rescale legacy high-intensity values to
+  // preserve identical 15m throw while cutting close-range (<1.5m) blowout ~16x
+  // on all geometry (including trees, foliage, and props).
+  const safeDecay = Math.min(decay, 1.05);
+  const normalizedIntensity =
+    decay > 1.05 ? intensity * Math.pow(15, safeDecay - decay) : intensity;
+
   const carryDrop = useRef(initialEnabled ? 0 : 1);
   const scene = useThree(state => state.scene);
   const lightRef = useRef<THREE.SpotLight>(null);
@@ -174,6 +184,7 @@ export function FlashlightRig({
   const hasInitializedLagRef = useRef(false);
 
   const pullbackRef = useRef(0);
+  const nearFieldAttenuationRef = useRef(1.0);
   const obstacleCollidersRef = useRef<THREE.Object3D[]>([]);
   const lastObstacleScanRef = useRef(0);
 
@@ -445,6 +456,38 @@ export function FlashlightRig({
     const desiredLightPos = desiredLightPosScratch.copy(cameraWorldPosition).add(tempVec);
     const desiredTargetPos = desiredTargetPosScratch.copy(cameraWorldPosition).add(tempTargetVec);
 
+    // Near-field attenuation: combine wall raycast distance with downward
+    // ground-intercept distance so both close walls AND ground/foliage stay
+    // textured without clipping, while mid/long-range throw stays at 100%.
+    nearFieldDirection.subVectors(desiredTargetPos, desiredLightPos).normalize();
+    nearFieldRaycaster.set(desiredLightPos, nearFieldDirection);
+    nearFieldRaycaster.far = 4.2;
+    const nearHits = obstacleCollidersRef.current.length > 0
+      ? nearFieldRaycaster.intersectObjects(obstacleCollidersRef.current, true)
+      : [];
+    let nearDist = 4.2;
+    for (let i = 0; i < nearHits.length; i++) {
+      const obj = nearHits[i].object;
+      if (
+        obj instanceof THREE.Mesh &&
+        !obj.name.includes("beam") &&
+        !obj.name.includes("Droplet") &&
+        !obj.name.includes("mist") &&
+        !obj.name.includes("veg")
+      ) {
+        nearDist = nearHits[i].distance;
+        break;
+      }
+    }
+    if (nearFieldDirection.y < -0.12) {
+      const approxGroundHeight = Math.max(0.4, desiredLightPos.y - bounceFloor);
+      const groundDist = approxGroundHeight / -nearFieldDirection.y;
+      nearDist = Math.min(nearDist, groundDist);
+    }
+    const targetAttenuation = 0.16 + 0.84 * THREE.MathUtils.smoothstep(nearDist, 0.5, 4.2);
+    nearFieldAttenuationRef.current +=
+      (targetAttenuation - nearFieldAttenuationRef.current) * (1 - Math.exp(-frameDelta * 12));
+
     // 3. Snappy, natural hand responsiveness (~40-50ms)
     const distToDesired = currentLightPosRef.current.distanceTo(desiredLightPos);
     if (!hasInitializedLagRef.current || distToDesired > 2.0) {
@@ -495,10 +538,14 @@ export function FlashlightRig({
     // inertia directly, with no character hand socket dependency.
     solveFlashlightOptics(currentLightPosRef.current, currentTargetPosRef.current, modelRotation, lensPosition);
 
+    const equipmentInHand = isAnyEquipmentCarried();
     if (torchModelRef.current) {
-      // Hidden while the survey tablet is open so the stage view stays clean.
+      // Hidden while the survey tablet is open or a field instrument occupies
+      // the hand; the spotlight and scene lighting stay active.
       torchModelRef.current.visible =
-        carryDrop.current < .995 && inputManager.getContext() !== "SURVEY";
+        carryDrop.current < .995 &&
+        inputManager.getContext() !== "SURVEY" &&
+        !equipmentInHand;
       if (torchModelRef.current.visible) {
         torchModelRef.current.position.copy(currentLightPosRef.current);
         torchModelRef.current.quaternion.copy(modelRotation).multiply(FLASHLIGHT_MODEL_CANT);
@@ -514,12 +561,12 @@ export function FlashlightRig({
 
     // 4. Battery brownout / micro-stutter + crawl holster attenuation
     const crawlSuppression = 1;
-    let effectiveIntensity = (enabled ? intensity : 0) * crawlSuppression;
+    let effectiveIntensity = (enabled ? normalizedIntensity : 0) * crawlSuppression;
     let volumetricFactor = (enabled ? 1 : 0) * crawlSuppression;
 
     if (enableFlicker) {
       const flicker = flickerEngineRef.current.update(frameDelta);
-      effectiveIntensity = (enabled ? intensity * flicker.intensity : 0) * crawlSuppression;
+      effectiveIntensity = (enabled ? normalizedIntensity * flicker.intensity : 0) * crawlSuppression;
       volumetricFactor = (enabled ? flicker.volumetricFactor : 0) * crawlSuppression;
 
       // Battery voltage changes the lamp, not the camera's shared exposure.
@@ -528,7 +575,7 @@ export function FlashlightRig({
     const underwaterLightFactor = immersion > 0
       ? THREE.MathUtils.lerp(1.0, underwaterIntensityFactor, immersion)
       : 1.0;
-    lightRef.current.intensity = effectiveIntensity * underwaterLightFactor;
+    lightRef.current.intensity = effectiveIntensity * underwaterLightFactor * nearFieldAttenuationRef.current;
 
     // Stage 6: cold-air thermal/voltage strain on an incandescent tool.
     if (thermalDrift) {
@@ -564,7 +611,7 @@ export function FlashlightRig({
       });
     }
     const emitterLevel = enabled
-      ? THREE.MathUtils.clamp(effectiveIntensity / Math.max(1, intensity), 0, 1.2)
+      ? THREE.MathUtils.clamp(effectiveIntensity / Math.max(1, normalizedIntensity), 0, 1.2)
       : 0;
     if (emitterMaterialRef.current) {
       emitterMaterialRef.current.color.setRGB(
@@ -598,10 +645,10 @@ export function FlashlightRig({
 
       bounceLightRef.current.position.copy(tempVec);
 
-      const flickerRatio = effectiveIntensity / Math.max(1, intensity);
+      const flickerRatio = effectiveIntensity / Math.max(1, normalizedIntensity);
       // Realistic inverse proximity scaling (brighter bounce when illuminating close surfaces)
-      const proximityFactor = THREE.MathUtils.clamp(3.6 / Math.max(1.1, clampedDist), 0.70, 1.95);
-      bounceLightRef.current.intensity = bounceIntensity * flickerRatio * underwaterLightFactor * proximityFactor;
+      const proximityFactor = THREE.MathUtils.clamp(3.6 / Math.max(1.1, clampedDist), 0.70, 1.30);
+      bounceLightRef.current.intensity = bounceIntensity * flickerRatio * underwaterLightFactor * proximityFactor * nearFieldAttenuationRef.current;
     }
 
     beamUniforms.uColor.value
@@ -623,6 +670,9 @@ export function FlashlightRig({
     }
 
     if (coneRef.current) {
+      // The near-field dust cone belongs to the handheld torch viewmodel; hide
+      // it while a field instrument occupies the hand so it cannot glow over it.
+      coneRef.current.visible = !equipmentInHand;
       coneRef.current.position.copy(lightRef.current.position);
       coneRef.current.quaternion.copy(modelRotation);
       coneRef.current.updateMatrixWorld();
@@ -644,11 +694,11 @@ export function FlashlightRig({
         name="investigator-flashlight-spot"
         ref={lightRef}
         color={color}
-        intensity={intensity}
+        intensity={normalizedIntensity}
         distance={distance}
         angle={angle}
         penumbra={penumbra}
-        decay={decay}
+        decay={safeDecay}
         map={useLensCookie ? cookieTexture : null}
         castShadow={castShadow}
         userData={archive ? { archiveDynamicShadow: true } : undefined}

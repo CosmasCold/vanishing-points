@@ -64,7 +64,16 @@ interface EquipmentState {
   recordings: HydrophoneRecordingEntry[];
   playingRecordingId: string | null;
 
+  /** Last instrument equipped through the universal switching controller. */
+  lastEquippedId: EquipmentId | null;
+  /** Transient feedback for the active-equipment HUD. */
+  switchNotice: { id: number; message: string; tone: "info" | "ok" | "warn" } | null;
+
   syncWorld: (worldId: string | null) => void;
+  equipForSwitching: (worldId: string | null) => void;
+  stowCarryForSwitching: () => void;
+  setActiveEquipment: (id: EquipmentId | null) => void;
+  setSwitchNotice: (message: string, tone?: "info" | "ok" | "warn") => void;
   setLiveProbes: (probes: {
     aimPlacement?: SurfacePlacementCandidate | null;
     aimWater?: WaterDeploymentCandidate | null;
@@ -151,6 +160,47 @@ export const useEquipmentStore = create<EquipmentState>((set, get) => ({
 
   recordings: [],
   playingRecordingId: null,
+  lastEquippedId: null,
+  switchNotice: null,
+
+  equipForSwitching: (worldId) => {
+    const st = get();
+    if (st.worldId !== worldId) st.syncWorld(worldId);
+    const cur = get();
+    if (cur.stage === "stowed") {
+      set({
+        activeToolId: "hydrophone-kit",
+        stage: "carried",
+        lastStatus: "H-28 Hydrophone kit in hand — aim at dry ground and press [E] to set station",
+      });
+      recordPhysicalInteraction("hydrophone-kit:equip", worldId);
+    } else {
+      // A placed or deployed station stays in the world; selecting the kit again
+      // keeps the deployment intact and makes the instrument the active tool.
+      set({ activeToolId: "hydrophone-kit" });
+    }
+  },
+
+  stowCarryForSwitching: () => {
+    const cur = get();
+    if (cur.stage === "carried") {
+      set({
+        activeToolId: null,
+        stage: "stowed",
+        aimPlacement: null,
+        lastStatus: "Hydrophone field kit stowed",
+      });
+      recordPhysicalInteraction("hydrophone-kit:stow", cur.worldId);
+    } else {
+      // placed / deployed: never destroy the station or sensor when switching away.
+      set({ activeToolId: null, aimPlacement: null });
+    }
+  },
+
+  setActiveEquipment: (id) => set({ activeToolId: id }),
+
+  setSwitchNotice: (message, tone = "info") =>
+    set({ switchNotice: { id: Date.now() + Math.random(), message, tone } }),
 
   syncWorld: (worldId) => {
     const prev = get().worldId;

@@ -1,8 +1,8 @@
 import fs from 'node:fs/promises';
-const paired=JSON.parse(await fs.readFile('docs/cases/case14/v6/paired/metrics.json','utf8'));
-const verification=JSON.parse(await fs.readFile('docs/cases/case14/v6/verification.json','utf8'));
-const adjacent=JSON.parse(await fs.readFile('docs/cases/case14/v6/adjacent-gpu-verification.json','utf8'));
-const historical=JSON.parse(await fs.readFile('docs/cases/case14/v2/baseline/metrics.json','utf8'));
+const paired=JSON.parse(await fs.readFile('docs/environments/case14/v6/paired/metrics.json','utf8'));
+const verification=JSON.parse(await fs.readFile('docs/environments/case14/v6/verification.json','utf8'));
+const adjacent=JSON.parse(await fs.readFile('docs/environments/case14/v6/adjacent-gpu-verification.json','utf8'));
+const historical=JSON.parse(await fs.readFile('docs/environments/case14/v2/baseline/metrics.json','utf8'));
 const num=x=>x==null?'n/a':Number(x).toFixed(2);
 const quantile=(values,p)=>{const a=values.toSorted((a,b)=>a-b);return a[Math.min(a.length-1,Math.floor(a.length*p))];};
 const summary=(row,indexed)=>{
@@ -71,6 +71,6 @@ const lines=[
   '',
   'Raw data: [historical baseline](../v2/baseline/metrics.json), [paired timings](paired/metrics.json), [verification](verification.json), [batching trials](batching.json), [indexed isolation](isolation.json).',
 ];
-await fs.writeFile('docs/cases/case14/v6/summary.json',JSON.stringify(comparisons,null,2));
-await fs.writeFile('docs/cases/case14/v6/REPORT.md',lines.join('\n')+'\n');
+await fs.writeFile('docs/environments/case14/v6/summary.json',JSON.stringify(comparisons,null,2));
+await fs.writeFile('docs/environments/case14/v6/REPORT.md',lines.join('\n')+'\n');
 console.log(comparisons.map(c=>`${c.name}: median ${num(c.before.medianMs)} -> ${num(c.after.medianMs)}ms; FPS ${num(c.before.fps)} -> ${num(c.after.fps)}`).join('\n'));

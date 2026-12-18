@@ -40,8 +40,8 @@ function StructureMeshes({ geometries }: { geometries: StKildaStructureSectionDa
             <mesh key={finish} geometry={geo} castShadow receiveShadow>
               <meshStandardMaterial
                 color={FINISH_COLOR[finish]}
-                roughness={finish === "turf" ? 0.94 : 0.78}
-                envMapIntensity={0.22}
+                roughness={finish === "turf" ? 0.94 : 0.70}
+                envMapIntensity={0.35}
                 map={texKind ? goliFinishTexture(texKind) ?? undefined : undefined}
                 side={finish === "slate" ? THREE.DoubleSide : THREE.FrontSide}
               />

@@ -8,7 +8,7 @@
  * identifiers are not renamed for cosmetics). `groundHeight` is THE floor
  * function sampled by both the walker and the terrain geometry.
  *
- * Geography per docs/cases/case04/ANI_RESEARCH.md + ANI_SPATIAL_PRODUCTION_PLAN.md.
+ * Geography per docs/environments/case04/ANI_RESEARCH.md + ANI_SPATIAL_PRODUCTION_PLAN.md.
  * Blockout approximations (documented uncertainties, to be fixed against the
  * UNESCO nomination mapping before architectural detail):
  * - Plateau triangle: northern frontage X −420…420 at Z=0, converging to the

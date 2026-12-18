@@ -63,18 +63,7 @@ export default function FieldEquipmentOverlayHost() {
     return () => window.clearTimeout(id);
   }, [lastStatus]);
 
-  // Global [Tab] equipment toggle binding via InputManager
-  useEffect(() => {
-    const unsub = inputManager.subscribeAction("equipment", () => {
-      const ctx = inputManager.getContext();
-      if (ctx !== "EXPLORATION" && ctx !== "AWAITING_POINTER_LOCK" && ctx !== "EQUIPMENT") {
-        return;
-      }
-      if (sessionPhase === "boot" || !worldId) return;
-      useEquipmentStore.getState().toggleEquipment(worldId);
-    });
-    return () => unsub();
-  }, [sessionPhase, worldId]);
+  // Equip toggle is owned by EquipmentSwitchingHost.
 
   // [Escape] closes the VP-FR4 console cleanly without triggering pause underneath
   useEffect(() => {

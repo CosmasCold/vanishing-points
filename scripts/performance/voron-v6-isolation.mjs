@@ -58,7 +58,7 @@ try {
     results.push(await timed('restored'));
     return {inventory,lights,submissions,results};
   }`);
-  await fs.mkdir('docs/cases/case14/v6', {recursive:true});
-  await fs.writeFile('docs/cases/case14/v6/isolation.json', JSON.stringify(report,null,2));
+  await fs.mkdir('docs/environments/case14/v6', {recursive:true});
+  await fs.writeFile('docs/environments/case14/v6/isolation.json', JSON.stringify(report,null,2));
   console.log(JSON.stringify(report));
 } finally {client.close();}

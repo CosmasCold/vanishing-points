@@ -35,6 +35,14 @@ export type ActionId =
   | "journal"
   | "inventory"
   | "equipment"
+  | "equipmentWheel"
+  | "equipmentNext"
+  | "equipmentPrev"
+  | "equipmentSelect1"
+  | "equipmentSelect2"
+  | "equipmentSelect3"
+  | "equipmentSelect4"
+  | "equipmentMode"
   | "escape";
 
 export type BindingMap = Record<ActionId, string[]>;
@@ -56,6 +64,14 @@ export const DEFAULT_BINDINGS: BindingMap = {
   journal: ["KeyJ"],
   inventory: ["KeyI"],
   equipment: ["Tab"],
+  equipmentWheel: ["KeyG"],
+  equipmentNext: ["BracketRight"],
+  equipmentPrev: ["BracketLeft"],
+  equipmentSelect1: ["Digit1"],
+  equipmentSelect2: ["Digit2"],
+  equipmentSelect3: ["Digit3"],
+  equipmentSelect4: ["Digit4"],
+  equipmentMode: ["KeyN"],
   escape: ["Escape"],
 };
 
@@ -130,12 +146,15 @@ function loadSettings(): ControlSettings {
 }
 
 type Listener = () => void;
+export type ActionPhase = "down" | "up" | "cancel";
 
 class InputManager {
   private context: InputContext = "LOADING";
   private contextStack: InputContext[] = [];
   private listeners = new Set<Listener>();
   private actionListeners = new Map<ActionId, Set<() => void>>();
+  private phaseListeners = new Map<ActionId, Set<(phase: ActionPhase) => void>>();
+  private heldActions = new Map<ActionId, Set<string>>();
   private canvas: HTMLCanvasElement | null = null;
   private keysDown = new Set<string>();
   private keysPressedThisFrame = new Set<string>();
@@ -164,6 +183,37 @@ class InputManager {
       if (!listeners.size) this.actionListeners.delete(action);
     };
   }
+  /**
+   * Subscribe to hold/release phases of an action (for hold-to-open interfaces).
+   * "cancel" fires without a release when focus, pointer lock or context is lost.
+   */
+  subscribeActionPhase(action: ActionId, listener: (phase: ActionPhase) => void) {
+    let listeners = this.phaseListeners.get(action);
+    if (!listeners) { listeners = new Set(); this.phaseListeners.set(action, listeners); }
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+      if (!listeners.size) {
+        this.phaseListeners.delete(action);
+        // A removed consumer must not leave an action marked as held.
+        if (this.heldActions.has(action)) {
+          this.heldActions.delete(action);
+          listener("cancel");
+        }
+      }
+    };
+  }
+
+  private cancelHeldActions() {
+    if (!this.heldActions.size) return;
+    const held = Array.from(this.heldActions.entries());
+    this.heldActions.clear();
+    for (const [action, codes] of held) {
+      codes.clear();
+      this.phaseListeners.get(action)?.forEach((fn) => fn("cancel"));
+    }
+  }
+
   private emit() {
     this.listeners.forEach((fn) => fn());
   }
@@ -180,6 +230,7 @@ class InputManager {
     if (prev === "EXPLORATION" || next !== "EXPLORATION") {
       this.keysDown.clear();
       this.keysPressedThisFrame.clear();
+      this.cancelHeldActions();
     }
     this.emit();
   }
@@ -225,6 +276,7 @@ class InputManager {
       if (this.context === "EXPLORATION") this.setContext("AWAITING_POINTER_LOCK");
       this.keysDown.clear();
       this.keysPressedThisFrame.clear();
+      this.cancelHeldActions();
     } else {
       if (this.context === "AWAITING_POINTER_LOCK") this.setContext("EXPLORATION");
     }
@@ -241,32 +293,56 @@ class InputManager {
     if (document.hidden) {
       this.keysDown.clear();
       this.keysPressedThisFrame.clear();
+      this.cancelHeldActions();
     }
   };
 
   private onWindowBlur = () => {
     this.keysDown.clear();
     this.keysPressedThisFrame.clear();
+    this.cancelHeldActions();
   };
 
   private onKeyDown = (e: KeyboardEvent) => {
     if (e.repeat) return;
     this.keysDown.add(e.code);
     this.keysPressedThisFrame.add(e.code);
-    if (!this.actionListeners.size) return;
+    if (!this.actionListeners.size && !this.phaseListeners.size) return;
     const target = e.target as HTMLElement | null;
     const typing = !!target?.isContentEditable || ["INPUT", "TEXTAREA", "SELECT"].includes(target?.tagName ?? "");
     if (this.context !== "EXPLORATION" || typing || e.ctrlKey || e.metaKey || e.altKey ||
       document.querySelector('[role="dialog"],.archiveInspectionModal,.archiveInspectionRoot')) return;
-    for (const [action, listeners] of this.actionListeners) {
-      if (!this.settings.bindings[action].includes(e.code)) continue;
+    const actions = new Set<ActionId>([
+      ...this.actionListeners.keys(),
+      ...this.phaseListeners.keys(),
+    ]);
+    for (const action of actions) {
+      if (!this.settings.bindings[action]?.includes(e.code)) continue;
       e.preventDefault();
-      listeners.forEach(listener => listener());
+      this.actionListeners.get(action)?.forEach(listener => listener());
+      const phaseSet = this.phaseListeners.get(action);
+      if (phaseSet && phaseSet.size) {
+        let held = this.heldActions.get(action);
+        if (!held) { held = new Set(); this.heldActions.set(action, held); }
+        if (!held.has(e.code)) {
+          held.add(e.code);
+          if (held.size === 1) phaseSet.forEach(listener => listener("down"));
+        }
+      }
     }
   };
 
   private onKeyUp = (e: KeyboardEvent) => {
     this.keysDown.delete(e.code);
+    if (!this.heldActions.size) return;
+    for (const [action, held] of Array.from(this.heldActions.entries())) {
+      if (!held.has(e.code)) continue;
+      held.delete(e.code);
+      if (held.size === 0) {
+        this.heldActions.delete(action);
+        this.phaseListeners.get(action)?.forEach(listener => listener("up"));
+      }
+    }
   };
 
   private canvasListenersAttached = false;
@@ -418,6 +494,7 @@ class InputManager {
   clearAllInput() {
     this.keysDown.clear();
     this.keysPressedThisFrame.clear();
+    this.cancelHeldActions();
   }
 
   bindingLabel(action: ActionId): string {
@@ -429,6 +506,8 @@ class InputManager {
       .replace("Left", "")
       .replace("Right", "")
       .replace("Control", "Ctrl")
+      .replace("BracketLeft", "[")
+      .replace("BracketRight", "]")
       .replace("Escape", "Esc")
       .replace("ArrowUp", "↑")
       .replace("ArrowDown", "↓")

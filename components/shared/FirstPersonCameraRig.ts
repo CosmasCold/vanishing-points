@@ -8,7 +8,7 @@ const _fpOffset = new THREE.Vector3();
  * Place the camera from the shared first-person model: eye position plus
  * model-local offsets (rotated by the final camera quaternion, so no
  * yaw-convention assumptions per case), model rotations, and the model
- * FOV delta on the 55-degree first-person base. Used by every environment.
+ * FOV delta on the 58-degree first-person base. Used by every environment.
  *
  * The camera is mounted directly in camera space at the logical eye point;
  * there is no dependency on a character head bone or socket. Yaw and pitch
@@ -44,7 +44,7 @@ export function applyFirstPersonCamera(
     .applyQuaternion(camera.quaternion);
   camera.position.add(_fpOffset);
   const persp = camera as THREE.PerspectiveCamera;
-  const fov = 55 + fp.fovDelta;
+  const fov = Math.min(64, 58 + fp.fovDelta);
   if (Math.abs(persp.fov - fov) > 0.01) {
     persp.fov = fov;
     persp.updateProjectionMatrix();

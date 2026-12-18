@@ -24,7 +24,15 @@ const ACTION_LABELS: Record<ActionId, string> = {
   survey: "Survey tablet",
   journal: "Journal / dossier",
   inventory: "Inventory",
-  equipment: "Equipment",
+  equipment: "Equipment (equip / stow)",
+  equipmentWheel: "Equipment quick-select wheel (hold)",
+  equipmentNext: "Next equipment",
+  equipmentPrev: "Previous equipment",
+  equipmentSelect1: "Select hydrophone",
+  equipmentSelect2: "Select laser prism",
+  equipmentSelect3: "Select UV lamp",
+  equipmentSelect4: "Select timing calibrator",
+  equipmentMode: "Toggle active instrument mode",
   escape: "Close / pause",
 };
 
@@ -38,6 +46,8 @@ function labelFor(code: string) {
     .replace("Left", "")
     .replace("Right", "")
     .replace("Control", "Ctrl")
+    .replace("BracketLeft", "[")
+    .replace("BracketRight", "]")
     .replace("Escape", "Esc")
     .replace("ArrowUp", "↑")
     .replace("ArrowDown", "↓")

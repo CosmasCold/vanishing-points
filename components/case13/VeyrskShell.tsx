@@ -247,7 +247,7 @@ export default function VeyrskShell({ onReady }: VeyrskShellProps) {
 
       {/* 3D Viewport with Unified Locomotion, Keystone Projection & Shared Post-Processing */}
       <Canvas
-        camera={{ fov: 55, near: 0.08, far: 1200 }}
+        camera={{ fov: 58, near: 0.08, far: 1200 }}
         shadows
         gl={{
           antialias: true,

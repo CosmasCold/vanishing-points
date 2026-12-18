@@ -1,0 +1,8 @@
+WASD TO MOVE · SHIFT TO SPRINT · C OR CTRL TO CROUCH · CLICK TO LOOK · RIGHT-CLICK TO RELEASE · ESC ALSO RELEASES · F FLASHLIGHT
+ARCHIVE PERF HUD [F3 / CLICK]
+53 FPS (19.4 ms) | Peak Spike: 27.4 ms (3 >25ms)
+Draw Calls: 134 | Triangles: 259.933
+Geom Count: 145 | Tex Count: 498 | Shaders: 413
+JS Heap: 729.3 MB | Zone: Carrel 7-B
+Status: Steady State
+TORCH [F8]

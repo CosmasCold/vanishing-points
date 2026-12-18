@@ -13,7 +13,7 @@
  * - -X west (toward the lake).
  * - -Z north, +Z south (along the former shore).
  *
- * Research basis: docs/cases/case11/VILLA_EPECUEN_RESEARCH.md.
+ * Research basis: docs/environments/case11/VILLA_EPECUEN_RESEARCH.md.
  * Documented anchors used here: the town stood on the lagoon's eastern
  * margin about 7 km north of Carhué; a protective earth dyke ran between the
  * town and the water and was raised yearly (over 4 m by 1985); the dyke gave

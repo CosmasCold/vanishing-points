@@ -199,7 +199,7 @@ function BodieScene({
         onZoneChange={onZoneChange}
       />
 
-      <FlashlightRig {...BODIE_FLASHLIGHT_CONFIG} />
+      <FlashlightRig {...BODIE_FLASHLIGHT_CONFIG} waterInteraction={false} />
 
       {/* Stage 6: dry alkali grit on the road, hollow timber on raised planks. */}
       <InvestigatorSurfaceAudio
@@ -410,7 +410,7 @@ export default function BodieShell({ onReady }: BodieShellProps) {
             gl.toneMappingExposure = 1.0;
             applyShadowOptimization(gl);
           }}
-          camera={{ fov: 55, near: 0.1, far: 400 }}
+          camera={{ fov: 58, near: 0.1, far: 400 }}
         >
           {/* First-frame readiness relay: dismisses the loading overlay once the
               WebGL render loop is actually running, which is the authoritative

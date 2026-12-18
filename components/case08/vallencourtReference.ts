@@ -4,7 +4,7 @@
  * Vallencourt's main residence is reconstructed as a fictionalised Biltmore House (Richard
  * Morris Hunt, 1889–1895). Every dimension below is tied to the published record of that
  * building; where the record stops, the value is an estimate and is marked `est` in the
- * schedule. See docs/cases/case08/VALLENCOURT_ARCHITECTURE.md for the full correspondence table.
+ * schedule. See docs/environments/case08/VALLENCOURT_ARCHITECTURE.md for the full correspondence table.
  *
  * Units are metric: 1 world unit = 1 metre.
  *

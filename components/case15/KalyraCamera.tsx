@@ -82,7 +82,7 @@ export default function KalyraCamera({
     <>
       <PerspectiveCamera
         makeDefault
-        fov={55}
+        fov={58}
         near={0.08}
         far={1200}
         position={[KALYRA_SPAWN.position[0], KALYRA_SPAWN.position[1], KALYRA_SPAWN.position[2]]}

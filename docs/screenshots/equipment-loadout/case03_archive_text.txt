@@ -1,0 +1,23 @@
+FOLIO 07-B
+MERIDIAN TRUST CUSTODY
+MERIDIAN TRUST
+/
+ARCHIVAL REPOSITORY
+The
+Archive
+CARREL 7-B
+·
+PROVENANCE & FIELD HOLDINGS
+
+Pulling physical case folders, regional survey plates, and unindexed field notes.
+
+RETRIEVING CARREL 7-B HOLDINGS
+10%
+WASD TO MOVE · SHIFT TO SPRINT · C OR CTRL TO CROUCH · CLICK TO LOOK · RIGHT-CLICK TO RELEASE · ESC ALSO RELEASES · F FLASHLIGHT
+ARCHIVE PERF HUD [F3 / CLICK]
+28 FPS (24.2 ms) | Peak Spike: 410.1 ms (12 >25ms)
+Draw Calls: 0 | Triangles: 0
+Geom Count: 0 | Tex Count: 0 | Shaders: 0
+JS Heap: 575.5 MB | Zone: Carrel 7-B
+Status: Steady State
+TORCH [F8]

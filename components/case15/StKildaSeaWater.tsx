@@ -721,11 +721,11 @@ function twilightSkyTexture(): THREE.CanvasTexture {
   canvas.height = 256;
   const ctx = canvas.getContext("2d")!;
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, "#05080b");
-  grad.addColorStop(0.42, "#10161c");
-  grad.addColorStop(0.5, "#1b1e1a");
-  grad.addColorStop(0.58, "#141613");
-  grad.addColorStop(1, "#0a0b0b");
+  grad.addColorStop(0, "#0f1822");
+  grad.addColorStop(0.42, "#121d29");
+  grad.addColorStop(0.5, "#182636");
+  grad.addColorStop(0.58, "#121d29");
+  grad.addColorStop(1, "#0c1014");
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 512, 256);
   for (const gx of [0, 512]) {

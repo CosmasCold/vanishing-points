@@ -179,7 +179,7 @@ export default function KalyraShell({ onReady }: KalyraShellProps) {
 
       {/* 3D Scene Viewport */}
       <Canvas
-        camera={{ fov: 55, near: 0.08, far: 1200 }}
+        camera={{ fov: 58, near: 0.08, far: 1200 }}
         shadows
         gl={{
           antialias: true,

@@ -49,5 +49,5 @@ export const SEDLEC_REFERENCE_VIEWS = {
   frontQuarter: { position: [-31, 10, 25] as const, target: [0, 10, 0] as const, fov: 52 },
   side: { position: [0, 10, 36] as const, target: [0, 10, 0] as const, fov: 49 },
   rear: { position: [33, 9, 0] as const, target: [0, 9, 0] as const, fov: 49 },
-  cemetery: { position: [-39, 11, 32] as const, target: [0, 9, 0] as const, fov: 55 },
+  cemetery: { position: [-39, 11, 32] as const, target: [0, 9, 0] as const, fov: 58 },
 } as const;

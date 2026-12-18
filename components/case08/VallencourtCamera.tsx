@@ -497,7 +497,7 @@ export default function VallencourtCamera({
 
   return (
     <>
-      <PerspectiveCamera makeDefault fov={55} near={0.08} far={900} />
+      <PerspectiveCamera makeDefault fov={58} near={0.08} far={900} />
       <FlashlightRig
         enabled={true}
         color="#e8dec6"
@@ -508,6 +508,7 @@ export default function VallencourtCamera({
         bounceColor="#c7baa2"
         bounceIntensity={2.6}
         obstacleRootName="vallencourt-gameplay-colliders"
+        waterInteraction={false}
       />
     </>
   );

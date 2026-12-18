@@ -110,7 +110,7 @@ export default function VeyrskCamera({
     <>
       <PerspectiveCamera
         makeDefault
-        fov={55}
+        fov={58}
         near={0.08}
         far={1200}
         position={[VEYRSK_SPAWN.position[0], VEYRSK_SPAWN.position[1], VEYRSK_SPAWN.position[2]]}

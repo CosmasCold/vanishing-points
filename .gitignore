@@ -65,8 +65,8 @@ next-env.d.ts
 /artifacts/tmp/
 /.cloud-attachments/
 *.webm
-/docs/cases/case14/v*/
-/docs/cases/case14/textures*/
+/docs/environments/case14/v*/
+/docs/environments/case14/textures*/
 /*.zip
 /tmp/
 /.tmp/

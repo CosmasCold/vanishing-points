@@ -1,0 +1,18 @@
+00:01.406  blend            | Read blend: "C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\signal_timing_calibrator_blockout.blend"
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\render_previews_t04.py:55: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\render_previews_t04.py:67: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  fm.use_nodes = True
+00:13.687  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews_blockout\blockout_01_front.png'
+[T04 render] saved C:/Users/gfrei/OneDrive/Desktop/vanishing-points/tools/signal_timing_calibrator/Previews_blockout\blockout_01_front.png
+00:27.844  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews_blockout\blockout_02_three_quarter.png'
+[T04 render] saved C:/Users/gfrei/OneDrive/Desktop/vanishing-points/tools/signal_timing_calibrator/Previews_blockout\blockout_02_three_quarter.png
+00:34.390  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews_blockout\blockout_03_side.png'
+[T04 render] saved C:/Users/gfrei/OneDrive/Desktop/vanishing-points/tools/signal_timing_calibrator/Previews_blockout\blockout_03_side.png
+00:47.687  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews_blockout\blockout_04_rear_three_quarter.png'
+[T04 render] saved C:/Users/gfrei/OneDrive/Desktop/vanishing-points/tools/signal_timing_calibrator/Previews_blockout\blockout_04_rear_three_quarter.png
+01:03.609  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews_blockout\blockout_05_top_three_quarter.png'
+[T04 render] saved C:/Users/gfrei/OneDrive/Desktop/vanishing-points/tools/signal_timing_calibrator/Previews_blockout\blockout_05_top_three_quarter.png
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

@@ -821,7 +821,7 @@ export default function BorovskoCamera() {
     // (including the drowning extra rotations); nothing more to place.
   });
 
-  return <PerspectiveCamera ref={cameraRef} makeDefault fov={55} near={0.1} far={500} />;
+  return <PerspectiveCamera ref={cameraRef} makeDefault fov={58} near={0.1} far={500} />;
 }
 
 function movementProfileAcceleration(profile: any): number {

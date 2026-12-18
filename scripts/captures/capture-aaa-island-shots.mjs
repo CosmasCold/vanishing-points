@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import { ChromeMcpClient } from "../performance/chrome-mcp.mjs";
 
 const root = process.cwd().replaceAll("\\", "/");
-const outDir = `${root}/docs/cases/case09/seawall`;
+const outDir = `${root}/docs/environments/case09/seawall`;
 const artifactDir = `C:/Users/gfrei/.gemini/antigravity/brain/bab04c7d-ed42-4fa1-851b-6439168e5df9`;
 await fs.mkdir(outDir, { recursive: true });
 await fs.mkdir(artifactDir, { recursive: true });

@@ -21,5 +21,5 @@ repository when assets move.
 - Source imagery → `references/`.
 
 Generated screenshots from automated runs do not belong in `docs/`; they go to
-`artifacts/captures/`. `docs/cases/<case>/` is reserved for captures that are
+`artifacts/captures/`. `docs/environments/<case>/` is reserved for captures that are
 part of a case's written record.

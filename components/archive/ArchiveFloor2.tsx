@@ -1028,11 +1028,11 @@ function ArchiveFloor2Content({
         <pointLight position={[0, POINT_LIGHT_Y, -9.6]} color="#ead7b2" intensity={12} distance={14} decay={2} castShadow shadow-mapSize={[512, 512]} />
       </group>
 
-      {FLOOR2_DESK_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_DESK} {...placement} castShadow />)}
-      {FLOOR2_CABINET_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_CABINET} {...placement} castShadow />)}
-      {FLOOR2_DOC_BOX_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_DOC_BOX} {...placement} />)}
-      {FLOOR2_DOC_FOLDER_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_DOC_FOLDER} {...placement} />)}
-      {FLOOR2_OLD_BOOKS_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={index} path={FLOOR2_OLD_BOOKS} {...placement} />)}
+      {FLOOR2_DESK_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={`desk-${index}`} path={FLOOR2_DESK} {...placement} castShadow />)}
+      {FLOOR2_CABINET_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={`cabinet-${index}`} path={FLOOR2_CABINET} {...placement} castShadow />)}
+      {FLOOR2_DOC_BOX_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={`doc-box-${index}`} path={FLOOR2_DOC_BOX} {...placement} />)}
+      {FLOOR2_DOC_FOLDER_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={`doc-folder-${index}`} path={FLOOR2_DOC_FOLDER} {...placement} />)}
+      {FLOOR2_OLD_BOOKS_PLACEMENTS.map((placement, index) => <ArchiveFloor2Asset key={`old-books-${index}`} path={FLOOR2_OLD_BOOKS} {...placement} />)}
 
       <group name="archive-floor2-conservation-root" userData={{ archiveZoneIndependent: true }}>
         <ArchiveFloor2Asset path="/objects/repository/game_ready_pbr_microscope.glb" position={[-8.9, 0.96, -16.25]} height={0.48} />

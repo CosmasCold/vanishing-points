@@ -1,7 +1,7 @@
 /**
  * Canonical Archive case-folder roster.
  *
- * Mirrors `docs/game-bible.md` §0 (Phase 9.2 roster) exactly: case id, canonical
+ * Mirrors `docs/narrative/game-bible.md` §0 (Phase 9.2 roster) exactly: case id, canonical
  * site, region, serialized route location and evidence packet. The St. Elmo
  * cover stamp is the verbatim folder stamp from Prologue Scene 04. No case
  * synopsis is authored here — folder contents come from each canonical

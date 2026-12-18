@@ -4,7 +4,7 @@ import { useEffect, useMemo } from "react";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import { useTexture } from "@react-three/drei";
-import { InvestigatorFlashlight } from "./StElmoEnvironment";
+import { InvestigatorFlashlight } from "@/components/shared/FlashlightRig";
 import {
   ProceduralLighthouseStaircase,
   LighthouseLevel1Platform,
@@ -1716,7 +1716,7 @@ export default function LighthouseInterior() {
       <pointLight position={[0, 26.6, 0]} color="#b8d2e8" intensity={0.85} distance={8} decay={2} />
 
       {/* Operational Flashlight */}
-      <InvestigatorFlashlight />
+      <InvestigatorFlashlight waterInteraction={false} />
 
       {/* Atmospheric Sconce Lanterns */}
       <group position={[0, 2.4, -1.8]}>

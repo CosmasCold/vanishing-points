@@ -70,7 +70,7 @@ export interface FirstPersonCameraOutput {
   pitch: number;
   yaw: number;
   roll: number;
-  /** Additive FOV degrees on top of the 55-degree first-person base. */
+  /** Additive FOV degrees on top of the 58-degree first-person base. */
   fovDelta: number;
   /** Smoothed exertion 0..1 (breathing rate / FOV driver). */
   exertion: number;

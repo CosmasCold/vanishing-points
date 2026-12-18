@@ -1,0 +1,126 @@
+16:30:45 | INFO: Data are loaded, start creating Blender stuff
+16:30:45 | INFO: Blender create Mesh node T04_Connectors
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Connectors
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Connectors
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Connectors
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Connectors
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Connectors
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Connectors
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Connectors
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Connectors
+16:30:45 | INFO: Blender create Mesh node T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Controls
+16:30:45 | INFO: Blender create Mesh node T04_Display_Module
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Display_Module
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Display_Module
+16:30:45 | INFO: Blender create Mesh node T04_Enclosure
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Enclosure
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Enclosure
+16:30:45 | INFO: Blender create Mesh node T04_FaceFrame
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_FaceFrame
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_FaceFrame
+16:30:45 | INFO: Blender create Mesh node T04_Fasteners
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Fasteners
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Fasteners
+16:30:45 | INFO: Blender create Mesh node T04_FrontPanel
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_FrontPanel
+16:30:45 | INFO: Blender create Mesh node T04_Handle
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Handle
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Handle
+16:30:45 | INFO: Blender create Mesh node T04_Labels
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Labels
+16:30:45 | INFO: Blender create Mesh node T04_Rear_Service
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Rear_Service
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Rear_Service
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Rear_Service
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Rear_Service
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Rear_Service
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Rear_Service
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Rear_Service
+16:30:45 | INFO: Blender create Mesh node T04_Rubber_Protection
+16:30:45 | INFO: Draco Decoder: Decode primitive T04_Rubber_Protection
+16:30:45 | INFO: Blender create Mesh node vp_t04_led_0
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_led_0
+16:30:45 | INFO: Blender create Mesh node vp_t04_led_1
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_led_1
+16:30:45 | INFO: Blender create Mesh node vp_t04_led_2
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_led_2
+16:30:45 | INFO: Blender create Mesh node vp_t04_led_3
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_led_3
+16:30:45 | INFO: Blender create Mesh node vp_t04_led_4
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_led_4
+16:30:45 | INFO: Blender create Mesh node vp_t04_mode_knob
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_mode_knob
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_mode_knob
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_mode_knob
+16:30:45 | INFO: Blender create Mesh node vp_t04_screen
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_screen
+16:30:45 | INFO: Blender create Mesh node vp_t04_screen_glass
+16:30:45 | INFO: Draco Decoder: Decode primitive vp_t04_screen_glass
+16:30:45 | INFO: glTF import finished in 0.30s
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\validate_t04.py:34: DeprecationWarning: 'Material.use_nodes' is expected to be removed in Blender 6.0
+  if m.use_nodes and any(n.type == "TEX_IMAGE" and n.image is None for n in m.node_tree.nodes)]
+VALIDATE objects 19 tris 56852
+VALIDATE bounds [-0.1777, -0.1062, 0.0] [0.1777, 0.0888, 0.3168]
+VALIDATE materials 22 ['M_T04_Anodised_Black', 'M_T04_Anodised_Red', 'M_T04_Anodised_Yellow', 'M_T04_Brass_Gold', 'M_T04_Cover_Glass', 'M_T04_DarkAnodised_Bezel', 'M_T04_FrontPanel_Printed', 'M_T04_Key_Amber', 'M_T04_Key_Blue', 'M_T04_Key_Green', 'M_T04_LCD_Active', 'M_T04_LED_Amber', 'M_T04_LED_Green', 'M_T04_LED_Off', 'M_T04_PTFE_White', 'M_T04_Polymer_Black', 'M_T04_PowderCoat_Graphite', 'M_T04_Print_White', 'M_T04_Rear_SerialPlate', 'M_T04_Rubber', 'M_T04_SatinMachined_Aluminium', 'M_T04_Stainless']
+VALIDATE images 21 [('T04_LCD_BaseColor', (2048, 908)), ('T04_Machined_BaseColor', (4096, 4096)), ('T04_Machined_Normal', (4096, 4096)), ('T04_Machined_Roughness', (4096, 4096)), ('T04_Panel_BaseColor', (4096, 2956)), ('T04_Panel_Metallic-T04_Panel_Roughness', (4096, 2956)), ('T04_Panel_Normal', (4096, 2956)), ('T04_Panel_Roughness', (4096, 2956)), ('T04_Polymer_BaseColor', (2048, 2048)), ('T04_Polymer_Normal', (2048, 2048)), ('T04_Polymer_Roughness', (2048, 2048)), ('T04_Powder_BaseColor', (4096, 4096)), ('T04_Powder_Normal', (4096, 4096)), ('T04_Powder_Roughness', (4096, 4096)), ('T04_RearPlate_BaseColor', (2048, 512)), ('T04_Rubber_BaseColor', (2048, 2048)), ('T04_Rubber_Normal', (2048, 2048)), ('T04_Rubber_Roughness', (2048, 2048)), ('T04_Steel_BaseColor', (2048, 2048)), ('T04_Steel_Normal', (2048, 2048)), ('T04_Steel_Roughness', (2048, 2048))]
+VALIDATE missing_texture_nodes []
+VALIDATE glb_mb 73.9
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+DracoDecoder | Decoded 6088 vertices, 19548 indices
+DracoDecoder | Decoded 1920 vertices, 6912 indices
+DracoDecoder | Decoded 784 vertices, 2304 indices
+DracoDecoder | Decoded 956 vertices, 2736 indices
+DracoDecoder | Decoded 392 vertices, 1152 indices
+DracoDecoder | Decoded 792 vertices, 2304 indices
+DracoDecoder | Decoded 392 vertices, 1152 indices
+DracoDecoder | Decoded 556 vertices, 1632 indices
+DracoDecoder | Decoded 4008 vertices, 11808 indices
+DracoDecoder | Decoded 1092 vertices, 3360 indices
+DracoDecoder | Decoded 380 vertices, 1104 indices
+DracoDecoder | Decoded 614 vertices, 1860 indices
+DracoDecoder | Decoded 174 vertices, 564 indices
+DracoDecoder | Decoded 174 vertices, 564 indices
+DracoDecoder | Decoded 174 vertices, 564 indices
+DracoDecoder | Decoded 284 vertices, 720 indices
+DracoDecoder | Decoded 24 vertices, 36 indices
+DracoDecoder | Decoded 216 vertices, 672 indices
+DracoDecoder | Decoded 48 vertices, 96 indices
+DracoDecoder | Decoded 318 vertices, 1284 indices
+DracoDecoder | Decoded 318 vertices, 1284 indices
+DracoDecoder | Decoded 216 vertices, 672 indices
+DracoDecoder | Decoded 48 vertices, 96 indices
+DracoDecoder | Decoded 6912 vertices, 20160 indices
+DracoDecoder | Decoded 1008 vertices, 2304 indices
+DracoDecoder | Decoded 48 vertices, 132 indices
+DracoDecoder | Decoded 588 vertices, 1776 indices
+DracoDecoder | Decoded 1889 vertices, 8172 indices
+DracoDecoder | Decoded 17340 vertices, 28392 indices
+DracoDecoder | Decoded 76 vertices, 132 indices
+DracoDecoder | Decoded 174 vertices, 564 indices
+DracoDecoder | Decoded 1588 vertices, 4056 indices
+DracoDecoder | Decoded 2040 vertices, 5808 indices
+DracoDecoder | Decoded 688 vertices, 2016 indices
+DracoDecoder | Decoded 48 vertices, 132 indices
+DracoDecoder | Decoded 380 vertices, 660 indices
+DracoDecoder | Decoded 8144 vertices, 25488 indices
+DracoDecoder | Decoded 182 vertices, 1080 indices
+DracoDecoder | Decoded 182 vertices, 1080 indices
+DracoDecoder | Decoded 182 vertices, 1080 indices
+DracoDecoder | Decoded 182 vertices, 1080 indices
+DracoDecoder | Decoded 182 vertices, 1080 indices
+DracoDecoder | Decoded 396 vertices, 1008 indices
+DracoDecoder | Decoded 584 vertices, 1728 indices
+DracoDecoder | Decoded 24 vertices, 36 indices
+DracoDecoder | Decoded 24 vertices, 36 indices
+DracoDecoder | Decoded 76 vertices, 132 indices
+
+Blender quit

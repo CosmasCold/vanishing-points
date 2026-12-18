@@ -45,7 +45,7 @@ function AtlanticTwilightRig() {
       <directionalLight
         name="stkilda-twilight-light"
         ref={light}
-        args={["#66788a", 0.10]}
+        args={["#7d9ec0", 0.55]}
         position={[-150, 62, -70]}
         castShadow
         shadow-mapSize={[2048, 2048]}
@@ -63,7 +63,7 @@ function AtlanticTwilightRig() {
           l.shadow.needsUpdate = true;
         }}
       />
-      <hemisphereLight args={["#141c24", "#0b0a09", 0.12]} />
+      <hemisphereLight args={["#2a3e52", "#0c1014", 0.32]} />
     </>
   );
 }
@@ -76,9 +76,9 @@ function AtlanticTwilightSky() {
         side={THREE.BackSide}
         depthWrite={false}
         uniforms={{
-          zenith: { value: new THREE.Color("#020407") },
-          horizon: { value: new THREE.Color("#05080c") },
-          glowColor: { value: new THREE.Color("#060a0e") },
+          zenith: { value: new THREE.Color("#0f1822") },
+          horizon: { value: new THREE.Color("#182636") },
+          glowColor: { value: new THREE.Color("#121d29") },
         }}
         vertexShader={`varying float altitude;varying vec3 skyDir;void main(){altitude=normalize(position).y;skyDir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`}
         fragmentShader={`uniform vec3 zenith;uniform vec3 horizon;uniform vec3 glowColor;varying vec3 skyDir;void main(){vec3 dir=normalize(skyDir);float alt=clamp(dir.y,0.,1.);vec3 col=mix(horizon,zenith,pow(alt,.46));float west=pow(max(dot(dir,normalize(vec3(-.9,0.,-.2))),0.),3.2);col+=glowColor*west*pow(1.-alt,3.);gl_FragColor=vec4(col,1.);
@@ -202,14 +202,14 @@ function StKildaStormSystems() {
         count={4200}
         areaSize={30}
         speed={1.35}
-        opacity={0.50}
+        opacity={0.325}
         wind={STORM_WIND}
         gustStrength={STORM_GUST}
         sizeVariation={0.9}
         lengthVariation={0.9}
         glintStrength={2.2}
         clearRain
-        rainColor={[0.10, 0.11, 0.12]}
+        rainColor={[0.561, 0.643, 0.722]}
         interiorCheck={isSheltered}
         meshName="stkilda-rain-near"
       />
@@ -217,14 +217,14 @@ function StKildaStormSystems() {
         count={2600}
         areaSize={80}
         speed={1.15}
-        opacity={0.30}
+        opacity={0.195}
         wind={STORM_WIND}
         gustStrength={STORM_GUST}
         sizeVariation={0.8}
         lengthVariation={0.7}
         glintStrength={2.2}
         clearRain
-        rainColor={[0.10, 0.11, 0.12]}
+        rainColor={[0.561, 0.643, 0.722]}
         interiorCheck={isSheltered}
         meshName="stkilda-rain-far"
       />
@@ -235,7 +235,8 @@ function StKildaStormSystems() {
 export default function StKildaStreamedEnvironment({ world }: { world: WorldManager }) {
   return (
     <>
-      <color attach="background" args={["#04070b"]} />
+      <color attach="background" args={["#0f1822"]} />
+      <fogExp2 attach="fog" args={["#121d29", 0.010]} />
       <Environment
         files="/objects/case01/EveningSkyHDRI045B_1K_HDR.exr"
         environmentIntensity={0.0035}

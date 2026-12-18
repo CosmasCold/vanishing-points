@@ -250,7 +250,7 @@ export default function VallencourtShell({ onReady }: VallencourtShellProps) {
       )}
 
       <Canvas
-        camera={{ fov: 55, near: 0.08, far: 900 }}
+        camera={{ fov: 58, near: 0.08, far: 900 }}
         shadows
         gl={{
           antialias: true,

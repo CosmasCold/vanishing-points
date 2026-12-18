@@ -1,0 +1,11 @@
+{
+  "performanceEntry": {
+    "name": "http://localhost:3000/objects/tools/timing_calibrator.glb",
+    "initiatorType": "fetch",
+    "duration": 4870,
+    "transferSize": 94445727,
+    "decodedBodySize": 96231696
+  },
+  "networkRequest": "reqid=560 GET http://localhost:3000/objects/tools/timing_calibrator.glb [200]",
+  "console": "No GLB load error; KHR_materials_pbrSpecularGlossiness unknown extension warning only (pre-existing)"
+}

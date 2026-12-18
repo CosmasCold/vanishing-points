@@ -1,0 +1,31 @@
+00:01.797  blend            | Read blend: "C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\signal_timing_calibrator_master.blend"
+C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\render_previews.py:18: DeprecationWarning: 'World.use_nodes' is expected to be removed in Blender 6.0
+  world.use_nodes = True
+00:25.829  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\01_hero_three_quarter.png'
+01:03.375  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\02_front_orthographic.png'
+01:41.391  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\03_rear_view.png'
+02:04.422  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\04_side_profile.png'
+02:57.610  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\05_display_closeup.png'
+03:50.625  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\06_control_panel_closeup.png'
+04:44.360  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\07_connector_closeup.png'
+05:39.985  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\08_test_lead_closeup.png'
+06:30.782  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\09_material_closeup.png'
+07:10.000  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\10_top_overview.png'
+07:33.782  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\11_wireframe_topology.png'
+07:51.235  render           | Saved: 'C:\Users\gfrei\OneDrive\Desktop\vanishing-points\tools\signal_timing_calibrator\Previews\12_full_breakdown.png'
+rendered 01_hero_three_quarter
+rendered 02_front_orthographic
+rendered 03_rear_view
+rendered 04_side_profile
+rendered 05_display_closeup
+rendered 06_control_panel_closeup
+rendered 07_connector_closeup
+rendered 08_test_lead_closeup
+rendered 09_material_closeup
+rendered 10_top_overview
+rendered 11_wireframe_topology
+rendered 12_full_breakdown
+ALL RENDERS DONE
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

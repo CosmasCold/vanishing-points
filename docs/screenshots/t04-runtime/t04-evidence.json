@@ -1,0 +1,14 @@
+{
+  "generatedAt": "2026-12-18T17:36:05.345Z",
+  "archiveReady": true,
+  "caseReady": true,
+  "firstPerson": {
+    "hud": "Timing CalibratorListen · Ready",
+    "notice": null
+  },
+  "field": {
+    "hud": "Timing CalibratorListen · Ready"
+  },
+  "inspectSnippet": "WASD TO MOVE · SHIFT TO SPRINT · C OR CTRL TO CROUCH · CLICK TO LOOK · RIGHT-CLICK TO RELEASE · ESC ALSO RELEASES · F FLASHLIGHT\nARCHIVE PERF HUD [F3 / CLICK]\n24 FPS (767.6 ms) | Peak Spike: 8421.1 ms (44 >25ms)\nDraw Calls: 134 | Triangles: 259.933\nGeom Count: 145 | Tex Count: 364 | Shaders: 254\nJS Heap: 734.3 MB | Zone: Carrel 7-B\nStatus: Steady State\nMERIDIAN TRUST · FIELD SYSTEM\nVanishing Points\nMERIDIAN ARCHIVE\nRESUME FIELDWORK\nESC\n01\nInventory\nField pack & archive storage\n02\nEquipment\nSurve",
+  "glbRequestLines": []
+}

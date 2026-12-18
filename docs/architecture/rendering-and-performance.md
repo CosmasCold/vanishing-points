@@ -116,5 +116,5 @@ Rules:
   `artifacts/captures/` and a note in the commit message.
 - Benchmark scripts: `scripts/performance/` (`archive-*`, `voron-*`,
   `flashlight-*`). Voron probes are diagnostics, not gates.
-- Case 14 (Voron) performance history: `docs/cases/case14/PERFORMANCE_BASELINE.md`
+- Case 14 (Voron) performance history: `docs/environments/case14/PERFORMANCE_BASELINE.md`
   and `docs/performance/`.

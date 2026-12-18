@@ -239,7 +239,7 @@ export default function VoronShell({ onReady }: VoronShellProps) {
       )}
 
       <Canvas
-        camera={{ fov: 55, near: 0.08, far: 1600 }}
+        camera={{ fov: 58, near: 0.08, far: 1600 }}
         shadows
         gl={{
           antialias: true,

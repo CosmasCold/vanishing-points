@@ -27,6 +27,8 @@ interface LaserPrismState {
 
   syncWorld: (worldId: string | null) => void;
   toggle: (worldId: string | null) => void;
+  equipForSwitching: (worldId: string | null) => void;
+  stowCarryForSwitching: () => void;
   setLiveProbes: (p: { aimInstrument?: SurfacePlacementCandidate | null; aimTarget?: SurfacePlacementCandidate | null }) => void;
   placeInstrument: (c: SurfacePlacementCandidate) => void;
   placeTarget: (c: SurfacePlacementCandidate) => void;
@@ -57,6 +59,25 @@ export const useLaserPrismStore = create<LaserPrismState>((set, get) => ({
       measurement: null,
       lastStatus: null,
     });
+  },
+
+  equipForSwitching: (worldId) => {
+    const st = get();
+    if (st.worldId !== worldId) st.syncWorld(worldId);
+    const cur = get();
+    if (cur.stage === "stowed") {
+      set({ stage: "carried", lastStatus: "T-02 laser prism in hand — aim at a level surface and press [E]" });
+    }
+  },
+
+  stowCarryForSwitching: () => {
+    const cur = get();
+    // Deployed instrument and prism target remain in the world.
+    if (cur.stage === "carried") {
+      set({ stage: "stowed", aimInstrument: null, lastStatus: "Laser prism stowed" });
+    } else if (cur.aimInstrument) {
+      set({ aimInstrument: null });
+    }
   },
 
   toggle: (worldId) => {

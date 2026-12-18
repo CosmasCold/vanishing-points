@@ -49,5 +49,5 @@ try {
     return {supported:true,disjoint,available,frames:20,renderCalls,cpuRenderMsPerFrame:cpuMs/20,gpuRenderMsPerFrame:available&&!disjoint?gpuMs/20:null,programs:renderer.info.programs?.length};
   }`);
   console.log(JSON.stringify(result));
-  await fs.writeFile(`docs/cases/case14/v2/${phase}/gpu-timing.json`, JSON.stringify(result,null,2));
+  await fs.writeFile(`docs/environments/case14/v2/${phase}/gpu-timing.json`, JSON.stringify(result,null,2));
 } finally { client.close(); }

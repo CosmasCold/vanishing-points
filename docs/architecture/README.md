@@ -18,7 +18,7 @@ app/page.tsx
 > and **Kalyra**. Those are technical references to existing
 > implementations (`components/case04/Wittenoom*`, `components/case15/Kalyra*`)
 > whose measurements and patterns remain useful records — not canonical
-> campaign identities. The definitive roster (`docs/game-bible.md` §0)
+> campaign identities. The definitive roster (`docs/narrative/game-bible.md` §0)
 > assigns Case 04 to Ani and Case 15 to St Kilda; Wittenoom and Kalyra are
 > retired identities pending a separate technical disposition. Serialized
 > route identifiers are unchanged (see `case-environments.md`).
